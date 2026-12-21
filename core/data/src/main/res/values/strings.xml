@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_alerts_name">Threat alerts</string>
+    <string name="channel_alerts_description">A push for each new batch of stories matching a subscription.</string>
+    <string name="channel_general_name">General</string>
+    <string name="channel_general_description">Everything that is not a subscription alert.</string>
+
+    <string name="alert_default_title">New threat stories</string>
+    <string name="alert_default_body">A subscription has new matches.</string>
+    <string name="alert_public_title">New threat alert</string>
+    <string name="alert_public_body">Unlock to read it.</string>
+    <plurals name="alert_new_stories">
+        <item quantity="one">%d new story</item>
+        <item quantity="other">%d new stories</item>
+    </plurals>
+</resources>

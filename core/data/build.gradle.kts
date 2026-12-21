@@ -3,6 +3,11 @@ plugins {
     id("threatwatch.hilt")
 }
 
+android {
+    // Robolectric needs the merged resources to resolve R.string and plurals in notification tests.
+    testOptions { unitTests { isIncludeAndroidResources = true } }
+}
+
 dependencies {
     api(projects.core.domain)
     implementation(projects.core.model)
@@ -11,6 +16,7 @@ dependencies {
     api(projects.core.database)
     implementation(projects.core.security)
     implementation(libs.androidx.paging.runtime)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.datastore.preferences)

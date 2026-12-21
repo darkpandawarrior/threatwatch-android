@@ -27,6 +27,20 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".push.ThreatWatchMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- A notification-payload push is shown by the system while the app is in the background, without
+             running our code, so it needs a channel that already exists: ThreatWatchApp creates it on start. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/channel_alerts_id" />
+
         <!-- WorkManager is initialised by ThreatWatchApp (Configuration.Provider) so the @HiltWorker classes
              can be built; the default startup initializer would create it first, without the Hilt factory. -->
         <provider
