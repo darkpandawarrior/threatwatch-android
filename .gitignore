@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+.kotlin/
+
+# Local config
+local.properties
+*.local
+.env
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Android
+*.apk
+*.aab
+*.keystore
+!debug.keystore
+keystore.properties
+captures/
+.cxx/
+
+# Note: app/google-services.json is a client config and is committed on purpose.
