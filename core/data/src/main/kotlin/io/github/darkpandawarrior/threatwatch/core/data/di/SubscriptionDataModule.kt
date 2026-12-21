@@ -25,6 +25,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.subscription.Subscriptio
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import javax.inject.Singleton
 
 /** Creates `push_token.preferences_pb`. Private: the store is the only reader. */
@@ -57,6 +58,7 @@ abstract class SubscriptionDataModule {
         @Singleton
         fun pushTokenStore(
             @ApplicationContext context: Context,
-        ): PushTokenStore = DataStorePushTokenStore(context.pushTokenDataStore)
+            secretBox: SecretBox,
+        ): PushTokenStore = DataStorePushTokenStore(context.pushTokenDataStore, secretBox)
     }
 }

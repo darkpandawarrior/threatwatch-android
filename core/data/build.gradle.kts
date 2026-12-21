@@ -9,6 +9,7 @@ dependencies {
     implementation(projects.core.network)
     // api: `:app` must see the Hilt module that provides the database through this module's classpath.
     api(projects.core.database)
+    implementation(projects.core.security)
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)

@@ -57,6 +57,7 @@ dependencies {
     implementation(projects.core.domain)
     implementation(projects.core.network)
     implementation(projects.core.data)
+    implementation(projects.core.security)
     implementation(projects.core.designsystem)
     implementation(projects.feature.feed)
     implementation(projects.feature.story)
@@ -79,4 +80,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.firebase.messaging)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test.junit)
 }

@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -39,20 +40,27 @@ interface PushTokenStore {
     suspend fun clearRegistration()
 }
 
+/**
+ * Tokens and the device id are sealed with [secretBox] (Keystore AES-GCM in the app) before they reach
+ * DataStore, each bound to its own key name. A value that cannot be opened (written before sealing was
+ * introduced, restored onto another device, tampered) reads as absent, which for a push token is the
+ * safe outcome: FCM issues a fresh one and registration runs again.
+ */
 class DataStorePushTokenStore(
     private val store: DataStore<Preferences>,
+    private val secretBox: SecretBox = SecretBox.Plain,
 ) : PushTokenStore {
     override val state: Flow<PushTokenState> =
         store.data.map {
             PushTokenState(
-                latestToken = it[LATEST],
-                registeredToken = it[REGISTERED],
-                deviceId = it[DEVICE_ID],
+                latestToken = it[LATEST]?.let { v -> secretBox.open(v, LATEST.name) },
+                registeredToken = it[REGISTERED]?.let { v -> secretBox.open(v, REGISTERED.name) },
+                deviceId = it[DEVICE_ID]?.let { v -> secretBox.open(v, DEVICE_ID.name) },
             )
         }
 
     override suspend fun setLatestToken(token: String) {
-        store.edit { it[LATEST] = token }
+        store.edit { it[LATEST] = secretBox.seal(token, LATEST.name) }
     }
 
     override suspend fun markRegistered(
@@ -60,8 +68,8 @@ class DataStorePushTokenStore(
         deviceId: String,
     ) {
         store.edit {
-            it[REGISTERED] = token
-            it[DEVICE_ID] = deviceId
+            it[REGISTERED] = secretBox.seal(token, REGISTERED.name)
+            it[DEVICE_ID] = secretBox.seal(deviceId, DEVICE_ID.name)
         }
     }
 
