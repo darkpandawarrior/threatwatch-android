@@ -52,6 +52,9 @@ class FeedRemoteMediatorTest {
     private fun mediator() =
         FeedRemoteMediator(api, db.feedDao(), reporter, now = { clock }, onTotal = { total = it }, onFreshness = { freshness = it })
 
+    /** `MediatorResult.Success` has no `equals`, so compare its flag. */
+    private fun ended(result: MediatorResult): Boolean = (result as MediatorResult.Success).endOfPaginationReached
+
     private val state = PagingState<Int, StoryCardEntity>(emptyList(), null, PagingConfig(pageSize = 20), 0)
 
     private suspend fun cachedKeys(): List<String> {
@@ -63,7 +66,7 @@ class FeedRemoteMediatorTest {
     @Test
     fun `refresh writes the first page with positions, keys and the server total`() = runTest {
         val result = mediator().load(LoadType.REFRESH, state)
-        assertEquals(MediatorResult.Success(endOfPaginationReached = false), result)
+        assertEquals(false, ended(result))
         assertEquals((1..20).map { "story-$it" }, cachedKeys())
         val keys = db.feedDao().remoteKeys(FEED_KEY)!!
         assertEquals(20, keys.nextOffset)
@@ -81,7 +84,7 @@ class FeedRemoteMediatorTest {
 
         api.stories = (101..110).map { cardDto(it) }
         clock = T0 + 1_000
-        assertEquals(MediatorResult.Success(endOfPaginationReached = true), mediator().load(LoadType.REFRESH, state))
+        assertEquals(true, ended(mediator().load(LoadType.REFRESH, state)))
         assertEquals((101..110).map { "story-$it" }, cachedKeys())
         assertEquals(T0 + 1_000, db.feedDao().remoteKeys(FEED_KEY)!!.lastRefreshedAt)
     }
@@ -91,7 +94,7 @@ class FeedRemoteMediatorTest {
         mediator().load(LoadType.REFRESH, state)
         clock = T0 + 60_000
         val result = mediator().load(LoadType.APPEND, state)
-        assertEquals(MediatorResult.Success(endOfPaginationReached = false), result)
+        assertEquals(false, ended(result))
         assertEquals(20, api.feedCalls.last().offset)
         assertEquals((1..40).map { "story-$it" }, cachedKeys())
         val keys = db.feedDao().remoteKeys(FEED_KEY)!!
@@ -104,26 +107,26 @@ class FeedRemoteMediatorTest {
         mediator().load(LoadType.REFRESH, state)
         mediator().load(LoadType.APPEND, state)
         val last = mediator().load(LoadType.APPEND, state)
-        assertEquals(MediatorResult.Success(endOfPaginationReached = true), last)
+        assertEquals(true, ended(last))
         assertEquals(45, db.feedDao().count())
         assertNull(db.feedDao().remoteKeys(FEED_KEY)!!.nextOffset)
 
         val calls = api.feedCalls.size
-        assertEquals(MediatorResult.Success(endOfPaginationReached = true), mediator().load(LoadType.APPEND, state))
+        assertEquals(true, ended(mediator().load(LoadType.APPEND, state)))
         assertEquals("the end is remembered, not re-asked", calls, api.feedCalls.size)
     }
 
     @Test
     fun `an append before any refresh, and a prepend, end without asking the server`() = runTest {
-        assertEquals(MediatorResult.Success(endOfPaginationReached = true), mediator().load(LoadType.APPEND, state))
-        assertEquals(MediatorResult.Success(endOfPaginationReached = true), mediator().load(LoadType.PREPEND, state))
+        assertEquals(true, ended(mediator().load(LoadType.APPEND, state)))
+        assertEquals(true, ended(mediator().load(LoadType.PREPEND, state)))
         assertTrue(api.feedCalls.isEmpty())
     }
 
     @Test
     fun `an empty feed ends pagination`() = runTest {
         api.stories = emptyList()
-        assertEquals(MediatorResult.Success(endOfPaginationReached = true), mediator().load(LoadType.REFRESH, state))
+        assertEquals(true, ended(mediator().load(LoadType.REFRESH, state)))
         assertEquals(0, db.feedDao().count())
     }
 
