@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_back">Back</string>
+    <string name="detail_loading_description">Loading story</string>
+    <string name="detail_at_a_glance">At a glance</string>
+    <string name="detail_summary">Summary</string>
+    <string name="detail_how_it_works">How the attack works</string>
+    <string name="detail_analyst_observation">Analyst observation</string>
+    <string name="detail_actors">Actors</string>
+    <string name="detail_malware">Malware</string>
+    <string name="detail_tools">Tools</string>
+    <string name="detail_techniques">Techniques</string>
+    <string name="detail_cves">CVEs</string>
+    <string name="detail_vendors">Vendors</string>
+    <string name="detail_products">Products</string>
+    <string name="detail_sectors">Target sectors</string>
+    <string name="detail_countries">Target countries</string>
+    <string name="detail_source">Source</string>
+    <string name="detail_open_source">Open source</string>
+    <string name="detail_open_source_failed">No app can open this link.</string>
+    <string name="detail_help_title">Story</string>
+    <string name="detail_help_sections_heading">Reading a story</string>
+    <string name="detail_help_sections_body">At a glance is the short version. Summary and How the attack works go deeper; the analyst observation is our read on it.</string>
+    <string name="detail_help_chips_heading">Tags</string>
+    <string name="detail_help_chips_body">Actors, malware, CVEs and techniques mentioned in the report. Open source takes you to the original article.</string>
+    <string name="detail_help_tlp_heading">TLP markings</string>
+    <string name="detail_help_tlp_body">Traffic Light Protocol shows how widely a report may be shared: CLEAR, GREEN, AMBER, AMBER+STRICT or RED.</string>
+</resources>

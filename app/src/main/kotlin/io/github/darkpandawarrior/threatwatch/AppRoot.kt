@@ -42,8 +42,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedSco
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
-import io.github.darkpandawarrior.threatwatch.feature.feed.StoryDetailDestination
-import io.github.darkpandawarrior.threatwatch.feature.feed.StoryDetailRoute
+import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
+import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
 import kotlin.reflect.KClass
 
 private data class TopLevel(
@@ -118,12 +118,12 @@ fun AppRoot() {
                 composable<FeedRoute> {
                     FeedDestination(
                         onOpenStory = { card ->
-                            navController.navigate(StoryDetailRoute(key = card.activityKey, title = card.title, section = card.sectionLabel))
+                            navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
                         },
                         scopes = SharedScopes(sharedTransition, this),
                     )
                 }
-                composable<StoryDetailRoute> {
+                composable<StoryRoute> {
                     StoryDetailDestination(onBack = navController::navigateUp, scopes = SharedScopes(sharedTransition, this))
                 }
                 // Placeholders: the subscriptions and debug lanes replace these two entries.

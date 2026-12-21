@@ -83,6 +83,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedSco
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStateContent
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard as StoryCardModel
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError

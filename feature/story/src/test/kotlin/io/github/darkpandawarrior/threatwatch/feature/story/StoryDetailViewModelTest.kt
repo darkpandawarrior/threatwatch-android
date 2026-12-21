@@ -1,4 +1,4 @@
-package io.github.darkpandawarrior.threatwatch.feature.feed
+package io.github.darkpandawarrior.threatwatch.feature.story
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
@@ -7,6 +7,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.story
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionMatches
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -16,7 +17,10 @@ class StoryDetailViewModelTest {
     @get:Rule val main = MainDispatcherRule()
     private val repo = FakeNewsRepository()
 
-    private fun viewModel() = StoryDetailViewModel(repo, SavedStateHandle(mapOf("key" to "k1", "title" to "From the card")))
+    private val subs = FakeSubscriptionMatches()
+
+    private fun viewModel(vararg args: Pair<String, Any?>) =
+        StoryDetailViewModel(repo, subs, SavedStateHandle(mapOf("activityKey" to "k1", "title" to "From the card") + args))
 
     @Test
     fun `loading becomes success and the card's title is available meanwhile`() = runTest {
@@ -42,6 +46,28 @@ class StoryDetailViewModelTest {
             assertEquals(StoryDetailState.Loaded(story("k1")), awaitItem())
         }
         assertEquals(2, repo.storyCalls)
+    }
+
+    @Test
+    fun `opened from a subscription it loads the match, not the feed story`() = runTest {
+        subs.result = Outcome.Success(story("k1").copy(title = "Matched"))
+        val vm = viewModel("subscriptionId" to "sub-7")
+        vm.state.test {
+            assertEquals(StoryDetailState.Loading, awaitItem())
+            assertEquals("Matched", (awaitItem() as StoryDetailState.Loaded).story.title)
+        }
+        assertEquals(listOf("sub-7" to "k1"), subs.calls)
+        assertEquals(0, repo.storyCalls, "the plain feed endpoint is not used")
+    }
+
+    @Test
+    fun `without a subscription the feed story is loaded`() = runTest {
+        repo.storyResults.add(Outcome.Success(story("k1")))
+        viewModel().state.test {
+            awaitItem()
+            awaitItem()
+        }
+        assertEquals(emptyList(), subs.calls)
     }
 
     @Test

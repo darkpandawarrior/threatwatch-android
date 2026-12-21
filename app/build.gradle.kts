@@ -55,6 +55,7 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.designsystem)
     implementation(projects.feature.feed)
+    implementation(projects.feature.story)
     implementation(projects.feature.subscriptions)
     implementation(projects.feature.alerts)
     implementation(projects.feature.debug)

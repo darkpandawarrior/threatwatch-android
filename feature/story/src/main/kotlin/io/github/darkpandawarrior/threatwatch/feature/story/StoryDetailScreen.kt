@@ -1,4 +1,4 @@
-package io.github.darkpandawarrior.threatwatch.feature.feed
+package io.github.darkpandawarrior.threatwatch.feature.story
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -60,6 +60,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggered
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storySectionKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storySharedBounds
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyTitleKey
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 
 @Composable
@@ -145,7 +146,7 @@ fun StoryDetailScreen(
                     listOf(
                         HelpItem(stringResource(R.string.detail_help_sections_heading), stringResource(R.string.detail_help_sections_body)),
                         HelpItem(stringResource(R.string.detail_help_chips_heading), stringResource(R.string.detail_help_chips_body)),
-                        HelpItem(stringResource(R.string.feed_help_tlp_heading), stringResource(R.string.feed_help_tlp_body)),
+                        HelpItem(stringResource(R.string.detail_help_tlp_heading), stringResource(R.string.detail_help_tlp_body)),
                     ),
             )
         }
