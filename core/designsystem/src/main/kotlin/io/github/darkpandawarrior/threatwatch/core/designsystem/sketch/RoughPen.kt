@@ -12,28 +12,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-
-/** How a [RoughShape]'s points are joined. */
-enum class ShapeKind { Polyline, Polygon, Curve }
-
-/**
- * A static outline in a local coordinate box (interleaved `x,y`). Define it once as a top-level `val`;
- * the pen caches one generated path per shape per boil variant and draws it translated and scaled.
- */
-class RoughShape(
-    val points: FloatArray,
-    val kind: ShapeKind = ShapeKind.Polygon,
-) {
-    internal val id: Int = counter.incrementAndGet()
-
-    private companion object {
-        val counter = AtomicInteger(0)
-    }
-}
 
 /**
  * The pencil: colour, line weight, roughness, the current boil variant and the path cache. One pen per
@@ -57,6 +38,7 @@ class RoughPen(
     internal val cache = HashMap<Long, Path>(256)
     private val strokes = HashMap<Int, Stroke>()
     internal val drawOn = DrawOnPath()
+    internal val contours = HashMap<Long, ContourSet>()
 
     fun stroke(width: Float): Stroke {
         val k = (width * 8f).toInt()
@@ -104,6 +86,21 @@ class RoughPen(
         val path = build(generator(k)).toPath()
         cache[k] = path
         return path
+    }
+
+    internal inline fun cachedContours(
+        kind: Int,
+        a: Int,
+        b: Int,
+        build: (RoughGenerator) -> RoughOps,
+    ): ContourSet {
+        val k = key(kind, a, b)
+        val hit = contours[k]
+        if (hit != null) return hit
+        if (contours.size >= MAX_CACHED_PATHS) contours.clear()
+        val set = build(generator(k)).toContourSet()
+        contours[k] = set
+        return set
     }
 
     internal companion object {
@@ -247,8 +244,8 @@ fun DrawScope.roughPathOn(
     width: Float = pen.strokeWidth,
 ) {
     if (fraction <= 0f) return
-    val path = pen.cached(RoughPen.KIND_SHAPE + shape.id, 0, 0) { generateShape(it, shape) }
-    drawLocal(pen.drawOn.trim(path, fraction), at, s, color, pen.stroke(width / s))
+    val set = pen.cachedContours(RoughPen.KIND_SHAPE + shape.id, 0, 0) { generateShape(it, shape) }
+    drawLocal(pen.drawOn.trim(set, fraction), at, s, color, pen.stroke(width / s))
 }
 
 /** Pencil hatching inside the closed outline of [shape]; use a light [color] or low alpha. */

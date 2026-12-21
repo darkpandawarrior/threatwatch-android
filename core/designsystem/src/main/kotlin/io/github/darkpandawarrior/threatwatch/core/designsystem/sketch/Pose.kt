@@ -148,6 +148,7 @@ object Poses {
     val CatchPlane = pose(lean = 6f, head = -6f, frontArm = 66f, frontForearm = 46f, backArm = 60f, backForearm = 50f)
     val SwingNetBack = pose(lean = -6f, frontArm = 146f, frontForearm = 30f, backArm = 130f, backForearm = 40f, frontThigh = 18f, frontKnee = 12f, backThigh = -16f, backKnee = 10f)
     val SwingNetFwd = pose(lean = 24f, frontArm = 66f, frontForearm = 8f, backArm = 56f, backForearm = 12f, frontThigh = 30f, frontKnee = 24f, backThigh = -22f, backKnee = 10f)
+    val Reach = pose(lean = 4f, head = -8f, frontArm = 122f, frontForearm = 10f, backArm = 8f)
     val Heave = pose(lean = 10f, head = 4f, frontArm = 70f, frontForearm = 60f, backArm = 60f, backForearm = 60f)
     val HeaveBack = pose(lean = 2f, head = 2f, frontArm = 100f, frontForearm = 50f, backArm = 90f, backForearm = 55f)
 }
