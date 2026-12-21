@@ -40,6 +40,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyS
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SketchGallery
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
@@ -137,11 +138,9 @@ fun AppRoot() {
                         )
                     },
                 )
-                // Placeholder: the debug lane replaces this entry.
+                // Stand-in until the debug screen lands: the gallery is the only debug content so far.
                 if (BuildConfig.DEBUG) {
-                    composable<DebugRoute> {
-                        Placeholder(R.string.placeholder_debug_title, R.string.placeholder_debug_body, Icons.Filled.Settings)
-                    }
+                    composable<DebugRoute> { SketchGallery() }
                 }
             }
         }
