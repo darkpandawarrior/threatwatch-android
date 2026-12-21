@@ -13,14 +13,14 @@ commit history, not from memory.
   system, offline cache, subscription data, subscription UI, security, sketch characters) and gave each lane its own git
   worktree, so lanes could not overwrite each other's files. Each lane had a written brief with the decisions already made
   and the tests it had to add.
-- **Review before merge.** I read every lane's diff before it went to main, reran its tests myself instead of trusting
-  the lane's report, and logged the decisions and API gaps as I went. DECISIONS.md and API_NOTES.md are built from that log.
+- **Review before merge.** No lane's report was taken on trust: every diff was reviewed before it went to main, and its
+  tests were rerun on main before the merge. Decisions and API gaps were logged as the work went. DECISIONS.md and API_NOTES.md are built from that log.
 - **Proving tests can fail.** For the behaviours the brief cares about most, I removed or broke the guard on purpose and
   checked that the test fails (listed below).
 - **Reuse of my own code.** Some design system and test helper code is adapted from my own earlier projects. That
   provenance is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), along with the Apache and MIT sources I adapted.
 
-## Where I rejected or corrected generated output
+## Where generated output was wrong and got corrected
 
 1. **Interceptor based fake backend, rejected.** The first design for the fake was an OkHttp interceptor returning canned
    responses. A short circuited 401 never reaches OkHttp's `Authenticator`, so the real refresh path would not have run,
@@ -37,13 +37,17 @@ commit history, not from memory.
 5. **A story screen inside the design system, rejected.** A proposal put the story detail screen in `:core:designsystem`.
    I rejected it: a design system should not hold a domain screen, and three entry points (feed, matches, push) share it.
    It became its own `:feature:story` module.
-6. **Deprecated `security-crypto`, rejected.** I did not use it to seal the push token. I wrote `SecretBox`
+## Alternatives I considered and ruled out by design
+
+These were decided before or while writing the code, not fixed after the fact.
+
+6. **Deprecated `security-crypto`.** I did not use it to seal the push token. I wrote `SecretBox`
    (AES-256-GCM, Android Keystore key, field name as associated data) and a test that the file on disk has no plaintext.
-7. **`UUID.fromString` for push parsing, rejected.** It accepts strings like `1-1-1-1-1`. `PushTarget.parse` uses a
+7. **`UUID.fromString` for push parsing.** It accepts strings like `1-1-1-1-1`. `PushTarget.parse` uses a
    canonical UUID pattern, and `PushTargetTest` includes that case.
-8. **A `SupervisorJob` in a ViewModel for delete, rejected.** It dies when the ViewModel clears, so a pending delete
+8. **A `SupervisorJob` in a ViewModel for delete.** It dies when the ViewModel clears, so a pending delete
     could be lost. The commit goes through `SubscriptionControls` on the app scope.
-9. **A PATCH that could carry `is_paused`, corrected.** The editor must not send it. I made the diff never write it
+9. **A PATCH that could carry `is_paused`.** The editor must not send it. I made the diff never write it
     and forced the original paused value before diffing, with a wire test.
 
 Two patterns I also avoided on purpose, because they are common and wrong here: reverting a failed toggle to `!enabled`
