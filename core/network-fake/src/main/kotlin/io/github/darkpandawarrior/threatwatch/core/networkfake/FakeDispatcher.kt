@@ -88,8 +88,10 @@ internal class FakeDispatcher(
                 // Stall: accept the request, then never answer, so the client hits a genuine read timeout.
                 return MockResponse.Builder().code(200).onResponseStart(SocketEffect.Stall).build()
             FailureMode.Offline ->
-                // Hang up with no response: OkHttp throws an IOException, which the app maps to NoConnection.
-                return MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
+                // Hang up mid-response: promise a body, then close before sending it. OkHttp throws an IOException
+                // (unexpected end of stream), which the app maps to NoConnection. Closing BEFORE any response would
+                // be retried by OkHttp on a fresh connection, and a one-shot failure would silently succeed.
+                return MockResponse.Builder().code(200).body("{}").onResponseBody(SocketEffect.CloseSocket()).build()
             else -> Unit
         }
 

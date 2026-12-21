@@ -5,7 +5,7 @@ import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import org.robolectric.RuntimeEnvironment
 
 /** Records what the data layer reports, so a test can assert "this failure was (not) worth a non-fatal". */
-class RecordingReporter : ErrorReporter {
+class RecordingErrorReporter : ErrorReporter {
     val recorded = mutableListOf<Pair<Throwable, Map<String, String>>>()
 
     override fun recordNonFatal(

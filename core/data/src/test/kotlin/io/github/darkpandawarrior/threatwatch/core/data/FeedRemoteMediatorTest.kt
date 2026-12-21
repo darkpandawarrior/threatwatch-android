@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit
 class FeedRemoteMediatorTest {
     private lateinit var db: ThreatWatchDatabase
     private val api = FakeThreatWatchApi((1..45).map { cardDto(it) })
-    private val reporter = RecordingReporter()
+    private val reporter = RecordingErrorReporter()
     private var clock = T0
     private var total: Int? = null
     private var freshness: FeedFreshness = FeedFreshness.Live

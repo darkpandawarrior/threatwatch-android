@@ -28,7 +28,7 @@ class NewsRepositoryCacheTest {
     private lateinit var db: ThreatWatchDatabase
     private lateinit var repo: NewsRepositoryImpl
     private val api = FakeThreatWatchApi().apply { story = storyDto("a") }
-    private val reporter = RecordingReporter()
+    private val reporter = RecordingErrorReporter()
 
     @Before
     fun setUp() {

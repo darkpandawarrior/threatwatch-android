@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * [Offline] makes the fake server hang up without answering, so the client sees a dropped connection
+ * [Offline] makes the fake server hang up mid-response, so the client sees a dropped connection
  * (`IOException` -> `NetworkError.NoConnection`). The server is in-process on localhost, so airplane mode
  * cannot do this; this is how the offline UI is exercised on the fake flavor.
  */
