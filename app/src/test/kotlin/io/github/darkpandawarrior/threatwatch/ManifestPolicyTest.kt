@@ -46,4 +46,54 @@ class ManifestPolicyTest {
         assertEquals(domains, legacy.children("exclude").map { it.getAttribute("domain") }.toSet())
         assertTrue(legacy.children("include").isEmpty())
     }
+
+    @Test
+    fun `only the launcher activity is exported and nothing forces cleartext or debuggable`() {
+        val components = application.childNodes.let { n -> (0 until n.length).map { n.item(it) }.filterIsInstance<Element>() }
+        val exported = components.filter { it.getAttributeNS(ns, "exported") == "true" }
+        assertEquals(listOf(".MainActivity"), exported.map { it.getAttributeNS(ns, "name") })
+        // Every component with an intent-filter must say exported explicitly (required on API 31+).
+        components.filter { it.children("intent-filter").isNotEmpty() }.forEach {
+            assertTrue(it.hasAttributeNS(ns, "exported"), "${it.getAttributeNS(ns, "name")} needs an explicit android:exported")
+        }
+        assertFalse(application.hasAttributeNS(ns, "usesCleartextTraffic"), "cleartext is governed by network_security_config only")
+        assertFalse(application.hasAttributeNS(ns, "debuggable"), "the build type decides debuggable, never the manifest")
+        assertEquals("@xml/network_security_config", application.getAttributeNS(ns, "networkSecurityConfig"))
+    }
+
+    @Test
+    fun `main network security config blocks cleartext, trusts system CAs and scopes user CAs to debug`() {
+        val cfg = xml("src/main/res/xml/network_security_config.xml")
+        val base = cfg.children("base-config").single()
+        assertEquals("false", base.getAttribute("cleartextTrafficPermitted"))
+        assertEquals(listOf("system"), base.children("trust-anchors").single().children("certificates").map { it.getAttribute("src") })
+        assertTrue(cfg.children("domain-config").isEmpty(), "main has no per-domain exceptions")
+        val debug = cfg.children("debug-overrides").single()
+        assertTrue(debug.children("trust-anchors").single().children("certificates").any { it.getAttribute("src") == "user" })
+    }
+
+    @Test
+    fun `the fake flavor config allows cleartext to loopback only`() {
+        val cfg = xml("src/fake/res/xml/network_security_config.xml")
+        assertEquals("false", cfg.children("base-config").single().getAttribute("cleartextTrafficPermitted"))
+        val domains = cfg.children("domain-config").flatMap { it.children("domain") }.map { it.textContent.trim() }.toSet()
+        assertEquals(setOf("127.0.0.1", "localhost"), domains)
+        assertTrue(cfg.children("debug-overrides").isEmpty())
+    }
+
+    @Test
+    fun `source rules - immutable pending intents, no WebView, no javascript bridge`() {
+        val roots = listOf("src", "../core", "../feature").map(::File)
+        val sources = roots.flatMap { r -> r.walkTopDown().filter { it.extension == "kt" && "/src/main/" in it.path.replace('\\', '/') + "/" || (it.extension == "kt" && it.path.startsWith("src/main")) }.toList() }
+        assertTrue(sources.isNotEmpty())
+        for (f in sources) {
+            // Comments may name the things we forbid (ExternalLinks explains why there is no WebView).
+            val text = f.readLines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") || it.trim().startsWith("/*") }.joinToString("\n")
+            Regex("""PendingIntent\.get\w+\(""").findAll(text).forEach { m ->
+                val call = text.substring(m.range.first, minOf(text.length, m.range.first + 400))
+                assertTrue("FLAG_IMMUTABLE" in call, "PendingIntent without FLAG_IMMUTABLE in ${f.path}")
+            }
+            assertFalse(Regex("""\bWebView\b|addJavascriptInterface|setJavaScriptEnabled""").containsMatchIn(text), "WebView use in ${f.path}")
+        }
+    }
 }

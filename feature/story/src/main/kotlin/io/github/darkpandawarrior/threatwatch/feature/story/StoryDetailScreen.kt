@@ -1,9 +1,5 @@
 package io.github.darkpandawarrior.threatwatch.feature.story
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +58,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyShar
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyTitleKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.security.ExternalLinks
 import io.github.darkpandawarrior.threatwatch.core.security.SecureWindow
 
 @Composable
@@ -83,20 +80,11 @@ fun StoryDetailDestination(
         state = state,
         onBack = onBack,
         onRetry = viewModel::load,
-        onOpenSource = { url -> if (!context.openUrl(url)) Toast.makeText(context, cannotOpen, Toast.LENGTH_SHORT).show() },
+        onOpenSource = { url -> if (!ExternalLinks.open(context, url)) Toast.makeText(context, cannotOpen, Toast.LENGTH_SHORT).show() },
         modifier = modifier,
         scopes = scopes,
     )
 }
-
-/** ACTION_VIEW rather than Custom Tabs: no extra dependency, and the reader's own browser is what they expect. */
-private fun Context.openUrl(url: String): Boolean =
-    try {
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    }
 
 @Composable
 fun StoryDetailScreen(
