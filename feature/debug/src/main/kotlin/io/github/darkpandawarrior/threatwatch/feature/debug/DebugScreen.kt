@@ -164,4 +164,5 @@ private fun DebugNotice.messageRes(): Int =
         DebugNotice.SignedOut -> R.string.debug_signed_out_notice
     }
 
-private val TOOLBAR_CLEARANCE = 96.dp
+// The toolbar is 64dp tall and floats 8dp above the bottom edge; the rest is breathing room so the last card is never under it.
+private val TOOLBAR_CLEARANCE = 120.dp

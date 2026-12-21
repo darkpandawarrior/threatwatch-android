@@ -33,4 +33,19 @@ class WindowRangeTest {
         assertNull(timelinePosition(start, end, end.plusSeconds(1)))
         assertEquals(0f, timelinePosition(start, start, start))
     }
+
+    @Test
+    fun `a short name wins when the platform has one`() =
+        assertEquals("IST", zoneLabel("IST", "India Standard Time", "GMT+05:30", "Asia/Kolkata"))
+
+    @Test
+    fun `an offset in place of a short name falls through to the full name`() =
+        assertEquals("India Standard Time", zoneLabel("GMT+05:30", "India Standard Time", "GMT+05:30", "Asia/Kolkata"))
+
+    @Test
+    fun `with no name at all the offset is used`() =
+        assertEquals("+05:30", zoneLabel("GMT+05:30", "GMT+05:30", "+05:30", "Asia/Kolkata"))
+
+    @Test
+    fun `UTC stays UTC`() = assertEquals("UTC", zoneLabel("UTC", "Coordinated Universal Time", "Z", "UTC"))
 }

@@ -22,7 +22,13 @@ fun formatWindowRange(
     val e = end.atZone(zone)
     val day = DateTimeFormatter.ofPattern("d MMM", locale)
     val time = DateTimeFormatter.ofPattern("HH:mm", locale)
-    val label = zone.getDisplayName(TextStyle.SHORT, locale).let { if (it == zone.id) e.format(DateTimeFormatter.ofPattern("zzz", locale)) else it }
+    val label =
+        zoneLabel(
+            short = zone.getDisplayName(TextStyle.SHORT, locale),
+            full = zone.getDisplayName(TextStyle.FULL, locale),
+            fallback = e.format(DateTimeFormatter.ofPattern("zzz", locale)),
+            zoneId = zone.id,
+        )
     return if (s.toLocalDate() == e.toLocalDate()) {
         "${s.format(day)}, ${s.format(time)} to ${e.format(time)} $label"
     } else {
@@ -43,4 +49,24 @@ fun timelinePosition(
     val span = Duration.between(start, end).toMillis()
     if (span <= 0) return 0f
     return (Duration.between(start, publishedAt).toMillis().toFloat() / span).coerceIn(0f, 1f)
+}
+
+/**
+ * The name a person would say for a zone. Some devices (ICU with an ambiguous abbreviation, like IST) answer the short
+ * form with a bare offset such as "GMT+05:30"; then the full name ("India Standard Time") reads better. The offset
+ * [fallback] is what is left when the platform knows no name at all.
+ */
+fun zoneLabel(
+    short: String,
+    full: String,
+    fallback: String,
+    zoneId: String,
+): String {
+    fun String.isName() = isNotBlank() && this != zoneId && !startsWith("GMT") && !startsWith("UTC+") && !startsWith("UTC-")
+    return when {
+        short == "UTC" || short == "GMT" -> short
+        short.isName() -> short
+        full.isName() -> full
+        else -> fallback
+    }
 }

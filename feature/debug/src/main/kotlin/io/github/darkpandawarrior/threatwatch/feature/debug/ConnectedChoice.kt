@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
@@ -54,8 +56,10 @@ fun <T> ConnectedChoice(
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                // The default 24dp side padding leaves "Timeout" and "Offline" no room in a four-way row.
+                contentPadding = PaddingValues(horizontal = 4.dp),
             ) {
-                Text(label(option), maxLines = 1)
+                Text(label(option), maxLines = 1, style = MaterialTheme.typography.labelMedium, softWrap = false)
             }
         }
     }

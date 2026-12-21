@@ -321,7 +321,8 @@ private fun EditorForm(
                 modifier = Modifier.padding(top = DesignTokens.Spacing.s),
             )
             FilterField.entries.filter { it != FilterField.Categories }.forEach { field ->
-                Column(Modifier.padding(top = DesignTokens.Spacing.m)) {
+                // An empty field is one line ("Sectors   + Add"); only a field with chips needs the room.
+                Column(Modifier.padding(top = if (draft.selected(field).isEmpty()) DesignTokens.Spacing.xs else DesignTokens.Spacing.m)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(field.label(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                         TextButton(onClick = { pickerField = field.wireName }, modifier = Modifier.heightIn(min = 48.dp)) {

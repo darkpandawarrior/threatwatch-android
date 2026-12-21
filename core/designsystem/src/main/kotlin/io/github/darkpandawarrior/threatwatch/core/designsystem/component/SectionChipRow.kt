@@ -3,6 +3,8 @@ package io.github.darkpandawarrior.threatwatch.core.designsystem.component
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -65,11 +67,11 @@ fun SectionChipRow(
                     .align(Alignment.CenterStart)
                     .offset(x = pillX)
                     .width(pillW)
-                    .height(36.dp)
+                    .height(CHIP_HEIGHT)
                     .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large),
             )
         }
-        Row {
+        Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
             options.forEach { option ->
                 val selected = option.key == selectedKey
                 val color by animateColorAsState(
@@ -82,13 +84,24 @@ fun SectionChipRow(
                         .onGloballyPositioned { bounds[option.key] = it.positionInParent().x.toInt() to it.size.width }
                         .minimumInteractiveComponentSize()
                         .clickable(role = Role.Tab) { onSelect(option.key) }
-                        .semantics { this.selected = selected }
-                        .padding(horizontal = DesignTokens.Spacing.l),
+                        .semantics { this.selected = selected },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(option.label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+                    // Unselected chips carry an outline (the FilterChip look) so they read as chips, not bare words;
+                    // the selected one is the sliding pill behind it.
+                    Box(
+                        Modifier
+                            .height(CHIP_HEIGHT)
+                            .then(if (selected) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large))
+                            .padding(horizontal = DesignTokens.Spacing.l),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(option.label, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1)
+                    }
                 }
             }
         }
     }
 }
+
+private val CHIP_HEIGHT = 36.dp
