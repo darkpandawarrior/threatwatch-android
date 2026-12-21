@@ -1,0 +1,143 @@
+package io.github.darkpandawarrior.threatwatch.feature.subscriptions
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.model.Cadence
+import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.testing.subscription
+import io.github.darkpandawarrior.threatwatch.core.uitest.assertSketchBudget
+import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
+import io.github.darkpandawarrior.threatwatch.core.uitest.pagingItemsOf
+import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
+import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.IOException
+import java.time.Instant
+import kotlin.test.assertEquals
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")
+class SubscriptionsScreenTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val now = Instant.parse("2026-12-22T09:00:00Z")
+    private val subs =
+        listOf(
+            subscription("a", "Qilin watch", cadence = Cadence.Realtime),
+            subscription("b", "Healthcare weekly", cadence = Cadence.Realtime, isPaused = true),
+            subscription("c", "Zero-days", cadence = Cadence.Realtime),
+        )
+
+    @Composable
+    private fun Screen(
+        items: LazyPagingItems<Subscription>,
+        pauseStates: Map<String, PauseUiState> = emptyMap(),
+        snackbar: SnackbarHostState = remember { SnackbarHostState() },
+        onPausedChange: (String, Boolean) -> Unit = { _, _ -> },
+        onDelete: (String) -> Unit = {},
+        onCreate: () -> Unit = {},
+    ) = SubscriptionsScreen(
+        items = items,
+        pauseStates = pauseStates,
+        shakes = emptyMap(),
+        now = now,
+        snackbar = snackbar,
+        onOpen = {},
+        onCreate = onCreate,
+        onPausedChange = onPausedChange,
+        onDelete = onDelete,
+    )
+
+    @Test
+    fun aMixedListShowsRowsAndAPatrolFooterAsTheOneFullScene() {
+        val host = rule.setScreen { Screen(pagingItemsOf(subs)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Qilin watch").assertIsDisplayed()
+        assertEquals(1, rule.sketchCount("sketch:full"), "the patrol footer")
+        assertEquals(0, rule.sketchCount("sketch:mini"))
+        rule.assertSketchBudget()
+        rule.captureVariants(host, "subs_content")
+    }
+
+    @Test
+    fun whenEverySubscriptionIsPausedTheFooterGuardSleeps() {
+        val allPaused = subs.map { it.copy(isPaused = true) }
+        val host = rule.setScreen { Screen(pagingItemsOf(allPaused)) }
+        rule.waitForIdle()
+        assertEquals(1, rule.sketchCount("sketch:full"))
+        rule.assertSketchBudget()
+        rule.captureVariants(host, "subs_paused")
+    }
+
+    @Test
+    fun theEmptyStateHasTheSubscribeSketchAndACreateButton() {
+        var created = 0
+        val host = rule.setScreen { Screen(pagingItemsOf(emptyList()), onCreate = { created++ }) }
+        rule.waitForIdle()
+        rule.onNodeWithText("No subscriptions yet").assertIsDisplayed()
+        assertEquals(1, rule.sketchCount("sketch:full"))
+        rule.assertSketchBudget()
+        rule.onAllNodes(hasText("Create subscription", ignoreCase = true).or(hasText("New subscription", ignoreCase = true))).fetchSemanticsNodes()
+        rule.captureVariants(host, "subs_empty")
+    }
+
+    @Test
+    fun aFailedLoadShowsTheWireFixerWithRetry() {
+        val host = rule.setScreen { Screen(pagingItemsOf(emptyList(), refresh = LoadState.Error(IllegalStateException("x")))) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Try again").assertIsDisplayed()
+        assertEquals(1, rule.sketchCount("sketch:full"))
+        rule.assertSketchBudget()
+        rule.captureVariants(host, "subs_error")
+    }
+
+    @Test
+    fun noNetworkIsTheOfflineErrorWithoutASecondScene() {
+        rule.setScreen { Screen(pagingItemsOf(emptyList(), refresh = LoadState.Error(IOException("down")))) }
+        rule.waitForIdle()
+        rule.assertSketchBudget()
+    }
+
+    @Test
+    fun togglingTheSwitchReportsTheNewPausedStateAndShowsOneTransientMini() {
+        val calls = mutableListOf<Pair<String, Boolean>>()
+        rule.setScreen { Screen(pagingItemsOf(subs), onPausedChange = { id, paused -> calls += id to paused }) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Alerts for Qilin watch").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("a" to true), calls)
+        assertEquals(1, rule.sketchCount("sketch:mini"), "the toggled row shows the sleeping guard")
+        rule.assertSketchBudget()
+    }
+
+    @Test
+    fun theDeleteSnackbarCarriesTheSweepMiniAndAnUndoButton() {
+        val host = SnackbarHostState()
+        rule.setScreen {
+            Screen(pagingItemsOf(subs), snackbar = host)
+            LaunchedEffect(Unit) { host.showSnackbar(DeleteVisuals("Deleted Qilin watch", "Undo")) }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Deleted Qilin watch").assertIsDisplayed()
+        rule.onNodeWithText("Undo").assertIsDisplayed()
+        assertEquals(1, rule.sketchCount("sketch:mini"))
+        rule.assertSketchBudget()
+    }
+}

@@ -3,5 +3,6 @@ plugins {
 }
 
 dependencies {
+    testImplementation(projects.core.uitest)
     implementation(projects.core.security)
 }

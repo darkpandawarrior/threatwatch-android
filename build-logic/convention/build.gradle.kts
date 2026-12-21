@@ -25,6 +25,7 @@ dependencies {
     compileOnly(libs.hilt.gradlePlugin)
     compileOnly(libs.googleServices.gradlePlugin)
     compileOnly(libs.firebaseCrashlytics.gradlePlugin)
+    compileOnly(libs.roborazzi.gradlePlugin)
 }
 
 gradlePlugin {

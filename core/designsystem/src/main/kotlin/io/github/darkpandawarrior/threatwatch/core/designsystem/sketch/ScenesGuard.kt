@@ -89,8 +89,7 @@ private class Reaction {
 }
 
 /**
- * A guard walks a line, stops to check a padlock on a gate post, walks on, turns and comes back. [compact] is the 32dp
- * strip for the feed header. Bump [reactKey] and the guard stops, looks up and points for about a second and a half.
+ * X * strip for the feed header. Bump [reactKey] and the guard stops, looks up and points for about a second and a half.
  */
 @Composable
 fun SentinelPatrol(
@@ -119,7 +118,7 @@ fun SentinelPatrol(
         return if (since in 0L..REACT_MS) since.toFloat() / REACT_MS else -1f
     }
     if (compact) {
-        SketchStage(modifier.fillMaxWidth().height(32.dp), 200f, 48f, description, playing, staticAtMs = 800L, strokeScale = 1.1f, kind = SketchKind.Mini) { f ->
+        SketchStage(modifier.fillMaxWidth().height(40.dp), 200f, 48f, description, playing, staticAtMs = 800L, strokeScale = 1.1f, kind = SketchKind.Mini) { f ->
             drawGround(f.pen, 46f, 4f, 196f)
             val x = tinyX.sample(f.timeMs)
             val right = tinyFace.sample(f.timeMs) > 0f

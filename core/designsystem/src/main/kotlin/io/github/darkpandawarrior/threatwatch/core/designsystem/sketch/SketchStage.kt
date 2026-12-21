@@ -153,7 +153,7 @@ fun SketchStage(
         } else {
             Modifier.clearAndSetSemantics { }
         }
-    Canvas(modifier.clipToBounds().then(a11y).testTag(kind.tag)) {
+    Canvas(modifier.clipToBounds().testTag(kind.tag).then(a11y)) {
         // A stage measured at zero size (first frame of an expanding or transitioning parent) has nothing to draw.
         if (size.minDimension <= 0f) return@Canvas
         val s = min(size.width / designWidth, size.height / designHeight)
