@@ -54,10 +54,21 @@ class FakeNewsRepository : NewsRepository {
         return storyResults.removeFirstOrNull() ?: Outcome.Failure(DataError.NotFound)
     }
 
+    /** Every type-ahead lookup a collector STARTED, and the ones that finished (a cancelled slow one never does). */
+    val filterCalls = mutableListOf<Pair<FilterField, String>>()
+    val filterCompleted = mutableListOf<Pair<FilterField, String>>()
+    var filterDelayMs: (FilterField, String) -> Long = { _, _ -> 0 }
+    var filterResult: (FilterField, String) -> Outcome<List<FilterOption>> = { _, _ -> Outcome.Success(emptyList()) }
+
     override suspend fun filterOptions(
         field: FilterField,
         prefix: String,
-    ): Outcome<List<FilterOption>> = Outcome.Success(emptyList())
+    ): Outcome<List<FilterOption>> {
+        filterCalls += field to prefix
+        delay(filterDelayMs(field, prefix))
+        filterCompleted += field to prefix
+        return filterResult(field, prefix)
+    }
 }
 
 fun card(

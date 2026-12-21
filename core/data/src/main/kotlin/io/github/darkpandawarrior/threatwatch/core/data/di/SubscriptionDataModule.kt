@@ -19,9 +19,11 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.data.device.WorkManagerDeviceWorkScheduler
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.NoOpSubscriptionErrorSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.PauseSender
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionControlsImpl
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionErrorSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionRepositoryImpl
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
+import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import javax.inject.Singleton
 
@@ -37,6 +39,8 @@ private val Context.pushTokenDataStore: DataStore<Preferences> by preferencesDat
 @InstallIn(SingletonComponent::class)
 abstract class SubscriptionDataModule {
     @Binds abstract fun subscriptionRepository(impl: SubscriptionRepositoryImpl): SubscriptionRepository
+
+    @Binds abstract fun subscriptionControls(impl: SubscriptionControlsImpl): SubscriptionControls
 
     @Binds abstract fun pauseSender(impl: SubscriptionRepositoryImpl): PauseSender
 

@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
-import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
@@ -17,26 +18,6 @@ import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/**
- * What the pause switch for one subscription should show. The UI draws [desired] (the user's last tap,
- * instantly); [confirmed] is the last value the server acknowledged; [syncing] is true while a request is
- * pending or in flight.
- */
-data class PauseUiState(
-    val desired: Boolean,
-    val confirmed: Boolean,
-    val syncing: Boolean,
-    val lastError: DataError? = null,
-)
-
-sealed interface PauseEvent {
-    /** The user's final choice for [id] was rejected and the switch has snapped back: shake it, show a snackbar. */
-    data class Failed(
-        val id: String,
-        val error: DataError? = null,
-    ) : PauseEvent
-}
 
 /**
  * Optimistic pause and resume that survives rapid tapping.

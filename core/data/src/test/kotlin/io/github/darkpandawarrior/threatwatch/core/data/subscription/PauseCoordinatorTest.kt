@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import kotlinx.coroutines.delay

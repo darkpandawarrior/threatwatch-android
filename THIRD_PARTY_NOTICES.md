@@ -21,6 +21,9 @@ Licence text: https://www.apache.org/licenses/LICENSE-2.0
 | `core/designsystem/.../state/ScreenStateContent.kt` | Doori `ScreenStateContent` and kmp-toolkit `ScreenState` | Kind-keyed cross-fade, Android string resources, trimmed states |
 | `core/designsystem/.../motion/SharedBounds.kt`, `app/.../AppRoot.kt` (shared transition layout) | Doori `WhatsNewSharedBounds`, `MilewayAppRoot` | Story keys, `SharedScopes` holder, reduced-motion no-op |
 | `core/testing/.../MainDispatcherRule.kt` | Doori `MainDispatcherRule` | Package renamed |
+| `core/designsystem/.../component/SearchPickerSheet.kt` | Doori `SearchablePickerSheet` (`PickerScaffold`) | Made public and stateless (the ViewModel owns the query), local-filter and async variants dropped, resource strings |
+| `feature/subscriptions/.../PendingDeleteViewModelPattern` (undo window in `SubscriptionsViewModel`) | HireSignal `PipelineViewModel` (`beginPendingTriage`) | Commit goes through `SubscriptionControls` so it survives the ViewModel; injectable window; snackbar owned by the ViewModel |
+| `feature/subscriptions/.../EditorSearch.kt` (type-ahead) | Doori `MasterSearchViewModel` | Per-field query flows, `flatMapLatest` over `NewsRepository.filterOptions`, per-field failure and retry |
 
 ## Libraries added in this lane
 
