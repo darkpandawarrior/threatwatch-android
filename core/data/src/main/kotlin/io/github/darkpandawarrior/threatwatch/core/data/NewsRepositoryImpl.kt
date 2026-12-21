@@ -1,8 +1,15 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
+import androidx.paging.ExperimentalPagingApi
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.map
+import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
+import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailDao
+import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
@@ -12,16 +19,31 @@ import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
+import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchJson
+import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
+import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
+import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
+import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.decodeFromString
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * [NewsRepository] over Retrofit. No `withContext(Dispatchers.IO)` anywhere: Retrofit's suspend functions
- * are main-safe, and the mapping is cheap.
+ * [NewsRepository] over Retrofit, with a Room cache behind two reads. No `withContext(Dispatchers.IO)`
+ * anywhere: Retrofit's suspend functions and Room's are main-safe, and the mapping is cheap.
+ *
+ * What is cached, and what deliberately is not:
+ *  - The UNFILTERED, UNSEARCHED feed is offline-first: Room is the list, a [FeedRemoteMediator] fills it.
+ *  - A filtered or searched feed stays network-only. The cache holds one ordered list; making it answer
+ *    arbitrary section/search combinations correctly (and evicting them) costs far more than an offline
+ *    search is worth, and a wrong cached search result is worse than an honest error.
+ *  - A story opened in full is written through on success and served from the cache when the server is unreachable.
  */
 @Singleton
 class NewsRepositoryImpl
@@ -29,21 +51,72 @@ class NewsRepositoryImpl
     constructor(
         private val api: ThreatWatchApi,
         private val reporter: ErrorReporter,
-    ) : NewsRepository {
+        private val feedDao: FeedDao,
+        private val storyDao: StoryDetailDao,
+    ) : NewsRepository, FeedCacheStatus {
         private val total = MutableStateFlow<Int?>(null)
         override val feedTotal: StateFlow<Int?> = total.asStateFlow()
 
-        override fun feed(query: FeedQuery): Flow<PagingData<StoryCard>> =
+        private val _freshness = MutableStateFlow<FeedFreshness>(FeedFreshness.Live)
+        override val freshness: StateFlow<FeedFreshness> = _freshness.asStateFlow()
+
+        // initialLoadSize == pageSize keeps offset == position, which both feed sources rely on.
+        private val config = PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH, enablePlaceholders = false)
+
+        override fun feed(query: FeedQuery): Flow<PagingData<StoryCard>> = if (query.isCacheable) cachedFeed() else networkFeed(query)
+
+        @OptIn(ExperimentalPagingApi::class)
+        private fun cachedFeed(): Flow<PagingData<StoryCard>> =
             Pager(
-                // initialLoadSize == pageSize keeps offset == position, which FeedPagingSource relies on.
-                config = PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH, enablePlaceholders = false),
+                config = config,
+                remoteMediator =
+                    FeedRemoteMediator(api, feedDao, reporter, System::currentTimeMillis, onTotal = { total.value = it }, onFreshness = { _freshness.value = it }),
+                pagingSourceFactory = feedDao::pagingSource,
+            ).flow.map { data -> data.map { it.toModel() } }
+
+        private fun networkFeed(query: FeedQuery): Flow<PagingData<StoryCard>> =
+            Pager(
+                config = config,
                 pagingSourceFactory = { FeedPagingSource(api, query, reporter) { total.value = it } },
             ).flow
 
         override suspend fun sections(): Outcome<List<Section>> =
             reporter.outcome("sections", { api.getSections() }) { dto -> dto.items.map { it.toModel() } }
 
-        override suspend fun story(key: String): Outcome<Story> = reporter.outcome("story", { api.getStory(key) }) { it.toModel() }
+        override suspend fun story(key: String): Outcome<Story> =
+            when (val result = apiCall { api.getStory(key) }) {
+                is NetworkResult.Success -> {
+                    cacheStory(result.value)
+                    Outcome.Success(result.value.toModel())
+                }
+                is NetworkResult.Failure -> {
+                    // Only "cannot reach the server" falls back to the cache; a 404 or a 5xx is the server's answer.
+                    val cached = if (result.error == NetworkError.NoConnection) cachedStory(key) else null
+                    cached?.let { Outcome.Success(it) } ?: Outcome.Failure(reporter.convert(result.error, "story"))
+                }
+            }
+
+        /** Best effort: a full disk or a closed database must not turn a good response into a failed load. */
+        private suspend fun cacheStory(dto: StoryDto) {
+            try {
+                storyDao.upsert(StoryDetailEntity(dto.activityKey, ThreatWatchJson.encodeToString(StoryDto.serializer(), dto), System.currentTimeMillis()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                reporter.recordNonFatal(e, mapOf("endpoint" to "story-cache-write"))
+            }
+        }
+
+        private suspend fun cachedStory(key: String): Story? =
+            try {
+                storyDao.get(key)?.let { ThreatWatchJson.decodeFromString(StoryDto.serializer(), it.json).toModel() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // An unreadable row (e.g. written by a build with a different DTO) is a miss, not a crash.
+                reporter.recordNonFatal(e, mapOf("endpoint" to "story-cache-read"))
+                null
+            }
 
         override suspend fun filterOptions(
             field: FilterField,
@@ -58,3 +131,6 @@ class NewsRepositoryImpl
             const val PREFETCH = 8
         }
     }
+
+/** Only the plain feed is cached: no section, no search text. */
+internal val FeedQuery.isCacheable: Boolean get() = sectionKey == null && text.isBlank()

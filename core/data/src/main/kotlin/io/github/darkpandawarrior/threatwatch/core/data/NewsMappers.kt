@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
+import io.github.darkpandawarrior.threatwatch.core.database.StoryCardEntity
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Section
@@ -42,6 +43,30 @@ internal fun StoryCardDto.toModel() =
         publishedAt = parseInstant(publishedTs),
         sectionLabel = sectionLabel,
         readTimeMinutes = readTimeMinutes ?: 0,
+    )
+
+internal fun StoryCardDto.toEntity(
+    position: Int,
+    cachedAt: Long,
+) = StoryCardEntity(
+    activityKey = activityKey,
+    title = title,
+    atAGlance = atAGlance.orEmpty(),
+    publishedAt = parseInstant(publishedTs).toEpochMilli(),
+    sectionLabel = sectionLabel,
+    readTimeMinutes = readTimeMinutes ?: 0,
+    position = position,
+    cachedAt = cachedAt,
+)
+
+internal fun StoryCardEntity.toModel() =
+    StoryCard(
+        activityKey = activityKey,
+        title = title,
+        atAGlance = atAGlance,
+        publishedAt = Instant.ofEpochMilli(publishedAt),
+        sectionLabel = sectionLabel,
+        readTimeMinutes = readTimeMinutes,
     )
 
 internal fun StoryDto.toModel() =

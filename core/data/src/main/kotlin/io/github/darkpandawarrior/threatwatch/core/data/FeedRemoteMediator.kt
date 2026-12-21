@@ -1,0 +1,100 @@
+package io.github.darkpandawarrior.threatwatch.core.data
+
+import androidx.paging.ExperimentalPagingApi
+import androidx.paging.LoadType
+import androidx.paging.PagingState
+import androidx.paging.RemoteMediator
+import androidx.paging.RemoteMediator.InitializeAction
+import androidx.paging.RemoteMediator.MediatorResult
+import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
+import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
+import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
+import io.github.darkpandawarrior.threatwatch.core.database.StoryCardEntity
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
+import io.github.darkpandawarrior.threatwatch.core.model.DataException
+import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
+import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
+import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
+import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
+import java.time.Instant
+import java.util.concurrent.TimeUnit
+
+/**
+ * Keeps the Room cache of the unfiltered feed in step with the server (the Paging codelab's
+ * `GithubRemoteMediator`, with the API's offset as the key instead of a page number). Room is the single
+ * source of truth for the list; the network only ever writes to it.
+ *
+ *  - REFRESH reloads from offset 0 and replaces the whole cache in one transaction.
+ *  - APPEND resumes at the stored `nextOffset`; a null one means the end was already reached.
+ *  - PREPEND never happens: the feed only grows downward.
+ *
+ * [onTotal] gets the server's `count` (or the cached row count when offline); [onFreshness] says whether
+ * the rows on screen are live or an offline fallback.
+ */
+@OptIn(ExperimentalPagingApi::class)
+internal class FeedRemoteMediator(
+    private val api: ThreatWatchApi,
+    private val dao: FeedDao,
+    private val reporter: ErrorReporter,
+    private val now: () -> Long,
+    private val onTotal: (Int) -> Unit,
+    private val onFreshness: (FeedFreshness) -> Unit,
+) : RemoteMediator<Int, StoryCardEntity>() {
+    /**
+     * A cache younger than [FRESH_FOR_MS] is shown as is, with no network call at launch; an older (or
+     * missing, or future-dated) one is refreshed straight away while the old rows stay on screen.
+     */
+    override suspend fun initialize(): InitializeAction {
+        val keys = dao.remoteKeys(FEED_KEY) ?: return InitializeAction.LAUNCH_INITIAL_REFRESH
+        onTotal(keys.total)
+        val age = now() - keys.lastRefreshedAt
+        return if (age in 0 until FRESH_FOR_MS) InitializeAction.SKIP_INITIAL_REFRESH else InitializeAction.LAUNCH_INITIAL_REFRESH
+    }
+
+    override suspend fun load(
+        loadType: LoadType,
+        state: PagingState<Int, StoryCardEntity>,
+    ): MediatorResult {
+        val offset =
+            when (loadType) {
+                LoadType.REFRESH -> 0
+                LoadType.PREPEND -> return MediatorResult.Success(endOfPaginationReached = true)
+                LoadType.APPEND -> dao.remoteKeys(FEED_KEY)?.nextOffset ?: return MediatorResult.Success(endOfPaginationReached = true)
+            }
+        return when (val result = apiCall { api.getFeed(limit = state.config.pageSize, offset = offset) }) {
+            is NetworkResult.Failure -> {
+                if (result.error == NetworkError.NoConnection) reportOffline()
+                MediatorResult.Error(DataException(reporter.convert(result.error, "feed")))
+            }
+            is NetworkResult.Success -> {
+                val page = result.value
+                val stamp = now()
+                val next = if (page.hasNext && page.items.isNotEmpty()) offset + page.items.size else null
+                val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = offset + i, cachedAt = stamp) }
+                if (loadType == LoadType.REFRESH) {
+                    dao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
+                } else {
+                    // An append is not a refresh: the freshness clock keeps the time of the last refresh.
+                    val refreshedAt = dao.remoteKeys(FEED_KEY)?.lastRefreshedAt ?: stamp
+                    dao.append(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = refreshedAt))
+                }
+                onTotal(page.count)
+                onFreshness(FeedFreshness.Live)
+                MediatorResult.Success(endOfPaginationReached = next == null)
+            }
+        }
+    }
+
+    /** Offline with something to show: say so and count what is cached. With nothing cached the screen's own error state speaks. */
+    private suspend fun reportOffline() {
+        val keys = dao.remoteKeys(FEED_KEY) ?: return
+        val cached = dao.count()
+        if (cached == 0) return
+        onTotal(cached)
+        onFreshness(FeedFreshness.Offline(Instant.ofEpochMilli(keys.lastRefreshedAt)))
+    }
+
+    companion object {
+        val FRESH_FOR_MS: Long = TimeUnit.MINUTES.toMillis(15)
+    }
+}
