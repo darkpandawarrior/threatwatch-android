@@ -16,6 +16,7 @@
     <string name="feed_empty_search_cta">Clear search</string>
     <string name="feed_append_error">Couldn\'t load more stories</string>
     <string name="feed_refresh_error">Couldn\'t refresh. Showing what is already loaded.</string>
+    <string name="feed_offline_banner">Offline: showing stories from %1$s</string>
     <string name="feed_help_title">Threat feed</string>
     <string name="feed_help_feed_heading">The feed</string>
     <string name="feed_help_feed_body">Newest reports first. Pull down to refresh; tap a card to read the full analysis.</string>

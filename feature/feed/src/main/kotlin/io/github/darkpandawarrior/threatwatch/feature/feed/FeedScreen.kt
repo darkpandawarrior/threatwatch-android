@@ -93,6 +93,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 
 /** Hilt entry point of the feed. [onOpenStory] gets the card so the detail can show its title at once. */
@@ -107,11 +110,13 @@ fun FeedDestination(
     val section by viewModel.selectedSection.collectAsStateWithLifecycle()
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val total by viewModel.total.collectAsStateWithLifecycle()
+    val offlineSince by viewModel.offlineSince.collectAsStateWithLifecycle()
     val items = viewModel.feed.collectAsLazyPagingItems()
     FeedScreen(
         items = items,
         initialQuery = query,
         total = total,
+        offlineSince = offlineSince,
         sections = sections,
         selectedSection = section,
         onQueryChange = viewModel::onQueryChange,
@@ -129,6 +134,7 @@ fun FeedScreen(
     items: LazyPagingItems<StoryCardModel>,
     initialQuery: String,
     total: Int?,
+    offlineSince: Instant?,
     sections: SectionsState,
     selectedSection: String?,
     onQueryChange: (String) -> Unit,
@@ -188,10 +194,10 @@ fun FeedScreen(
             ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
                 // The same paged results, so they update as you type. No shared scopes here: the card in
                 // the list behind owns the shared keys, and two owners of one key is an error.
-                StoryList(items, queryText, rememberLazyListState(), { textState.clearText() }, onOpenStory, null, Modifier)
+                StoryList(items, queryText, offlineSince, rememberLazyListState(), { textState.clearText() }, onOpenStory, null, Modifier)
             }
             SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
-            FeedBody(items, queryText, listState, hero, { textState.clearText() }, onOpenStory, scopes, onRetrySections, Modifier.weight(1f))
+            FeedBody(items, queryText, offlineSince, listState, hero, { textState.clearText() }, onOpenStory, scopes, onRetrySections, Modifier.weight(1f))
         }
         MorphingFab(
             visible = showTop,
@@ -297,6 +303,7 @@ private fun SectionsRow(
 private fun FeedBody(
     items: LazyPagingItems<StoryCardModel>,
     query: String,
+    offlineSince: Instant?,
     listState: LazyListState,
     hero: HeroCollapse,
     onClearSearch: () -> Unit,
@@ -328,7 +335,7 @@ private fun FeedBody(
         state = pullState,
         indicator = { ExpressivePullToRefreshIndicator(pullState, pulling, Modifier.align(Alignment.TopCenter)) },
     ) {
-        StoryList(items, query, listState, onClearSearch, onOpenStory, scopes, Modifier)
+        StoryList(items, query, offlineSince, listState, onClearSearch, onOpenStory, scopes, Modifier)
     }
 }
 
@@ -337,6 +344,7 @@ private fun FeedBody(
 private fun StoryList(
     items: LazyPagingItems<StoryCardModel>,
     query: String,
+    offlineSince: Instant?,
     listState: LazyListState,
     onClearSearch: () -> Unit,
     onOpenStory: (StoryCardModel) -> Unit,
@@ -346,13 +354,16 @@ private fun StoryList(
     val refresh = items.loadState.refresh
     val refreshError = (refresh as? LoadState.Error)?.error?.toDataError()
     val refreshErrorText = refreshError?.userMessage()
+    // A failed refresh with a saved copy on screen is the offline case: its own banner, not the generic one.
+    val offlineNotice = offlineSince?.let { stringResource(R.string.feed_offline_banner, rememberClockTime(it)) }
     val state: ScreenState<Unit> =
         when {
             items.itemCount > 0 ->
                 ScreenState.Content(
                     Unit,
                     isStale = refresh is LoadState.Loading,
-                    partialError = refreshErrorText?.let { stringResource(R.string.feed_refresh_error) },
+                    partialError = refreshErrorText?.takeIf { offlineNotice == null }?.let { stringResource(R.string.feed_refresh_error) },
+                    offlineNotice = offlineNotice,
                 )
             refresh is LoadState.Loading -> ScreenState.Loading
             refreshError != null -> if (refreshError.isOffline()) ScreenState.NoNetwork else ScreenState.Error(refreshErrorText.orEmpty())
@@ -448,3 +459,10 @@ private val HERO_HEIGHT = 148.dp
 private const val SHOW_TOP_AFTER = 4
 private const val SKELETON_COUNT = 4
 private const val PULL_TIMEOUT_MS = 20_000L
+
+/** "14:05" in the user's locale and zone: when the saved copy was fetched. */
+@Composable
+private fun rememberClockTime(at: Instant): String {
+    val formatter = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()) }
+    return remember(at) { formatter.format(at) }
+}

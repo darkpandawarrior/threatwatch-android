@@ -1,27 +1,34 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FeedViewModelTest {
     @get:Rule val main = MainDispatcherRule()
     private val repo = FakeNewsRepository()
+    private val cache = FakeFeedCacheStatus()
 
-    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = FeedViewModel(repo, saved)
+    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = FeedViewModel(repo, cache, saved)
 
     @Test
     fun `keystrokes inside the debounce window make exactly one request`() = runTest {
@@ -135,5 +142,42 @@ class FeedViewModelTest {
         vm.loadSections() // already loaded: no second fetch
         runCurrent()
         assertIs<SectionsState.Loaded>(vm.sections.value)
+    }
+
+    @Test
+    fun `the offline banner shows the saved copy's time and clears when the feed is live again`() = runTest {
+        val vm = viewModel()
+        vm.offlineSince.onEach { }.launchIn(backgroundScope)
+        runCurrent()
+        assertNull(vm.offlineSince.value)
+
+        val fetchedAt = Instant.parse("2026-12-22T14:05:00Z")
+        cache.state.value = FeedFreshness.Offline(fetchedAt)
+        runCurrent()
+        assertEquals(fetchedAt, vm.offlineSince.value)
+
+        cache.state.value = FeedFreshness.Live
+        runCurrent()
+        assertNull(vm.offlineSince.value, "a successful retry removes the banner")
+    }
+
+    @Test
+    fun `the banner hides for a section or a search, which are never cached`() = runTest {
+        val vm = viewModel()
+        vm.offlineSince.onEach { }.launchIn(backgroundScope)
+        cache.state.value = FeedFreshness.Offline(Instant.parse("2026-12-22T14:05:00Z"))
+        runCurrent()
+        assertEquals(Instant.parse("2026-12-22T14:05:00Z"), vm.offlineSince.value)
+
+        vm.onSectionSelected("ransomware")
+        runCurrent()
+        assertNull(vm.offlineSince.value)
+        vm.onSectionSelected(null)
+        runCurrent()
+        assertEquals(Instant.parse("2026-12-22T14:05:00Z"), vm.offlineSince.value, "back to the plain feed: the notice returns")
+
+        vm.onQueryChange("qilin")
+        runCurrent()
+        assertNull(vm.offlineSince.value)
     }
 }

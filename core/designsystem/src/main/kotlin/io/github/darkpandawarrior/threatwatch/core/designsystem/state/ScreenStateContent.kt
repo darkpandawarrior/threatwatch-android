@@ -1,7 +1,10 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.state
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -26,6 +30,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,11 +67,14 @@ sealed interface ScreenState<out T> {
     /**
      * [isStale]: cached data is on screen while a refresh runs (a thin progress bar, never a blank screen).
      * [partialError]: some data loaded and some did not (an inline banner over what did load).
+     * [offlineNotice]: what is shown is a saved copy because the server cannot be reached (a banner that
+     * slides in and out; it replaces [partialError] when both would apply).
      */
     data class Content<T>(
         val data: T,
         val isStale: Boolean = false,
         val partialError: String? = null,
+        val offlineNotice: String? = null,
     ) : ScreenState<T>
 }
 
@@ -115,6 +125,7 @@ fun <T> ScreenStateContent(
                     if (shown.isStale) {
                         LinearProgressIndicator(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite })
                     }
+                    OfflineNoticeBanner(shown.offlineNotice, onRetry)
                     shown.partialError?.let { PartialErrorBanner(it, onRetry) }
                     Box(Modifier.weight(1f)) { content(shown.data) }
                 }
@@ -147,6 +158,45 @@ fun PartialErrorBanner(
         Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         if (onRetry != null) {
             TextButton(onClick = onRetry) { Text(stringResource(R.string.ds_retry), style = MaterialTheme.typography.labelMedium) }
+        }
+    }
+}
+
+/**
+ * "You are looking at a saved copy": slides in when [message] appears and out when it goes null, keeping the
+ * last text on screen while it collapses. Polite live region, so TalkBack announces it once without
+ * stealing focus. Instant under reduced motion.
+ */
+@Composable
+fun OfflineNoticeBanner(
+    message: String?,
+    onRetry: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    var lastMessage by remember { mutableStateOf(message.orEmpty()) }
+    if (message != null && message != lastMessage) lastMessage = message
+    val reduced = LocalReducedMotion.current
+    val duration = if (reduced) 0 else MotionTokens.Duration.MEDIUM2
+    AnimatedVisibility(
+        visible = message != null,
+        modifier = modifier,
+        enter = expandVertically(tween(duration)) + fadeIn(tween(duration)),
+        exit = shrinkVertically(tween(duration)) + fadeOut(tween(duration)),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(ThreatColors.warning.copy(alpha = 0.14f))
+                .padding(horizontal = DesignTokens.Spacing.l, vertical = DesignTokens.Spacing.s)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.Info, contentDescription = null, tint = ThreatColors.warning, modifier = Modifier.size(DesignTokens.Size.iconInline))
+            Spacer(Modifier.width(DesignTokens.Spacing.s))
+            Text(lastMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            if (onRetry != null) {
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.ds_retry), style = MaterialTheme.typography.labelMedium) }
+            }
         }
     }
 }
