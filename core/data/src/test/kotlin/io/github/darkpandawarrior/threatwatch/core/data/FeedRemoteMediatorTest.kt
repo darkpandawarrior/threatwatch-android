@@ -121,7 +121,7 @@ class FeedRemoteMediatorTest {
     }
 
     @Test
-    fun `an empty page that claims has_next ends instead of looping`() = runTest {
+    fun `an empty feed ends pagination`() = runTest {
         api.stories = emptyList()
         assertEquals(MediatorResult.Success(endOfPaginationReached = true), mediator().load(LoadType.REFRESH, state))
         assertEquals(0, db.feedDao().count())
