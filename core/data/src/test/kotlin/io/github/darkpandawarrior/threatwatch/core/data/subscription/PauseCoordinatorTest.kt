@@ -41,7 +41,7 @@ class PauseCoordinatorTest {
     private fun TestScope.coordinator(
         server: FakeServer,
         cache: SubscriptionCache = SubscriptionCache(),
-    ) = PauseCoordinator(server, cache, backgroundScope)
+    ) = PauseCoordinator(server, cache, appScope())
 
     @Test
     fun `five rapid taps end on the last tap with at most two requests`() =
@@ -110,7 +110,7 @@ class PauseCoordinatorTest {
             val server = FakeServer(initial = mapOf("a" to false), failIds = setOf("a"))
             val c = coordinator(server)
             val events = CopyOnWriteArrayList<PauseEvent>()
-            backgroundScope.launchCollect(c.events, events)
+            appScope().launchCollect(c.events, events)
             c.setPaused("a", true)
             advanceUntilIdle()
             assertEquals(PauseUiState(desired = false, confirmed = false, syncing = false, lastError = DataError.Network.Timeout), c.states.value["a"])
@@ -123,7 +123,7 @@ class PauseCoordinatorTest {
             val server = FakeServer(initial = mapOf("a" to false), failIds = setOf("a"))
             val c = coordinator(server)
             val events = CopyOnWriteArrayList<PauseEvent>()
-            backgroundScope.launchCollect(c.events, events)
+            appScope().launchCollect(c.events, events)
             c.setPaused("a", true)
             delay(10)
             c.setPaused("a", false)
@@ -184,7 +184,7 @@ class PauseCoordinatorTest {
         runTest {
             var calls = 0
             val stubborn = PauseSender { id, _ -> calls++.let { Outcome.Success(model(id, paused = false, updatedAt = "2026-10-24T00:00:%02dZ".format(calls))) } }
-            val c = PauseCoordinator(stubborn, SubscriptionCache(), backgroundScope)
+            val c = PauseCoordinator(stubborn, SubscriptionCache(), appScope())
             c.setPaused("a", true)
             advanceUntilIdle()
             assertEquals(1, calls)

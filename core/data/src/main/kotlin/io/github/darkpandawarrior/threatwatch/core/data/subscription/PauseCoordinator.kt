@@ -82,7 +82,7 @@ class PauseCoordinator
             scope.launch { drain(id) }
         }
 
-        private suspend fun drain(id: String) =
+        private suspend fun drain(id: String): Unit =
             locks.getOrPut(id) { Mutex() }.withLock {
                 while (true) {
                     val state = _states.value[id] ?: return

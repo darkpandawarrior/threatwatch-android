@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data.device
 
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.appScope
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import kotlinx.coroutines.test.TestScope
@@ -50,14 +51,14 @@ class DeviceRegistrarTest {
             assertEquals(emptyList(), scheduler.calls.toList())
         }
 
-    private fun TestScope.session(signedOut: Boolean) = SessionManager(FixedTokenSource(), FlagStore(signedOut), backgroundScope)
+    private fun TestScope.session(signedOut: Boolean) = SessionManager(FixedTokenSource(), FlagStore(signedOut), appScope())
 
     @Test
     fun `sign-in triggers the pending registration exactly once per transition`() =
         runTest {
             store.setLatestToken("t1")
             val session = session(signedOut = true)
-            val observer = SessionObserver(session, registrar, backgroundScope)
+            val observer = SessionObserver(session, registrar, appScope())
             observer.start()
             observer.start() // idempotent
             advanceUntilIdle()
@@ -72,6 +73,7 @@ class DeviceRegistrarTest {
             assertEquals(listOf("register"), scheduler.calls.toList())
 
             session.signOut()
+            advanceUntilIdle() // the observer must see the signed-out state, StateFlow conflates
             session.signIn(AccessToken("c"))
             advanceUntilIdle()
             assertEquals(listOf("register", "register"), scheduler.calls.toList())
@@ -81,7 +83,7 @@ class DeviceRegistrarTest {
     fun `sign-in with nothing pending enqueues nothing`() =
         runTest {
             val session = session(signedOut = true)
-            SessionObserver(session, registrar, backgroundScope).start()
+            SessionObserver(session, registrar, appScope()).start()
             advanceUntilIdle()
             session.signIn(AccessToken("a"))
             advanceUntilIdle()

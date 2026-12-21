@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.core.data.device
 import androidx.work.ListenableWorker.Result
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.ApiHarness
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.RecordingSink
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.appScope
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -22,7 +23,7 @@ class DeviceRunnerTest {
     @After fun tearDown() = http.close()
 
     private fun TestScope.runner(signedOut: Boolean = false): DeviceRegistrationRunner {
-        val session = SessionManager(FixedTokenSource(), FlagStore(signedOut), backgroundScope)
+        val session = SessionManager(FixedTokenSource(), FlagStore(signedOut), appScope())
         advanceUntilIdle() // let the persisted sign-out flag apply
         return DeviceRegistrationRunner(session, store, DeviceRepositoryImpl(http.api, store, { "Acme Phone 1" }, sink))
     }
@@ -64,7 +65,7 @@ class DeviceRunnerTest {
     fun `no token yet means nothing sent`() =
         runTest {
             val empty = InMemoryPushTokenStore()
-            val session = SessionManager(FixedTokenSource(), FlagStore(false), backgroundScope)
+            val session = SessionManager(FixedTokenSource(), FlagStore(false), appScope())
             val r = DeviceRegistrationRunner(session, empty, DeviceRepositoryImpl(http.api, empty, { "x" }, sink))
             assertEquals(DeviceRun.Done, r.register())
         }
