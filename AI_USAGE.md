@@ -41,9 +41,9 @@ commit history, not from memory.
    (AES-256-GCM, Android Keystore key, field name as associated data) and a test that the file on disk has no plaintext.
 7. **`UUID.fromString` for push parsing, rejected.** It accepts strings like `1-1-1-1-1`. `PushTarget.parse` uses a
    canonical UUID pattern, and `PushTargetTest` includes that case.
-9. **A `SupervisorJob` in a ViewModel for delete, rejected.** It dies when the ViewModel clears, so a pending delete
+8. **A `SupervisorJob` in a ViewModel for delete, rejected.** It dies when the ViewModel clears, so a pending delete
     could be lost. The commit goes through `SubscriptionControls` on the app scope.
-8. **A PATCH that could carry `is_paused`, corrected.** The editor must not send it. I made the diff never write it
+9. **A PATCH that could carry `is_paused`, corrected.** The editor must not send it. I made the diff never write it
     and forced the original paused value before diffing, with a wire test.
 
 Two patterns I also avoided on purpose, because they are common and wrong here: reverting a failed toggle to `!enabled`
