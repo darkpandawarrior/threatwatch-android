@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ThreatWatch</string>
+    <string name="nav_feed">Feed</string>
+    <string name="nav_subscriptions">Alerts</string>
+    <string name="nav_debug">Debug</string>
+    <string name="placeholder_subscriptions_title">Subscriptions</string>
+    <string name="placeholder_subscriptions_body">Get a push when stories matching your filters are published.</string>
+    <string name="placeholder_debug_title">Debug console</string>
+    <string name="placeholder_debug_body">Backend controls and device details for development builds.</string>
 </resources>

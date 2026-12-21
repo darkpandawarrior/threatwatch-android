@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Window theme shown before Compose draws: dark so the cold start does not flash white. -->
+    <!-- Window theme once Compose is up: dark so the cold start does not flash white. -->
     <style name="Theme.ThreatWatch" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ic_launcher_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Launch theme: the AndroidX splash screen (the system one on Android 12+, a backport below). -->
+    <style name="Theme.ThreatWatch.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.ThreatWatch</item>
     </style>
 </resources>

@@ -2,6 +2,7 @@ plugins {
     id("threatwatch.android.application")
     id("threatwatch.hilt")
     id("threatwatch.android.application.firebase")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -29,6 +30,10 @@ android {
             val liveBaseUrl =
                 providers.gradleProperty("threatwatch.liveBaseUrl").orElse("https://api.example.com/api/v1/").get()
             buildConfigField("String", "API_BASE_URL", "\"$liveBaseUrl\"")
+            // Dev-only bearer token for the live API (-Pthreatwatch.liveToken=...). Empty by default; a real
+            // build would exchange a refresh token instead (see LiveTokenSource).
+            val liveToken = providers.gradleProperty("threatwatch.liveToken").orElse("").get()
+            buildConfigField("String", "LIVE_TOKEN", "\"$liveToken\"")
         }
     }
 
@@ -61,6 +66,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

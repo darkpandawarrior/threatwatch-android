@@ -1,0 +1,161 @@
+package io.github.darkpandawarrior.threatwatch
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
+import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
+import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
+import io.github.darkpandawarrior.threatwatch.feature.feed.StoryDetailDestination
+import io.github.darkpandawarrior.threatwatch.feature.feed.StoryDetailRoute
+import kotlin.reflect.KClass
+
+private data class TopLevel(
+    val route: Any,
+    val routeClass: KClass<*>,
+    val labelRes: Int,
+    val icon: ImageVector,
+)
+
+/** Bottom navigation. Debug is compiled in but only listed in debuggable builds. */
+private val topLevelDestinations: List<TopLevel> =
+    buildList {
+        add(TopLevel(FeedRoute, FeedRoute::class, R.string.nav_feed, Icons.Filled.Home))
+        add(TopLevel(SubscriptionsRoute, SubscriptionsRoute::class, R.string.nav_subscriptions, Icons.Filled.Notifications))
+        if (BuildConfig.DEBUG) add(TopLevel(DebugRoute, DebugRoute::class, R.string.nav_debug, Icons.Filled.Settings))
+    }
+
+/**
+ * The app shell: bottom navigation over a type-safe NavHost, all wrapped in one `SharedTransitionLayout`
+ * so a story card's title and section chip fly into the detail screen. Destination transitions use the
+ * expressive spatial spring (and are cut under reduced motion); predictive back is enabled in the manifest.
+ * The shared-bounds wiring is adapted from the Mileway app's root.
+ */
+@Composable
+fun AppRoot() {
+    val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val destination = backStack?.destination
+    val showBottomBar = destination?.hierarchy?.any { d -> topLevelDestinations.any { d.hasRoute(it.routeClass) } } == true
+    val reduced = LocalReducedMotion.current
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val spatial = motionSpatialSpring<Float>(reduced)
+
+    val enter: EnterTransition = if (reduced) EnterTransition.None else fadeIn(effects) + scaleIn(spatial, initialScale = 0.96f)
+    val exit: ExitTransition = if (reduced) ExitTransition.None else fadeOut(effects)
+    val popEnter: EnterTransition = if (reduced) EnterTransition.None else fadeIn(effects) + scaleIn(spatial, initialScale = 1.04f)
+    val popExit: ExitTransition = if (reduced) ExitTransition.None else fadeOut(effects) + scaleOut(spatial, targetScale = 0.96f)
+
+    Scaffold(
+        bottomBar = {
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = if (reduced) EnterTransition.None else slideInVertically(motionSpatialSpring(false)) { it },
+                exit = if (reduced) ExitTransition.None else slideOutVertically(motionSpatialSpring(false)) { it },
+            ) {
+                NavigationBar {
+                    topLevelDestinations.forEach { top ->
+                        NavigationBarItem(
+                            selected = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true,
+                            onClick = { navController.navigateTopLevel(top.route) },
+                            icon = { Icon(top.icon, contentDescription = null) },
+                            label = { Text(stringResource(top.labelRes)) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { inner ->
+        // Only the bottom inset is applied: each screen handles the status bar itself (the feed's hero
+        // draws behind it), so applying the top here would leave an empty band above the header.
+        SharedTransitionLayout(Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
+            val sharedTransition = this
+            NavHost(
+                navController = navController,
+                startDestination = FeedRoute,
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = { enter },
+                exitTransition = { exit },
+                popEnterTransition = { popEnter },
+                popExitTransition = { popExit },
+            ) {
+                composable<FeedRoute> {
+                    FeedDestination(
+                        onOpenStory = { card ->
+                            navController.navigate(StoryDetailRoute(key = card.activityKey, title = card.title, section = card.sectionLabel))
+                        },
+                        scopes = SharedScopes(sharedTransition, this),
+                    )
+                }
+                composable<StoryDetailRoute> {
+                    StoryDetailDestination(onBack = navController::navigateUp, scopes = SharedScopes(sharedTransition, this))
+                }
+                // Placeholders: the subscriptions and debug lanes replace these two entries.
+                composable<SubscriptionsRoute> {
+                    Placeholder(R.string.placeholder_subscriptions_title, R.string.placeholder_subscriptions_body, Icons.Filled.Notifications)
+                }
+                if (BuildConfig.DEBUG) {
+                    composable<DebugRoute> {
+                        Placeholder(R.string.placeholder_debug_title, R.string.placeholder_debug_body, Icons.Filled.Settings)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Placeholder(
+    titleRes: Int,
+    bodyRes: Int,
+    icon: ImageVector,
+) {
+    Box(Modifier.fillMaxSize()) {
+        EmptyState(title = stringResource(titleRes), body = stringResource(bodyRes), icon = icon)
+    }
+}
+
+/** Standard bottom-nav behaviour: one copy of each tab, state kept when switching away and back. */
+private fun NavHostController.navigateTopLevel(route: Any) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
