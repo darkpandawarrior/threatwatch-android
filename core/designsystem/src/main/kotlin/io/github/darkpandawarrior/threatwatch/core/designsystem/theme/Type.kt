@@ -1,7 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.theme
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -30,6 +29,3 @@ internal val ThreatTypography: Typography =
             labelSmall = labelSmall.copy(fontFamily = Data, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp),
         )
     }
-
-/** Mono caption for ids, hashes and counters; [TextStyle] so call sites can still override colour. */
-val DataStyle: TextStyle = TextStyle(fontFamily = Data, fontWeight = FontWeight.Medium, fontSize = 13.sp, letterSpacing = 0.3.sp)

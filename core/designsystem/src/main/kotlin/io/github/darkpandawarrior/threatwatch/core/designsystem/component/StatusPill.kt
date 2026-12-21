@@ -27,10 +27,18 @@ fun StatusPill(
     label: String,
     tone: StatusTone,
     modifier: Modifier = Modifier,
+) = StatusPill(label, tone.color, modifier)
+
+/** The same pill in any [color] (the ransomware marker uses its own theme colour). */
+@Composable
+fun StatusPill(
+    label: String,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier,
-        color = tone.color.copy(alpha = 0.14f),
+        color = color.copy(alpha = 0.14f),
         shape = CircleShape,
     ) {
         Row(
@@ -46,13 +54,13 @@ fun StatusPill(
                     Modifier
                         .size(DesignTokens.Spacing.s)
                         .clip(CircleShape)
-                        .background(tone.color),
+                        .background(color),
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = tone.color.asLabelOn(MaterialTheme.colorScheme.onSurface),
+                color = color.asLabelOn(MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.padding(start = DesignTokens.Spacing.s),
             )
         }

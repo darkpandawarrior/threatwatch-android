@@ -53,7 +53,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.Sectio
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChip
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusPill
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusTone
+import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TlpBadge
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
@@ -182,7 +182,7 @@ private fun DetailHeader(
                 if (section.isNotEmpty()) SectionChip(section, Modifier.storySharedBounds(storySectionKey(key), scopes))
                 if (story != null) TlpBadge(story.tlp, glow = true)
                 if (story?.isRansomware == true) {
-                    StatusPill(stringResource(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_ransomware), StatusTone.Danger)
+                    StatusPill(stringResource(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_ransomware), ThreatColors.ransomware)
                 }
             }
             Text(

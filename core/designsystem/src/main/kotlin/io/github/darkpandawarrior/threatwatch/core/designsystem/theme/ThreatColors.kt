@@ -1,6 +1,5 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.theme
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -10,8 +9,7 @@ import androidx.compose.ui.graphics.Color
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 
 /**
- * Colours that have no Material role slot: status states, the accent glow, raised-surface and border
- * tokens. Provided once by `ThreatWatchTheme`, read through [ThreatColors] so screens never hard-code a hex.
+ * Colours that have no Material role slot: status states and the ransomware marker. Provided once by `ThreatWatchTheme`, read through [ThreatColors] so screens never hard-code a hex.
  * Shape adapted from the toolkit's `SemanticColors`; the multi-variant machinery stayed behind.
  */
 @Immutable
@@ -21,11 +19,6 @@ data class SemanticColors(
     val info: Color,
     val success: Color,
     val ransomware: Color,
-    val accentGlow: Color,
-    val border: Color,
-    val surfaceRaised: Color,
-    /** Dark schemes paint a soft glow on raised and highlighted surfaces; light schemes do not. */
-    val useGlow: Boolean,
 )
 
 internal val DarkSemanticColors =
@@ -35,10 +28,6 @@ internal val DarkSemanticColors =
         info = Color(0xFF6FB8FF),
         success = Color(0xFF4BE3A0),
         ransomware = Color(0xFFFF4D8D),
-        accentGlow = Color(0xFF5CE1E6),
-        border = Color(0xFF2C3A45),
-        surfaceRaised = Color(0xFF1B2733),
-        useGlow = true,
     )
 
 internal val LightSemanticColors =
@@ -48,10 +37,6 @@ internal val LightSemanticColors =
         info = Color(0xFF0B5FA5),
         success = Color(0xFF0A6E4C),
         ransomware = Color(0xFFB4005F),
-        accentGlow = Color(0xFF006874),
-        border = Color(0xFFBFC8CD),
-        surfaceRaised = Color(0xFFE4EAED),
-        useGlow = false,
     )
 
 val LocalSemanticColors: ProvidableCompositionLocal<SemanticColors> = staticCompositionLocalOf { DarkSemanticColors }
@@ -59,15 +44,7 @@ val LocalSemanticColors: ProvidableCompositionLocal<SemanticColors> = staticComp
 /** `ThreatColors.warning` mirrors the ergonomics of `MaterialTheme.colorScheme.primary`. */
 object ThreatColors {
     val warning: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.warning
-    val danger: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.danger
-    val info: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.info
-    val success: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.success
     val ransomware: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.ransomware
-    val accentGlow: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.accentGlow
-    val border: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.border
-    val surfaceRaised: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.surfaceRaised
-    val useGlow: Boolean @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.useGlow
-    val accent: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 }
 
 /**
