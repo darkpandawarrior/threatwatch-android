@@ -44,6 +44,8 @@ import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
+import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionsRoute
+import io.github.darkpandawarrior.threatwatch.feature.subscriptions.subscriptionsGraph
 import kotlin.reflect.KClass
 
 private data class TopLevel(
@@ -126,10 +128,16 @@ fun AppRoot() {
                 composable<StoryRoute> {
                     StoryDetailDestination(onBack = navController::navigateUp, scopes = SharedScopes(sharedTransition, this))
                 }
-                // Placeholders: the subscriptions and debug lanes replace these two entries.
-                composable<SubscriptionsRoute> {
-                    Placeholder(R.string.placeholder_subscriptions_title, R.string.placeholder_subscriptions_body, Icons.Filled.Notifications)
-                }
+                subscriptionsGraph(
+                    navController = navController,
+                    sharedTransition = sharedTransition,
+                    onOpenStory = { subscriptionId, card ->
+                        navController.navigate(
+                            StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
+                        )
+                    },
+                )
+                // Placeholder: the debug lane replaces this entry.
                 if (BuildConfig.DEBUG) {
                     composable<DebugRoute> {
                         Placeholder(R.string.placeholder_debug_title, R.string.placeholder_debug_body, Icons.Filled.Settings)
