@@ -31,6 +31,26 @@ object RelativeTime {
         return "in " + parts.filter { it.first > 0 }.joinToString(" ") { "${it.first}${it.second}" }
     }
 
+    /**
+     * How long ago something was published, for a story card: "just now", "12m ago", "3h ago", "2d ago",
+     * and past a week the calendar date ("20 Dec"). Future instants (clock skew) read as "just now".
+     */
+    fun ago(
+        now: Instant,
+        past: Instant,
+        zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): String {
+        val minutes = Duration.between(past, now).toMinutes()
+        return when {
+            minutes < 1 -> "just now"
+            minutes < MINUTES_PER_HOUR -> "${minutes}m ago"
+            minutes < MINUTES_PER_DAY -> "${minutes / MINUTES_PER_HOUR}h ago"
+            minutes < MINUTES_PER_WEEK -> "${minutes / MINUTES_PER_DAY}d ago"
+            else -> past.atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.ENGLISH))
+        }
+    }
+
+    private const val MINUTES_PER_WEEK = 7 * 24 * 60L
     private const val MINUTES_PER_HOUR = 60L
     private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 }

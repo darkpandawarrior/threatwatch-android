@@ -68,3 +68,24 @@ class RelativeTimeTest {
         assertEquals("in 3d", until(Duration.ofDays(3).plusMinutes(30)))
     }
 }
+
+class RelativeTimeAgoTest {
+    private val now = java.time.Instant.parse("2026-12-22T12:00:00Z")
+
+    private fun ago(minutesBack: Long) = RelativeTime.ago(now, now.minusSeconds(minutesBack * 60), java.time.ZoneOffset.UTC)
+
+    @Test
+    fun `reads in the largest whole unit and rounds down`() {
+        assertEquals("just now", ago(0))
+        assertEquals("12m ago", ago(12))
+        assertEquals("1h ago", ago(119))
+        assertEquals("23h ago", ago(23 * 60 + 59))
+        assertEquals("2d ago", ago(2 * 24 * 60 + 5))
+    }
+
+    @Test
+    fun `past a week it is the date, and the future is just now`() {
+        assertEquals("15 Dec", ago(7 * 24 * 60))
+        assertEquals("just now", RelativeTime.ago(now, now.plusSeconds(600), java.time.ZoneOffset.UTC))
+    }
+}
