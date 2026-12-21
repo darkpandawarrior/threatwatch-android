@@ -17,6 +17,15 @@ sealed interface DataError {
 }
 
 /**
+ * A [DataError] carried as an exception, for the one place Kotlin forces a Throwable: Paging's
+ * `LoadResult.Error`. Screens unwrap it with `toDataError()`; nothing else throws it.
+ */
+class DataException(val error: DataError) : Exception(error.toString())
+
+/** The typed error behind a paging failure; anything that is not a [DataException] is an unexpected `Unknown`. */
+fun Throwable.toDataError(): DataError = (this as? DataException)?.error ?: DataError.Network.Unknown
+
+/**
  * Success or a typed [DataError]. Chosen over `kotlin.Result` because `Result` can only carry a
  * Throwable, which would force exhaustive `when` over errors into `is` checks on exceptions.
  */

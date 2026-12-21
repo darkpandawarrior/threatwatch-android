@@ -1,0 +1,89 @@
+package io.github.darkpandawarrior.threatwatch.core.data
+
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
+import io.github.darkpandawarrior.threatwatch.core.model.Section
+import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.model.Tlp
+import io.github.darkpandawarrior.threatwatch.core.network.dto.FilterOptionDto
+import io.github.darkpandawarrior.threatwatch.core.network.dto.SectionDto
+import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryCardDto
+import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
+import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
+
+/**
+ * Parses the API's ISO-8601 timestamps, with or without an offset (`Z`, `+05:30`). A bad value becomes the
+ * epoch instead of failing the whole page: one malformed row must not blank the feed.
+ */
+internal fun parseInstant(raw: String): Instant =
+    try {
+        OffsetDateTime.parse(raw).toInstant()
+    } catch (_: DateTimeParseException) {
+        try {
+            Instant.parse(raw)
+        } catch (_: DateTimeParseException) {
+            Instant.EPOCH
+        }
+    }
+
+internal fun SectionDto.toModel() = Section(key = key, label = label)
+
+internal fun FilterOptionDto.toModel() = FilterOption(value = value, label = label)
+
+internal fun StoryCardDto.toModel() =
+    StoryCard(
+        activityKey = activityKey,
+        title = title,
+        atAGlance = atAGlance.orEmpty(),
+        publishedAt = parseInstant(publishedTs),
+        sectionLabel = sectionLabel,
+        readTimeMinutes = readTimeMinutes ?: 0,
+    )
+
+internal fun StoryDto.toModel() =
+    Story(
+        activityKey = activityKey,
+        title = title,
+        summary = summary.orEmpty(),
+        source = source.orEmpty(),
+        sourceUrl = sourceUrl?.takeIf { it.isNotBlank() },
+        tlp = Tlp.parse(tlp),
+        isRansomware = isRansomware,
+        actorNames = actorNames,
+        sectionLabel = sectionLabel,
+        malware = malware,
+        tools = tools,
+        techniques = techniques,
+        cves = cves,
+        vendors = vendors,
+        products = products,
+        targetSectors = targetSectors,
+        targetCountries = targetCountries,
+        publishedAt = parseInstant(publishedTs),
+        analystObservation = analystObservation?.takeIf { it.isNotBlank() },
+        atAGlance = atAGlance.orEmpty(),
+        howTheAttackWorks = howTheAttackWorks?.takeIf { it.isNotBlank() },
+        readTimeMinutes = readTimeMinutes ?: 0,
+    )
+
+/** 404 is "not found", other 4xx are the server rejecting the request (with the field when it names one). */
+internal fun NetworkError.toDataError(): DataError =
+    when (this) {
+        NetworkError.Unauthorized -> DataError.Network.Unauthorized
+        NetworkError.Timeout -> DataError.Network.Timeout
+        NetworkError.NoConnection -> DataError.Network.NoConnection
+        is NetworkError.Server -> DataError.Network.Server(code)
+        is NetworkError.Client ->
+            if (code == HTTP_NOT_FOUND) DataError.NotFound else DataError.Validation(field, message ?: "HTTP $code")
+        is NetworkError.Serialization -> DataError.Network.Unknown
+        is NetworkError.Unknown -> DataError.Network.Unknown
+    }
+
+/** Server faults and contract drift are worth a non-fatal; the user being offline or unauthorised is not. */
+internal fun NetworkError.isReportable(): Boolean = this is NetworkError.Server || this is NetworkError.Serialization
+
+private const val HTTP_NOT_FOUND = 404

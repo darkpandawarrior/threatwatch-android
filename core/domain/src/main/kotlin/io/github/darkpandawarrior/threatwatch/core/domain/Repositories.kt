@@ -11,6 +11,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 data class FeedQuery(
     val sectionKey: String? = null,
@@ -25,6 +26,9 @@ data class WindowMatches(
 
 interface NewsRepository {
     fun feed(query: FeedQuery): Flow<PagingData<StoryCard>>
+
+    /** How many stories the latest [feed] query matches in total (the server's `count`), or null before the first page lands. */
+    val feedTotal: StateFlow<Int?>
 
     suspend fun sections(): Outcome<List<Section>>
 
