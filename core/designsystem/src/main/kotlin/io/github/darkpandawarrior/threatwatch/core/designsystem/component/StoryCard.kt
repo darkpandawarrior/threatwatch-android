@@ -5,7 +5,19 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LocalSemanticColors
+import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -29,9 +41,12 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyShar
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyTitleKey
 
 /**
- * One story in a list: section chip and age on top, serif headline, the "at a glance" teaser, read time.
- * Takes plain values (not the model class) so every feature can use it. The headline and the section chip
- * are shared-element ends (see [storySharedBounds]) that the detail screen picks up. Springs on press.
+ * One story in a list: a left accent bar in the section's colour, then ONE metadata row (section chip, age, read
+ * time, ransomware mark), the serif headline, and a two-line "at a glance" teaser. Takes plain values (not the
+ * model class) so every feature can use it. The headline and the section chip are shared-element ends (see
+ * [storySharedBounds]) that the detail screen picks up. Springs on press.
+ *
+ * The accent is never the only carrier of meaning: the section name is always written out in the chip.
  */
 @Composable
 fun StoryCard(
@@ -44,6 +59,7 @@ fun StoryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    ransomware: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Surface(
@@ -54,44 +70,77 @@ fun StoryCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         interactionSource = interaction,
     ) {
-        Column(Modifier.padding(DesignTokens.Spacing.l), verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                SectionChip(sectionLabel, Modifier.weight(1f, fill = false).storySharedBounds(storySectionKey(activityKey), scopes))
-                Spacer(Modifier.padding(horizontal = DesignTokens.Spacing.xs))
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Box(Modifier.width(ACCENT_BAR_WIDTH).fillMaxHeight().background(sectionAccent(sectionLabel)))
+            Column(
+                Modifier.padding(horizontal = DesignTokens.Spacing.l, vertical = DesignTokens.Spacing.m),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+                    SectionChip(sectionLabel, Modifier.weight(1f, fill = false).storySharedBounds(storySectionKey(activityKey), scopes))
+                    if (ransomware) {
+                        Icon(
+                            Icons.Filled.Warning,
+                            contentDescription = stringResource(R.string.ds_ransomware),
+                            tint = ThreatColors.ransomware,
+                            modifier = Modifier.size(DesignTokens.Size.iconInline),
+                        )
+                    }
+                    Text(
+                        publishedLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                    if (readTimeMinutes > 0) {
+                        Text(
+                            stringResource(R.string.ds_story_read_time, readTimeMinutes),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
+                    }
+                }
                 Text(
-                    publishedLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.storySharedBounds(storyTitleKey(activityKey), scopes),
-            )
-            if (atAGlance.isNotBlank()) {
-                Text(
-                    atAGlance,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = CARD_TITLE_SIZE, lineHeight = CARD_TITLE_LINE),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.storySharedBounds(storyTitleKey(activityKey), scopes),
                 )
-            }
-            if (readTimeMinutes > 0) {
-                Text(
-                    stringResource(R.string.ds_story_read_time, readTimeMinutes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                if (atAGlance.isNotBlank()) {
+                    Text(
+                        atAGlance,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
 }
+
+private val ACCENT_BAR_WIDTH = 4.dp
+private val CARD_TITLE_SIZE = 18.sp
+private val CARD_TITLE_LINE = 24.sp
+
+/** A stable colour per section name, from the theme and the semantic palette, so a section keeps its colour everywhere. */
+@Composable
+fun sectionAccent(sectionLabel: String): Color {
+    val cs = MaterialTheme.colorScheme
+    val sem = LocalSemanticColors.current
+    val palette = listOf(cs.primary, sem.info, sem.success, sem.warning, cs.tertiary, sem.ransomware)
+    return palette[sectionAccentIndex(sectionLabel, palette.size)]
+}
+
+/** Which palette slot a section uses: a stable hash of its lowercased name (not String.hashCode of a locale-cased one). */
+internal fun sectionAccentIndex(
+    sectionLabel: String,
+    size: Int,
+): Int = (sectionLabel.trim().lowercase(java.util.Locale.ROOT).hashCode() and Int.MAX_VALUE) % size
 
 /** The small tonal label naming a story's section; shared between card and detail. */
 @Composable

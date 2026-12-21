@@ -2,7 +2,14 @@ package io.github.darkpandawarrior.threatwatch.feature.story
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionLabel
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShushCamera
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,6 +87,7 @@ fun StoryDetailDestination(
         state = state,
         onBack = onBack,
         onRetry = viewModel::load,
+        screenProtected = secure,
         onOpenSource = { url -> if (!ExternalLinks.open(context, url)) Toast.makeText(context, cannotOpen, Toast.LENGTH_SHORT).show() },
         modifier = modifier,
         scopes = scopes,
@@ -97,6 +105,7 @@ fun StoryDetailScreen(
     onOpenSource: (String) -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    screenProtected: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     val loaded = (state as? StoryDetailState.Loaded)?.story
@@ -109,18 +118,21 @@ fun StoryDetailScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = DesignTokens.Spacing.huge),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
         ) {
-            item(key = "header") { DetailHeader(key, title, section, loaded, listState, scopes) }
+            item(key = "header") { DetailHeader(key, title, section, loaded, listState, scopes, screenProtected && loaded != null) }
             when (state) {
                 StoryDetailState.Loading -> item(key = "loading") { DetailSkeleton() }
                 is StoryDetailState.Failed ->
                     item(key = "error") {
                         ErrorState(
                             message = state.error.userMessage(),
-                            modifier = Modifier.height(260.dp),
+                            modifier = Modifier.height(380.dp),
                             onRetry = if (state.error == io.github.darkpandawarrior.threatwatch.core.model.DataError.NotFound) null else onRetry,
                         )
                     }
-                is StoryDetailState.Loaded -> storyBody(state.story, onOpenSource)
+                is StoryDetailState.Loaded -> {
+                    indicatorStrip(state.story)
+                    storyBody(state.story, onOpenSource)
+                }
             }
         }
         Row(
@@ -153,6 +165,7 @@ private fun DetailHeader(
     story: Story?,
     listState: LazyListState,
     scopes: SharedScopes?,
+    captureBlocked: Boolean,
 ) {
     Box(Modifier.fillMaxWidth().height(HEADER_HEIGHT)) {
         Box(
@@ -177,6 +190,7 @@ private fun DetailHeader(
                     StatusPill(stringResource(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_ransomware), ThreatColors.ransomware)
                 }
             }
+            if (captureBlocked) CaptureBlockedChip()
             Text(
                 title,
                 style = MaterialTheme.typography.headlineMedium,
@@ -234,7 +248,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.storyBody(
         ) {
             if (story.source.isNotBlank()) {
                 Text(
-                    stringResource(R.string.detail_source) + ": " + story.source,
+                    stringResource(R.string.detail_source_named, story.source),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -244,6 +258,66 @@ private fun androidx.compose.foundation.lazy.LazyListScope.storyBody(
             }
         }
     }
+}
+
+/** Shown when the window is FLAG_SECURE: the shush sketch (the one mini on this screen) and the plain words. */
+@Composable
+private fun CaptureBlockedChip() {
+    val text = stringResource(R.string.detail_capture_blocked)
+    Row(
+        Modifier.clip(DesignTokens.Shape.chip).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)).padding(horizontal = DesignTokens.Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+    ) {
+        ShushCamera(compact = true, description = null)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** One line of the things an analyst looks for first, right under the title: actors, malware, CVEs, techniques. */
+private fun androidx.compose.foundation.lazy.LazyListScope.indicatorStrip(story: Story) {
+    val chips =
+        story.actorNames.map { Indicator(it, IndicatorKind.Plain) } +
+            story.malware.map { Indicator(it, IndicatorKind.Plain) } +
+            story.cves.map { Indicator(it, IndicatorKind.Cve) } +
+            story.techniques.map { Indicator(it, IndicatorKind.Technique) }
+    if (chips.isEmpty()) return
+    item(key = "indicators") {
+        val label = stringResource(R.string.detail_indicators)
+        Column(Modifier.padding(horizontal = DesignTokens.Spacing.screen), verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+            SectionLabel(label)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+                chips.forEach { IndicatorChip(it) }
+            }
+        }
+    }
+}
+
+private enum class IndicatorKind { Plain, Cve, Technique }
+
+private data class Indicator(
+    val text: String,
+    val kind: IndicatorKind,
+)
+
+/** CVE ids in monospace; techniques underlined (a non-colour cue that they name a reference, not plain tags). */
+@Composable
+private fun IndicatorChip(indicator: Indicator) {
+    val base = MaterialTheme.typography.labelMedium
+    val style =
+        when (indicator.kind) {
+            IndicatorKind.Plain -> base
+            IndicatorKind.Cve -> base.copy(fontFamily = FontFamily.Monospace)
+            IndicatorKind.Technique -> base.copy(textDecoration = TextDecoration.Underline)
+        }
+    val color = if (indicator.kind == IndicatorKind.Technique) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Text(
+        indicator.text,
+        style = style,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier.clip(DesignTokens.Shape.chip).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 10.dp, vertical = 6.dp),
+    )
 }
 
 @Composable

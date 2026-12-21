@@ -8,7 +8,7 @@
     <string name="subs_empty_title">No subscriptions yet</string>
     <string name="subs_empty_body">Get a push when new stories match the actors, malware or sectors you care about.</string>
     <string name="subs_refresh_error">Couldn\'t refresh. Showing what is already loaded.</string>
-    <string name="subs_append_error">Couldn\'t load more</string>
+    <string name="subs_append_error_detail">Couldn\'t load more: %1$s</string>
     <string name="subs_deleted">Deleted %1$s</string>
     <string name="subs_delete_failed">Couldn\'t delete %1$s</string>
     <string name="subs_pause_failed">Couldn\'t pause %1$s</string>

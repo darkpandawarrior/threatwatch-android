@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AllClearWave
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -74,6 +79,7 @@ fun SubscriptionDetailDestination(
     val pause by viewModel.pauseState.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
     val matches = viewModel.matches.collectAsLazyPagingItems()
+    val categoryLabels by viewModel.categoryLabels.collectAsStateWithLifecycle()
 
     // The pager's refresh state is the matches half of the detail state; the ViewModel decides what it means.
     val refresh = matches.loadState.refresh
@@ -101,6 +107,7 @@ fun SubscriptionDetailDestination(
         onOpenStory = { story -> onOpenStory(viewModel.id, story) },
         modifier = modifier,
         scopes = scopes,
+        categoryLabels = categoryLabels,
     )
 }
 
@@ -119,19 +126,25 @@ fun SubscriptionDetailScreen(
     onOpenStory: (StoryCard) -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    categoryLabels: Map<String, String> = emptyMap(),
 ) {
+    val listState = rememberLazyListState()
+    // The name is the screen's heading; the top bar repeats it only once the header has scrolled away.
+    val headerGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        (state as? DetailState.Content)?.subscription?.name.orEmpty(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
+                    if (headerGone) {
+                        Text(
+                            (state as? DetailState.Content)?.subscription?.name.orEmpty(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                    }
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.subs_back)) } },
                 actions = {
@@ -164,10 +177,11 @@ fun SubscriptionDetailScreen(
         ) { content ->
             LazyColumn(
                 Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(DesignTokens.Spacing.screen),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
             ) {
-                item(key = "header") { SubscriptionHeader(content.subscription, pause, now, onPausedChange) }
+                item(key = "header") { SubscriptionHeader(content.subscription, pause, now, onPausedChange, categoryLabels) }
                 item(key = "matches-title") { MatchesTitle(matches.itemCount) }
                 matchesSection(content.matches, matches, now, onRetryMatches, onOpenStory, scopes)
             }
@@ -204,6 +218,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
                     title = stringResource(R.string.subs_matches_empty_title),
                     body = stringResource(R.string.subs_matches_empty_body),
                     icon = Icons.Filled.Search,
+                    illustration = { AllClearWave(Modifier.widthIn(max = SCENE_MAX_WIDTH)) },
                     modifier = Modifier.height(EMPTY_HEIGHT),
                 )
             }
@@ -220,6 +235,7 @@ private fun SubscriptionHeader(
     pause: PauseUiState?,
     now: Instant,
     onPausedChange: (Boolean) -> Unit,
+    categoryLabels: Map<String, String>,
 ) {
     val paused = pause?.desired ?: subscription.isPaused
     Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
@@ -238,7 +254,10 @@ private fun SubscriptionHeader(
             )
             PauseSwitch(paused = paused, syncing = pause?.syncing == true, name = subscription.name, onPausedChange = onPausedChange)
         }
-        FilterField.entries.forEach { field -> ChipCascade(field.label(), subscription.filters[field]) }
+        FilterField.entries.forEach { field ->
+            val values = subscription.filters[field]
+            ChipCascade(field.label(), if (field == FilterField.Categories) values.map { categoryLabels[it] ?: it } else values)
+        }
     }
 }
 
@@ -267,6 +286,7 @@ private fun DetailSkeleton() {
     }
 }
 
-private val EMPTY_HEIGHT = 220.dp
+private val EMPTY_HEIGHT = 340.dp
+private val SCENE_MAX_WIDTH = 360.dp
 private val SKELETON_ROW_HEIGHT = 76.dp
 private const val SKELETON_ROWS = 3

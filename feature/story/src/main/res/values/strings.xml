@@ -16,6 +16,9 @@
     <string name="detail_sectors">Target sectors</string>
     <string name="detail_countries">Target countries</string>
     <string name="detail_source">Source</string>
+    <string name="detail_source_named">Source: %1$s</string>
+    <string name="detail_indicators">Indicators</string>
+    <string name="detail_capture_blocked">Screen capture blocked</string>
     <string name="detail_open_source">Open source</string>
     <string name="detail_open_source_failed">No app can open this link.</string>
     <string name="detail_help_title">Story</string>

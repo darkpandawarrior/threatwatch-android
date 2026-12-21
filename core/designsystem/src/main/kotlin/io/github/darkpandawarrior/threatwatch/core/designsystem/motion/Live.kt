@@ -69,6 +69,7 @@ fun RadarPing(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
     rings: Int = 3,
+    maxAlpha: Float = 0.28f,
 ) {
     if (LocalReducedMotion.current) return
     val t = rememberInfiniteTransition(label = "radar")
@@ -83,7 +84,7 @@ fun RadarPing(
         repeat(rings) { i ->
             val p = (phase + i.toFloat() / rings) % 1f
             drawCircle(
-                color = color.copy(alpha = (1f - p) * 0.28f),
+                color = color.copy(alpha = (1f - p) * maxAlpha),
                 radius = maxRadius * p,
                 style = Stroke(width = 2.dp.toPx()),
             )

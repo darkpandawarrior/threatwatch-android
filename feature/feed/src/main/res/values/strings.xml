@@ -2,7 +2,11 @@
 <resources>
     <string name="feed_title">Threat feed</string>
     <string name="feed_live">LIVE</string>
-    <string name="feed_stories_suffix">stories</string>
+    <plurals name="feed_stories_suffix">
+        <item quantity="one">story</item>
+        <item quantity="other">stories</item>
+    </plurals>
+    <string name="feed_settings">Settings</string>
     <string name="feed_stories_description">%1$d stories</string>
     <string name="feed_search_hint">Search stories, actors, CVEs</string>
     <string name="feed_search_back">Close search</string>
@@ -14,7 +18,7 @@
     <string name="feed_empty_search_title">No results for \"%1$s\"</string>
     <string name="feed_empty_search_body">Try fewer words, or search for an actor, malware family or CVE.</string>
     <string name="feed_empty_search_cta">Clear search</string>
-    <string name="feed_append_error">Couldn\'t load more stories</string>
+    <string name="feed_append_error_detail">Couldn\'t load more stories: %1$s</string>
     <string name="feed_refresh_error">Couldn\'t refresh. Showing what is already loaded.</string>
     <string name="feed_offline_banner">Offline: showing stories from %1$s</string>
     <string name="feed_help_title">Threat feed</string>

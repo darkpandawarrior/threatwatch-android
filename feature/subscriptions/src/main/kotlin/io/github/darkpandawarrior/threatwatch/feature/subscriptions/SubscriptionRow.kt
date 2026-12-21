@@ -1,5 +1,10 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +34,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalRedu
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.PulseDot
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.pressScale
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.shake
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardAsleep
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardWakes
 import io.github.darkpandawarrior.threatwatch.core.domain.CadenceFormatter
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
@@ -52,6 +59,7 @@ fun SubscriptionRow(
     onPausedChange: (Boolean) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    transientMini: TransientMini? = null,
 ) {
     val paused = pause?.desired ?: subscription.isPaused
     val interaction = remember { MutableInteractionSource() }
@@ -86,12 +94,6 @@ fun SubscriptionRow(
             Modifier.padding(start = DesignTokens.Spacing.l, end = DesignTokens.Spacing.s, top = DesignTokens.Spacing.m, bottom = DesignTokens.Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (subscription.cadence is Cadence.Realtime) {
-                // A paused realtime row keeps its dot but stops the pulse: the ring is the "live" signal.
-                CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || paused)) {
-                    PulseDot(color = if (paused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary)
-                }
-            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     subscription.name,
@@ -110,6 +112,14 @@ fun SubscriptionRow(
                 MetaLine(subscription, paused, now)
             }
             Spacer(Modifier.width(DesignTokens.Spacing.xs))
+            // The toggled row shows the guard waking or dozing for a moment; the list allows one of these at a time.
+            AnimatedVisibility(visible = transientMini != null, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                if (transientMini?.paused == true) {
+                    GuardAsleep(Modifier.padding(end = DesignTokens.Spacing.xs), compact = true, description = null)
+                } else {
+                    GuardWakes(Modifier.padding(end = DesignTokens.Spacing.xs), compact = true, description = null)
+                }
+            }
             PauseSwitch(
                 paused = paused,
                 syncing = pause?.syncing == true,
@@ -132,6 +142,12 @@ private fun MetaLine(
         used.take(MAX_CHIPS).forEach { field -> TagChip("${field.label()} ${subscription.filters[field].size}") }
         if (used.size > MAX_CHIPS) TagChip("+${used.size - MAX_CHIPS}")
         Spacer(Modifier.weight(1f))
+        if (subscription.cadence is Cadence.Realtime) {
+            // The live dot sits with the status text, so every row's title starts at the same x. A paused one stops pulsing.
+            CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || paused)) {
+                PulseDot(color = if (paused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary)
+            }
+        }
         Text(
             RelativeTime.untilFire(now, subscription.nextFireAt, paused),
             style = MaterialTheme.typography.labelMedium,
@@ -143,3 +159,10 @@ private fun MetaLine(
 }
 
 private const val MAX_CHIPS = 2
+
+/** The one row that briefly shows a pause or resume sketch: which direction the toggle went. */
+data class TransientMini(
+    val id: String,
+    val paused: Boolean,
+    val seq: Int,
+)

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -19,7 +20,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +32,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +65,12 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.Expressiv
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.containerBounds
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardAsleep
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSplashVisible
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OnboardSubscribe
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SweepToBin
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStateContent
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
@@ -68,6 +78,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessag
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -101,9 +112,7 @@ fun SubscriptionsDestination(
         val pending = ui.pending ?: return@LaunchedEffect
         val result =
             snackbar.showSnackbar(
-                message = context.getString(R.string.subs_deleted, pending.name),
-                actionLabel = context.getString(R.string.subs_undo),
-                duration = SnackbarDuration.Indefinite,
+                DeleteVisuals(context.getString(R.string.subs_deleted, pending.name), context.getString(R.string.subs_undo)),
             )
         if (result == SnackbarResult.ActionPerformed) viewModel.onUndo()
     }
@@ -188,7 +197,7 @@ fun SubscriptionsScreen(
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.subs_create))
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SubscriptionsSnackbarHost(snackbar) },
     ) { inner ->
         SubscriptionsBody(
             items = items,
@@ -220,6 +229,17 @@ private fun SubscriptionsBody(
 ) {
     val pullState = rememberPullToRefreshState()
     var pulling by remember { mutableStateOf(false) }
+    var transient by remember { mutableStateOf<TransientMini?>(null) }
+    var transientSeq by remember { mutableIntStateOf(0) }
+    LaunchedEffect(transient) {
+        if (transient != null) {
+            delay(TRANSIENT_MINI_MS)
+            transient = null
+        }
+    }
+    // The mini slot is shared: a session refresh (the shield) outranks a row's pause sketch.
+    val miniFree = !LocalSessionRefreshing.current
+    val scenes = !LocalSplashVisible.current
     LaunchedEffect(pulling) {
         if (pulling) {
             withTimeoutOrNull(PULL_TIMEOUT_MS) {
@@ -265,6 +285,7 @@ private fun SubscriptionsBody(
                     icon = Icons.Filled.Notifications,
                     ctaLabel = stringResource(R.string.subs_create),
                     onCta = onCreate,
+                    illustration = if (scenes) ({ OnboardSubscribe(Modifier.widthIn(max = SCENE_MAX_WIDTH)) }) else null,
                 )
             },
         ) {
@@ -276,7 +297,10 @@ private fun SubscriptionsBody(
                 items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                     items[index]?.let { sub ->
                         SwipeDeleteBox(
-                            onDelete = { onDelete(sub.id) },
+                            onDelete = {
+                                transient = null
+                                onDelete(sub.id)
+                            },
                             modifier = Modifier.animateItem().staggeredEnter(index),
                         ) {
                             SubscriptionRow(
@@ -285,8 +309,13 @@ private fun SubscriptionsBody(
                                 now = now,
                                 shakes = shakes[sub.id] ?: 0,
                                 onClick = { onOpen(sub.id) },
-                                onPausedChange = { paused -> onPausedChange(sub.id, paused) },
+                                onPausedChange = { paused ->
+                                    transientSeq++
+                                    transient = TransientMini(sub.id, paused, transientSeq)
+                                    onPausedChange(sub.id, paused)
+                                },
                                 onDelete = { onDelete(sub.id) },
+                                transientMini = transient?.takeIf { it.id == sub.id && miniFree },
                             )
                         }
                     }
@@ -294,9 +323,55 @@ private fun SubscriptionsBody(
                 when (val append = items.loadState.append) {
                     LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
                     is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
-                    else -> Unit
+                    else -> if (scenes) item(key = "footer") { SentinelFooter(allPaused = allPaused(items, pauseStates)) }
                 }
             }
+        }
+    }
+}
+
+/** True when there is at least one loaded subscription and every one of them is paused (counting taps still in flight). */
+private fun allPaused(
+    items: LazyPagingItems<Subscription>,
+    pauseStates: Map<String, PauseUiState>,
+): Boolean {
+    val loaded = items.itemSnapshotList.items
+    return loaded.isNotEmpty() && loaded.all { pauseStates[it.id]?.desired ?: it.isPaused }
+}
+
+/** Fills the dead space under a short list: the patrol guard, or the dozing guard when nothing is active. */
+@Composable
+private fun SentinelFooter(allPaused: Boolean) {
+    Box(Modifier.fillMaxWidth().padding(top = DesignTokens.Spacing.l), contentAlignment = Alignment.Center) {
+        if (allPaused) GuardAsleep(Modifier.widthIn(max = SCENE_MAX_WIDTH)) else SentinelPatrol(Modifier.widthIn(max = SCENE_MAX_WIDTH))
+    }
+}
+
+/** What the delete snackbar carries, so the host can dress it with the sweeping sketch. */
+internal class DeleteVisuals(
+    override val message: String,
+    override val actionLabel: String?,
+) : SnackbarVisuals {
+    override val withDismissAction: Boolean = false
+    override val duration: SnackbarDuration = SnackbarDuration.Indefinite
+}
+
+@Composable
+internal fun SubscriptionsSnackbarHost(state: SnackbarHostState) {
+    SnackbarHost(state) { data ->
+        val visuals = data.visuals
+        if (visuals is DeleteVisuals) {
+            Snackbar(
+                action = { TextButton(onClick = data::performAction) { Text(visuals.actionLabel.orEmpty()) } },
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+                    // The sweep-to-bin mini: the delete confirmation's one mini.
+                    SweepToBin(compact = true, description = null)
+                    Text(visuals.message, Modifier.weight(1f, fill = false))
+                }
+            }
+        } else {
+            Snackbar(data)
         }
     }
 }
@@ -337,7 +412,7 @@ private fun AppendError(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            stringResource(R.string.subs_append_error) + ": " + message,
+            stringResource(R.string.subs_append_error_detail, message),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f),
@@ -347,5 +422,7 @@ private fun AppendError(
 }
 
 private val FAB_CLEARANCE = 88.dp
+private val SCENE_MAX_WIDTH = 360.dp
+private const val TRANSIENT_MINI_MS = 2_500L
 private const val SKELETON_COUNT = 5
 private const val PULL_TIMEOUT_MS = 20_000L

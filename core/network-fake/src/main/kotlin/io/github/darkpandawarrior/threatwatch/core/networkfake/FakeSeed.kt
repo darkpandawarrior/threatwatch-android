@@ -357,7 +357,7 @@ internal fun seedStories(now: Instant): List<FakeStory> {
                     targetCountries = if (rnd.nextInt(3) == 0) listOf(country, rnd.pick(COUNTRIES)).distinct() else listOf(country),
                     publishedAt = now.minus(Duration.ofMinutes(ageMinutes)).minusSeconds(rnd.nextInt(60).toLong()),
                     analystObservation = OBSERVATION.getValue(sectionKey)[round % 2],
-                    atAGlance = glance,
+                    atAGlance = "Hits ${sector.lowercase()} organisations in $country using $malware.",
                     howTheAttackWorks = HOW_IT_WORKS.getValue(sectionKey)[round % 2],
                     readTimeMinutes = 2 + rnd.nextInt(6),
                 )

@@ -5,6 +5,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.res.pluralStringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.BugHunt
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.DetectiveSearch
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSplashVisible
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,6 +117,7 @@ fun FeedDestination(
     onOpenStory: (StoryCardModel) -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    onOpenSettings: (() -> Unit)? = null,
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -125,6 +139,7 @@ fun FeedDestination(
         onOpenStory = onOpenStory,
         modifier = modifier,
         scopes = scopes,
+        onOpenSettings = onOpenSettings,
     )
 }
 
@@ -143,6 +158,7 @@ fun FeedScreen(
     onOpenStory: (StoryCardModel) -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val heroMaxPx = with(density) { HERO_HEIGHT.toPx() + WindowInsets.statusBars.getTop(density) }
@@ -158,9 +174,20 @@ fun FeedScreen(
 
     val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > SHOW_TOP_AFTER } }
 
+    // The patrol guard looks up when the story count rises while the screen is on top.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var reactKey by remember { mutableIntStateOf(0) }
+    var lastTotal by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(total) {
+        if (shouldReactToTotal(lastTotal, total, lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))) reactKey++
+        lastTotal = total
+    }
+    val ransomwareLabel = remember(sections) { (sections as? SectionsState.Loaded)?.sections?.firstOrNull { it.key == RANSOMWARE_SECTION }?.label }
+    val searchExpanded = searchBarState.currentValue == SearchBarValue.Expanded
+
     Box(modifier.fillMaxSize().nestedScroll(hero.connection)) {
         Column(Modifier.fillMaxSize()) {
-            FeedHero(hero, total)
+            FeedHero(hero, total, reactKey, showStrip = offlineSince == null && !LocalSessionRefreshing.current, onOpenSettings = onOpenSettings)
             val inputField =
                 @Composable {
                     SearchBarDefaults.InputField(
@@ -194,10 +221,10 @@ fun FeedScreen(
             ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
                 // The same paged results, so they update as you type. No shared scopes here: the card in
                 // the list behind owns the shared keys, and two owners of one key is an error.
-                StoryList(items, queryText, offlineSince, rememberLazyListState(), { textState.clearText() }, onOpenStory, null, Modifier)
+                StoryList(items, queryText, offlineSince, rememberLazyListState(), { textState.clearText() }, onOpenStory, null, ransomwareLabel, true, Modifier)
             }
             SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
-            FeedBody(items, queryText, offlineSince, listState, hero, { textState.clearText() }, onOpenStory, scopes, onRetrySections, Modifier.weight(1f))
+            FeedBody(items, queryText, offlineSince, listState, hero, { textState.clearText() }, onOpenStory, scopes, ransomwareLabel, !searchExpanded, onRetrySections, Modifier.weight(1f))
         }
         MorphingFab(
             visible = showTop,
@@ -217,6 +244,9 @@ fun FeedScreen(
 private fun FeedHero(
     hero: HeroCollapse,
     total: Int?,
+    reactKey: Int,
+    showStrip: Boolean,
+    onOpenSettings: (() -> Unit)?,
 ) {
     val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     Box(
@@ -232,7 +262,8 @@ private fun FeedHero(
                 }
             }.graphicsLayer { alpha = 1f - hero.fraction * 1.3f },
     ) {
-        RadarPing(Modifier.align(Alignment.CenterEnd).height(HERO_HEIGHT * 2), color = MaterialTheme.colorScheme.primary)
+        // Rings sit on the trailing edge, faint, and are clipped by the hero: never under the title or the counter.
+        RadarPing(Modifier.align(Alignment.CenterEnd).size(HERO_HEIGHT).offset(x = RADAR_OFFSET), color = MaterialTheme.colorScheme.primary, maxAlpha = RADAR_ALPHA)
         Column(
             Modifier.fillMaxSize().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs, top = statusTop),
             verticalArrangement = Arrangement.Center,
@@ -245,6 +276,11 @@ private fun FeedHero(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
+                if (onOpenSettings != null) {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.feed_settings))
+                    }
+                }
                 HelpIconButton(
                     title = stringResource(R.string.feed_help_title),
                     items =
@@ -269,11 +305,15 @@ private fun FeedHero(
                 ) {
                     AnimatedCounter(total, style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.primary))
                     Text(
-                        " " + stringResource(R.string.feed_stories_suffix),
+                        " " + pluralStringResource(R.plurals.feed_stories_suffix, total),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+            // The one mini slot, lowest priority: the offline umbrella and the refreshing shield replace it.
+            if (showStrip) {
+                SentinelPatrol(Modifier.padding(top = DesignTokens.Spacing.xs, end = DesignTokens.Spacing.screen), compact = true, reactKey = reactKey, description = null)
             }
         }
     }
@@ -309,6 +349,8 @@ private fun FeedBody(
     onClearSearch: () -> Unit,
     onOpenStory: (StoryCardModel) -> Unit,
     scopes: SharedScopes?,
+    ransomwareLabel: String?,
+    showScenes: Boolean,
     onRetrySections: () -> Unit,
     modifier: Modifier,
 ) {
@@ -335,7 +377,7 @@ private fun FeedBody(
         state = pullState,
         indicator = { ExpressivePullToRefreshIndicator(pullState, pulling, Modifier.align(Alignment.TopCenter)) },
     ) {
-        StoryList(items, query, offlineSince, listState, onClearSearch, onOpenStory, scopes, Modifier)
+        StoryList(items, query, offlineSince, listState, onClearSearch, onOpenStory, scopes, ransomwareLabel, showScenes, Modifier)
     }
 }
 
@@ -349,8 +391,12 @@ private fun StoryList(
     onClearSearch: () -> Unit,
     onOpenStory: (StoryCardModel) -> Unit,
     scopes: SharedScopes?,
+    ransomwareLabel: String?,
+    showScenes: Boolean,
     modifier: Modifier,
 ) {
+    // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays plain.
+    val scenes = showScenes && !LocalSplashVisible.current
     val refresh = items.loadState.refresh
     val refreshError = (refresh as? LoadState.Error)?.error?.toDataError()
     val refreshErrorText = refreshError?.userMessage()
@@ -374,7 +420,7 @@ private fun StoryList(
         state = state,
         modifier = modifier.fillMaxSize(),
         onRetry = items::refresh,
-        loading = { LoadingSkeleton() },
+        loading = { LoadingSkeleton(scenes) },
         empty = {
             if (query.isBlank()) {
                 EmptyState(stringResource(R.string.feed_empty_title), body = stringResource(R.string.feed_empty_body), icon = Icons.Filled.Search)
@@ -385,6 +431,7 @@ private fun StoryList(
                     icon = Icons.Filled.Search,
                     ctaLabel = stringResource(R.string.feed_empty_search_cta),
                     onCta = onClearSearch,
+                    illustration = if (scenes) ({ DetectiveSearch(Modifier.widthIn(max = SCENE_MAX_WIDTH)) }) else null,
                 )
             }
         },
@@ -406,6 +453,7 @@ private fun StoryList(
                         readTimeMinutes = story.readTimeMinutes,
                         onClick = { onOpenStory(story) },
                         scopes = scopes,
+                        ransomware = ransomwareLabel != null && story.sectionLabel == ransomwareLabel,
                         modifier = Modifier.animateItem().staggeredEnter(index),
                     )
                 }
@@ -420,13 +468,15 @@ private fun StoryList(
 }
 
 @Composable
-private fun LoadingSkeleton() {
+private fun LoadingSkeleton(scenes: Boolean) {
     val description = stringResource(R.string.feed_loading_description)
     Column(
         Modifier.fillMaxSize().padding(DesignTokens.Spacing.screen).semantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
     ) {
-        repeat(SKELETON_COUNT) { StoryCardSkeleton() }
+        // The bug hunt is the one full scene while the first page loads; two cards under it keep the layout honest.
+        if (scenes) BugHunt(Modifier.widthIn(max = SCENE_MAX_WIDTH).align(Alignment.CenterHorizontally))
+        repeat(if (scenes) SKELETON_WITH_SCENE else SKELETON_COUNT) { StoryCardSkeleton() }
     }
 }
 
@@ -446,7 +496,7 @@ private fun AppendError(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            stringResource(R.string.feed_append_error) + ": " + message,
+            stringResource(R.string.feed_append_error_detail, message),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.weight(1f),
@@ -455,9 +505,14 @@ private fun AppendError(
     }
 }
 
-private val HERO_HEIGHT = 148.dp
+private val HERO_HEIGHT = 180.dp
+private val RADAR_OFFSET = 44.dp
+private const val RADAR_ALPHA = 0.15f
+private val SCENE_MAX_WIDTH = 360.dp
 private const val SHOW_TOP_AFTER = 4
 private const val SKELETON_COUNT = 4
+private const val SKELETON_WITH_SCENE = 2
+private const val RANSOMWARE_SECTION = "ransomware_activity"
 private const val PULL_TIMEOUT_MS = 20_000L
 
 /** "14:05" in the user's locale and zone: when the saved copy was fetched. */

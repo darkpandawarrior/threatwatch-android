@@ -10,6 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.WireFixer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -189,29 +192,44 @@ fun ErrorState(
     title: String? = null,
     onRetry: (() -> Unit)? = null,
     retryLabel: String = stringResource(R.string.ds_retry),
+    illustration: (@Composable () -> Unit)? = DefaultErrorIllustration,
 ) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(DesignTokens.Spacing.huge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        if (title != null) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(DesignTokens.Spacing.xs))
-        }
-        Text(
-            message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (title == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-        )
-        if (onRetry != null) {
-            Spacer(Modifier.height(DesignTokens.Spacing.l))
-            Button(onClick = onRetry) { Text(retryLabel) }
+    // Every error in the app shares this one slot, so a screen gets the sketch for free. It is dropped in a short
+    // container (a card, a sheet) where it would push the message and the button off screen.
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val room = illustration != null && maxHeight >= ILLUSTRATION_MIN_HEIGHT
+        Column(
+            modifier = Modifier.fillMaxSize().padding(DesignTokens.Spacing.huge),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            if (room) {
+                illustration?.invoke()
+                Spacer(Modifier.height(DesignTokens.Spacing.m))
+            }
+            if (title != null) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(DesignTokens.Spacing.xs))
+            }
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (title == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
+            if (onRetry != null) {
+                Spacer(Modifier.height(DesignTokens.Spacing.l))
+                Button(onClick = onRetry) { Text(retryLabel) }
+            }
         }
     }
 }
+
+private val ILLUSTRATION_MIN_HEIGHT = 300.dp
+
+/** The wire-fixer sketch, the default picture for any error. */
+val DefaultErrorIllustration: @Composable () -> Unit = { WireFixer(Modifier.widthIn(max = 320.dp)) }
 
 /**
  * The succeeded-but-nothing-here state. Distinct from [ErrorState] on purpose:
@@ -226,13 +244,17 @@ fun EmptyState(
     ctaLabel: String? = null,
     onCta: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
+    illustration: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxSize().padding(DesignTokens.Spacing.huge),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        if (icon != null) {
+        if (illustration != null) {
+            illustration()
+            Spacer(Modifier.height(DesignTokens.Spacing.m))
+        } else if (icon != null) {
             Icon(
                 icon,
                 contentDescription = null,

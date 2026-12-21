@@ -3,6 +3,9 @@ package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 import androidx.lifecycle.SavedStateHandle
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
@@ -21,12 +24,14 @@ class SubscriptionDetailViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val repo = FakeSubscriptionRepository()
+    private val news = FakeNewsRepository()
     private val sub = subscription("s1", name = "Qilin watch")
 
     private fun viewModel() =
         SubscriptionDetailViewModel(
             repo,
             FakeSubscriptionControls(),
+            news,
             FakeMinuteTicker(),
             SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "s1")),
         )
@@ -127,4 +132,24 @@ class SubscriptionDetailViewModelTest {
             assertEquals(DetailState.Content(sub, it), reduceDetail(ok, it))
         }
     }
+
+    @Test
+    fun categoryIdsResolveToTheirSectionLabels() =
+        runTest {
+            news.filterResult = { field, _ ->
+                if (field == FilterField.Categories) Outcome.Success(listOf(FilterOption("ransomware_activity", "Ransomware Activity"))) else Outcome.Success(emptyList())
+            }
+            val vm = viewModel()
+            runCurrent()
+            assertEquals(mapOf("ransomware_activity" to "Ransomware Activity"), vm.categoryLabels.value)
+        }
+
+    @Test
+    fun aFailedLabelLookupLeavesTheRawIds() =
+        runTest {
+            news.filterResult = { _, _ -> Outcome.Failure(DataError.Network.Timeout) }
+            val vm = viewModel()
+            runCurrent()
+            assertEquals(emptyMap(), vm.categoryLabels.value)
+        }
 }

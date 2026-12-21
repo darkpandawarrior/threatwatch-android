@@ -7,7 +7,9 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
@@ -39,6 +41,7 @@ class SubscriptionDetailViewModel
     constructor(
         private val repository: SubscriptionRepository,
         private val controls: SubscriptionControls,
+        private val news: NewsRepository,
         ticker: MinuteTicker,
         savedState: SavedStateHandle,
     ) : ViewModel() {
@@ -61,7 +64,18 @@ class SubscriptionDetailViewModel
         val now: StateFlow<Instant> =
             ticker.ticks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), Instant.now())
 
+        /**
+         * Category ids to their section labels (`ransomware_activity` -> "Ransomware Activity"), loaded once. Until it
+         * lands, or if it fails, the chips show the raw id: a readable id beats a missing chip.
+         */
+        private val _categoryLabels = MutableStateFlow<Map<String, String>>(emptyMap())
+        val categoryLabels: StateFlow<Map<String, String>> = _categoryLabels
+
         init {
+            viewModelScope.launch {
+                val result = news.filterOptions(FilterField.Categories)
+                if (result is Outcome.Success) _categoryLabels.value = result.value.associate { it.value to it.label }
+            }
             loadSubscription()
             // A pager is lazy: collecting it here starts the matches load now, in parallel with `get`, and the
             // cache lets the screen replay it. The screen's own collector takes over the paging hints.

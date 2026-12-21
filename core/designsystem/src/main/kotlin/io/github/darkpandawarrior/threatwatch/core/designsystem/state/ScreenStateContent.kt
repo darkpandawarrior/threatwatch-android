@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,6 +46,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorS
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.MotionTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OfflineUmbrella
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 
 /**
@@ -191,7 +191,8 @@ fun OfflineNoticeBanner(
                 .semantics { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Info, contentDescription = null, tint = ThreatColors.warning, modifier = Modifier.size(DesignTokens.Size.iconInline))
+            // The umbrella mini owns the mini slot while offline (it outranks the shield and the patrol strip).
+            OfflineUmbrella(compact = true, description = null)
             Spacer(Modifier.width(DesignTokens.Spacing.s))
             Text(lastMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
             if (onRetry != null) {
