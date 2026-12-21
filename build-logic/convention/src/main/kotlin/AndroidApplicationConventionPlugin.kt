@@ -12,7 +12,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.android.application")
             pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
             extensions.configure<ApplicationExtension> {
-                compileSdk = CompileSdk
+                compileSdk { version = release(CompileSdk) { minorApiLevel = CompileSdkMinor } }
                 defaultConfig {
                     minSdk = MinSdk
                     targetSdk = TargetSdk
