@@ -1,0 +1,130 @@
+package io.github.darkpandawarrior.threatwatch.feature.subscriptions
+
+import androidx.lifecycle.SavedStateHandle
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
+import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
+import io.github.darkpandawarrior.threatwatch.core.testing.subscription
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SubscriptionDetailViewModelTest {
+    @get:Rule val main = MainDispatcherRule()
+
+    private val repo = FakeSubscriptionRepository()
+    private val sub = subscription("s1", name = "Qilin watch")
+
+    private fun viewModel() =
+        SubscriptionDetailViewModel(
+            repo,
+            FakeSubscriptionControls(),
+            FakeMinuteTicker(),
+            SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "s1")),
+        )
+
+    private fun TestScope.state(vm: SubscriptionDetailViewModel): DetailState {
+        runCurrent()
+        return vm.state.value
+    }
+
+    @Test
+    fun `both loads start before either completes`() =
+        runTest {
+            val gate = CompletableDeferred<Unit>().also { repo.gates["get"] = it }
+            repo.getResult = { Outcome.Success(sub) }
+            val vm = viewModel()
+            runCurrent()
+            assertEquals(1, repo.getCalls.size, "the subscription load started")
+            assertEquals(1, repo.matchesCalls.size, "and the matches load did not wait for it")
+            assertEquals(DetailState.Loading, vm.state.value)
+            gate.complete(Unit)
+            vm.onMatchesState(MatchesLoad.Loaded)
+            assertEquals(DetailState.Content(sub, MatchesLoad.Loaded), state(vm))
+        }
+
+    @Test
+    fun `subscription fails and matches are fine, so the whole screen is an error and retry reloads only the subscription`() =
+        runTest {
+            repo.getResult = { Outcome.Failure(DataError.Network.Timeout) }
+            val vm = viewModel()
+            vm.onMatchesState(MatchesLoad.Loaded)
+            assertEquals(DetailState.Error(DataError.Network.Timeout), state(vm))
+
+            repo.getResult = { Outcome.Success(sub) }
+            vm.retry()
+            assertEquals(DetailState.Content(sub, MatchesLoad.Loaded), state(vm))
+            assertEquals(2, repo.getCalls.size)
+            assertEquals(1, repo.matchesCalls.size, "the matches half was fine and was not reloaded")
+        }
+
+    @Test
+    fun `subscription is fine and matches fail, so the subscription stays and retry reloads only the matches`() =
+        runTest {
+            repo.getResult = { Outcome.Success(sub) }
+            val vm = viewModel()
+            vm.onMatchesState(MatchesLoad.Failed(DataError.Network.Server(503)))
+            assertEquals(DetailState.Content(sub, MatchesLoad.Failed(DataError.Network.Server(503))), state(vm))
+
+            vm.retry()
+            assertEquals(DetailState.Content(sub, MatchesLoad.Loading), state(vm))
+            assertEquals(1, repo.getCalls.size, "the subscription was fine and was not reloaded")
+            assertEquals(2, repo.matchesCalls.size)
+        }
+
+    @Test
+    fun `both fail, so the screen is an error and retry reloads both halves`() =
+        runTest {
+            repo.getResult = { Outcome.Failure(DataError.Network.NoConnection) }
+            val vm = viewModel()
+            vm.onMatchesState(MatchesLoad.Failed(DataError.Network.NoConnection))
+            assertEquals(DetailState.Error(DataError.Network.NoConnection), state(vm))
+
+            repo.getResult = { Outcome.Success(sub) }
+            vm.retry()
+            // The subscription is back; the matches reload is under way and has not answered yet.
+            assertEquals(DetailState.Content(sub, MatchesLoad.Loading), state(vm))
+            assertEquals(2, repo.getCalls.size)
+            assertEquals(2, repo.matchesCalls.size)
+        }
+
+    @Test
+    fun `no matches is an empty section, not an error`() =
+        runTest {
+            repo.getResult = { Outcome.Success(sub) }
+            val vm = viewModel()
+            vm.onMatchesState(MatchesLoad.Empty)
+            assertEquals(DetailState.Content(sub, MatchesLoad.Empty), state(vm))
+        }
+
+    // ---- the policy as a pure function -------------------------------------------------------------------------
+
+    @Test
+    fun `the reducer waits for the subscription whatever the matches say`() {
+        assertEquals(DetailState.Loading, reduceDetail(null, MatchesLoad.Loaded))
+        assertEquals(DetailState.Loading, reduceDetail(null, MatchesLoad.Failed(DataError.NotFound)))
+    }
+
+    @Test
+    fun `the reducer fails the screen when the subscription failed, whatever the matches say`() {
+        val failure = Outcome.Failure(DataError.NotFound)
+        assertEquals(DetailState.Error(DataError.NotFound), reduceDetail(failure, MatchesLoad.Loaded))
+        assertEquals(DetailState.Error(DataError.NotFound), reduceDetail(failure, MatchesLoad.Empty))
+    }
+
+    @Test
+    fun `the reducer keeps the subscription and passes the matches section through`() {
+        val ok = Outcome.Success(sub)
+        listOf(MatchesLoad.Loading, MatchesLoad.Loaded, MatchesLoad.Empty, MatchesLoad.Failed(DataError.Network.Timeout)).forEach {
+            assertEquals(DetailState.Content(sub, it), reduceDetail(ok, it))
+        }
+    }
+}
