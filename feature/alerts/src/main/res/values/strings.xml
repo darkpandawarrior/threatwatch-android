@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alerts_title">New alert</string>
+    <string name="alerts_back">Back</string>
+    <string name="alerts_scene_description">A figure rings an alarm bell while a radar pings: new matches arrived</string>
+    <string name="alerts_new_stories">new stories</string>
+    <string name="alerts_showing_of">Showing %1$d of %2$d</string>
+    <string name="alerts_window_label">Window</string>
+    <string name="alerts_timeline_description">%1$d stories published between %2$s</string>
+    <string name="alerts_empty_title">No stories to show</string>
+    <string name="alerts_empty_body">This window matched nothing that is still available.</string>
+    <string name="alerts_gone_title">This alert is no longer available</string>
+    <string name="alerts_gone_body">The subscription or the window was removed.</string>
+    <string name="alerts_help_title">Alert</string>
+    <string name="alerts_help_window_heading">The window</string>
+    <string name="alerts_help_window_body">A subscription checks for new stories on its schedule. This is one check: the time range it covered, shown in your time zone, and every story it found.</string>
+    <string name="alerts_help_cap_heading">Showing N of M</string>
+    <string name="alerts_help_cap_body">At most 200 stories are loaded for one alert. If a window matched more, the header says how many are shown.</string>
+</resources>

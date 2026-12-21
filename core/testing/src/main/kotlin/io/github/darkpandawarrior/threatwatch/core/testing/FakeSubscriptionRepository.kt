@@ -91,10 +91,17 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         key: String,
     ): Outcome<Story> = Outcome.Failure(DataError.NotFound)
 
+    val windowCalls = mutableListOf<Pair<String, String>>()
+    var windowResult: (String, String) -> Outcome<WindowMatches> = { _, _ -> Outcome.Failure(DataError.NotFound) }
+
     override suspend fun windowMatches(
         subscriptionId: String,
         windowId: String,
-    ): Outcome<WindowMatches> = Outcome.Failure(DataError.NotFound)
+    ): Outcome<WindowMatches> {
+        windowCalls += subscriptionId to windowId
+        gates["window"]?.await()
+        return windowResult(subscriptionId, windowId)
+    }
 }
 
 /** A weekly subscription with every other field fixed, so a test only names what it cares about. */
