@@ -34,6 +34,10 @@ android {
             // build would exchange a refresh token instead (see LiveTokenSource).
             val liveToken = providers.gradleProperty("threatwatch.liveToken").orElse("").get()
             buildConfigField("String", "LIVE_TOKEN", "\"$liveToken\"")
+            // Certificate pins for the live host: -Pthreatwatch.livePins=sha256/AAA...=,sha256/BBB...= (primary
+            // plus at least one backup). Empty = pinning off; see SECURITY.md for why and how to rotate.
+            val livePins = providers.gradleProperty("threatwatch.livePins").orElse("").get()
+            buildConfigField("String", "LIVE_PINS", "\"$livePins\"")
         }
     }
 

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Transport policy for every build that does not override this file (the fake flavor does, see
+  app/src/fake/res/xml).
+
+  - No cleartext, anywhere. HTTPS only.
+  - Trust the system CA store only. No bundled CAs, no user-installed CAs.
+  - Certificate Transparency required: opt-in on Android 16, default on 17+, no-op below.
+  - debug-overrides is honoured ONLY when the APK is android:debuggable, i.e. never in a release build.
+    It lets a reviewer proxy a debug build through mitmproxy or Charles by installing the proxy CA as a
+    user certificate. Release builds ignore the block entirely. (With a user CA in play the platform
+    switches CT off for that connection by itself, which is what makes proxying possible.)
+
+  Certificate pinning is not here: it is configured in OkHttp from -Pthreatwatch.livePins because the
+  production host is not known yet (SECURITY.md).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+        <certificateTransparency enabled="true" />
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

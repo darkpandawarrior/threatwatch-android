@@ -2,6 +2,7 @@ package io.github.darkpandawarrior.threatwatch.core.network.di
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.security.NetworkSecurityPolicy
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
@@ -11,6 +12,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlInterceptor
+import io.github.darkpandawarrior.threatwatch.core.network.CertificatePins
 import io.github.darkpandawarrior.threatwatch.core.network.NetworkFactory
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchJson
@@ -24,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
+import java.util.Optional
 import javax.inject.Singleton
 
 /** Creates `session.preferences_pb` in the app's files dir. */
@@ -58,9 +61,20 @@ object NetworkModule {
         baseUrlInterceptor: BaseUrlInterceptor,
         authInterceptor: AuthInterceptor,
         authenticator: TokenAuthenticator,
+        pins: Optional<CertificatePins>,
     ): OkHttpClient {
         val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        return NetworkFactory.okHttpClient(baseUrlInterceptor, authInterceptor, authenticator, logBodies = debuggable)
+        // The network security config is the single source of truth for cleartext: ask it, rather than
+        // keeping a second flag. Strict (live) config -> false; fake flavor allows loopback only.
+        val cleartext = NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("127.0.0.1")
+        return NetworkFactory.okHttpClient(
+            baseUrlInterceptor,
+            authInterceptor,
+            authenticator,
+            logBodies = debuggable,
+            pins = pins.orElse(CertificatePins.NONE),
+            allowCleartext = cleartext,
+        )
     }
 
     @Provides

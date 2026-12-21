@@ -17,4 +17,5 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.okhttp.mockwebserver3)
+    testImplementation(libs.okhttp.tls)
 }

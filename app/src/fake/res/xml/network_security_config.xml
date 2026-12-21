@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Fake flavor only. The in-process fake backend listens on the loopback interface over plain HTTP, so
-  cleartext is allowed for exactly that and nothing else. Every other host stays HTTPS-only. The live
-  flavor has no such file and keeps the platform default (cleartext blocked).
+  Fake flavor only; overrides app/src/main/res/xml/network_security_config.xml. The in-process fake
+  backend listens on the loopback interface over plain HTTP, so cleartext is allowed for exactly that
+  and nothing else: every other host is HTTPS-only against the system CA store. The live flavor never
+  sees this file.
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">127.0.0.1</domain>
         <domain includeSubdomains="false">localhost</domain>

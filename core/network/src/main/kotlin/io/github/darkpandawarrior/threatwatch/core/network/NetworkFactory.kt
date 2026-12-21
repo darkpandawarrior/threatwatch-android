@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.core.network
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AuthInterceptor
 import io.github.darkpandawarrior.threatwatch.core.network.auth.TokenAuthenticator
 import kotlinx.serialization.json.Json
+import okhttp3.ConnectionSpec
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -21,10 +22,10 @@ object NetworkFactory {
         authInterceptor: AuthInterceptor,
         authenticator: TokenAuthenticator,
         logBodies: Boolean,
+        pins: CertificatePins = CertificatePins.NONE,
+        allowCleartext: Boolean = true,
     ): OkHttpClient =
-        OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
+        hardenedBuilder(pins, allowCleartext)
             .addInterceptor(baseUrlInterceptor)
             .addInterceptor(authInterceptor)
             .authenticator(authenticator)
@@ -39,6 +40,28 @@ object NetworkFactory {
                 }
             }
             .build()
+
+    /**
+     * The transport settings, apart from interceptors, so tests can exercise exactly what ships.
+     *
+     * - TLS: only [ConnectionSpec.MODERN_TLS] (TLS 1.3 and 1.2, forward-secret AEAD suites); no TLS 1.0/1.1.
+     * - [allowCleartext] adds the plain-HTTP spec. Production (`NetworkModule`) passes what the platform's
+     *   network security config says about loopback, so only the fake flavor, which serves over
+     *   127.0.0.1, ever gets it; the default is `true` only to keep in-process test harnesses terse.
+     * - [pins] adds a [okhttp3.CertificatePinner]; it is checked against the REAL host after
+     *   [BaseUrlInterceptor] rewrote the URL, because pinning happens per connection.
+     */
+    fun hardenedBuilder(
+        pins: CertificatePins = CertificatePins.NONE,
+        allowCleartext: Boolean = false,
+    ): OkHttpClient.Builder =
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .connectionSpecs(
+                if (allowCleartext) listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT) else listOf(ConnectionSpec.MODERN_TLS),
+            )
+            .apply { pins.toPinner()?.let { certificatePinner(it) } }
 
     fun retrofit(client: OkHttpClient, json: Json = ThreatWatchJson): Retrofit =
         Retrofit.Builder()

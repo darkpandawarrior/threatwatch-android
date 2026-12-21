@@ -7,10 +7,12 @@ import dagger.hilt.components.SingletonComponent
 import io.github.darkpandawarrior.threatwatch.BuildConfig
 import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
 import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlProvider
+import io.github.darkpandawarrior.threatwatch.core.network.CertificatePins
 import io.github.darkpandawarrior.threatwatch.core.network.LiveBaseUrlProvider
 import io.github.darkpandawarrior.threatwatch.core.network.LiveTokenSource
 import io.github.darkpandawarrior.threatwatch.core.network.NoOpBackendControls
 import io.github.darkpandawarrior.threatwatch.core.network.auth.TokenSource
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import javax.inject.Singleton
 
 /**
@@ -24,6 +26,12 @@ object LiveBackendModule {
     @Provides
     @Singleton
     fun baseUrlProvider(): BaseUrlProvider = LiveBaseUrlProvider(BuildConfig.API_BASE_URL)
+
+    /** Pins for the host in [BuildConfig.API_BASE_URL]; [CertificatePins.NONE] unless `-Pthreatwatch.livePins` is set. */
+    @Provides
+    @Singleton
+    fun certificatePins(): CertificatePins =
+        CertificatePins.parse(BuildConfig.API_BASE_URL.toHttpUrl().host, BuildConfig.LIVE_PINS)
 
     @Provides
     @Singleton
