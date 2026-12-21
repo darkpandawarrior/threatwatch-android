@@ -60,16 +60,4 @@ class NewsMappersTest {
         assertEquals(DataError.Network.Server(502), NetworkError.Server(502).toDataError())
         assertEquals(DataError.Network.Unknown, NetworkError.Serialization("x").toDataError())
     }
-
-    @Test
-    fun `repository returns outcomes and never throws`() = runTest {
-        val api = FakeThreatWatchApi().apply { sections = listOf(SectionDto("ransomware", "Ransomware")) }
-        val repo = NewsRepositoryImpl(api, NoOpErrorReporter)
-
-        val ok = repo.sections() as Outcome.Success
-        assertEquals("Ransomware", ok.value.single().label)
-
-        api.failure = HttpException(Response.error<Any>(404, "".toResponseBody()))
-        assertEquals(Outcome.Failure(DataError.NotFound), repo.story("missing"))
-    }
 }

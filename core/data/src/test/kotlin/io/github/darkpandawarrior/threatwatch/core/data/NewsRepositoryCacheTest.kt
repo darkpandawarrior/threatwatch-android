@@ -1,0 +1,102 @@
+package io.github.darkpandawarrior.threatwatch.core.data
+
+import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
+import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.network.dto.SectionDto
+import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
+import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import retrofit2.HttpException
+import retrofit2.Response
+import java.io.IOException
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class NewsRepositoryCacheTest {
+    private lateinit var db: ThreatWatchDatabase
+    private lateinit var repo: NewsRepositoryImpl
+    private val api = FakeThreatWatchApi().apply { story = storyDto("a") }
+    private val reporter = RecordingReporter()
+
+    @Before
+    fun setUp() {
+        db = inMemoryDatabase()
+        repo = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao())
+    }
+
+    @After
+    fun close() = db.close()
+
+    private fun storyDto(key: String) =
+        StoryDto(activityKey = key, title = "Title $key", sectionLabel = "Ransomware", publishedTs = "2026-12-20T10:00:00Z", cves = listOf("CVE-2026-0001"), summary = "S")
+
+    @Test
+    fun `repository returns outcomes and never throws`() = runTest {
+        api.sections = listOf(SectionDto("ransomware", "Ransomware"))
+        assertEquals("Ransomware", (repo.sections() as Outcome.Success).value.single().label)
+
+        api.failure = HttpException(Response.error<Any>(404, "".toResponseBody()))
+        assertEquals(Outcome.Failure(DataError.NotFound), repo.story("missing"))
+    }
+
+    @Test
+    fun `a loaded story is written through and served from the cache when offline`() = runTest {
+        val online = repo.story("a") as Outcome.Success
+        api.failure = IOException("down")
+        val offline = repo.story("a") as Outcome.Success
+        assertEquals(online.value, offline.value)
+        assertEquals(listOf("CVE-2026-0001"), offline.value.cves)
+    }
+
+    @Test
+    fun `offline with nothing cached is still a NoConnection failure`() = runTest {
+        api.failure = IOException("down")
+        assertEquals(Outcome.Failure(DataError.Network.NoConnection), repo.story("never-opened"))
+    }
+
+    @Test
+    fun `a server answer is never papered over with the cache`() = runTest {
+        repo.story("a")
+        api.failure = HttpException(Response.error<Any>(404, "".toResponseBody()))
+        assertEquals(Outcome.Failure(DataError.NotFound), repo.story("a"))
+        api.failure = HttpException(Response.error<Any>(503, "".toResponseBody()))
+        assertEquals(Outcome.Failure(DataError.Network.Server(503)), repo.story("a"))
+    }
+
+    @Test
+    fun `a fresh load replaces the cached copy`() = runTest {
+        repo.story("a")
+        api.story = storyDto("a").copy(title = "Updated")
+        repo.story("a")
+        api.failure = IOException("down")
+        assertEquals("Updated", (repo.story("a") as Outcome.Success).value.title)
+    }
+
+    @Test
+    fun `an unreadable cached row is a miss, not a crash`() = runTest {
+        db.storyDetailDao().upsert(StoryDetailEntity("a", "not json", 1L))
+        api.failure = IOException("down")
+        assertEquals(Outcome.Failure(DataError.Network.NoConnection), repo.story("a"))
+        assertEquals("story-cache-read", reporter.recorded.single().second["endpoint"])
+    }
+
+    @Test
+    fun `only the plain feed is cached, sections and search stay on the network`() {
+        assertTrue(FeedQuery().isCacheable)
+        assertTrue(FeedQuery(text = "   ").isCacheable)
+        assertFalse(FeedQuery(sectionKey = "ransomware").isCacheable)
+        assertFalse(FeedQuery(text = "qilin").isCacheable)
+    }
+}
