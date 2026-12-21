@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -37,9 +40,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
+import io.github.darkpandawarrior.threatwatch.core.data.push.ThreatWatchChannels
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
+import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.NotificationPermissionBanner
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SketchGallery
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
@@ -85,21 +90,37 @@ fun AppRoot() {
     val popEnter: EnterTransition = if (reduced) EnterTransition.None else fadeIn(effects) + scaleIn(spatial, initialScale = 1.04f)
     val popExit: ExitTransition = if (reduced) ExitTransition.None else fadeOut(effects) + scaleOut(spatial, targetScale = 0.96f)
 
+    val shell: ShellViewModel = hiltViewModel()
+    val permissionRequested by shell.notificationPermissionRequested.collectAsStateWithLifecycle()
+    val showPermissionBanner = destination?.hasRoute(SubscriptionsRoute::class) == true
+
     Scaffold(
         bottomBar = {
-            AnimatedVisibility(
-                visible = showBottomBar,
-                enter = if (reduced) EnterTransition.None else slideInVertically(motionSpatialSpring(false)) { it },
-                exit = if (reduced) ExitTransition.None else slideOutVertically(motionSpatialSpring(false)) { it },
-            ) {
-                NavigationBar {
-                    topLevelDestinations.forEach { top ->
-                        NavigationBarItem(
-                            selected = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true,
-                            onClick = { navController.navigateTopLevel(top.route) },
-                            icon = { Icon(top.icon, contentDescription = null) },
-                            label = { Text(stringResource(top.labelRes)) },
+            Column {
+                // Over the Subscriptions destination, where a missing notification permission matters most.
+                if (showPermissionBanner) {
+                    permissionRequested?.let { requested ->
+                        NotificationPermissionBanner(
+                            wasRequested = requested,
+                            onRequested = shell::onNotificationPermissionRequested,
+                            channelId = ThreatWatchChannels.ALERTS,
                         )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = showBottomBar,
+                    enter = if (reduced) EnterTransition.None else slideInVertically(motionSpatialSpring(false)) { it },
+                    exit = if (reduced) ExitTransition.None else slideOutVertically(motionSpatialSpring(false)) { it },
+                ) {
+                    NavigationBar {
+                        topLevelDestinations.forEach { top ->
+                            NavigationBarItem(
+                                selected = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true,
+                                onClick = { navController.navigateTopLevel(top.route) },
+                                icon = { Icon(top.icon, contentDescription = null) },
+                                label = { Text(stringResource(top.labelRes)) },
+                            )
+                        }
                     }
                 }
             }
