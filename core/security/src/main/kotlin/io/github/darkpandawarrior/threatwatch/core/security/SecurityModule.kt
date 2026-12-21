@@ -12,4 +12,14 @@ object SecurityModule {
     @Provides
     @Singleton
     fun secretBox(): SecretBox = AndroidKeystoreKey.secretBox()
+
+    @Provides
+    @Singleton
+    fun defaultSecurityPolicy(): DefaultSecurityPolicy = DefaultSecurityPolicy()
+
+    @Provides
+    fun securityPolicy(policy: DefaultSecurityPolicy): SecurityPolicy = policy
+
+    @Provides
+    fun securityPolicyControls(policy: DefaultSecurityPolicy): SecurityPolicyControls = policy
 }

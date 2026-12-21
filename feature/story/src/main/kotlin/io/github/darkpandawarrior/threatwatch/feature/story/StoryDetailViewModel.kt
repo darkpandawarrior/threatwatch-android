@@ -9,9 +9,13 @@ import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.security.SecurityPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -29,6 +33,7 @@ class StoryDetailViewModel
     constructor(
         private val news: NewsRepository,
         private val subscriptions: SubscriptionRepository,
+        private val securityPolicy: SecurityPolicy,
         savedState: SavedStateHandle,
     ) : ViewModel() {
         // Type-safe navigation stores a route's properties in the SavedStateHandle under their own names.
@@ -43,6 +48,20 @@ class StoryDetailViewModel
 
         private val _state = MutableStateFlow<StoryDetailState>(StoryDetailState.Loading)
         val state: StateFlow<StoryDetailState> = _state.asStateFlow()
+
+        /**
+         * Whether the window must be `FLAG_SECURE` right now. While loading the marking is unknown, so it is
+         * secure (fail closed); a failed load shows no report, so it is not; a loaded story follows its TLP.
+         */
+        val secureWindow: StateFlow<Boolean> =
+            combine(_state, securityPolicy.screenProtectionEnabled) { state, enabled ->
+                enabled &&
+                    when (state) {
+                        StoryDetailState.Loading -> securityPolicy.requiresSecureWindow(null)
+                        is StoryDetailState.Failed -> false
+                        is StoryDetailState.Loaded -> securityPolicy.requiresSecureWindow(state.story.tlp)
+                    }
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, securityPolicy.screenProtectionEnabled.value)
 
         init {
             load()

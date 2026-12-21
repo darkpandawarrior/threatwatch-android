@@ -62,6 +62,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyShar
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyTitleKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.security.SecureWindow
 
 @Composable
 fun StoryDetailDestination(
@@ -71,6 +72,8 @@ fun StoryDetailDestination(
     viewModel: StoryDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val secure by viewModel.secureWindow.collectAsStateWithLifecycle()
+    SecureWindow(enabled = secure)
     val context = LocalContext.current
     val cannotOpen = stringResource(R.string.detail_open_source_failed)
     StoryDetailScreen(

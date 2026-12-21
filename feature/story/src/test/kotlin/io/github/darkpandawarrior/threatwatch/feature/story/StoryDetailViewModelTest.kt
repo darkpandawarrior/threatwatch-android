@@ -8,6 +8,7 @@ import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.story
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionMatches
+import io.github.darkpandawarrior.threatwatch.core.security.DefaultSecurityPolicy
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +21,7 @@ class StoryDetailViewModelTest {
     private val subs = FakeSubscriptionMatches()
 
     private fun viewModel(vararg args: Pair<String, Any?>) =
-        StoryDetailViewModel(repo, subs, SavedStateHandle(mapOf("activityKey" to "k1", "title" to "From the card") + args))
+        StoryDetailViewModel(repo, subs, DefaultSecurityPolicy(), SavedStateHandle(mapOf("activityKey" to "k1", "title" to "From the card") + args))
 
     @Test
     fun `loading becomes success and the card's title is available meanwhile`() = runTest {
