@@ -46,9 +46,9 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalRedu
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.NotificationPermissionBanner
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SketchGallery
 import io.github.darkpandawarrior.threatwatch.feature.alerts.AlertsRoute
 import io.github.darkpandawarrior.threatwatch.feature.alerts.alertsGraph
+import io.github.darkpandawarrior.threatwatch.feature.debug.DebugDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
@@ -173,9 +173,8 @@ fun AppRoot() {
                         )
                     },
                 )
-                // Stand-in until the debug screen lands: the gallery is the only debug content so far.
                 if (BuildConfig.DEBUG) {
-                    composable<DebugRoute> { SketchGallery() }
+                    composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
                 }
             }
             // The ONE route from a notification tap to the alerts screen (no navDeepLink on the NavHost, or
@@ -187,17 +186,6 @@ fun AppRoot() {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Placeholder(
-    titleRes: Int,
-    bodyRes: Int,
-    icon: ImageVector,
-) {
-    Box(Modifier.fillMaxSize()) {
-        EmptyState(title = stringResource(titleRes), body = stringResource(bodyRes), icon = icon)
     }
 }
 

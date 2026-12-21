@@ -1,0 +1,184 @@
+package io.github.darkpandawarrior.threatwatch.feature.debug
+
+import io.github.darkpandawarrior.threatwatch.core.data.ErrorReporter
+import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceRegistrar
+import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceWorkScheduler
+import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
+import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
+import io.github.darkpandawarrior.threatwatch.core.data.install.InstallIdSource
+import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
+import io.github.darkpandawarrior.threatwatch.core.data.push.PushContent
+import io.github.darkpandawarrior.threatwatch.core.data.session.SessionActions
+import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
+import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
+import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
+import io.github.darkpandawarrior.threatwatch.core.network.FailureMode
+import io.github.darkpandawarrior.threatwatch.core.network.FailureScope
+import io.github.darkpandawarrior.threatwatch.core.network.RequestLog
+import io.github.darkpandawarrior.threatwatch.core.network.SeededPush
+import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
+import io.github.darkpandawarrior.threatwatch.core.network.auth.TokenSource
+import io.github.darkpandawarrior.threatwatch.core.security.DefaultSecurityPolicy
+import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class DebugViewModelTest {
+    @get:Rule val main = MainDispatcherRule()
+
+    private class FakeControls(override val seededPush: SeededPush?) : BackendControls {
+        private val _config = MutableStateFlow(BackendConfig())
+        override val isFake = seededPush != null
+        override val config: StateFlow<BackendConfig> = _config.asStateFlow()
+        var expired = 0
+
+        override fun update(transform: (BackendConfig) -> BackendConfig) = _config.update(transform)
+
+        override fun expireTokenNow() {
+            expired++
+        }
+    }
+
+    private class MemoryStore : PushTokenStore {
+        private val flow = MutableStateFlow(PushTokenState("tok", "tok", "dev-1"))
+        override val state: Flow<PushTokenState> = flow
+
+        override suspend fun setLatestToken(token: String) = Unit
+
+        override suspend fun markRegistered(token: String, deviceId: String) = Unit
+
+        override suspend fun clearRegistration() {
+            flow.value = flow.value.copy(registeredToken = null, deviceId = null)
+        }
+    }
+
+    private class Poster(var accept: Boolean = true) : AlertPoster {
+        val posted = mutableListOf<PushContent>()
+
+        override fun post(content: PushContent): Boolean {
+            posted += content
+            return accept
+        }
+    }
+
+    private class Reporter : ErrorReporter {
+        val nonFatals = mutableListOf<Throwable>()
+        val logs = mutableListOf<String>()
+
+        override fun recordNonFatal(throwable: Throwable, keys: Map<String, String>) {
+            nonFatals += throwable
+        }
+
+        override fun log(message: String) {
+            logs += message
+        }
+    }
+
+    private val seed = SeededPush("8127922c-a1f5-47c1-ac3e-9886058a9dce", "0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10", "Ransomware", "Three new", 3)
+    private val poster = Poster()
+    private val reporter = Reporter()
+    private val policy = DefaultSecurityPolicy()
+    private val revokes = mutableListOf<String>()
+
+    private fun viewModel(controls: FakeControls = FakeControls(seed), scope: kotlinx.coroutines.CoroutineScope): DebugViewModel {
+        val session = SessionManager(object : TokenSource { override suspend fun refresh() = AccessToken("x") }, object : SessionFlagStore {
+            private val f = MutableStateFlow(false)
+            override val signedOut: Flow<Boolean> = f
+            override suspend fun setSignedOut(value: Boolean) { f.value = value }
+        }, scope)
+        val scheduler = object : DeviceWorkScheduler {
+            override fun enqueueRegister() = Unit
+            override fun enqueueRevoke(deviceId: String) { revokes += deviceId }
+        }
+        val store = MemoryStore()
+        return DebugViewModel(
+            controls, session, SessionActions(DeviceRegistrar(store, scheduler), session), store, poster, reporter,
+            InstallIdSource { "install-1" }, policy, policy, RequestLog(),
+        )
+    }
+
+    @Test
+    fun `latency, failure mode and scope write straight into the backend config`() =
+        runTest {
+            val controls = FakeControls(seed)
+            val vm = viewModel(controls, backgroundScope)
+            vm.setLatency(1_200)
+            vm.setFailureMode(FailureMode.ServerError)
+            vm.setFailureScope(FailureScope.Always)
+            assertEquals(BackendConfig(latencyMs = 1_200, failureMode = FailureMode.ServerError, failureScope = FailureScope.Always), controls.config.value)
+            vm.setLatency(999_999)
+            assertEquals(10_000, controls.config.value.latencyMs)
+            vm.expireTokenNow()
+            assertEquals(1, controls.expired)
+        }
+
+    @Test
+    fun `fire seeded push posts the same content a data message would`() =
+        runTest {
+            val vm = viewModel(scope = backgroundScope)
+            vm.fireSeededPush()
+            assertEquals(
+                PushContent(AlertTarget(seed.subscriptionId, seed.windowId), "Ransomware", "Three new", 3),
+                poster.posted.single(),
+            )
+            assertEquals(DebugNotice.SeededPosted, vm.notice.value)
+            poster.accept = false
+            vm.fireSeededPush()
+            assertEquals(DebugNotice.SeededNotShown, vm.notice.value)
+        }
+
+    @Test
+    fun `on the live backend there is no seeded push and nothing is posted`() =
+        runTest {
+            val vm = viewModel(FakeControls(null), backgroundScope)
+            assertFalse(vm.state.value.canFireSeededPush)
+            vm.fireSeededPush()
+            assertTrue(poster.posted.isEmpty())
+            assertNull(vm.notice.value)
+        }
+
+    @Test
+    fun `sign out revokes the registered device and the state follows`() =
+        runTest {
+            val vm = viewModel(scope = backgroundScope)
+            vm.signOut()
+            advanceUntilIdle()
+            assertEquals(listOf("dev-1"), revokes)
+            assertEquals(DebugNotice.SignedOut, vm.notice.value)
+            vm.noticeShown()
+            assertNull(vm.notice.value)
+        }
+
+    @Test
+    fun `test non-fatal and force crash`() =
+        runTest {
+            val vm = viewModel(scope = backgroundScope)
+            vm.recordTestNonFatal()
+            assertIs<DebugTestException>(reporter.nonFatals.single())
+            assertEquals(1, reporter.logs.size)
+            assertFailsWith<DebugCrashException> { vm.crashNow() }
+        }
+
+    @Test
+    fun `screen protection toggle reaches the policy`() =
+        runTest {
+            val vm = viewModel(scope = backgroundScope)
+            vm.setScreenProtection(false)
+            assertFalse(policy.screenProtectionEnabled.value)
+        }
+}

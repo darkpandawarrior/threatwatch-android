@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_title">Debug console</string>
+    <string name="debug_section_tools">Tools</string>
+    <string name="debug_section_requests">Requests</string>
+    <string name="debug_section_motion">Motion</string>
+    <string name="debug_section_sketches">Sketches</string>
+    <string name="debug_help_title">Debug console</string>
+    <string name="debug_help_tools_heading">Tools</string>
+    <string name="debug_help_tools_body">Break the fake backend on purpose (latency, 401, 500, timeout, dropped connection), sign out and in, copy the push token, fire the seeded push locally, and test crash reporting.</string>
+    <string name="debug_help_requests_heading">Requests</string>
+    <string name="debug_help_requests_body">The last 50 requests with status and time. Secrets are redacted. Copy as cURL uses a shell variable for the bearer.</string>
+    <string name="debug_help_motion_heading">Motion and sketches</string>
+    <string name="debug_help_motion_body">Every animated building block of the design system, live, and the sketch scenes.</string>
+
+    <string name="debug_chaos_description">A mischievous gremlin snips a cable: fault injection is on</string>
+
+    <string name="debug_backend">Fake backend</string>
+    <string name="debug_backend_live">The live backend has no fault controls. Build the fake flavor to use them.</string>
+    <string name="debug_latency">Latency: %1$d ms</string>
+    <string name="debug_failure_mode">Failure mode</string>
+    <string name="debug_mode_none">None</string>
+    <string name="debug_mode_401">401</string>
+    <string name="debug_mode_500">500</string>
+    <string name="debug_mode_timeout">Timeout</string>
+    <string name="debug_mode_offline">Offline</string>
+    <string name="debug_scope">Applies to</string>
+    <string name="debug_scope_once">Next request</string>
+    <string name="debug_scope_always">Every request</string>
+    <string name="debug_expire_token">Expire token now</string>
+
+    <string name="debug_session">Session</string>
+    <string name="debug_signed_in">Signed in</string>
+    <string name="debug_signed_out">Signed out</string>
+    <string name="debug_sign_in">Sign in</string>
+    <string name="debug_sign_out">Sign out</string>
+
+    <string name="debug_push">Push</string>
+    <string name="debug_fcm_token">FCM token</string>
+    <string name="debug_device_id">Device id</string>
+    <string name="debug_none">none</string>
+    <string name="debug_registered">Registered</string>
+    <string name="debug_pending">Pending</string>
+    <string name="debug_no_token">No token</string>
+    <string name="debug_copy">Copy</string>
+    <string name="debug_copied">Copied</string>
+    <string name="debug_notifications">Notifications: %1$s</string>
+    <string name="debug_perm_granted">on</string>
+    <string name="debug_perm_can_ask">not asked yet</string>
+    <string name="debug_perm_rationale">refused once</string>
+    <string name="debug_perm_denied">off (needs settings)</string>
+    <string name="debug_open_settings">Open settings</string>
+    <string name="debug_fire_seeded">Fire seeded push locally</string>
+    <string name="debug_fire_seeded_live">The seeded push exists only on the fake backend.</string>
+    <string name="debug_seeded_posted">Posted. Tap the notification, or kill the app first.</string>
+    <string name="debug_seeded_not_shown">Not shown: notifications are off for this app.</string>
+
+    <string name="debug_security">Security</string>
+    <string name="debug_screen_protection">Block screenshots of restricted stories</string>
+    <string name="debug_screen_protection_hint">Turn off to take a screenshot of a TLP:RED story. On in every normal run.</string>
+
+    <string name="debug_crash">Crash reporting</string>
+    <string name="debug_install_id">Install id</string>
+    <string name="debug_non_fatal">Record test non-fatal</string>
+    <string name="debug_non_fatal_recorded">Recorded. Crashlytics sends it on next launch or soon after.</string>
+    <string name="debug_force_crash">Force crash</string>
+    <string name="debug_crash_title">Crash the app?</string>
+    <string name="debug_crash_body">The process ends now. Relaunch it to send the report.</string>
+    <string name="debug_crash_confirm">Crash</string>
+    <string name="debug_cancel">Cancel</string>
+    <string name="debug_signed_in_notice">Signed in</string>
+    <string name="debug_signed_out_notice">Signed out, device revoked</string>
+
+    <string name="debug_requests_empty_title">No requests yet</string>
+    <string name="debug_requests_empty_body">Use the app and they appear here.</string>
+    <string name="debug_requests_clear">Clear</string>
+    <string name="debug_requests_curl">Copy as cURL</string>
+    <string name="debug_requests_failed">failed</string>
+    <string name="debug_requests_detail_off">Headers and bodies are kept only in debuggable builds.</string>
+    <string name="debug_requests_ms">%1$d ms</string>
+
+    <string name="debug_motion_press">Press scale</string>
+    <string name="debug_motion_press_body">Hold the card.</string>
+    <string name="debug_motion_shimmer">Shimmer</string>
+    <string name="debug_motion_stagger">Staggered list</string>
+    <string name="debug_motion_replay">Replay</string>
+    <string name="debug_motion_counter">Animated counter</string>
+    <string name="debug_motion_plus">Increase</string>
+    <string name="debug_motion_minus">Decrease</string>
+    <string name="debug_motion_live">Pulse dot and radar ping</string>
+    <string name="debug_motion_fab">Morphing FAB</string>
+    <string name="debug_motion_fab_toggle">Toggle</string>
+    <string name="debug_motion_fab_description">Morphing action</string>
+    <string name="debug_motion_loading">Expressive loading indicator</string>
+    <string name="debug_motion_group">Button group</string>
+    <string name="debug_motion_reduced">Reduced motion: %1$s</string>
+    <string name="debug_on">on</string>
+    <string name="debug_off">off</string>
+    <string name="debug_motion_item">Item %1$d</string>
+</resources>

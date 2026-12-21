@@ -14,17 +14,22 @@ import javax.inject.Singleton
 
 private val Context.installDataStore: DataStore<Preferences> by preferencesDataStore(name = "install")
 
+/** The anonymous install id, as a seam so a screen's tests do not need DataStore. */
+fun interface InstallIdSource {
+    suspend fun get(): String
+}
+
 /**
  * A random id minted on first run and kept until the app is uninstalled. It is the ONLY user identifier the
  * crash reporter gets: it ties one install's crashes together without being the FCM token, the device id or
  * anything an account would carry. Nothing server-side knows it.
  */
 @Singleton
-class InstallId internal constructor(private val store: DataStore<Preferences>) {
+class InstallId internal constructor(private val store: DataStore<Preferences>) : InstallIdSource {
     @Inject
     constructor(@ApplicationContext context: Context) : this(context.installDataStore)
 
-    suspend fun get(): String {
+    override suspend fun get(): String {
         store.data.first()[KEY]?.let { return it }
         var minted = ""
         store.edit { prefs ->

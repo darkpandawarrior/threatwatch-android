@@ -15,6 +15,12 @@ import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** What posts an alert. The seam the debug screen's tests use instead of a real notification manager. */
+fun interface AlertPoster {
+    /** True when a notification was handed to the system. */
+    fun post(content: PushContent): Boolean
+}
+
 /**
  * Shows the notification for one push. The FCM service and the debug screen's "fire a seeded push" button
  * both call [post], so what is tested by hand is what ships.
@@ -30,12 +36,12 @@ class AlertNotifier
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
-    ) {
+    ) : AlertPoster {
         /** Where a tap goes. Overridable in tests, which have no launcher activity to resolve. */
         internal var launchIntent: () -> Intent? = { context.packageManager.getLaunchIntentForPackage(context.packageName) }
 
-        /** True when a notification was handed to the system; false when it could not be shown (permission off, no launcher). */
-        fun post(content: PushContent): Boolean {
+        /** False when it could not be shown (permission off, no launcher). */
+        override fun post(content: PushContent): Boolean {
             val manager = NotificationManagerCompat.from(context)
             val permitted =
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

@@ -6,6 +6,4 @@
     <string name="nav_feed">Feed</string>
     <string name="nav_subscriptions">Subscriptions</string>
     <string name="nav_debug">Debug</string>
-    <string name="placeholder_debug_title">Debug console</string>
-    <string name="placeholder_debug_body">Backend controls and device details for development builds.</string>
 </resources>
