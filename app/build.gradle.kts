@@ -1,0 +1,67 @@
+plugins {
+    id("threatwatch.android.application")
+    id("threatwatch.hilt")
+}
+
+android {
+    namespace = "io.github.darkpandawarrior.threatwatch"
+
+    defaultConfig {
+        applicationId = "io.github.darkpandawarrior.threatwatch"
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    buildFeatures { buildConfig = true }
+
+    flavorDimensions += "backend"
+    productFlavors {
+        // fake: in-process backend (`:core:network-fake`), works with no server and no network.
+        create("fake") {
+            dimension = "backend"
+            isDefault = true
+            buildConfigField("String", "API_BASE_URL", "\"https://fake.local/api/v1/\"")
+        }
+        // live: the real API. Override the placeholder with -Pthreatwatch.liveBaseUrl=https://host/api/v1/
+        create("live") {
+            dimension = "backend"
+            val liveBaseUrl =
+                providers.gradleProperty("threatwatch.liveBaseUrl").orElse("https://api.example.com/api/v1/").get()
+            buildConfigField("String", "API_BASE_URL", "\"$liveBaseUrl\"")
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Signed with the debug key so a reviewer can install the release build as-is.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+}
+
+dependencies {
+    implementation(projects.core.model)
+    implementation(projects.core.domain)
+    implementation(projects.core.network)
+    implementation(projects.core.data)
+    implementation(projects.core.designsystem)
+    implementation(projects.feature.feed)
+    implementation(projects.feature.subscriptions)
+    implementation(projects.feature.alerts)
+    implementation(projects.feature.debug)
+    // The fake backend exists only in the fake flavor; `:app:dependencies` for liveDebug must not list it.
+    "fakeImplementation"(projects.core.networkFake)
+
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.kotlinx.coroutines.android)
+}
