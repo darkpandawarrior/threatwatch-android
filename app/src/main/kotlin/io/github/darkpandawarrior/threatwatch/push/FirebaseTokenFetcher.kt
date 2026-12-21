@@ -13,8 +13,10 @@ class FirebaseTokenFetcher @Inject constructor() : FcmTokenFetcher {
         suspendCancellableCoroutine { cont ->
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                 if (!cont.isActive) return@addOnCompleteListener
-                val token = task.result
-                if (task.isSuccessful && token != null) cont.resume(token) else cont.resumeWithException(task.exception ?: IllegalStateException("no token"))
+                // `task.result` throws when the task failed, and this listener runs on the main thread: read it
+                // only after isSuccessful, or a placeholder Firebase project would crash the app at launch.
+                val token = if (task.isSuccessful) task.result else null
+                if (token != null) cont.resume(token) else cont.resumeWithException(task.exception ?: IllegalStateException("no token"))
             }
         }
 }
