@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
+import io.github.darkpandawarrior.threatwatch.core.security.CrashReportKeys
+
 /**
  * Where non-fatal problems and crash context go. The repositories call [recordNonFatal] only for the failures
  * worth a report (5xx and a body that no longer matches the DTO: see [ServerErrorException] and
@@ -30,6 +32,49 @@ object NoOpErrorReporter : ErrorReporter {
         throwable: Throwable,
         keys: Map<String, String>,
     ) = Unit
+}
+
+/** The few calls the app needs from a crash backend. `:app` implements it with Crashlytics; tests record it. */
+interface CrashSink {
+    fun setCustomKey(key: String, value: String)
+
+    fun setUserId(id: String)
+
+    fun log(message: String)
+
+    fun recordException(throwable: Throwable)
+}
+
+/**
+ * The production [ErrorReporter]: every call is filtered through the crash-key allow list (`CrashReportKeys`),
+ * and nothing it does can throw into the caller, because a reporter that crashes the app it watches is worse
+ * than none. Keys outside the list are dropped silently.
+ */
+class AllowListedErrorReporter(private val sink: CrashSink) : ErrorReporter {
+    override fun recordNonFatal(
+        throwable: Throwable,
+        keys: Map<String, String>,
+    ) = safely {
+        CrashReportKeys.filter(keys).forEach { (k, v) -> sink.setCustomKey(k, v) }
+        sink.recordException(throwable)
+    }
+
+    override fun setKey(
+        key: String,
+        value: String,
+    ) = safely { if (key in CrashReportKeys.allowed) sink.setCustomKey(key, value) }
+
+    override fun setUserId(id: String) = safely { sink.setUserId(id) }
+
+    override fun log(message: String) = safely { sink.log(message) }
+
+    private inline fun safely(block: () -> Unit) {
+        try {
+            block()
+        } catch (_: Exception) {
+            // Firebase not initialised (placeholder project) or a sink bug: reporting is best effort.
+        }
+    }
 }
 
 /** A 5xx from [endpoint]. Its own type so Crashlytics groups server faults apart from contract breaks. */

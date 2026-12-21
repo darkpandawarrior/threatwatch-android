@@ -23,6 +23,8 @@ class ThreatWatchApp : Application(), Configuration.Provider {
 
     @Inject lateinit var pushBootstrap: PushBootstrap
 
+    @Inject lateinit var crashContext: CrashContext
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
@@ -31,5 +33,6 @@ class ThreatWatchApp : Application(), Configuration.Provider {
         channels.ensureChannels()
         sessionObserver.start()
         pushBootstrap.start()
+        crashContext.start(backend = BuildConfig.FLAVOR)
     }
 }

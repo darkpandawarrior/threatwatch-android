@@ -22,6 +22,7 @@ class ShellViewModel
     constructor(
         private val permissionPrefs: NotificationPermissionPrefs,
         private val alertLinks: AlertLinkBus,
+        private val crashContext: CrashContext,
         session: SessionManager,
     ) : ViewModel() {
         /** Null until DataStore has answered, so the banner does not flash the wrong state on start. */
@@ -35,6 +36,11 @@ class ShellViewModel
         val alertToOpen: StateFlow<AlertTarget?> =
             combine(alertLinks.target, session.state) { target, state -> target.takeIf { state is SessionState.SignedIn } }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        fun onDestination(
+            route: String?,
+            args: (String) -> String?,
+        ) = crashContext.onDestination(route, args)
 
         fun onAlertOpened(target: AlertTarget) = alertLinks.consume(target)
 

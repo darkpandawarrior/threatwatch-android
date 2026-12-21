@@ -25,6 +25,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -98,6 +100,16 @@ fun AppRoot() {
     val showPermissionBanner =
         destination?.hasRoute(SubscriptionsRoute::class) == true || destination?.hasRoute(AlertsRoute::class) == true
     val alertToOpen by shell.alertToOpen.collectAsStateWithLifecycle()
+
+    // Crash context: which screen (and subscription) the user is on, kept current so a fatal crash carries it.
+    DisposableEffect(navController, shell) {
+        val listener =
+            NavController.OnDestinationChangedListener { _, dest, args ->
+                shell.onDestination(dest.route) { key -> runCatching { args?.getString(key) }.getOrNull() }
+            }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
 
     Scaffold(
         bottomBar = {

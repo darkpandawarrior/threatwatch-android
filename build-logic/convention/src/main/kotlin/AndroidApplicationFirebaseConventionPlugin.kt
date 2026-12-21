@@ -25,11 +25,12 @@ class AndroidApplicationFirebaseConventionPlugin : Plugin<Project> {
                 add("implementation", lib("firebase-crashlytics"))
             }
 
-            val uploadMapping = providers.gradleProperty("threatwatch.uploadMapping").isPresent
+            // The VALUE, not the presence: -Pthreatwatch.uploadMapping=false must mean off. (`isPresent` read it as on.)
+            val uploadMapping = providers.gradleProperty("threatwatch.uploadMapping").map { it.toBoolean() }.orElse(false)
             extensions.configure<ApplicationExtension> {
                 buildTypes.configureEach {
                     configure<CrashlyticsExtension> {
-                        mappingFileUploadEnabled = name == "release" && uploadMapping
+                        mappingFileUploadEnabled = name == "release" && uploadMapping.get()
                     }
                 }
             }
