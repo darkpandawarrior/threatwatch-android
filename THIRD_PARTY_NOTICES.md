@@ -33,3 +33,40 @@ Licence text: https://www.apache.org/licenses/LICENSE-2.0
 |---|---|---|
 | `androidx.graphics:graphics-shapes` | 1.1.0 | Apache-2.0 |
 | `androidx.core:core-splashscreen` | 1.2.0 | Apache-2.0 |
+
+## Sketch engine (hand-drawn look)
+
+| File here | Source | Licence | Change |
+|---|---|---|---|
+| `core/designsystem/.../sketch/RoughGenerator.kt` | rough.js: `src/renderer.ts` (`line`, `linearPath`, `polygon`, `rectangle`, `curve`, `ellipse`, `_doubleLine`, `_line`, `_curve`, `_computeEllipsePoints`), `src/math.ts` (`Random`), `src/fillers/hachure-filler.ts`, `src/fillers/scan-line-hachure.ts` | MIT, Copyright (c) 2019 Preet Shihn | Ported to Kotlin; output is a flat float op list instead of SVG ops; one generator instance owns the seeded random stream; arcs, SVG path input and the other fill styles were not ported |
+| `core/designsystem/.../sketch/RoughGenerator.kt` (`HachureFill`) | hachure-fill: `src/hachure.ts` (`hachureLines`) | MIT, Copyright (c) 2023 Preet Shihn | Ported to Kotlin; rotation works on copies instead of mutating the input polygons |
+
+No maintained Kotlin or Compose port of rough.js exists on GitHub (searched at the time of writing), so the port is from the
+JavaScript sources. Everything else under `sketch/` (pen and path cache, boil clock, draw-on, skeleton and pose library,
+props, scenes) is original to this app.
+
+rough.js licence text (hachure-fill is identical apart from the year):
+
+```
+MIT License
+
+Copyright (c) 2019 Preet Shihn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

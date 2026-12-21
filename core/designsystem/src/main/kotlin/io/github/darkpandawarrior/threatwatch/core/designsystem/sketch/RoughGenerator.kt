@@ -223,6 +223,7 @@ class RoughGenerator(
     /** Hachure (parallel pencil hatching) inside the closed polygon of interleaved [points]. */
     fun hachureFill(points: FloatArray): RoughOps {
         val out = RoughOps()
+        if (points.size < 6) return out
         val lines = polygonHachureLines(listOf(toPts(points)))
         for (l in lines) doubleLine(l[0], l[1], l[2], l[3], out, true)
         return out
