@@ -1,6 +1,7 @@
 plugins {
     id("threatwatch.android.application")
     id("threatwatch.hilt")
+    id("threatwatch.android.application.firebase")
 }
 
 android {
@@ -64,4 +65,5 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.firebase.messaging)
 }
