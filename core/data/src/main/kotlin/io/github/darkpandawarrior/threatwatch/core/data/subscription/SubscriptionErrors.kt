@@ -1,5 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
+import io.github.darkpandawarrior.threatwatch.core.data.ErrorReporter
+import io.github.darkpandawarrior.threatwatch.core.data.convert
+import io.github.darkpandawarrior.threatwatch.core.data.isReportable
+import io.github.darkpandawarrior.threatwatch.core.data.toDataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
@@ -8,10 +12,9 @@ import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
 import javax.inject.Inject
 
 /**
- * Where non-fatal failures go (5xx and contract breaks; not the user's own 4xx or being offline).
- *
- * PLACEHOLDER: the news lane owns the app-wide `ErrorReporter`. The orchestrator replaces this with it at
- * merge. Public (not internal) only because Hilt must bind it from [SubscriptionDataModule].
+ * Where non-fatal failures go (5xx and contract breaks; not the user's own 4xx or being offline). Kept as
+ * the subscription calls' narrow seam so their tests can record reports; [ReporterSubscriptionErrorSink]
+ * binds it to the app-wide [ErrorReporter]. Public only because Hilt binds it from `SubscriptionDataModule`.
  */
 fun interface SubscriptionErrorSink {
     fun report(
@@ -20,30 +23,15 @@ fun interface SubscriptionErrorSink {
     )
 }
 
-/** Default binding until the Crashlytics-backed reporter lands: drops the report. */
-class NoOpSubscriptionErrorSink @Inject constructor() : SubscriptionErrorSink {
+/** The production sink: hands the failure to the shared reporter, which decides what is worth a non-fatal. */
+class ReporterSubscriptionErrorSink @Inject constructor(private val reporter: ErrorReporter) : SubscriptionErrorSink {
     override fun report(
         error: NetworkError,
         operation: String,
-    ) = Unit
-}
-
-internal fun NetworkError.toDataError(): DataError =
-    when (this) {
-        NetworkError.Unauthorized -> DataError.Network.Unauthorized
-        NetworkError.Timeout -> DataError.Network.Timeout
-        NetworkError.NoConnection -> DataError.Network.NoConnection
-        is NetworkError.Server -> DataError.Network.Server(code)
-        is NetworkError.Client ->
-            when (code) {
-                404 -> DataError.NotFound
-                400, 422 -> DataError.Validation(field, message ?: "Rejected by the server")
-                else -> DataError.Network.Unknown
-            }
-        is NetworkError.Serialization, is NetworkError.Unknown -> DataError.Network.Unknown
+    ) {
+        reporter.convert(error, operation)
     }
-
-private fun NetworkError.isWorthReporting() = this is NetworkError.Server || this is NetworkError.Serialization
+}
 
 /** One API call as an [Outcome]: cancellation propagates, every other failure is typed and the serious ones reported. */
 internal suspend fun <T> SubscriptionErrorSink.call(
@@ -53,7 +41,7 @@ internal suspend fun <T> SubscriptionErrorSink.call(
     when (val result = apiCall(block)) {
         is NetworkResult.Success -> Outcome.Success(result.value)
         is NetworkResult.Failure -> {
-            if (result.error.isWorthReporting()) report(result.error, operation)
+            if (result.error.isReportable()) report(result.error, operation)
             Outcome.Failure(result.error.toDataError())
         }
     }

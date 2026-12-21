@@ -17,8 +17,8 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceRepositoryI
 import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceWorkScheduler
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.data.device.WorkManagerDeviceWorkScheduler
-import io.github.darkpandawarrior.threatwatch.core.data.subscription.NoOpSubscriptionErrorSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.PauseSender
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.ReporterSubscriptionErrorSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionControlsImpl
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionErrorSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionRepositoryImpl
@@ -33,8 +33,7 @@ private val Context.pushTokenDataStore: DataStore<Preferences> by preferencesDat
 
 /**
  * Bindings for the subscription and device data. Kept apart from the news `DataModule` so the two lanes
- * never edit one file. [SubscriptionErrorSink] is a placeholder the orchestrator swaps for the shared
- * error reporter at merge (delete the `@Binds` below and bind the reporter instead).
+ * never edit one file.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -51,7 +50,7 @@ abstract class SubscriptionDataModule {
 
     @Binds abstract fun deviceLabelProvider(impl: BuildDeviceLabelProvider): DeviceLabelProvider
 
-    @Binds abstract fun errorSink(impl: NoOpSubscriptionErrorSink): SubscriptionErrorSink
+    @Binds abstract fun errorSink(impl: ReporterSubscriptionErrorSink): SubscriptionErrorSink
 
     companion object {
         @Provides

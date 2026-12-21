@@ -50,7 +50,8 @@ fun diff(
     )
 }
 
-private fun DraftError.toValidation(): DataError.Validation =
+/** The field-level error the editor and the repository both show for an invalid draft. */
+fun DraftError.toValidation(): DataError.Validation =
     when (this) {
         DraftError.NameBlank -> DataError.Validation("name", "Name must not be blank")
         DraftError.NoFilter -> DataError.Validation("filters", "At least one filter must remain")

@@ -4,11 +4,11 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
-import io.github.darkpandawarrior.threatwatch.core.domain.DraftError
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionPatch
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.WindowMatches
+import io.github.darkpandawarrior.threatwatch.core.domain.toValidation
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Story
@@ -179,12 +179,4 @@ class SubscriptionRepositoryImpl
                 }
                 WindowMatches(head, stories.take(WINDOW_STORY_CAP))
             }
-    }
-
-private fun DraftError.toValidation(): DataError.Validation =
-    when (this) {
-        DraftError.NameBlank -> DataError.Validation("name", "Name must not be blank")
-        DraftError.NoFilter -> DataError.Validation("filters", "At least one filter must remain")
-        is DraftError.MissingCadenceField -> DataError.Validation("cadence", "Missing cadence field: ${field.name}")
-        is DraftError.CadenceFieldOutOfRange -> DataError.Validation("cadence", "Cadence field out of range: ${field.name}")
     }
