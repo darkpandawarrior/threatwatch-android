@@ -3,8 +3,6 @@ package io.github.darkpandawarrior.threatwatch.core.designsystem.component
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -78,7 +76,8 @@ fun SearchPickerSheet(
                 },
             )
             Spacer(Modifier.height(16.dp))
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) { content() }
+            // Bounded, not scrolling: the caller lays out a LazyColumn (or its own scroll) inside this height.
+            Column(Modifier.heightIn(max = 420.dp)) { content() }
         }
     }
 }

@@ -1,0 +1,100 @@
+package io.github.darkpandawarrior.threatwatch.feature.subscriptions
+
+import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
+import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
+import kotlinx.serialization.Serializable
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.Month
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/**
+ * What the editor keeps in the `SavedStateHandle` as one JSON string, so a draft survives process death. It is
+ * plain strings and ints on purpose: no `java.time` types to serialize, and a value that no longer parses (an
+ * unknown zone, a bad time) degrades to "unset" instead of crashing the restore.
+ *
+ * [filters] is keyed by the field's wire name, [labels] remembers what to SHOW for a value we SEND (key
+ * `"<wireName>/<value>"`), so a chip still reads "Qilin Group" after the process is recreated.
+ */
+@Serializable
+data class EditorDraft(
+    val name: String = "",
+    val filters: Map<String, List<String>> = emptyMap(),
+    val labels: Map<String, String> = emptyMap(),
+    val kind: String = CadenceKind.Daily.name,
+    val minute: Int? = null,
+    /** "HH:mm". */
+    val time: String? = DEFAULT_TIME,
+    /** `DayOfWeek.getValue()`: Monday = 1. */
+    val dayOfWeek: Int? = null,
+    val dayOfMonth: Int? = null,
+    /** `Month.getValue()`: January = 1. */
+    val month: Int? = null,
+    val timezone: String = UTC,
+) {
+    fun selected(field: FilterField): List<String> = filters[field.wireName].orEmpty()
+
+    /** What to show for [value] of [field]: the remembered label, or the value itself. */
+    fun labelOf(
+        field: FilterField,
+        value: String,
+    ): String = labels[labelKey(field, value)] ?: value
+
+    fun toDomain(): SubscriptionDraft =
+        SubscriptionDraft(
+            name = name,
+            filters =
+                SubscriptionFilters(
+                    FilterField.entries.mapNotNull { field -> selected(field).takeIf { it.isNotEmpty() }?.let { field to it } }.toMap(),
+                ),
+            cadenceKind = CadenceKind.entries.firstOrNull { it.name == kind } ?: CadenceKind.Realtime,
+            minute = minute,
+            time = time?.let { runCatching { LocalTime.parse(it) }.getOrNull() },
+            dayOfWeek = dayOfWeek?.let { runCatching { DayOfWeek.of(it) }.getOrNull() },
+            dayOfMonth = dayOfMonth,
+            month = month?.let { runCatching { Month.of(it) }.getOrNull() },
+            timezone = runCatching { ZoneId.of(timezone) }.getOrDefault(ZoneId.of(UTC)),
+        )
+
+    /** This draft with the editable fields of [domain] (labels are kept, those no longer selected are dropped). */
+    fun withDomain(domain: SubscriptionDraft): EditorDraft {
+        val newFilters = FilterField.entries.mapNotNull { f -> domain.filters[f].takeIf { it.isNotEmpty() }?.let { f.wireName to it } }.toMap()
+        val kept =
+            labels.filterKeys { key ->
+                FilterField.entries.any { f -> newFilters[f.wireName].orEmpty().any { v -> labelKey(f, v) == key } }
+            }
+        return EditorDraft(
+            name = domain.name,
+            filters = newFilters,
+            labels = kept,
+            kind = domain.cadenceKind.name,
+            minute = domain.minute,
+            time = domain.time?.format(TIME_FORMAT),
+            dayOfWeek = domain.dayOfWeek?.value,
+            dayOfMonth = domain.dayOfMonth,
+            month = domain.month?.value,
+            timezone = domain.timezone.id,
+        )
+    }
+
+    companion object {
+        const val DEFAULT_TIME = "09:00"
+        const val UTC = "UTC"
+        val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+        fun labelKey(
+            field: FilterField,
+            value: String,
+        ) = "${field.wireName}/$value"
+
+        /** A new subscription starts daily at 09:00 in the phone's zone. */
+        fun seed(zone: ZoneId = ZoneId.systemDefault()) = EditorDraft(timezone = zone.id)
+
+        /** Editing: everything the subscription has; values show as themselves until a lookup supplies a label. */
+        fun from(subscription: Subscription): EditorDraft = EditorDraft().withDomain(SubscriptionDraft.from(subscription))
+    }
+}

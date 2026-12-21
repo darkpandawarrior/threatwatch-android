@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subs_title">Subscriptions</string>
+    <string name="subs_create">Create subscription</string>
+    <string name="subs_retry">Retry</string>
+    <string name="subs_undo">Undo</string>
+    <string name="subs_loading_description">Loading subscriptions</string>
+    <string name="subs_empty_title">No subscriptions yet</string>
+    <string name="subs_empty_body">Get a push when new stories match the actors, malware or sectors you care about.</string>
+    <string name="subs_refresh_error">Couldn\'t refresh. Showing what is already loaded.</string>
+    <string name="subs_append_error">Couldn\'t load more</string>
+    <string name="subs_deleted">Deleted %1$s</string>
+    <string name="subs_delete_failed">Couldn\'t delete %1$s</string>
+    <string name="subs_pause_failed">Couldn\'t pause %1$s</string>
+    <string name="subs_resume_failed">Couldn\'t resume %1$s</string>
+    <string name="subs_action_delete">Delete</string>
+    <string name="subs_action_pause">Pause</string>
+    <string name="subs_action_resume">Resume</string>
+    <string name="subs_switch_label">Alerts for %1$s</string>
+    <string name="subs_state_active">Active</string>
+    <string name="subs_state_paused">Paused</string>
+    <string name="subs_state_syncing">Syncing, %1$s</string>
+    <string name="subs_help_title">Subscriptions</string>
+    <string name="subs_help_what_heading">What this is</string>
+    <string name="subs_help_what_body">A subscription watches the feed for the filters you choose and sends a push when stories match, on the schedule you set.</string>
+    <string name="subs_help_pause_heading">Pausing</string>
+    <string name="subs_help_pause_body">The switch pauses or resumes a subscription. It answers at once and syncs in the background; if the server says no, it snaps back.</string>
+    <string name="subs_help_delete_heading">Deleting</string>
+    <string name="subs_help_delete_body">Swipe a row to the left, or use the Delete action with a screen reader. You have five seconds to undo.</string>
+    <string name="subs_field_categories">Categories</string>
+    <string name="subs_field_actors">Actors</string>
+    <string name="subs_field_ransomware">Ransomware</string>
+    <string name="subs_field_products">Products</string>
+    <string name="subs_field_vendors">Vendors</string>
+    <string name="subs_field_tools">Tools</string>
+    <string name="subs_field_techniques">Techniques</string>
+    <string name="subs_field_sectors">Sectors</string>
+    <string name="subs_field_countries">Countries</string>
+</resources>
