@@ -11,6 +11,9 @@ import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -62,6 +65,18 @@ class SubscriptionRepositoryTest {
             val second = source.load(append(2)) as LoadResult.Page
             assertNull(second.nextKey)
             assertEquals("/news-subscriptions?limit=20&offset=2", http.server.takeRequest().path)
+        }
+
+    @Test
+    fun `cache writes do not re-emit the list PagingData`() =
+        runTest(UnconfinedTestDispatcher()) {
+            // A PagingData can be collected once; re-emitting it on every page load crashed the screen on device.
+            val emitted = mutableListOf<Any>()
+            val job = launch { repo.subscriptions().collect { emitted += it } }
+            cache.put(model("a"))
+            cache.put(model("b"))
+            job.cancel()
+            assertEquals(1, emitted.size)
         }
 
     @Test

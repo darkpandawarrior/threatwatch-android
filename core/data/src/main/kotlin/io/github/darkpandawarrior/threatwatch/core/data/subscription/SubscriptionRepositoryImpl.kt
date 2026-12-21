@@ -16,7 +16,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
 import retrofit2.HttpException
 import java.util.concurrent.ConcurrentHashMap
@@ -50,16 +50,15 @@ class SubscriptionRepositoryImpl
         private val liveSources: MutableSet<OffsetPagingSource<Subscription>> = ConcurrentHashMap.newKeySet()
 
         /**
-         * The list, paged. Each item is overlaid with the cache so a patch or pause that completed since the
-         * page loaded shows without a refetch: the list and the detail screen read the same truth.
+         * The list, paged. Each item is overlaid with the cache as the page is read, so a patch or pause that
+         * completed since the last load shows after the next one (writes invalidate the live sources). The overlay
+         * must NOT be a `combine` with the cache: that re-emits the same PagingData on every cache write, and a
+         * PagingData can only be collected once ("Attempt to collect twice from pageEventFlow").
          */
         override fun subscriptions(): Flow<PagingData<Subscription>> =
-            combine(
-                Pager(PagingConfig(pageSize = LIST_PAGE_SIZE, initialLoadSize = LIST_PAGE_SIZE, enablePlaceholders = false)) {
-                    newListSource()
-                }.flow,
-                cache.state,
-            ) { paging, cached -> paging.map { cached[it.id] ?: it } }
+            Pager(PagingConfig(pageSize = LIST_PAGE_SIZE, initialLoadSize = LIST_PAGE_SIZE, enablePlaceholders = false)) {
+                newListSource()
+            }.flow.map { paging -> paging.map { cache[it.id] ?: it } }
 
         internal fun newListSource(): OffsetPagingSource<Subscription> =
             OffsetPagingSource { limit, offset -> listPage(limit, offset) }.also { source ->
