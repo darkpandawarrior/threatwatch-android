@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-    // `asSnapshot` plays the part of LazyPagingItems in ViewModel tests.
-    testImplementation(libs.androidx.paging.testing)
+    // AsyncPagingDataDiffer lets a unit test play the part of LazyPagingItems.
+    testImplementation(libs.androidx.paging.runtime)
 }

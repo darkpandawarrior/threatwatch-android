@@ -412,7 +412,7 @@ private fun SummaryCard(
                     }
                 is EditorSummary.Incomplete ->
                     Text(
-                        stringResource(R.string.subs_summary_missing, s.missing.joinToString { it.cadenceFieldName() }),
+                        stringResource(R.string.subs_summary_missing, s.missing.map { it.cadenceFieldName() }.joinToString()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

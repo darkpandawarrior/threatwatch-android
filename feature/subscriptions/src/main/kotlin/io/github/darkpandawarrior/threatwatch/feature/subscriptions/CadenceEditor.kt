@@ -1,3 +1,23 @@
+/*
+ * Copyright 2024 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Adapted from androidx-material3-samples/.../samples/ButtonGroupSamples.kt (`SingleSelectConnectedButtonGroupSample`)
+// and ListSamples.kt (expand in place), changes: two fixed rows of connected ToggleButtons instead of one FlowRow,
+// weekday row, per-kind inputs revealed with the theme's fast spatial spring (cut under reduced motion).
+
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
 import androidx.compose.animation.AnimatedVisibility

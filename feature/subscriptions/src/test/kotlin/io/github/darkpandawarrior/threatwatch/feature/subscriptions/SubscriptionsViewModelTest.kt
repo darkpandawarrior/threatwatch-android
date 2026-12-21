@@ -1,17 +1,18 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
-import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -33,7 +34,17 @@ class SubscriptionsViewModelTest {
 
     private fun viewModel() = SubscriptionsViewModel(repo, controls, ticker)
 
-    private suspend fun SubscriptionsViewModel.ids(): List<String> = subscriptions.asSnapshot().map { it.id }
+    /** Puts the list on a pretend screen; the rows pass through the ViewModel on their way, which is how it learns their names. */
+    private fun TestScope.show(vm: SubscriptionsViewModel): PagingCollector<Subscription> =
+        PagingCollector<Subscription>(backgroundScope, main.testDispatcher) { it.id }.also {
+            it.collect(vm.subscriptions)
+            runCurrent()
+        }
+
+    private fun TestScope.ids(screen: PagingCollector<Subscription>): List<String> {
+        runCurrent()
+        return screen.keys
+    }
 
     // ---- pause -------------------------------------------------------------------------------------------
 
@@ -49,7 +60,7 @@ class SubscriptionsViewModelTest {
     fun `a failed pause shakes the row and tells the screen exactly once`() =
         runTest {
             val vm = viewModel()
-            vm.ids() // the rows pass through the ViewModel on their way to the screen: that is how it knows their names
+            show(vm)
             controls.setState("a", PauseUiState(desired = false, confirmed = false, syncing = false)) // snapped back
             vm.events.test {
                 controls.emit(PauseEvent.Failed("a", DataError.Network.Timeout))
@@ -64,7 +75,7 @@ class SubscriptionsViewModelTest {
     fun `a failed pause for a row that is not listed is ignored`() =
         runTest {
             val vm = viewModel()
-            vm.ids()
+            show(vm)
             vm.events.test {
                 controls.emit(PauseEvent.Failed("gone", DataError.Network.Timeout))
                 runCurrent()
@@ -79,9 +90,9 @@ class SubscriptionsViewModelTest {
     fun `delete hides the row at once and sends nothing yet`() =
         runTest {
             val vm = viewModel()
+            val screen = show(vm)
             vm.onDelete("a")
-            runCurrent()
-            assertEquals(listOf("b", "c"), vm.ids())
+            assertEquals(listOf("b", "c"), ids(screen))
             assertEquals("a", vm.ui.value.pending?.id)
             assertTrue(controls.deleteCalls.isEmpty())
         }
@@ -90,12 +101,12 @@ class SubscriptionsViewModelTest {
     fun `undo brings the row back and never sends a delete`() =
         runTest {
             val vm = viewModel()
+            val screen = show(vm)
             vm.onDelete("a")
             runCurrent()
             vm.onUndo()
             advanceTimeBy(SubscriptionsViewModel.UNDO_WINDOW_MS * 2)
-            runCurrent()
-            assertEquals(listOf("a", "b", "c"), vm.ids())
+            assertEquals(listOf("a", "b", "c"), ids(screen))
             assertNull(vm.ui.value.pending)
             assertTrue(controls.deleteCalls.isEmpty())
         }
@@ -149,14 +160,14 @@ class SubscriptionsViewModelTest {
         runTest {
             controls.deleteResult = { Outcome.Failure(DataError.Network.Server(500)) }
             val vm = viewModel()
-            vm.ids()
+            val screen = show(vm)
             vm.events.test {
                 vm.onDelete("a")
                 advanceTimeBy(SubscriptionsViewModel.UNDO_WINDOW_MS + 1)
                 runCurrent()
                 assertEquals(SubscriptionsEvent.DeleteFailed("Sub a", DataError.Network.Server(500)), awaitItem())
             }
-            assertEquals(listOf("a", "b", "c"), vm.ids())
+            assertEquals(listOf("a", "b", "c"), ids(screen))
         }
 
     // ---- countdown ---------------------------------------------------------------------------------------
@@ -181,7 +192,7 @@ class SubscriptionsViewModelTest {
     fun `the pending delete carries the row name for the snackbar`() =
         runTest {
             val vm = viewModel()
-            vm.ids()
+            show(vm)
             vm.onDelete("b")
             assertIs<PendingDelete>(vm.ui.value.pending)
             assertEquals("Sub b", vm.ui.value.pending?.name)

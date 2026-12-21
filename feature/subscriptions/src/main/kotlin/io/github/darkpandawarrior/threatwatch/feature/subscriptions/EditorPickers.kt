@@ -29,6 +29,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -207,7 +210,7 @@ fun TimezonePickerSheet(
     onDismiss: () -> Unit,
 ) {
     val all = remember(now.epochSecond / SECONDS_PER_DAY) { TimezoneCatalog.all(now) }
-    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(query, all) { TimezoneCatalog.search(all, query) }
     SearchPickerSheet(
         title = stringResource(R.string.subs_timezone),
