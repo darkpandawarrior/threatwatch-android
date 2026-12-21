@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onb_skip">Skip</string>
+    <string name="onb_next">Next</string>
+    <string name="onb_done">Get started</string>
+    <string name="onb_page_of">Page %1$d of %2$d</string>
+
+    <string name="onb_watch_title">The feed never sleeps</string>
+    <string name="onb_watch_body">Fresh threat reports land here as they are published. Search, filter by section and open any story for the full analysis.</string>
+    <string name="onb_subscribe_title">Say what you care about</string>
+    <string name="onb_subscribe_body">A subscription watches for the actors, malware, products or sectors you pick and checks on the schedule you set.</string>
+    <string name="onb_notify_title">Hear about it first</string>
+    <string name="onb_notify_body">When a subscription finds new stories, a notification tells you. You can turn this on now or any time later.</string>
+    <string name="onb_notify_on">Notifications are on.</string>
+    <string name="onb_notify_denied">Notifications are off. You can change that in system settings whenever you like.</string>
+
+    <string name="onb_help_title">Welcome</string>
+    <string name="onb_help_heading">What is this?</string>
+    <string name="onb_help_body">Three short pages about the feed, subscriptions and notifications. Skip them whenever you like; you can read them again from Settings.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_intro">Show intro again</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_close">Close settings</string>
+    <string name="settings_help_heading">Theme</string>
+    <string name="settings_help_body">System follows your phone. Dark is the default look; Light is easier in bright sun.</string>
+</resources>

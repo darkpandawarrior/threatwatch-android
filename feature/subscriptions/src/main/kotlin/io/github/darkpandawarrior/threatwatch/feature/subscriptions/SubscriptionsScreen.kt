@@ -67,7 +67,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.container
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardAsleep
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSplashVisible
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OnboardSubscribe
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SweepToBin
@@ -239,7 +239,7 @@ private fun SubscriptionsBody(
     }
     // The mini slot is shared: a session refresh (the shield) outranks a row's pause sketch.
     val miniFree = !LocalSessionRefreshing.current
-    val scenes = !LocalSplashVisible.current
+    val scenes = !LocalFullSceneBusy.current
     LaunchedEffect(pulling) {
         if (pulling) {
             withTimeoutOrNull(PULL_TIMEOUT_MS) {

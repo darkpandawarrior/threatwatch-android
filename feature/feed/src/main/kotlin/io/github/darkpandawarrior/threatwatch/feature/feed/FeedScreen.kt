@@ -16,7 +16,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.BugHunt
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.DetectiveSearch
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSplashVisible
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -396,7 +396,7 @@ private fun StoryList(
     modifier: Modifier,
 ) {
     // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays plain.
-    val scenes = showScenes && !LocalSplashVisible.current
+    val scenes = showScenes && !LocalFullSceneBusy.current
     val refresh = items.loadState.refresh
     val refreshError = (refresh as? LoadState.Error)?.error?.toDataError()
     val refreshErrorText = refreshError?.userMessage()

@@ -6,4 +6,5 @@
     <string name="nav_feed">Feed</string>
     <string name="nav_subscriptions">Subscriptions</string>
     <string name="nav_debug">Debug</string>
+    <string name="session_refreshing">Refreshing your session</string>
 </resources>

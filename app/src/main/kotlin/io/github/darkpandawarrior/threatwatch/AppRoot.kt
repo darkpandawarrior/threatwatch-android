@@ -11,6 +11,34 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.onboarding.OnboardingDestination
+import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.SettingsSheet
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDeflect
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDrawOn
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -81,7 +109,10 @@ private val topLevelDestinations: List<TopLevel> =
  * The shared-bounds wiring is adapted from the Mileway app's root.
  */
 @Composable
-fun AppRoot() {
+fun AppRoot(
+    shell: ShellViewModel = hiltViewModel(),
+    showSplash: Boolean = false,
+) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
@@ -95,7 +126,6 @@ fun AppRoot() {
     val popEnter: EnterTransition = if (reduced) EnterTransition.None else fadeIn(effects) + scaleIn(spatial, initialScale = 1.04f)
     val popExit: ExitTransition = if (reduced) ExitTransition.None else fadeOut(effects) + scaleOut(spatial, targetScale = 0.96f)
 
-    val shell: ShellViewModel = hiltViewModel()
     val permissionRequested by shell.notificationPermissionRequested.collectAsStateWithLifecycle()
     val showPermissionBanner =
         destination?.hasRoute(SubscriptionsRoute::class) == true || destination?.hasRoute(AlertsRoute::class) == true
@@ -111,92 +141,192 @@ fun AppRoot() {
         onDispose { navController.removeOnDestinationChangedListener(listener) }
     }
 
-    Scaffold(
-        bottomBar = {
-            Column {
-                // Over Subscriptions and Alerts, where a missing notification permission matters most.
-                if (showPermissionBanner) {
-                    permissionRequested?.let { requested ->
-                        NotificationPermissionBanner(
-                            wasRequested = requested,
-                            onRequested = shell::onNotificationPermissionRequested,
-                            channelId = ThreatWatchChannels.ALERTS,
-                        )
+    val showIntro by shell.showIntro.collectAsStateWithLifecycle()
+    val themeMode by shell.themeMode.collectAsStateWithLifecycle()
+    val refreshing by shell.sessionRefreshing.collectAsStateWithLifecycle()
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+
+    // The splash sketch: only on a cold start (not after rotation or process restore), never over the intro,
+    // gone when the first feed page is in (but not before it has had time to draw its first strokes) or after 1.5 s.
+    var splashDone by rememberSaveable { mutableStateOf(!showSplash) }
+    LaunchedEffect(Unit) {
+        if (splashDone) return@LaunchedEffect
+        val started = System.nanoTime()
+        withTimeoutOrNull(SPLASH_MAX_MS) { shell.feedReady.first { it } }
+        val shown = (System.nanoTime() - started) / 1_000_000L
+        if (shown < SPLASH_MIN_MS) delay(SPLASH_MIN_MS - shown)
+        splashDone = true
+    }
+    val splashVisible = !splashDone && !showIntro
+    // One full scene per screen: the splash and the intro each own it while they are up.
+    CompositionLocalProvider(
+        LocalFullSceneBusy provides (splashVisible || showIntro),
+        LocalSessionRefreshing provides refreshing,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Scaffold(
+                bottomBar = {
+                    Column {
+                        // Over Subscriptions and Alerts, where a missing notification permission matters most.
+                        if (showPermissionBanner) {
+                            permissionRequested?.let { requested ->
+                                NotificationPermissionBanner(
+                                    wasRequested = requested,
+                                    onRequested = shell::onNotificationPermissionRequested,
+                                    channelId = ThreatWatchChannels.ALERTS,
+                                )
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = showBottomBar,
+                            enter = if (reduced) EnterTransition.None else slideInVertically(motionSpatialSpring(false)) { it },
+                            exit = if (reduced) ExitTransition.None else slideOutVertically(motionSpatialSpring(false)) { it },
+                        ) {
+                            NavigationBar {
+                                topLevelDestinations.forEach { top ->
+                                    NavigationBarItem(
+                                        selected = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true,
+                                        onClick = { navController.navigateTopLevel(top.route) },
+                                        icon = { Icon(top.icon, contentDescription = null) },
+                                        label = { Text(stringResource(top.labelRes)) },
+                                    )
+                                }
+                            }
+                        }
                     }
-                }
-                AnimatedVisibility(
-                    visible = showBottomBar,
-                    enter = if (reduced) EnterTransition.None else slideInVertically(motionSpatialSpring(false)) { it },
-                    exit = if (reduced) ExitTransition.None else slideOutVertically(motionSpatialSpring(false)) { it },
-                ) {
-                    NavigationBar {
-                        topLevelDestinations.forEach { top ->
-                            NavigationBarItem(
-                                selected = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true,
-                                onClick = { navController.navigateTopLevel(top.route) },
-                                icon = { Icon(top.icon, contentDescription = null) },
-                                label = { Text(stringResource(top.labelRes)) },
+                },
+            ) { inner ->
+                // Only the bottom inset is applied: each screen handles the status bar itself (the feed's hero
+                // draws behind it), so applying the top here would leave an empty band above the header.
+                SharedTransitionLayout(Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
+                    val sharedTransition = this
+                    NavHost(
+                        navController = navController,
+                        startDestination = FeedRoute,
+                        modifier = Modifier.fillMaxSize(),
+                        enterTransition = { enter },
+                        exitTransition = { exit },
+                        popEnterTransition = { popEnter },
+                        popExitTransition = { popExit },
+                    ) {
+                        composable<FeedRoute> {
+                            FeedDestination(
+                                onOpenSettings = { showSettings = true },
+                                onOpenStory = { card ->
+                                    navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
+                                },
+                                scopes = SharedScopes(sharedTransition, this),
                             )
+                        }
+                        composable<StoryRoute> {
+                            StoryDetailDestination(onBack = navController::navigateUp, scopes = SharedScopes(sharedTransition, this))
+                        }
+                        subscriptionsGraph(
+                            navController = navController,
+                            sharedTransition = sharedTransition,
+                            onOpenStory = { subscriptionId, card ->
+                                navController.navigate(
+                                    StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
+                                )
+                            },
+                        )
+                        alertsGraph(
+                            sharedTransition = sharedTransition,
+                            onBack = navController::navigateUp,
+                            onOpenStory = { subscriptionId, card ->
+                                navController.navigate(
+                                    StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
+                                )
+                            },
+                        )
+                        if (BuildConfig.DEBUG) {
+                            composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
+                        }
+                    }
+                    // The ONE route from a notification tap to the alerts screen (no navDeepLink on the NavHost, or
+                    // Navigation would handle intent.data too and navigate twice). After the NavHost so the graph exists.
+                    LaunchedEffect(alertToOpen) {
+                        alertToOpen?.let { target ->
+                            navController.navigate(AlertsRoute(target.subscriptionId, target.windowId)) { launchSingleTop = true }
+                            shell.onAlertOpened(target)
                         }
                     }
                 }
             }
-        },
-    ) { inner ->
-        // Only the bottom inset is applied: each screen handles the status bar itself (the feed's hero
-        // draws behind it), so applying the top here would leave an empty band above the header.
-        SharedTransitionLayout(Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
-            val sharedTransition = this
-            NavHost(
-                navController = navController,
-                startDestination = FeedRoute,
-                modifier = Modifier.fillMaxSize(),
-                enterTransition = { enter },
-                exitTransition = { exit },
-                popEnterTransition = { popEnter },
-                popExitTransition = { popExit },
+
+            // The session shield: the one mini while the token is being refreshed (it outranks the patrol strip).
+            AnimatedVisibility(
+                visible = refreshing,
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = DesignTokens.Spacing.s),
+                enter = if (reduced) EnterTransition.None else fadeIn() + slideInVertically { -it },
+                exit = if (reduced) ExitTransition.None else fadeOut() + slideOutVertically { -it },
             ) {
-                composable<FeedRoute> {
-                    FeedDestination(
-                        onOpenStory = { card ->
-                            navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
-                        },
-                        scopes = SharedScopes(sharedTransition, this),
-                    )
-                }
-                composable<StoryRoute> {
-                    StoryDetailDestination(onBack = navController::navigateUp, scopes = SharedScopes(sharedTransition, this))
-                }
-                subscriptionsGraph(
-                    navController = navController,
-                    sharedTransition = sharedTransition,
-                    onOpenStory = { subscriptionId, card ->
-                        navController.navigate(
-                            StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
-                        )
-                    },
-                )
-                alertsGraph(
-                    sharedTransition = sharedTransition,
-                    onBack = navController::navigateUp,
-                    onOpenStory = { subscriptionId, card ->
-                        navController.navigate(
-                            StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
-                        )
-                    },
-                )
-                if (BuildConfig.DEBUG) {
-                    composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
-                }
+                RefreshingShield()
             }
-            // The ONE route from a notification tap to the alerts screen (no navDeepLink on the NavHost, or
-            // Navigation would handle intent.data too and navigate twice). After the NavHost so the graph exists.
-            LaunchedEffect(alertToOpen) {
-                alertToOpen?.let { target ->
-                    navController.navigate(AlertsRoute(target.subscriptionId, target.windowId)) { launchSingleTop = true }
-                    shell.onAlertOpened(target)
-                }
+
+            if (showIntro) {
+                OnboardingDestination(
+                    wasRequested = permissionRequested == true,
+                    onRequested = shell::onNotificationPermissionRequested,
+                    channelId = ThreatWatchChannels.ALERTS,
+                    onFinish = shell::onIntroFinished,
+                )
             }
+
+            AnimatedVisibility(visible = splashVisible, enter = EnterTransition.None, exit = if (reduced) ExitTransition.None else fadeOut()) {
+                SplashOverlay(onTap = { splashDone = true })
+            }
+
+            if (showSettings) {
+                SettingsSheet(
+                    themeMode = themeMode,
+                    onThemeMode = shell::onThemeMode,
+                    onShowIntro = {
+                        showSettings = false
+                        shell.onShowIntroAgain()
+                    },
+                    versionName = BuildConfig.VERSION_NAME,
+                    onDismiss = { showSettings = false },
+                )
+            }
+        }
+    }
+}
+
+private const val SPLASH_MAX_MS = 1_500L
+private const val SPLASH_MIN_MS = 900L
+
+/** The shield drawing itself, full screen over the loading feed. A tap dismisses it. */
+@Composable
+private fun SplashOverlay(onTap: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTap),
+        contentAlignment = Alignment.Center,
+    ) {
+        ShieldDrawOn(Modifier.widthIn(max = 280.dp))
+    }
+}
+
+/** The deflecting-shield mini in a small card: "refreshing your session". */
+@Composable
+private fun RefreshingShield() {
+    val description = stringResource(R.string.session_refreshing)
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        tonalElevation = 3.dp,
+        shadowElevation = 3.dp,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Row(
+            Modifier.padding(horizontal = DesignTokens.Spacing.m, vertical = DesignTokens.Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+        ) {
+            ShieldDeflect(compact = true, description = null)
+            Text(description, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
