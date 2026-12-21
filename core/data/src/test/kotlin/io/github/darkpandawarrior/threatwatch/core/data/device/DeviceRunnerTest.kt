@@ -1,0 +1,127 @@
+package io.github.darkpandawarrior.threatwatch.core.data.device
+
+import androidx.work.ListenableWorker.Result
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.ApiHarness
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.RecordingSink
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class DeviceRunnerTest {
+    private val http = ApiHarness()
+    private val store = InMemoryPushTokenStore(PushTokenState(latestToken = "tok-1"))
+    private val sink = RecordingSink()
+
+    @After fun tearDown() = http.close()
+
+    private fun TestScope.runner(signedOut: Boolean = false): DeviceRegistrationRunner {
+        val session = SessionManager(FixedTokenSource(), FlagStore(signedOut), backgroundScope)
+        advanceUntilIdle() // let the persisted sign-out flag apply
+        return DeviceRegistrationRunner(session, store, DeviceRepositoryImpl(http.api, store, { "Acme Phone 1" }, sink))
+    }
+
+    private val deviceJson =
+        """{"id":"dev-9","platform":"android","device_label":"Acme Phone 1","created_at":"2026-10-23T12:25:58Z","updated_at":"2026-10-23T12:25:58Z"}"""
+
+    @Test
+    fun `register posts the token and stores the device id`() =
+        runTest {
+            http.enqueue(deviceJson, code = 201)
+            assertEquals(DeviceRun.Done, runner().register())
+            assertEquals(PushTokenState("tok-1", "tok-1", "dev-9"), store.current)
+            val request = http.server.takeRequest()
+            assertEquals("/notification-devices", request.path)
+            val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+            assertEquals("android", body.getValue("platform").jsonPrimitive.content)
+            assertEquals("tok-1", body.getValue("fcm_token").jsonPrimitive.content)
+            assertEquals("Acme Phone 1", body.getValue("device_label").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `signed out finishes without a request, sign-in will enqueue again`() =
+        runTest {
+            assertEquals(DeviceRun.SkippedSignedOut, runner(signedOut = true).register())
+            assertEquals(0, http.server.requestCount)
+            assertEquals(true, store.current.isPending)
+        }
+
+    @Test
+    fun `nothing pending means nothing sent`() =
+        runTest {
+            store.markRegistered("tok-1", "dev-1")
+            assertEquals(DeviceRun.Done, runner().register())
+            assertEquals(0, http.server.requestCount)
+        }
+
+    @Test
+    fun `no token yet means nothing sent`() =
+        runTest {
+            val empty = InMemoryPushTokenStore()
+            val session = SessionManager(FixedTokenSource(), FlagStore(false), backgroundScope)
+            val r = DeviceRegistrationRunner(session, empty, DeviceRepositoryImpl(http.api, empty, { "x" }, sink))
+            assertEquals(DeviceRun.Done, r.register())
+        }
+
+    @Test
+    fun `server and network failures retry and leave the token pending`() =
+        runTest {
+            val r = runner()
+            http.enqueue("{}", code = 500)
+            assertEquals(DeviceRun.Retry, r.register())
+            http.enqueue("{}", code = 401)
+            assertEquals(DeviceRun.Retry, r.register())
+            assertEquals(true, store.current.isPending)
+        }
+
+    @Test
+    fun `a rejected request gives up instead of retrying forever`() =
+        runTest {
+            http.enqueue("""{"detail":"bad token","field":"fcm_token"}""", code = 422)
+            assertEquals(DeviceRun.GaveUp, runner().register())
+            assertEquals(true, store.current.isPending)
+        }
+
+    @Test
+    fun `revoke deletes by id, and a 404 counts as done`() =
+        runTest {
+            val r = runner()
+            http.enqueue("""{"status":"revoked"}""")
+            assertEquals(DeviceRun.Done, r.revoke("dev-1"))
+            assertEquals("DELETE /notification-devices/dev-1", http.server.takeRequest().let { "${it.method} ${it.path}" })
+            http.enqueue("""{"detail":"gone"}""", code = 404)
+            assertEquals(DeviceRun.Done, r.revoke("dev-2"))
+            http.enqueue("{}", code = 503)
+            assertEquals(DeviceRun.Retry, r.revoke("dev-3"))
+        }
+
+    @Test
+    fun `the repository revoke clears local state only on success`() =
+        runTest {
+            store.markRegistered("tok-1", "dev-1")
+            val repo = DeviceRepositoryImpl(http.api, store, { "x" }, sink)
+            http.enqueue("{}", code = 500)
+            repo.revoke()
+            assertEquals("dev-1", store.current.deviceId)
+            http.enqueue("""{"status":"revoked"}""")
+            repo.revoke()
+            assertEquals(PushTokenState("tok-1", null, null), store.current)
+            assertEquals(io.github.darkpandawarrior.threatwatch.core.model.Outcome.Success(Unit), repo.revoke(), "no device left is a no-op success")
+        }
+
+    @Test
+    fun `work results`() {
+        assertEquals(Result.success(), DeviceRun.Done.toWorkResult(0))
+        assertEquals(Result.success(), DeviceRun.SkippedSignedOut.toWorkResult(0))
+        assertEquals(Result.failure(), DeviceRun.GaveUp.toWorkResult(0))
+        assertEquals(Result.retry(), DeviceRun.Retry.toWorkResult(0))
+        assertEquals(Result.retry(), DeviceRun.Retry.toWorkResult(MAX_ATTEMPTS - 2))
+        assertEquals(Result.failure(), DeviceRun.Retry.toWorkResult(MAX_ATTEMPTS - 1))
+    }
+}
