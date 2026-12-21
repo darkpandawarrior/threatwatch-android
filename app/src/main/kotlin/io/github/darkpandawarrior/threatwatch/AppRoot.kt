@@ -25,6 +25,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,6 +47,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedSco
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.NotificationPermissionBanner
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SketchGallery
+import io.github.darkpandawarrior.threatwatch.feature.alerts.AlertsRoute
+import io.github.darkpandawarrior.threatwatch.feature.alerts.alertsGraph
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
@@ -92,12 +95,14 @@ fun AppRoot() {
 
     val shell: ShellViewModel = hiltViewModel()
     val permissionRequested by shell.notificationPermissionRequested.collectAsStateWithLifecycle()
-    val showPermissionBanner = destination?.hasRoute(SubscriptionsRoute::class) == true
+    val showPermissionBanner =
+        destination?.hasRoute(SubscriptionsRoute::class) == true || destination?.hasRoute(AlertsRoute::class) == true
+    val alertToOpen by shell.alertToOpen.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = {
             Column {
-                // Over the Subscriptions destination, where a missing notification permission matters most.
+                // Over Subscriptions and Alerts, where a missing notification permission matters most.
                 if (showPermissionBanner) {
                     permissionRequested?.let { requested ->
                         NotificationPermissionBanner(
@@ -159,9 +164,26 @@ fun AppRoot() {
                         )
                     },
                 )
+                alertsGraph(
+                    sharedTransition = sharedTransition,
+                    onBack = navController::navigateUp,
+                    onOpenStory = { subscriptionId, card ->
+                        navController.navigate(
+                            StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
+                        )
+                    },
+                )
                 // Stand-in until the debug screen lands: the gallery is the only debug content so far.
                 if (BuildConfig.DEBUG) {
                     composable<DebugRoute> { SketchGallery() }
+                }
+            }
+            // The ONE route from a notification tap to the alerts screen (no navDeepLink on the NavHost, or
+            // Navigation would handle intent.data too and navigate twice). After the NavHost so the graph exists.
+            LaunchedEffect(alertToOpen) {
+                alertToOpen?.let { target ->
+                    navController.navigate(AlertsRoute(target.subscriptionId, target.windowId)) { launchSingleTop = true }
+                    shell.onAlertOpened(target)
                 }
             }
         }
