@@ -96,4 +96,19 @@ class ManifestPolicyTest {
             assertFalse(Regex("""\bWebView\b|addJavascriptInterface|setJavaScriptEnabled""").containsMatchIn(text), "WebView use in ${f.path}")
         }
     }
+
+    @Test
+    fun `release build is minified with full mode, strips verbose logs and keeps rules minimal`() {
+        val gradle = File("build.gradle.kts").readText()
+        val release = gradle.substringAfter("release {").substringBefore("}")
+        assertTrue("isMinifyEnabled = true" in release && "isShrinkResources = true" in release)
+        assertFalse("isDebuggable" in gradle, "debuggable comes from the build type default, never forced")
+        // R8 full mode is the AGP default; the only way to lose it is this opt-out property.
+        assertFalse(Regex("""android\.enableR8\.fullMode\s*=\s*false""").containsMatchIn(File("../gradle.properties").readText()))
+        val rules = File("proguard-rules.pro").readText().lines().filterNot { it.trim().startsWith("#") }.joinToString("\n")
+        assertTrue(Regex("""-assumenosideeffects class android\.util\.Log""").containsMatchIn(rules))
+        listOf("v", "d", "i").forEach { assertTrue("int $it(...)" in rules, "Log.$it must be stripped") }
+        assertFalse("-dontobfuscate" in rules || "-dontoptimize" in rules || "-dontshrink" in rules)
+        assertFalse(Regex("""-keep\s+class\s+\*\*""").containsMatchIn(rules), "no blanket keep rules")
+    }
 }
