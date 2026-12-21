@@ -1,0 +1,42 @@
+package io.github.darkpandawarrior.threatwatch.feature.subscriptions
+
+import androidx.compose.animation.SharedTransitionScope
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.composable
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+
+/**
+ * The subscriptions destinations: list, editor, detail. The module owns the moves between its own screens; the one
+ * move out of it, opening a match as a story, is [onOpenStory] because features never depend on each other
+ * (`:app` maps it to the story route). Plain Navigation, so predictive back and the shared transitions work as
+ * anywhere else.
+ */
+fun NavGraphBuilder.subscriptionsGraph(
+    navController: NavHostController,
+    sharedTransition: SharedTransitionScope,
+    onOpenStory: (subscriptionId: String, story: StoryCard) -> Unit,
+) {
+    composable<SubscriptionsRoute> {
+        SubscriptionsDestination(
+            onOpen = { id -> navController.navigate(SubscriptionDetailRoute(id)) },
+            onCreate = { navController.navigate(SubscriptionEditorRoute()) },
+            scopes = SharedScopes(sharedTransition, this),
+        )
+    }
+    composable<SubscriptionEditorRoute> {
+        SubscriptionEditorDestination(
+            onClose = { navController.navigateUp() },
+            scopes = SharedScopes(sharedTransition, this),
+        )
+    }
+    composable<SubscriptionDetailRoute> {
+        SubscriptionDetailDestination(
+            onBack = { navController.navigateUp() },
+            onEdit = { id -> navController.navigate(SubscriptionEditorRoute(id)) },
+            onOpenStory = onOpenStory,
+            scopes = SharedScopes(sharedTransition, this),
+        )
+    }
+}

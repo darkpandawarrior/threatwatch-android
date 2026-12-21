@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subs_edit">Edit subscription</string>
+    <string name="subs_matches_title">Matching stories</string>
+    <string name="subs_matches_failed">Couldn\'t load matching stories. %1$s</string>
+    <string name="subs_matches_empty_title">No stories match yet</string>
+    <string name="subs_matches_empty_body">New reports that fit these filters will appear here, and in your push.</string>
+    <string name="subs_detail_help_title">Subscription</string>
+    <string name="subs_detail_help_matches_heading">Matching stories</string>
+    <string name="subs_detail_help_matches_body">A live preview of the stories the saved filters match right now. Tap one to read it.</string>
+    <string name="subs_detail_help_failure_heading">If something fails</string>
+    <string name="subs_detail_help_failure_body">If the subscription cannot load, the whole screen retries. If only the stories fail, the subscription stays and the list has its own retry.</string>
+</resources>

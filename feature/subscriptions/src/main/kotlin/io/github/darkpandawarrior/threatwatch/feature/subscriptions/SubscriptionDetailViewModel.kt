@@ -1,0 +1,96 @@
+package io.github.darkpandawarrior.threatwatch.feature.subscriptions
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
+import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+import javax.inject.Inject
+
+/**
+ * One subscription and the stories it matches, as TWO INDEPENDENT loads that both start in `init`: the
+ * subscription (`get`, cache-first) and the match list (a pager). Neither waits for the other.
+ *
+ * The screen forwards the pager's refresh state through [onMatchesState]; [state] is [reduceDetail] of the two.
+ * [retry] reloads only the half that failed.
+ */
+@HiltViewModel
+class SubscriptionDetailViewModel
+    @Inject
+    constructor(
+        private val repository: SubscriptionRepository,
+        private val controls: SubscriptionControls,
+        ticker: MinuteTicker,
+        savedState: SavedStateHandle,
+    ) : ViewModel() {
+        val id: String = checkNotNull(savedState.get<String>(SubscriptionDetailRoute.Args.ID)) { "SubscriptionDetailRoute.id missing" }
+
+        private val subscription = MutableStateFlow<Outcome<Subscription>?>(null)
+        private val matchesLoad = MutableStateFlow<MatchesLoad>(MatchesLoad.Loading)
+        private val matchesGeneration = MutableStateFlow(0)
+
+        val state: StateFlow<DetailState> =
+            combine(subscription, matchesLoad, ::reduceDetail).stateIn(viewModelScope, SharingStarted.Eagerly, DetailState.Loading)
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val matches: Flow<PagingData<StoryCard>> =
+            matchesGeneration.flatMapLatest { repository.matches(id) }.cachedIn(viewModelScope)
+
+        val pauseState: StateFlow<PauseUiState?> =
+            controls.pauseStates.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+        val now: StateFlow<Instant> =
+            ticker.ticks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), Instant.now())
+
+        init {
+            loadSubscription()
+            // A pager is lazy: collecting it here starts the matches load now, in parallel with `get`, and the
+            // cache lets the screen replay it. The screen's own collector takes over the paging hints.
+            viewModelScope.launch { matches.collect { } }
+        }
+
+        fun onMatchesState(load: MatchesLoad) {
+            matchesLoad.value = load
+        }
+
+        fun onTogglePause(paused: Boolean) = controls.setPaused(id, paused)
+
+        /** Reloads whichever halves failed, and only those. */
+        fun retry() {
+            if (subscription.value is Outcome.Failure) loadSubscription()
+            if (matchesLoad.value is MatchesLoad.Failed) retryMatches()
+        }
+
+        fun retryMatches() {
+            matchesLoad.value = MatchesLoad.Loading
+            matchesGeneration.update { it + 1 }
+        }
+
+        private fun loadSubscription() {
+            subscription.value = null
+            viewModelScope.launch { subscription.value = repository.get(id) }
+        }
+
+        private companion object {
+            const val STOP_TIMEOUT_MS = 5_000L
+        }
+    }

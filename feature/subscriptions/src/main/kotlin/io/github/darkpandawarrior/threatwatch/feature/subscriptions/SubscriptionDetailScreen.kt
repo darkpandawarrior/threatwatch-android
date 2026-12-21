@@ -1,0 +1,272 @@
+package io.github.darkpandawarrior.threatwatch.feature.subscriptions
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipCascade
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.AnimatedCounter
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.PartialErrorBanner
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStateContent
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
+import io.github.darkpandawarrior.threatwatch.core.domain.CadenceFormatter
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.model.toDataError
+import java.time.Instant
+
+/** Hilt entry point of the detail. [onOpenStory] gets the tapped match; the host opens it as a story of this subscription. */
+@Composable
+fun SubscriptionDetailDestination(
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    onOpenStory: (subscriptionId: String, story: StoryCard) -> Unit,
+    modifier: Modifier = Modifier,
+    scopes: SharedScopes? = null,
+    viewModel: SubscriptionDetailViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val pause by viewModel.pauseState.collectAsStateWithLifecycle()
+    val now by viewModel.now.collectAsStateWithLifecycle()
+    val matches = viewModel.matches.collectAsLazyPagingItems()
+
+    // The pager's refresh state is the matches half of the detail state; the ViewModel decides what it means.
+    val refresh = matches.loadState.refresh
+    val count = matches.itemCount
+    LaunchedEffect(refresh, count) {
+        viewModel.onMatchesState(
+            when {
+                count > 0 -> MatchesLoad.Loaded
+                refresh is LoadState.Error -> MatchesLoad.Failed(refresh.error.toDataError())
+                refresh is LoadState.Loading -> MatchesLoad.Loading
+                else -> MatchesLoad.Empty
+            },
+        )
+    }
+    SubscriptionDetailScreen(
+        state = state,
+        pause = pause,
+        now = now,
+        matches = matches,
+        onBack = onBack,
+        onEdit = { onEdit(viewModel.id) },
+        onPausedChange = viewModel::onTogglePause,
+        onRetry = viewModel::retry,
+        onRetryMatches = viewModel::retryMatches,
+        onOpenStory = { story -> onOpenStory(viewModel.id, story) },
+        modifier = modifier,
+        scopes = scopes,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SubscriptionDetailScreen(
+    state: DetailState,
+    pause: PauseUiState?,
+    now: Instant,
+    matches: LazyPagingItems<StoryCard>,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onPausedChange: (Boolean) -> Unit,
+    onRetry: () -> Unit,
+    onRetryMatches: () -> Unit,
+    onOpenStory: (StoryCard) -> Unit,
+    modifier: Modifier = Modifier,
+    scopes: SharedScopes? = null,
+) {
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        (state as? DetailState.Content)?.subscription?.name.orEmpty(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.subs_back)) } },
+                actions = {
+                    if (state is DetailState.Content) {
+                        IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, stringResource(R.string.subs_edit)) }
+                    }
+                    HelpIconButton(
+                        title = stringResource(R.string.subs_detail_help_title),
+                        items =
+                            listOf(
+                                HelpItem(stringResource(R.string.subs_detail_help_matches_heading), stringResource(R.string.subs_detail_help_matches_body)),
+                                HelpItem(stringResource(R.string.subs_detail_help_failure_heading), stringResource(R.string.subs_detail_help_failure_body)),
+                            ),
+                    )
+                },
+            )
+        },
+    ) { inner ->
+        val screen: ScreenState<DetailState.Content> =
+            when (state) {
+                DetailState.Loading -> ScreenState.Loading
+                is DetailState.Error -> if (state.error.isOffline()) ScreenState.NoNetwork else ScreenState.Error(state.error.userMessage())
+                is DetailState.Content -> ScreenState.Content(state)
+            }
+        ScreenStateContent(
+            state = screen,
+            modifier = Modifier.padding(inner).fillMaxSize(),
+            onRetry = onRetry,
+            loading = { DetailSkeleton() },
+        ) { content ->
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(DesignTokens.Spacing.screen),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+            ) {
+                item(key = "header") { SubscriptionHeader(content.subscription, pause, now, onPausedChange) }
+                item(key = "matches-title") { MatchesTitle(matches.itemCount) }
+                matchesSection(content.matches, matches, now, onRetryMatches, onOpenStory, scopes)
+            }
+        }
+    }
+}
+
+/** The matches half of the screen, built from the ViewModel's [MatchesLoad] (and the pager for the rows). */
+private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
+    load: MatchesLoad,
+    items: LazyPagingItems<StoryCard>,
+    now: Instant,
+    onRetry: () -> Unit,
+    onOpen: (StoryCard) -> Unit,
+    scopes: SharedScopes?,
+) {
+    when {
+        items.itemCount > 0 ->
+            items(count = items.itemCount, key = items.itemKey { it.activityKey }) { index ->
+                items[index]?.let { story ->
+                    MatchRow(story, now, onClick = { onOpen(story) }, modifier = Modifier.animateItem().staggeredEnter(index), scopes = scopes)
+                }
+            }
+        load is MatchesLoad.Failed ->
+            item(key = "matches-failed") {
+                PartialErrorBanner(
+                    message = stringResource(R.string.subs_matches_failed, load.error.userMessage()),
+                    onRetry = onRetry,
+                )
+            }
+        load is MatchesLoad.Empty ->
+            item(key = "matches-empty") {
+                EmptyState(
+                    title = stringResource(R.string.subs_matches_empty_title),
+                    body = stringResource(R.string.subs_matches_empty_body),
+                    icon = Icons.Filled.Search,
+                    modifier = Modifier.height(EMPTY_HEIGHT),
+                )
+            }
+        else ->
+            items(count = SKELETON_ROWS, key = { "matches-skeleton-$it" }) {
+                SkeletonBlock(Modifier.fillMaxWidth().height(SKELETON_ROW_HEIGHT), DesignTokens.Shape.card)
+            }
+    }
+}
+
+@Composable
+private fun SubscriptionHeader(
+    subscription: Subscription,
+    pause: PauseUiState?,
+    now: Instant,
+    onPausedChange: (Boolean) -> Unit,
+) {
+    val paused = pause?.desired ?: subscription.isPaused
+    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+        Text(subscription.name, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(
+            CadenceFormatter.summary(subscription.cadence, subscription.timezone),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                RelativeTime.untilFire(now, subscription.nextFireAt, paused),
+                style = MaterialTheme.typography.titleMedium,
+                color = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f),
+            )
+            PauseSwitch(paused = paused, syncing = pause?.syncing == true, name = subscription.name, onPausedChange = onPausedChange)
+        }
+        FilterField.entries.forEach { field -> ChipCascade(field.label(), subscription.filters[field]) }
+    }
+}
+
+@Composable
+private fun MatchesTitle(count: Int) {
+    Row(Modifier.padding(top = DesignTokens.Spacing.m), verticalAlignment = Alignment.Bottom) {
+        Text(stringResource(R.string.subs_matches_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        if (count > 0) {
+            Text("  ", style = MaterialTheme.typography.titleMedium)
+            AnimatedCounter(count, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.primary))
+        }
+    }
+}
+
+@Composable
+private fun DetailSkeleton() {
+    val description = stringResource(R.string.subs_loading_description)
+    Column(
+        Modifier.fillMaxSize().padding(DesignTokens.Spacing.screen).semantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
+    ) {
+        SkeletonBlock(Modifier.fillMaxWidth(0.7f).height(32.dp))
+        SkeletonBlock(Modifier.fillMaxWidth(0.9f).height(16.dp))
+        SkeletonBlock(Modifier.fillMaxWidth().height(40.dp))
+        repeat(SKELETON_ROWS) { SkeletonBlock(Modifier.fillMaxWidth().height(SKELETON_ROW_HEIGHT), DesignTokens.Shape.card) }
+    }
+}
+
+private val EMPTY_HEIGHT = 220.dp
+private val SKELETON_ROW_HEIGHT = 76.dp
+private const val SKELETON_ROWS = 3
