@@ -81,4 +81,45 @@ class SessionManagerTest {
             second.signIn()
             assertIs<SessionState.SignedIn>(second.state.value)
         }
+
+    @Test
+    fun `refreshing is true while the refresh runs and false after a success`() =
+        runTest {
+            val session = SessionManager(CountingTokenSource(delayMs = 500), InMemoryFlagStore(), backgroundScope)
+            session.signIn(AccessToken("old"))
+            assertEquals(false, session.refreshing.value)
+
+            val call = async { session.refreshAfter("old") }
+            runCurrent()
+            assertEquals(true, session.refreshing.value, "mid-flight")
+            call.await()
+            assertEquals(false, session.refreshing.value)
+        }
+
+    @Test
+    fun `refreshing is cleared when the refresh fails`() =
+        runTest {
+            val session = SessionManager(CountingTokenSource(fail = true, delayMs = 500), InMemoryFlagStore(), backgroundScope)
+            session.signIn(AccessToken("old"))
+
+            val call = async { session.refreshAfter("old") }
+            runCurrent()
+            assertEquals(true, session.refreshing.value)
+            assertNull(call.await())
+            assertEquals(false, session.refreshing.value)
+        }
+
+    @Test
+    fun `refreshing is cleared when the caller is cancelled mid refresh`() =
+        runTest {
+            val session = SessionManager(CountingTokenSource(delayMs = 5_000), InMemoryFlagStore(), backgroundScope)
+            session.signIn(AccessToken("old"))
+
+            val call = async { session.refreshAfter("old") }
+            runCurrent()
+            assertEquals(true, session.refreshing.value)
+            call.cancel()
+            runCurrent()
+            assertEquals(false, session.refreshing.value)
+        }
 }

@@ -38,6 +38,11 @@ class SessionManager @Inject constructor(
     private val _state = MutableStateFlow<SessionState>(SessionState.SignedIn(null))
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
+    private val _refreshing = MutableStateFlow(false)
+
+    /** True only while a token refresh is actually in flight (the UI shows a shield after a short debounce). */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
     /** Serialises refreshes: this is the single-flight guard. */
     private val refreshLock = Mutex()
 
@@ -76,6 +81,7 @@ class SessionManager @Inject constructor(
             val signedIn = _state.value as? SessionState.SignedIn ?: return@withLock null
             val current = signedIn.token
             if (current != null && current.value != failed) return@withLock current.value
+            _refreshing.value = true
             try {
                 val fresh = tokenSource.refresh()
                 _state.value = SessionState.SignedIn(fresh)
@@ -86,6 +92,8 @@ class SessionManager @Inject constructor(
                 // Refresh failed: report "no token" and let the original 401 stand. The stale token is
                 // kept, so the next 401 attempts a refresh again instead of wedging.
                 null
+            } finally {
+                _refreshing.value = false
             }
         }
     }

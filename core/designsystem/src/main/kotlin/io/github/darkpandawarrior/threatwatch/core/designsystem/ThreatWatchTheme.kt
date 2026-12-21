@@ -1,7 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -18,6 +17,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LightSeman
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LocalSemanticColors
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatDarkColors
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatLightColors
+import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatTypography
 
 private val ThreatShapes =
@@ -30,7 +30,7 @@ private val ThreatShapes =
     )
 
 /**
- * App-wide theme: Material 3 Expressive (springy `MotionScheme.expressive()`), dark first.
+ * App-wide theme: Material 3 Expressive (springy `MotionScheme.expressive()`), dark first ([ThemeMode.Default]).
  *
  * [dynamicColor] is off by default so the brand palette is what a reviewer sees; flip it for wallpaper
  * colours on Android 12+. Threat-semantic colours (TLP, ransomware) are brand-fixed and unaffected.
@@ -38,7 +38,17 @@ private val ThreatShapes =
  */
 @Composable
 fun ThreatWatchTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: ThemeMode = ThemeMode.Default,
+    dynamicColor: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    ThreatWatchTheme(themeMode.resolveDark(), dynamicColor, content)
+}
+
+/** The same theme with the dark/light decision already made (previews, and the shell once it has resolved the mode). */
+@Composable
+fun ThreatWatchTheme(
+    darkTheme: Boolean,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {

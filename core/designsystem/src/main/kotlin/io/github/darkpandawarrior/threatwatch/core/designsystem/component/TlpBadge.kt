@@ -66,7 +66,7 @@ fun TlpBadge(
             .drawBehind { if (haloAlpha > 0f) drawHalo(color, haloAlpha) }
             .clip(shape)
             .background(TlpColors.TlpBlack)
-            .border(1.dp, color.copy(alpha = 0.75f), shape)
+            .border(1.dp, color, shape)
             .padding(horizontal = 10.dp, vertical = 4.dp)
             .clearAndSetSemantics { contentDescription = description },
     ) {
