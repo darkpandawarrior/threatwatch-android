@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shield outline with an eye dot: a watcher. -->
+    <path
+        android:fillColor="#4DD0E1"
+        android:pathData="M54,26 L78,35 L78,55 C78,69 68,78 54,84 C40,78 30,69 30,55 L30,35 Z" />
+    <path
+        android:fillColor="#0E1317"
+        android:pathData="M54,36 L70,42 L70,55 C70,64 63,70 54,74 C45,70 38,64 38,55 L38,42 Z" />
+    <path
+        android:fillColor="#4DD0E1"
+        android:pathData="M54,48 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+</vector>
