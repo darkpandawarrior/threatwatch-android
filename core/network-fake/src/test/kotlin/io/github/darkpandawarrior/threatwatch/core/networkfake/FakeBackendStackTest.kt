@@ -114,6 +114,24 @@ class FakeBackendStackTest {
     }
 
     @Test
+    fun `offline mode drops the connection, maps to NoConnection, Once then recovers`() = runBlocking<Unit> {
+        api.getSections()
+        mode(FailureMode.Offline)
+        assertEquals(NetworkError.NoConnection, assertIs<NetworkResult.Failure>(apiCall { api.getSections() }).error)
+        assertEquals(FailureMode.None, backend.config.value.failureMode, "one-shot is spent")
+        assertIs<NetworkResult.Success<*>>(apiCall { api.getSections() })
+    }
+
+    @Test
+    fun `offline Always keeps failing until cleared`() = runBlocking<Unit> {
+        api.getSections()
+        mode(FailureMode.Offline, FailureScope.Always)
+        repeat(3) { assertEquals(NetworkError.NoConnection, assertIs<NetworkResult.Failure>(apiCall { api.getSections() }).error) }
+        mode(FailureMode.None)
+        assertIs<NetworkResult.Success<*>>(apiCall { api.getSections() })
+    }
+
+    @Test
     fun `every endpoint decodes into its DTO`() = runBlocking<Unit> {
         val sections = api.getSections()
         assertEquals(7, sections.items.size)

@@ -4,7 +4,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class FailureMode { None, Unauthorized, ServerError, Timeout }
+/**
+ * [Offline] makes the fake server hang up without answering, so the client sees a dropped connection
+ * (`IOException` -> `NetworkError.NoConnection`). The server is in-process on localhost, so airplane mode
+ * cannot do this; this is how the offline UI is exercised on the fake flavor.
+ */
+enum class FailureMode { None, Unauthorized, ServerError, Timeout, Offline }
 
 /** [Once] fires on the next request that reaches the handler stage, then resets to [FailureMode.None]. */
 enum class FailureScope { Once, Always }

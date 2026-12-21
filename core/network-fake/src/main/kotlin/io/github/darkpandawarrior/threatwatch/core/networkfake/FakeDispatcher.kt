@@ -87,6 +87,9 @@ internal class FakeDispatcher(
             FailureMode.Timeout ->
                 // Stall: accept the request, then never answer, so the client hits a genuine read timeout.
                 return MockResponse.Builder().code(200).onResponseStart(SocketEffect.Stall).build()
+            FailureMode.Offline ->
+                // Hang up with no response: OkHttp throws an IOException, which the app maps to NoConnection.
+                return MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
             else -> Unit
         }
 
