@@ -62,7 +62,8 @@ Facts the graph encodes:
 - `:core:model` and `:core:domain` are plain Kotlin/JVM (`threatwatch.jvm.library`), so nothing from Android can leak
   into the rules.
 - `:core:database` has no project dependencies. It stores primitives and JSON, so it does not know the domain model.
-- `:feature:alerts` and `:feature:debug` are placeholder modules on main (lands with the push lane).
+- `:feature:debug` is the one feature allowed to depend on `:core:network` and `:core:data` (it drives the backend, the
+  session and the push token, and has no production caller). `:feature:alerts` depends on domain and designsystem only.
 
 ## Layers
 
@@ -186,10 +187,7 @@ sequenceDiagram
 Only responses move the confirmed state. Spaced taps that end on the original value can cost two PATCHes; back to back
 taps cost none.
 
-## Sequence: push tap, killed app, validated PushTarget, alerts screen (lands with the push lane)
-
-Designed, not on main. `PushTarget.parse` and its tests are on main; the service, the notification, the deep link and
-the alerts screen are not.
+## Sequence: push tap, killed app, validated PushTarget, alerts screen
 
 ```mermaid
 sequenceDiagram
@@ -197,25 +195,32 @@ sequenceDiagram
     participant Sys as System tray
     participant U as User
     participant MA as MainActivity
-    participant PT as PushTarget.parse
-    participant Nav as NavHost
-    participant AL as :feature:alerts
+    participant AL as AlertLinks (PushTarget.parse)
+    participant Bus as AlertLinkBus
+    participant Nav as NavHost (:app)
+    participant AS as :feature:alerts
     participant Srv as Server
 
     FCM->>Sys: notification message (app killed, shown by the system)
     U->>Sys: tap
-    Sys->>MA: launcher intent with data extras
-    MA->>PT: parse(extras)
-    Note over PT: canonical UUIDs only, else null and nothing opens
-    PT-->>MA: PushTarget(subscriptionId, windowId)
-    MA->>Nav: navigate to alerts route
-    Nav->>AL: open(subscriptionId, windowId)
-    AL->>Srv: GET /news-subscriptions/{id}/windows/{window_id}/matches (pages of 50 up to 200)
-    Srv-->>AL: window and stories
+    Sys->>MA: launcher intent, data map as extras (onCreate, savedInstanceState null)
+    MA->>AL: from(intent): data link first, then extras
+    Note over AL: canonical UUIDs only, else null and nothing opens
+    AL-->>MA: AlertTarget(subscriptionId, windowId)
+    MA->>Bus: publish(target)
+    Nav->>Bus: collect once the session is signed in
+    Nav->>AS: navigate(AlertsRoute), then consume(target)
+    AS->>Srv: GET /news-subscriptions/{id}/windows/{window_id}/matches (pages of 50 up to 200)
+    Srv-->>AS: window and stories
 ```
 
-In the foreground the app builds its own notification from the data payload with a deep link, and the tap goes through
-the same `PushTarget.parse`. A pending target must survive the splash and session gate on a cold start.
+There is ONE route from a tap to the screen: the bus. The NavHost declares no `navDeepLink`, so Navigation does not
+also handle `intent.data` and navigate a second time. `MainActivity` is `singleTop`: a tap while the app is open
+arrives in `onNewIntent` and takes the same path. The activity publishes the launcher intent only when
+`savedInstanceState == null`, so a rotation or process restore does not re-open the alert. A data-only message (any
+app state) and the debug button build our own notification (`AlertNotifier`): its PendingIntent carries
+`threatwatch://alerts/{subscription}/{window}` and its request code and id come from the window id, so two windows
+never share a PendingIntent. A tap that arrives while signed out waits in the bus (it is not lost) until sign-in.
 
 ## Where state lives
 

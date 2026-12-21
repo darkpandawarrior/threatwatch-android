@@ -56,22 +56,45 @@ The window ends 3 hours before the app starts and holds three hand written stori
 
 ### Send a test push
 
-Firebase console, Messaging, new notification. Fill in a title and body, choose the Android app, and under additional
-options add these custom data keys:
+The seeded window exists only in the **fake** flavor, so use a `fake` build. Its ids (also in `FakeSeed`):
 
 | Key | Value |
 |---|---|
 | `subscription_id` | `8127922c-a1f5-47c1-ac3e-9886058a9dce` |
 | `window_id` | `0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10` |
-| `matched_count` | `3` |
+| `matched_count` | `3` (a string: FCM data values are all strings) |
 
-Send it to the device's FCM token (copy it from the debug screen). Tapping it opens the stories behind the window,
-whether the app is in the foreground, the background or killed. This flow lands with the push lane.
+Three ways, easiest first. Android 13 and up asks for the notification permission on first use; accept it, or use the
+banner on the Subscriptions tab.
 
-Without the console: the debug screen will have a button that posts the same notification locally (lands with the push
-lane).
+1. **Debug screen, no network.** Debug tab, Tools, "Fire seeded push locally". It builds the same data payload and posts
+   the same notification a real FCM message would (same parser, same notifier). To test the killed case, swipe the app
+   from recents first, then tap the notification.
+2. **adb, no Firebase.** The tap target is a plain link, so the routing is testable on its own:
 
-Firebase project id: TODO
+   ```
+   adb shell am start -a android.intent.action.VIEW \
+     -d threatwatch://alerts/8127922c-a1f5-47c1-ac3e-9886058a9dce/0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10
+   adb shell am start -n io.github.darkpandawarrior.threatwatch/.MainActivity \
+     --es subscription_id 8127922c-a1f5-47c1-ac3e-9886058a9dce --es window_id 0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10
+   ```
+
+   The first is what our own notification carries; the second is what the system tray puts in the launcher intent for a
+   notification message in the background or killed. Both must open the alerts screen with 3 new stories.
+3. **Firebase console, real push.** Needs your own `app/google-services.json` (the committed one is a placeholder).
+   Messaging, new campaign, Notification, "Send test message", paste the token copied from Debug, Tools (the copy button
+   marks it sensitive). Under additional options add the three custom data keys above. The console sends a
+   *notification* message: with the app in the background or killed the system shows it and the tap arrives as launcher
+   extras; in the foreground the app builds the notification itself. "Killed" means swiped from recents, **not** Force
+   stop: a force-stopped app receives nothing until it is opened once.
+
+Crashlytics proof (also needs the real `google-services.json`): Debug, Tools, "Force crash" (confirm), relaunch the app,
+then look in the Firebase console, Crashlytics. The issue carries `backend`, `screen`, `last_http_status` and, on a
+subscription screen, `subscription_id`; the user id is the install id shown on the same card. "Record test non-fatal"
+sends a non-fatal without ending the process.
+
+Firebase project id: TODO (the committed `google-services.json` is a placeholder; a real push and the Crashlytics console
+need your own)
 
 Screen recording (push while the app is not running): TODO
 
@@ -105,9 +128,10 @@ screenshot tests are TODO. A map of requirement to test is in [docs/REVIEWER_GUI
 
 ## Status
 
-Not everything is built. The push flow (FCM service, notification channels, permission, alerts screen), the debug screen,
-Crashlytics reporting, onboarding, Compose UI tests and a launched R8 release build are marked TODO or "lands with the
-push lane" in the documents above.
+Not everything is built. The push flow, alerts screen, debug screen, Crashlytics reporter and the R8 release build are on
+main and were launched on an emulator against the fake backend. Real FCM delivery and the Crashlytics console need the
+owner's own `google-services.json` and are not proven here. Onboarding and Compose UI tests are marked TODO or "lands
+with ..." in the documents above, which still describe the push work in places as not built.
 
 ## Licence
 
