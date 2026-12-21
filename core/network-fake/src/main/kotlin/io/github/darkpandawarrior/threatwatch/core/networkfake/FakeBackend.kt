@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.core.networkfake
 import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
 import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
 import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlProvider
+import io.github.darkpandawarrior.threatwatch.core.network.SeededPush
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
 import io.github.darkpandawarrior.threatwatch.core.network.auth.TokenSource
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,15 @@ class FakeBackend internal constructor(
 
     override val isFake: Boolean = true
     override val config: StateFlow<BackendConfig> = _config.asStateFlow()
+
+    override val seededPush: SeededPush =
+        SeededPush(
+            subscriptionId = FakeSeed.SUBSCRIPTION_ID,
+            windowId = FakeSeed.WINDOW_ID,
+            title = "Ransomware activity",
+            body = "New stories matched your subscription in the last window.",
+            matchedCount = 3,
+        )
 
     override fun update(transform: (BackendConfig) -> BackendConfig) = _config.update(transform)
 

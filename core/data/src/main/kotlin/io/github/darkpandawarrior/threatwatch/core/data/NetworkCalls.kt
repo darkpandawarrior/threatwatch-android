@@ -3,7 +3,6 @@ package io.github.darkpandawarrior.threatwatch.core.data
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
-import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkException
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
 import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
 
@@ -12,9 +11,13 @@ internal fun ErrorReporter.convert(
     error: NetworkError,
     endpoint: String,
 ): DataError {
-    if (error.isReportable()) {
-        recordNonFatal(NetworkException(error), mapOf("endpoint" to endpoint, "error" to error::class.simpleName.orEmpty()))
-    }
+    val failure: Throwable? =
+        when (error) {
+            is NetworkError.Server -> ServerErrorException(error.code, endpoint)
+            is NetworkError.Serialization -> ContractBreakException(endpoint)
+            else -> null
+        }
+    failure?.let { recordNonFatal(it, mapOf("endpoint" to endpoint, "error" to error::class.simpleName.orEmpty())) }
     return error.toDataError()
 }
 

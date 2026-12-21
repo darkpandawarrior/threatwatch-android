@@ -14,6 +14,7 @@ import dagger.hilt.components.SingletonComponent
 import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlInterceptor
 import io.github.darkpandawarrior.threatwatch.core.network.CertificatePins
 import io.github.darkpandawarrior.threatwatch.core.network.NetworkFactory
+import io.github.darkpandawarrior.threatwatch.core.network.RequestLog
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchJson
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
@@ -54,6 +55,12 @@ object NetworkModule {
     fun sessionFlagStore(@ApplicationContext context: Context): SessionFlagStore =
         DataStoreSessionFlagStore(context.sessionDataStore)
 
+    /** Headers and bodies are kept only when the app is debuggable; the log is in memory and never persisted. */
+    @Provides
+    @Singleton
+    fun requestLog(@ApplicationContext context: Context): RequestLog =
+        RequestLog(keepDetail = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
+
     @Provides
     @Singleton
     fun okHttpClient(
@@ -62,6 +69,7 @@ object NetworkModule {
         authInterceptor: AuthInterceptor,
         authenticator: TokenAuthenticator,
         pins: Optional<CertificatePins>,
+        requestLog: RequestLog,
     ): OkHttpClient {
         val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         // The network security config is the single source of truth for cleartext: ask it, rather than
@@ -74,6 +82,7 @@ object NetworkModule {
             logBodies = debuggable,
             pins = pins.orElse(CertificatePins.NONE),
             allowCleartext = cleartext,
+            requestLog = requestLog,
         )
     }
 

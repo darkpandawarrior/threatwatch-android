@@ -1,0 +1,127 @@
+package io.github.darkpandawarrior.threatwatch.core.network
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import okhttp3.Interceptor
+import okhttp3.Response
+import okio.Buffer
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * One finished (or failed) request, as the debug screen shows it. [headers] and the bodies are `null`/empty in a
+ * non-debuggable build: only method, URL and status are kept there, because the log also feeds the
+ * `last_http_status` crash key and must never hold anything worth leaking.
+ */
+data class LoggedRequest(
+    val id: Long,
+    val method: String,
+    val url: String,
+    val status: Int?,
+    val durationMs: Long,
+    val failure: String?,
+    val headers: List<Pair<String, String>> = emptyList(),
+    val requestBody: String? = null,
+    val responseBody: String? = null,
+)
+
+/**
+ * The last [capacity] requests, newest first, plus the status of the most recent response. A ring in memory:
+ * nothing is written to disk. [keepDetail] (headers and bodies) is true only for debuggable builds.
+ */
+class RequestLog(
+    private val capacity: Int = 50,
+    val keepDetail: Boolean = false,
+) {
+    private val ids = AtomicLong()
+    private val _entries = MutableStateFlow<List<LoggedRequest>>(emptyList())
+    val entries: StateFlow<List<LoggedRequest>> = _entries.asStateFlow()
+
+    private val _lastStatus = MutableStateFlow<Int?>(null)
+
+    /** HTTP status of the latest response (null before the first, and not changed by a failure with no response). */
+    val lastStatus: StateFlow<Int?> = _lastStatus.asStateFlow()
+
+    fun nextId(): Long = ids.incrementAndGet()
+
+    fun record(entry: LoggedRequest) {
+        _entries.update { (listOf(entry) + it).take(capacity) }
+        entry.status?.let { _lastStatus.value = it }
+    }
+
+    fun clear() {
+        _entries.value = emptyList()
+    }
+}
+
+/** Pure redaction and cURL rendering, so the rules are unit-tested without a socket. */
+object RequestLogFormat {
+    const val BEARER_PLACEHOLDER = "Bearer \$TOKEN"
+    const val REDACTED = "[redacted]"
+    const val MAX_BODY = 4_096
+
+    private val sensitiveHeaders = setOf("authorization", "proxy-authorization", "cookie", "set-cookie")
+    private val sensitiveKeys = listOf("token", "access_token", "refresh_token", "id_token", "fcm_token", "password", "secret", "api_key", "authorization")
+    private val jsonSecret = Regex("(\"(?:${sensitiveKeys.joinToString("|")})\"\\s*:\\s*)\"[^\"]*\"", RegexOption.IGNORE_CASE)
+    private val querySecret = Regex("([?&](?:${sensitiveKeys.joinToString("|")})=)[^&]*", RegexOption.IGNORE_CASE)
+
+    /** The bearer becomes a literal `$TOKEN` (so a copied cURL line works with the shell's own variable); other secrets are blanked. */
+    fun header(name: String, value: String): String =
+        when {
+            name.equals("authorization", ignoreCase = true) && value.startsWith("Bearer ", ignoreCase = true) -> BEARER_PLACEHOLDER
+            name.lowercase() in sensitiveHeaders -> REDACTED
+            else -> value
+        }
+
+    fun body(text: String): String = jsonSecret.replace(text.take(MAX_BODY)) { "${it.groupValues[1]}\"$REDACTED\"" }
+
+    fun url(raw: String): String = querySecret.replace(raw) { "${it.groupValues[1]}$REDACTED" }
+
+    /** `curl` for [entry], with the bearer as `"Authorization: Bearer $TOKEN"` (double quotes so `$TOKEN` expands). */
+    fun curl(entry: LoggedRequest): String {
+        fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
+        return buildString {
+            append("curl -X ${entry.method} ${q(entry.url)}")
+            entry.headers.forEach { (n, v) ->
+                if (v == BEARER_PLACEHOLDER) append(" -H \"$n: $v\"") else append(" -H ${q("$n: $v")}")
+            }
+            entry.requestBody?.takeIf { it.isNotEmpty() }?.let { append(" --data-raw ${q(it)}") }
+        }
+    }
+}
+
+/**
+ * Added LAST in the client so it sees the request exactly as it goes out (rewritten URL, bearer attached). A
+ * failure with no response is recorded with the exception class only, never its message.
+ */
+class RequestLogInterceptor(private val log: RequestLog) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val started = System.nanoTime()
+        val detail = log.keepDetail
+        val headers = if (detail) request.headers.map { (n, v) -> n to RequestLogFormat.header(n, v) } else emptyList()
+        val requestBody =
+            if (detail) {
+                request.body?.takeIf { !it.isOneShot() && !it.isDuplex() }?.let { body ->
+                    runCatching { Buffer().also(body::writeTo).let { it.readUtf8(minOf(RequestLogFormat.MAX_BODY.toLong(), it.size)) } }.getOrNull()
+                        ?.let(RequestLogFormat::body)
+                }
+            } else {
+                null
+            }
+        val id = log.nextId()
+        val url = RequestLogFormat.url(request.url.toString())
+        val ms = { (System.nanoTime() - started) / 1_000_000 }
+        try {
+            val response = chain.proceed(request)
+            val responseBody = if (detail) runCatching { response.peekBody(RequestLogFormat.MAX_BODY.toLong()).string() }.getOrNull()?.let(RequestLogFormat::body) else null
+            log.record(LoggedRequest(id, request.method, url, response.code, ms(), null, headers, requestBody, responseBody))
+            return response
+        } catch (e: IOException) {
+            log.record(LoggedRequest(id, request.method, url, null, ms(), e.javaClass.simpleName, headers, requestBody, null))
+            throw e
+        }
+    }
+}

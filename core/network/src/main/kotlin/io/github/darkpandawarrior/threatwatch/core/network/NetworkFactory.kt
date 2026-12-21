@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 /**
  * The one place the HTTP stack is assembled, shared by the Hilt module and by tests so they exercise the
  * same wiring. Interceptor order matters: rewrite the URL first, then add the token, then log (so the
- * log shows the real URL; `Authorization` is redacted).
+ * log shows the real URL; `Authorization` is redacted), then record the finished request in the [RequestLog].
  */
 object NetworkFactory {
     fun okHttpClient(
@@ -24,6 +24,7 @@ object NetworkFactory {
         logBodies: Boolean,
         pins: CertificatePins = CertificatePins.NONE,
         allowCleartext: Boolean = true,
+        requestLog: RequestLog? = null,
     ): OkHttpClient =
         hardenedBuilder(pins, allowCleartext)
             .addInterceptor(baseUrlInterceptor)
@@ -38,6 +39,8 @@ object NetworkFactory {
                         },
                     )
                 }
+                // Last, so it records the request as it really leaves (rewritten URL, bearer attached).
+                requestLog?.let { addInterceptor(RequestLogInterceptor(it)) }
             }
             .build()
 

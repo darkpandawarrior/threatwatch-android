@@ -22,6 +22,18 @@ data class BackendConfig(
 )
 
 /**
+ * The push the fake server "would have sent" for its seeded subscription and window, so the debug screen can
+ * post the same notification a real FCM data message would, with ids that open real (fake) data.
+ */
+data class SeededPush(
+    val subscriptionId: String,
+    val windowId: String,
+    val title: String,
+    val body: String,
+    val matchedCount: Int,
+)
+
+/**
  * What the debug screen can do to the backend. It lives here, not in the fake module, so the debug
  * feature depends on an interface the live flavor also satisfies ([NoOpBackendControls]).
  */
@@ -29,6 +41,9 @@ interface BackendControls {
     /** False for the live backend: the debug screen hides the fault controls. */
     val isFake: Boolean
     val config: StateFlow<BackendConfig>
+
+    /** Null for the live backend (there is no seeded window there); the debug button is disabled then. */
+    val seededPush: SeededPush?
 
     fun update(transform: (BackendConfig) -> BackendConfig)
 
@@ -39,6 +54,7 @@ interface BackendControls {
 object NoOpBackendControls : BackendControls {
     override val isFake: Boolean = false
     override val config: StateFlow<BackendConfig> = MutableStateFlow(BackendConfig()).asStateFlow()
+    override val seededPush: SeededPush? = null
 
     override fun update(transform: (BackendConfig) -> BackendConfig) = Unit
 

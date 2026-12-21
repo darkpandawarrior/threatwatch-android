@@ -1,0 +1,40 @@
+package io.github.darkpandawarrior.threatwatch.core.data.install
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+private val Context.installDataStore: DataStore<Preferences> by preferencesDataStore(name = "install")
+
+/**
+ * A random id minted on first run and kept until the app is uninstalled. It is the ONLY user identifier the
+ * crash reporter gets: it ties one install's crashes together without being the FCM token, the device id or
+ * anything an account would carry. Nothing server-side knows it.
+ */
+@Singleton
+class InstallId internal constructor(private val store: DataStore<Preferences>) {
+    @Inject
+    constructor(@ApplicationContext context: Context) : this(context.installDataStore)
+
+    suspend fun get(): String {
+        store.data.first()[KEY]?.let { return it }
+        var minted = ""
+        store.edit { prefs ->
+            // Re-read inside the edit: two first callers must end up with the same id.
+            minted = prefs[KEY] ?: UUID.randomUUID().toString().also { prefs[KEY] = it }
+        }
+        return minted
+    }
+
+    private companion object {
+        val KEY = stringPreferencesKey("install_id")
+    }
+}
