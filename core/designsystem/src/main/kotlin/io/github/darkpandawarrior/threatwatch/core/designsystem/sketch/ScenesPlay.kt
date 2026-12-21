@@ -7,7 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -22,9 +24,9 @@ private const val GROUND = 130f
 fun ChaosMonkey(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.ChaosMonkey,
+    description: String? = stringResource(R.string.sketch_chaos_monkey),
 ) {
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 120L) { f ->
+    SketchStage(modifier.fillMaxWidth().height(110.dp), 360f, 110f, description, playing, staticAtMs = 120L, designTop = 34f) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -59,10 +61,11 @@ private val shushPose =
 fun ShushCamera(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.ShushCamera,
+    compact: Boolean = false,
+    description: String? = stringResource(R.string.sketch_shush_camera),
 ) {
     val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 600L) { f ->
+    SceneStage(modifier, compact, Crop(0f, 10f, 360f, 132f), Crop(170f, 10f, 190f, 130f), description, playing, staticAtMs = 600L) { f ->
         val p = f.palette
         val t = f.timeMs % SHUSH_LOOP
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -104,10 +107,10 @@ private val chasePose = poseTrack(BUG_LOOP) { clip(0, BUG_LOOP, chaseClip) }
 fun BugHunt(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.BugHunt,
+    description: String? = stringResource(R.string.sketch_bug_hunt),
 ) {
     val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 900L) { f ->
+    SketchStage(modifier.fillMaxWidth().height(108.dp), 360f, 108f, description, playing, staticAtMs = 900L, designTop = 34f) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -133,7 +136,7 @@ private const val SHIELD_LOOP = 5200L
 fun ShieldDrawOn(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.ShieldDrawOn,
+    description: String? = stringResource(R.string.sketch_shield_draw_on),
 ) {
     SketchStage(modifier.fillMaxWidth().height(160.dp), 200f, 160f, description, playing, staticAtMs = 3600L) { f ->
         val p = f.palette
@@ -194,7 +197,7 @@ private val bugCreep =
 fun OnboardWatch(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.OnboardWatch,
+    description: String? = stringResource(R.string.sketch_onboard_watch),
 ) {
     val actor = remember { Actor() }
     SketchStage(modifier.fillMaxWidth().height(200.dp), 360f, 200f, description, playing, staticAtMs = 1800L) { f ->
@@ -228,7 +231,7 @@ private val subscribePose =
 fun OnboardSubscribe(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.OnboardSubscribe,
+    description: String? = stringResource(R.string.sketch_onboard_subscribe),
 ) {
     val actor = remember { Actor() }
     SketchStage(modifier.fillMaxWidth().height(200.dp), 360f, 200f, description, playing, staticAtMs = 5600L) { f ->
@@ -267,7 +270,7 @@ private val notifyPose =
 fun OnboardNotify(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.OnboardNotify,
+    description: String? = stringResource(R.string.sketch_onboard_notify),
 ) {
     val actor = remember { Actor() }
     SketchStage(modifier.fillMaxWidth().height(200.dp), 360f, 200f, description, playing, staticAtMs = 2900L) { f ->

@@ -4,9 +4,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -14,6 +18,7 @@ import kotlin.math.sin
 
 private const val PATROL_LOOP = 12000L
 private const val GROUND = 130f
+private const val REACT_MS = 1500L
 
 private val patrolPose =
     poseTrack(PATROL_LOOP) {
@@ -64,23 +69,70 @@ private val tinyFace =
         at(6400, -1f, Ease.Hold)
     }
 
-/** A guard walks a line, stops to check a padlock on a gate post, walks on, turns and comes back. [compact] is the 32dp strip for the feed header. */
+private val REACT_LOOK = pose(lean = -3f, head = -18f, frontArm = 138f, frontForearm = 8f, backArm = 6f)
+
+/** Look-up-and-point when new stories arrive: held for [REACT_MS], then the patrol carries on. */
+private val reactPose =
+    poseTrack(REACT_MS) {
+        at(0, Poses.Idle)
+        at(260, REACT_LOOK)
+        at(REACT_MS - 300, REACT_LOOK)
+        at(REACT_MS, Poses.Idle)
+    }
+
+/** Bookkeeping for one patrol's reaction: the key last seen and the scene time it changed. Draw-phase only. */
+private class Reaction {
+    var seen = 0
+    var startMs = -REACT_MS - 1
+    var holdX = 0f
+    var holdRight = true
+}
+
+/**
+ * A guard walks a line, stops to check a padlock on a gate post, walks on, turns and comes back. [compact] is the 32dp
+ * strip for the feed header. Bump [reactKey] and the guard stops, looks up and points for about a second and a half.
+ */
 @Composable
 fun SentinelPatrol(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
     compact: Boolean = false,
-    description: String? = SceneText.Patrol,
+    reactKey: Int = 0,
+    description: String? = stringResource(R.string.sketch_patrol),
 ) {
     val guard = remember { Actor() }
+    val reaction = remember { Reaction().also { it.seen = reactKey } }
+    val key = rememberUpdatedState(reactKey)
+    // Returns the 0..1 progress of a running reaction, or -1 when the guard is on patrol.
+    fun SceneFrame.reacting(
+        x: Float,
+        right: Boolean,
+    ): Float {
+        if (reduced) return -1f
+        if (key.value != reaction.seen) {
+            reaction.seen = key.value
+            reaction.startMs = timeMs
+            reaction.holdX = x
+            reaction.holdRight = right
+        }
+        val since = timeMs - reaction.startMs
+        return if (since in 0L..REACT_MS) since.toFloat() / REACT_MS else -1f
+    }
     if (compact) {
-        SketchStage(modifier.fillMaxWidth().height(32.dp), 200f, 48f, description, playing, staticAtMs = 800L, strokeScale = 1.1f) { f ->
+        SketchStage(modifier.fillMaxWidth().height(32.dp), 200f, 48f, description, playing, staticAtMs = 800L, strokeScale = 1.1f, kind = SketchKind.Mini) { f ->
             drawGround(f.pen, 46f, 4f, 196f)
-            drawActor(f, guard, tinyPose, tinyX.sample(f.timeMs), 46f, 40f, tinyFace.sample(f.timeMs) > 0f, Expression.Neutral, Hat.Cap)
+            val x = tinyX.sample(f.timeMs)
+            val right = tinyFace.sample(f.timeMs) > 0f
+            val r = f.reacting(x, right)
+            if (r >= 0f) {
+                drawReacting(f, guard, r, reaction, 46f, 40f, 0.5f)
+            } else {
+                drawActor(f, guard, tinyPose, x, 46f, 40f, right, Expression.Neutral, Hat.Cap)
+            }
         }
         return
     }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 3700L) { f ->
+    SketchStage(modifier.fillMaxWidth().height(106.dp), 360f, 106f, description, playing, staticAtMs = 3700L, designTop = 36f) { f ->
         val t = f.timeMs % PATROL_LOOP
         val p = f.palette
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -91,8 +143,35 @@ fun SentinelPatrol(
         drawPadlock(f.pen, 208f, 100f, 26f, open = rattle * 0.5f + if (t in 3300L..3900L) 0.15f * sin((t - 3300L) * 0.05f) else 0f, tint = p.warning)
         val tick = drawOnFraction(t, 4000L, 450L) * (1f - between(t, 4700L, 5100L))
         if (tick > 0f) roughPathOn(f.pen, Shapes.Tick, tick, Offset(208f, 66f), 0.45f, p.success, f.pen.strokeWidth * 1.8f)
-        drawActor(f, guard, patrolPose, patrolX.sample(f.timeMs), GROUND, 78f, patrolFace.sample(f.timeMs) > 0f, if (t in 3000L..4500L) Expression.Alert else Expression.Neutral, Hat.Cap)
+        val x = patrolX.sample(f.timeMs)
+        val right = patrolFace.sample(f.timeMs) > 0f
+        val r = f.reacting(x, right)
+        if (r >= 0f) {
+            drawReacting(f, guard, r, reaction, GROUND, 78f, 1f)
+        } else {
+            drawActor(f, guard, patrolPose, x, GROUND, 78f, right, if (t in 3000L..4500L) Expression.Alert else Expression.Neutral, Hat.Cap)
+        }
     }
+}
+
+/** The look-up pose on the spot where the guard stopped, with a "!" popping over its head. */
+private fun DrawScope.drawReacting(
+    f: SceneFrame,
+    guard: Actor,
+    progress: Float,
+    reaction: Reaction,
+    groundY: Float,
+    h: Float,
+    unit: Float,
+) {
+    val since = (progress * REACT_MS).toLong()
+    // Sample the reaction track on its own clock but spring on the scene clock, so the pose blends in and out.
+    reactPose.sampleInto(since, guard.anim.target)
+    guard.anim.update(f.timeMs, f.reduced)
+    drawStickFigure(f.pen, guard.anim.current, guard.joints, reaction.holdX, groundY, h, reaction.holdRight, Expression.Alert, Hat.Cap, f.blink(), f.pen.color)
+    val j = guard.joints
+    val pop = bump(since, 120L, REACT_MS - 200L)
+    if (pop > 0f) drawExclaim(f.pen, j.headX, j.headY - 22f * unit, 18f * unit * pop.coerceAtMost(1f), f.palette.warning)
 }
 
 // ---- DetectiveSearch ----
@@ -141,10 +220,10 @@ private val detectiveFace =
 fun DetectiveSearch(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.Detective,
+    description: String? = stringResource(R.string.sketch_detective),
 ) {
     val sleuth = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 7800L) { f ->
+    SketchStage(modifier.fillMaxWidth().height(120.dp), 360f, 120f, description, playing, staticAtMs = 7800L, designTop = 22f) { f ->
         val t = f.timeMs % DETECTIVE_LOOP
         val p = f.palette
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -159,8 +238,8 @@ fun DetectiveSearch(
         }
         if (shrugging) {
             val j = sleuth.joints
-            drawQuestion(f.pen, j.headX - 14f, j.headY - 36f, 22f, p.warning)
-            drawQuestion(f.pen, j.headX + 18f, j.headY - 46f, 16f, p.warning)
+            drawQuestion(f.pen, j.headX - 14f, j.headY - 30f, 22f, p.warning)
+            drawQuestion(f.pen, j.headX + 18f, j.headY - 38f, 16f, p.warning)
         }
     }
 }
@@ -176,10 +255,11 @@ private val sleepPose = poseTrack(2600) { clip(0, 2600, Poses.Sleep) }
 fun GuardAsleep(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.GuardAsleep,
+    compact: Boolean = false,
+    description: String? = stringResource(R.string.sketch_guard_asleep),
 ) {
     val guard = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 600L) { f ->
+    SceneStage(modifier, compact, Crop(0f, 30f, 360f, 112f), Crop(120f, 30f, 190f, 108f), description, playing, staticAtMs = 600L) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -224,10 +304,11 @@ private val wakesX =
 fun GuardWakes(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.GuardWakes,
+    compact: Boolean = false,
+    description: String? = stringResource(R.string.sketch_guard_wakes),
 ) {
     val guard = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 3500L) { f ->
+    SceneStage(modifier, compact, Crop(0f, 28f, 360f, 114f), Crop(120f, 28f, 190f, 114f), description, playing, staticAtMs = 3500L) { f ->
         val p = f.palette
         val t = f.timeMs % WAKES_LOOP
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -268,10 +349,11 @@ private val deflectPose =
 fun ShieldDeflect(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.ShieldDeflect,
+    compact: Boolean = false,
+    description: String? = stringResource(R.string.sketch_shield_deflect),
 ) {
     val guard = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 700L) { f ->
+    SceneStage(modifier, compact, Crop(0f, 38f, 360f, 104f), Crop(60f, 36f, 230f, 102f), description, playing, staticAtMs = 700L) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)

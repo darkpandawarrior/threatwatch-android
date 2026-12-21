@@ -1,8 +1,14 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.sketch
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -34,27 +40,6 @@ internal fun between(
     startMs: Long,
     endMs: Long,
 ): Float = ((t - startMs).toFloat() / (endMs - startMs)).coerceIn(0f, 1f)
-
-/** Default TalkBack labels. Callers should pass a localised string; these keep a bare call accessible. */
-object SceneText {
-    const val Patrol = "A security guard patrols and checks a padlock"
-    const val Detective = "A detective searches the ground with a magnifying glass and finds nothing"
-    const val GuardAsleep = "A security guard dozes on a stool"
-    const val GuardWakes = "A security guard wakes up, jumps to his feet and stretches"
-    const val ShieldDeflect = "A figure shelters behind a shield while arrows bounce off"
-    const val OfflineUmbrella = "A figure shelters under an umbrella from a rain of broken messages"
-    const val WireFixer = "A figure repairs a sparking cable"
-    const val AlarmBell = "A figure rings an alarm bell"
-    const val AllClear = "A figure waves beside a radar screen showing nothing"
-    const val SweepToBin = "A figure sweeps a card into a bin, then fishes it back out"
-    const val ChaosMonkey = "A mischievous gremlin snips a cable"
-    const val ShushCamera = "A figure shushes and covers a security camera"
-    const val BugHunt = "A figure chases a scuttling bug with a net"
-    const val ShieldDrawOn = "A shield sketches itself and a check mark appears"
-    const val OnboardWatch = "A sentinel scans the horizon from a watch tower"
-    const val OnboardSubscribe = "A figure pins notes to a board while a clock ticks"
-    const val OnboardNotify = "A paper plane flies into a figure's hands"
-}
 
 /** Draws a "!" above [x],[y]. */
 internal fun DrawScope.drawExclaim(
@@ -96,4 +81,44 @@ internal fun DrawScope.drawHeldMagnifier(
     val lx = handX - kotlin.math.cos(rad) * reach
     val ly = handY - sin(rad) * reach
     drawMagnifier(pen, lx, ly, size, handleAngleDeg, glint, glass = glass)
+}
+
+/** A window onto a scene's 360 x 160 design space: where it starts and how much of it shows. */
+internal class Crop(
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+)
+
+private const val MINI_HEIGHT_DP = 32f
+
+/**
+ * Hosts a scene either full width ([full], about one design unit per dp) or as the 32dp mini ([mini]): the same
+ * drawing cropped to the figure and one prop, so the mini needs no second choreography.
+ */
+@Composable
+internal fun SceneStage(
+    modifier: Modifier,
+    compact: Boolean,
+    full: Crop,
+    mini: Crop,
+    description: String?,
+    playing: Boolean,
+    staticAtMs: Long,
+    content: DrawScope.(SceneFrame) -> Unit,
+) {
+    if (compact) {
+        SketchStage(
+            modifier.height(MINI_HEIGHT_DP.dp).width((MINI_HEIGHT_DP * mini.width / mini.height).dp),
+            mini.width, mini.height, description, playing, staticAtMs,
+            strokeScale = 0.8f, designLeft = mini.left, designTop = mini.top, kind = SketchKind.Mini, content = content,
+        )
+    } else {
+        SketchStage(
+            modifier.fillMaxWidth().height(full.height.dp),
+            full.width, full.height, description, playing, staticAtMs,
+            designLeft = full.left, designTop = full.top, content = content,
+        )
+    }
 }

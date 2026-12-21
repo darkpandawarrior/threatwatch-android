@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LocalSemanticColors
 import kotlin.math.min
 
@@ -100,11 +101,32 @@ fun DrawScope.drawActor(
     drawStickFigure(f.pen, actor.anim.current, actor.joints, x, groundY, h, faceRight, expression, hat, f.blink(blinkOffsetMs), color)
 }
 
+/** How much of a screen a scene takes: at most one [Full] and one [Mini] per screen (the Sentinels placement rule). */
+enum class SketchKind(
+    val tag: String,
+) {
+    Full("sketch:full"),
+    Mini("sketch:mini"),
+}
+
+/** Pen width in design units for a stage drawn at scale [s], clamped so a tiny first measure never draws black blobs. */
+internal fun penWidthUnits(
+    strokeDp: Float,
+    strokeScale: Float,
+    density: Float,
+    s: Float,
+): Float = (strokeDp * strokeScale * density / s.coerceAtLeast(MIN_STAGE_SCALE)).coerceAtMost(MAX_PEN_UNITS)
+
+private const val MIN_STAGE_SCALE = 0.2f
+private const val MAX_PEN_UNITS = 9f
+
 /**
  * The shared host for every scene: ONE frame clock, one pen, a design-space canvas scaled to fit. The
  * [content] block runs in the draw phase only; the clock's time and boil are read there, so a running
  * scene never recomposes. Under reduced motion nothing ticks and the scene draws at [staticAtMs].
  * [description] is the single TalkBack label; without one the scene is hidden from accessibility.
+ * The visible window of the design space starts at ([designLeft], [designTop]) and is [designWidth] x
+ * [designHeight]; a compact scene is the same drawing cropped to its figure and one prop.
  */
 @Composable
 fun SketchStage(
@@ -115,6 +137,9 @@ fun SketchStage(
     playing: Boolean = true,
     staticAtMs: Long = 0L,
     strokeScale: Float = 1f,
+    designLeft: Float = 0f,
+    designTop: Float = 0f,
+    kind: SketchKind = SketchKind.Full,
     content: DrawScope.(SceneFrame) -> Unit,
 ) {
     val style = LocalSketchStyle.current
@@ -128,13 +153,15 @@ fun SketchStage(
         } else {
             Modifier.clearAndSetSemantics { }
         }
-    Canvas(modifier.clipToBounds().then(a11y)) {
+    Canvas(modifier.clipToBounds().then(a11y).testTag(kind.tag)) {
+        // A stage measured at zero size (first frame of an expanding or transitioning parent) has nothing to draw.
+        if (size.minDimension <= 0f) return@Canvas
         val s = min(size.width / designWidth, size.height / designHeight)
         val ox = (size.width - designWidth * s) / 2f
         val oy = (size.height - designHeight * s) / 2f
         pen.color = palette.ink
         pen.roughness = style.roughness
-        pen.strokeWidth = style.strokeDp * strokeScale * density / s
+        pen.strokeWidth = penWidthUnits(style.strokeDp, strokeScale, density, s)
         pen.hachureGap = 5f
         pen.variant = if (style.boil) clock.boil else 0
         frame.pen = pen
@@ -142,7 +169,7 @@ fun SketchStage(
         frame.reduced = clock.reduced
         frame.timeMs = if (clock.reduced) staticAtMs else clock.timeMs
         translate(ox, oy) {
-            scale(s, Offset.Zero) { content(frame) }
+            scale(s, Offset.Zero) { translate(-designLeft, -designTop) { content(frame) } }
         }
     }
 }

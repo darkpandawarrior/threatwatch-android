@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -30,10 +32,11 @@ private val umbrellaPose =
 fun OfflineUmbrella(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.OfflineUmbrella,
+    compact: Boolean = false,
+    description: String? = stringResource(R.string.sketch_offline_umbrella),
 ) {
     val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 900L) { f ->
+    SceneStage(modifier, compact, Crop(0f, 14f, 360f, 128f), Crop(60f, 14f, 260f, 124f), description, playing, staticAtMs = 900L) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -81,10 +84,10 @@ private val wirePose =
 fun WireFixer(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.WireFixer,
+    description: String? = stringResource(R.string.sketch_wire_fixer),
 ) {
     val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 2000L) { f ->
+    SketchStage(modifier.fillMaxWidth().height(114.dp), 360f, 114f, description, playing, staticAtMs = 2000L, designTop = 28f) { f ->
         val p = f.palette
         val t = f.timeMs % WIRE_LOOP
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -111,10 +114,10 @@ private val bellPose = poseTrack(3120) { clip(0, 3120, Poses.RingBell) }
 fun AlarmBell(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.AlarmBell,
+    description: String? = stringResource(R.string.sketch_alarm_bell),
 ) {
     val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 300L) { f ->
+    SketchStage(modifier.fillMaxWidth().height(116.dp), 360f, 116f, description, playing, staticAtMs = 300L, designTop = 26f) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -137,10 +140,10 @@ private val allClearPose = poseTrack(5200) { clip(0, 5200, Poses.Wave) }
 fun AllClearWave(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.AllClear,
+    description: String? = stringResource(R.string.sketch_all_clear),
 ) {
     val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 700L) { f ->
+    SketchStage(modifier.fillMaxWidth().height(130.dp), 360f, 130f, description, playing, staticAtMs = 700L, designTop = 12f) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)
@@ -170,10 +173,11 @@ private val sweepPose =
 fun SweepToBin(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    description: String? = SceneText.SweepToBin,
+    compact: Boolean = false,
+    description: String? = stringResource(R.string.sketch_sweep_to_bin),
 ) {
     val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(160.dp), 360f, 160f, description, playing, staticAtMs = 1500L) { f ->
+    SceneStage(modifier, compact, Crop(0f, 36f, 360f, 106f), Crop(60f, 36f, 290f, 106f), description, playing, staticAtMs = 1500L) { f ->
         val p = f.palette
         val t = f.timeMs % SWEEP_LOOP
         drawGround(f.pen, GROUND, 6f, 354f)
