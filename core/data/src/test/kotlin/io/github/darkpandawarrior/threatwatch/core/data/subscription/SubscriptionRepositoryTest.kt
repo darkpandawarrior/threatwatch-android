@@ -1,0 +1,284 @@
+package io.github.darkpandawarrior.threatwatch.core.data.subscription
+
+import androidx.paging.PagingSource.LoadParams
+import androidx.paging.PagingSource.LoadResult
+import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
+import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionPatch
+import io.github.darkpandawarrior.threatwatch.core.model.Cadence
+import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
+import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
+import java.time.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SubscriptionRepositoryTest {
+    private val http = ApiHarness()
+    private val cache = SubscriptionCache()
+    private val sink = RecordingSink()
+    private val repo = SubscriptionRepositoryImpl(http.api, cache, sink)
+
+    @After fun tearDown() = http.close()
+
+    private fun refresh(
+        limit: Int = 20,
+        key: Int? = null,
+    ) = LoadParams.Refresh<Int>(key, limit, false)
+
+    private fun append(
+        key: Int,
+        limit: Int = 20,
+    ) = LoadParams.Append(key, limit, false)
+
+    private fun bodyOf(request: okhttp3.mockwebserver.RecordedRequest) = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+
+    // ---- list ----
+
+    @Test
+    fun `list pages by offset, fills the cache and stops when there is no next page`() =
+        runTest {
+            val source = repo.newListSource()
+            http.enqueue(pageJson(listOf(subJson("a"), subJson("b")), hasNext = true))
+            val first = source.load(refresh()) as LoadResult.Page
+            assertEquals(listOf("a", "b"), first.data.map { it.id })
+            assertEquals(2, first.nextKey)
+            assertEquals(setOf("a", "b"), cache.state.value.keys)
+            val r1 = http.server.takeRequest()
+            assertEquals("/news-subscriptions?limit=20&offset=0", r1.path)
+
+            http.enqueue(pageJson(listOf(subJson("c")), hasNext = false, offset = 2))
+            val second = source.load(append(2)) as LoadResult.Page
+            assertNull(second.nextKey)
+            assertEquals("/news-subscriptions?limit=20&offset=2", http.server.takeRequest().path)
+        }
+
+    @Test
+    fun `list clamps the load size to the API cap of 50`() =
+        runTest {
+            http.enqueue(pageJson(emptyList(), hasNext = false))
+            repo.newListSource().load(refresh(limit = 60))
+            assertEquals("/news-subscriptions?limit=50&offset=0", http.server.takeRequest().path)
+        }
+
+    @Test
+    fun `a server error is a typed load error and a non-fatal report`() =
+        runTest {
+            http.enqueue("{}", code = 503)
+            val result = repo.newListSource().load(refresh())
+            val error = ((result as LoadResult.Error).throwable as DataErrorException).error
+            assertEquals(DataError.Network.Server(503), error)
+            assertEquals(listOf(NetworkError.Server(503) to "subscriptions.list"), sink.reports.toList())
+        }
+
+    @Test
+    fun `a malformed subscription is a serialization failure, reported`() =
+        runTest {
+            http.enqueue(pageJson(listOf(subJson("a", cadence = """"cadence":"fortnightly"""")), hasNext = false))
+            val result = repo.newListSource().load(refresh()) as LoadResult.Error
+            assertEquals(DataError.Network.Unknown, (result.throwable as DataErrorException).error)
+            assertIs<NetworkError.Serialization>(sink.reports.single().first)
+        }
+
+    // ---- get ----
+
+    @Test
+    fun `get serves the cache without a request`() =
+        runTest {
+            cache.put(model("a"))
+            assertEquals("a", (repo.get("a") as Outcome.Success).value.id)
+            assertEquals(0, http.server.requestCount)
+        }
+
+    @Test
+    fun `get on a cache miss walks the list and caches what it saw`() =
+        runTest {
+            http.enqueue(pageJson((1..2).map { subJson("p$it") }, hasNext = true))
+            http.enqueue(pageJson(listOf(subJson("target")), hasNext = false))
+            assertEquals("target", (repo.get("target") as Outcome.Success).value.id)
+            assertEquals(setOf("p1", "p2", "target"), cache.state.value.keys)
+        }
+
+    @Test
+    fun `get of an unknown id is NotFound`() =
+        runTest {
+            http.enqueue(pageJson(listOf(subJson("x")), hasNext = false))
+            assertEquals(Outcome.Failure(DataError.NotFound), repo.get("nope"))
+        }
+
+    // ---- create ----
+
+    private fun draft() =
+        SubscriptionDraft(
+            name = "Healthcare",
+            filters = SubscriptionFilters(mapOf(FilterField.TargetSectors to listOf("Healthcare"))),
+            cadenceKind = CadenceKind.Daily,
+            time = LocalTime.of(9, 0),
+        )
+
+    @Test
+    fun `create posts the body, caches the result and refreshes the list`() =
+        runTest {
+            val source = repo.newListSource()
+            http.enqueue(subJson("new", name = "Healthcare"), code = 201)
+            val created = (repo.create(draft()) as Outcome.Success).value
+            assertEquals("new", created.id)
+            assertEquals(created, cache["new"])
+            val body = bodyOf(http.server.takeRequest())
+            assertEquals("daily", body.getValue("cadence").jsonPrimitive.content)
+            assertEquals("09:00:00", body.getValue("cadence_time").jsonPrimitive.content)
+            assertTrue("cadence_minute" !in body && "categories" !in body, "unset keys are omitted on create")
+            assertTrue(source.invalid, "the list source is invalidated so the pager refetches")
+        }
+
+    @Test
+    fun `an invalid draft never reaches the network`() =
+        runTest {
+            val outcome = repo.create(draft().copy(name = " "))
+            assertEquals(Outcome.Failure(DataError.Validation("name", "Name must not be blank")), outcome)
+            assertEquals(0, http.server.requestCount)
+        }
+
+    @Test
+    fun `a 422 names the field`() =
+        runTest {
+            http.enqueue("""{"detail":"cadence_minute must be unset","field":"cadence_minute"}""", code = 422)
+            val outcome = repo.create(draft())
+            assertEquals(Outcome.Failure(DataError.Validation("cadence_minute", "cadence_minute must be unset")), outcome)
+            assertTrue(sink.reports.isEmpty(), "the user's 4xx is not a non-fatal")
+        }
+
+    // ---- update ----
+
+    @Test
+    fun `update sends changed keys only, explicit cadence nulls, and caches the response`() =
+        runTest {
+            http.enqueue(subJson("a", name = "Renamed", updatedAt = "2026-10-24T00:00:00Z"))
+            val patch = SubscriptionPatch(name = "Renamed", cadence = Cadence.Hourly(15), isPaused = true)
+            val updated = (repo.update("a", patch) as Outcome.Success).value
+            assertEquals("Renamed", cache["a"]?.name)
+            assertEquals(updated, cache["a"])
+            val request = http.server.takeRequest()
+            assertEquals("PATCH", request.method)
+            assertEquals("/news-subscriptions/a", request.path)
+            val body = bodyOf(request)
+            assertEquals(setOf("name", "cadence", "cadence_minute", "cadence_time", "cadence_day_of_week", "cadence_day_of_month", "cadence_month"), body.keys)
+            assertEquals(JsonNull, body["cadence_time"], "an unset cadence field is an explicit null on the wire")
+            assertEquals("15", body.getValue("cadence_minute").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `an empty patch sends nothing`() =
+        runTest {
+            cache.put(model("a"))
+            assertEquals("a", (repo.update("a", SubscriptionPatch(isPaused = true)) as Outcome.Success).value.id)
+            assertEquals(0, http.server.requestCount)
+        }
+
+    @Test
+    fun `the pause sender patches only is_paused`() =
+        runTest {
+            http.enqueue(subJson("a", paused = true, updatedAt = "2026-10-24T00:00:00Z"))
+            assertTrue((repo.send("a", true) as Outcome.Success).value.isPaused)
+            assertEquals("""{"is_paused":true}""", http.server.takeRequest().body.readUtf8())
+            assertTrue(cache["a"]!!.isPaused)
+        }
+
+    // ---- delete ----
+
+    @Test
+    fun `delete removes from the cache and refreshes the list`() =
+        runTest {
+            cache.put(model("a"))
+            val source = repo.newListSource()
+            http.enqueue("", code = 204)
+            assertEquals(Outcome.Success(Unit), repo.delete("a"))
+            assertNull(cache["a"])
+            assertTrue(source.invalid)
+        }
+
+    @Test
+    fun `deleting something already gone succeeds`() =
+        runTest {
+            cache.put(model("a"))
+            http.enqueue("""{"detail":"not found"}""", code = 404)
+            assertEquals(Outcome.Success(Unit), repo.delete("a"))
+            assertNull(cache["a"])
+        }
+
+    @Test
+    fun `a failed delete keeps the cache`() =
+        runTest {
+            cache.put(model("a"))
+            http.enqueue("{}", code = 500)
+            assertEquals(Outcome.Failure(DataError.Network.Server(500)), repo.delete("a"))
+            assertEquals("a", cache["a"]?.id)
+        }
+
+    // ---- matches ----
+
+    @Test
+    fun `matches page by offset and map to cards`() =
+        runTest {
+            http.enqueue(pageJson(listOf(cardJson("k1"), cardJson("k2")), hasNext = true))
+            val page = repo.newMatchesSource("a").load(refresh()) as LoadResult.Page
+            assertEquals(listOf("k1", "k2"), page.data.map { it.activityKey })
+            assertEquals(2, page.nextKey)
+            assertEquals("/news-subscriptions/a/matches?limit=20&offset=0", http.server.takeRequest().path)
+        }
+
+    @Test
+    fun `window matches load every page up to the 200 cap, with the window block`() =
+        runTest {
+            val window = """"window":{"id":"w1","window_start_at":"2026-10-23T00:00:00Z","window_end_at":"2026-10-23T01:00:00Z","matched_count":230,"sent_at":"2026-10-23T01:00:05Z"},"""
+            fun page(from: Int) = pageJson((from until from + 50).map { cardJson("k$it") }, hasNext = true, offset = from, extra = window)
+            listOf(0, 50, 100, 150, 200).forEach { http.enqueue(page(it)) }
+            val result = (repo.windowMatches("a", "w1") as Outcome.Success).value
+            assertEquals(200, result.stories.size)
+            assertEquals("w1", result.window.id)
+            assertEquals(230, result.window.matchedCount)
+            assertEquals(4, http.server.requestCount, "at most four calls at limit 50")
+            assertEquals("/news-subscriptions/a/windows/w1/matches?limit=50&offset=150", (1..4).map { http.server.takeRequest().path }.last())
+        }
+
+    @Test
+    fun `window matches stop at the last page`() =
+        runTest {
+            val window = """"window":{"id":"w1","window_start_at":"2026-10-23T00:00:00Z","window_end_at":"2026-10-23T01:00:00Z","matched_count":3,"sent_at":"2026-10-23T01:00:05Z"},"""
+            http.enqueue(pageJson(listOf(cardJson("k1"), cardJson("k2"), cardJson("k3")), hasNext = false, extra = window))
+            assertEquals(3, (repo.windowMatches("a", "w1") as Outcome.Success).value.stories.size)
+            assertEquals(1, http.server.requestCount)
+        }
+
+    @Test
+    fun `a failing later window page fails the whole load`() =
+        runTest {
+            val window = """"window":{"id":"w1","window_start_at":"2026-10-23T00:00:00Z","window_end_at":"2026-10-23T01:00:00Z","matched_count":90,"sent_at":"2026-10-23T01:00:05Z"},"""
+            http.enqueue(pageJson((1..50).map { cardJson("k$it") }, hasNext = true, extra = window))
+            http.enqueue("{}", code = 502)
+            assertEquals(Outcome.Failure(DataError.Network.Server(502)), repo.windowMatches("a", "w1"))
+        }
+
+    @Test
+    fun `match story maps the full story`() =
+        runTest {
+            http.enqueue(
+                """{"activity_key":"k1","title":"T","section_label":"Ransomware","published_ts":"2026-10-23T12:25:58Z","tlp":"AMBER+STRICT","actor_names":["LockBit"]}""",
+            )
+            val story = (repo.match("a", "k1") as Outcome.Success).value
+            assertEquals(io.github.darkpandawarrior.threatwatch.core.model.Tlp.AmberStrict, story.tlp)
+            assertEquals(listOf("LockBit"), story.actorNames)
+            assertEquals("/news-subscriptions/a/matches/k1?is_expand=true", http.server.takeRequest().path)
+        }
+}
