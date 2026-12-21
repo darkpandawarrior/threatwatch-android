@@ -16,6 +16,17 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    lint {
+        // Security-category checks that are warnings by default become build failures here.
+        error +=
+            setOf(
+                "UnspecifiedImmutableFlag", "UnsafeIntentLaunch", "ExportedReceiver", "ExportedService",
+                "ExportedContentProvider", "AllowBackup", "HardcodedDebugMode", "SetJavaScriptEnabled",
+                "AddJavascriptInterface", "TrustAllX509TrustManager", "BadHostnameVerifier", "SSLCertificateSocketFactoryCreateSocket",
+                "SSLCertificateSocketFactoryGetInsecure", "UnprotectedSMSBroadcastReceiver", "WorldReadableFiles", "WorldWriteableFiles",
+            )
+    }
+
     flavorDimensions += "backend"
     productFlavors {
         // fake: in-process backend (`:core:network-fake`), works with no server and no network.
