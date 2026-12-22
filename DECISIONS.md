@@ -260,7 +260,7 @@ revoke leaves the device registered on the server until the token is registered 
 
 Network failures are reported only for 5xx responses and bodies that do not parse, as `ServerErrorException` or
 `ContractBreakException` with no response body in the message, so issues group by type. A failed story cache read or
-write is also recorded, and the debug console can send a test non-fatal. Custom keys come from an allow list of four and are written as they change, so a fatal crash carries them.
+write is also recorded, and the debug console can send a test non-fatal. Custom keys come from an allow list of six and are written as they change, so a fatal crash carries them.
 The user id is an install UUID. Crashlytics received a non-fatal and a fatal, including from an R8 build with the mapping
 file uploaded.
 

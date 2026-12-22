@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
+import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -34,8 +35,15 @@ class AllowListedErrorReporterTest {
         reporter.setKey("email", "a@b.c")
         reporter.setKey("fcm_token", "secret")
         reporter.recordNonFatal(RuntimeException("x"), mapOf("last_http_status" to "503", "endpoint" to "feed", "token" to "t"))
-        assertEquals(mapOf("screen" to "FeedRoute", "last_http_status" to "503"), sink.keys)
+        assertEquals(mapOf("screen" to "FeedRoute", "last_http_status" to "503", "endpoint" to "feed"), sink.keys)
         assertEquals(1, sink.thrown.size)
+    }
+
+    @Test
+    fun `an api non-fatal carries the endpoint and the kind of error`() {
+        val sink = Sink()
+        AllowListedErrorReporter(sink).convert(NetworkError.Server(503), "feed")
+        assertEquals(mapOf("endpoint" to "feed", "error" to "Server"), sink.keys)
     }
 
     @Test

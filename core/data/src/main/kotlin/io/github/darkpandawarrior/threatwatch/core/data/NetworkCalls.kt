@@ -11,13 +11,14 @@ internal fun ErrorReporter.convert(
     error: NetworkError,
     endpoint: String,
 ): DataError {
-    val failure: Throwable? =
+    // The kind is spelled out: R8 renames the classes, and mapping files do not cover custom key values.
+    val failure: Pair<String, Throwable>? =
         when (error) {
-            is NetworkError.Server -> ServerErrorException(error.code, endpoint)
-            is NetworkError.Serialization -> ContractBreakException(endpoint)
+            is NetworkError.Server -> "Server" to ServerErrorException(error.code, endpoint)
+            is NetworkError.Serialization -> "Serialization" to ContractBreakException(endpoint)
             else -> null
         }
-    failure?.let { recordNonFatal(it, mapOf("endpoint" to endpoint, "error" to error::class.simpleName.orEmpty())) }
+    failure?.let { (kind, throwable) -> recordNonFatal(throwable, mapOf("endpoint" to endpoint, "error" to kind)) }
     return error.toDataError()
 }
 
