@@ -137,12 +137,22 @@ class StoryDetailScreenTest {
         // In two parts: the space before PM differs between Java versions.
         rule.onNode(hasText("Dec 20, 2026, 3:30", substring = true) and hasText("PM · 3 min read · Example Source", substring = true)).assertIsDisplayed()
         rule.onNodeWithText(inventedStory().atAGlance).assertIsDisplayed()
-        header("Indicators").assertIsDisplayed()
-        chip("Indicators").assertIsSelected()
+        header("Threat profile").assertIsDisplayed()
+        chip("Threat profile").assertIsSelected()
         rule.onNodeWithText("CVE-2026-0001").assertIsDisplayed()
         rule.onNodeWithText("T1486").assertIsDisplayed()
         rule.assertSketchBudget()
         rule.captureVariants(host, "story_loaded")
+    }
+
+    @Test
+    fun theProfileSaysWhichNameIsWhat() {
+        show(StoryDetailState.Loaded(inventedStory()))
+        rule.onNodeWithText("Indicator", substring = true, ignoreCase = true).assertDoesNotExist()
+        listOf("Actors", "Malware", "CVEs").forEach {
+            scrollTo(hasText("Threat profile") and isHeading())
+            rule.onNodeWithText(it, ignoreCase = true).assertExists()
+        }
     }
 
     @Test
@@ -206,7 +216,7 @@ class StoryDetailScreenTest {
         show(StoryDetailState.Loaded(bare))
         rule.waitForIdle()
         chip("Summary").assertExists()
-        listOf("At a glance", "Indicators", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
+        listOf("At a glance", "Threat profile", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
             rule.onAllNodes(hasText(it)).assertCountEquals(0)
         }
     }
@@ -233,19 +243,19 @@ class StoryDetailScreenTest {
         // Folded, the headings stand with their summaries; the takeaway is not one of them and stays.
         rule.onNodeWithTag(STORY_LIST_TAG).performScrollToKey("lead")
         rule.onNodeWithText(inventedStory().atAGlance).assertIsDisplayed()
-        listOf("Indicators", "Summary", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
+        listOf("Threat profile", "Summary", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
             scrollTo(hasText(it) and isHeading())
             header(it).assert(hasStateDescription("Collapsed"))
         }
-        scrollTo(hasText("Indicators") and isHeading())
-        header("Indicators").assert(hasText("Qilin, Qilin.B, CVE-2026-0001"))
+        scrollTo(hasText("Threat profile") and isHeading())
+        header("Threat profile").assert(hasText("Qilin, Qilin.B, CVE-2026-0001"))
         scrollTo(hasText("Tools and targets") and isHeading())
         header("Tools and targets").assert(hasText("Tools, Vendors, Products, Target sectors, Target countries"))
         rule.onNodeWithText("Observation").assertDoesNotExist()
         rule.onNodeWithText("Open source").assertDoesNotExist()
 
         menu("Expand all")
-        listOf("Indicators", "Summary", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
+        listOf("Threat profile", "Summary", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
             scrollTo(hasText(it) and isHeading())
             header(it).assert(hasStateDescription("Expanded"))
         }
@@ -289,14 +299,14 @@ class StoryDetailScreenTest {
     fun theIndexFollowsTheScrollPosition() {
         show(StoryDetailState.Loaded(longStory))
         rule.waitForIdle()
-        chip("Indicators").assertIsSelected()
+        chip("Threat profile").assertIsSelected()
         rule.onNodeWithTag(STORY_LIST_TAG).performScrollToKey(StorySection.HowItWorks.name)
         rule.waitForIdle()
         chip("How the attack works").assertIsSelected()
-        chip("Indicators").assertIsNotSelected()
+        chip("Threat profile").assertIsNotSelected()
         rule.onNodeWithTag(STORY_LIST_TAG).performScrollToKey("header")
         rule.waitForIdle()
-        chip("Indicators").assertIsSelected()
+        chip("Threat profile").assertIsSelected()
     }
 
     @Test

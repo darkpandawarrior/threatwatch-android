@@ -485,7 +485,12 @@ private fun LazyListScope.storySections(
     sections.forEachIndexed { index, section ->
         item(key = section.name) {
             val indicators = if (section == StorySection.Indicators) story.indicators() else emptyList()
-            val groups = if (section == StorySection.Entities) story.entityGroups() else emptyList()
+            val groups =
+                when (section) {
+                    StorySection.Indicators -> story.profileGroups()
+                    StorySection.Entities -> story.entityGroups()
+                    else -> emptyList()
+                }
             val separator = stringResource(R.string.detail_list_separator)
             val summary =
                 when (section) {
@@ -519,15 +524,14 @@ private fun LazyListScope.storySections(
                             bottom = DesignTokens.Spacing.l,
                         )
                     when (section) {
-                        StorySection.Indicators -> NameChips(indicators, story.tlp, onOpenFiltered, inset)
+                        // Side by side where they fit, so the labelled names stay on screen with the takeaway.
+                        StorySection.Indicators ->
+                            FlowRow(inset, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.l)) {
+                                groups.forEach { (label, names) -> NameGroup(label, names, story.tlp, onOpenFiltered) }
+                            }
                         StorySection.Entities ->
                             Column(inset, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
-                                groups.forEach { (label, names) ->
-                                    Column {
-                                        SectionLabel(stringResource(label))
-                                        NameChips(names, story.tlp, onOpenFiltered)
-                                    }
-                                }
+                                groups.forEach { (label, names) -> NameGroup(label, names, story.tlp, onOpenFiltered) }
                             }
                         StorySection.Source -> SourceLinks(story, onOpenSource, inset)
                         StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation ->
@@ -544,15 +548,27 @@ private fun LazyListScope.storySections(
     }
 }
 
+@Composable
+private fun NameGroup(
+    @StringRes label: Int,
+    names: List<Indicator>,
+    tlp: Tlp,
+    onOpenFiltered: (FeedFilters) -> Unit,
+) {
+    Column {
+        SectionLabel(stringResource(label))
+        NameChips(names, tlp, onOpenFiltered)
+    }
+}
+
 /** Every name looks the same and opens the stories about it. */
 @Composable
 private fun NameChips(
     names: List<Indicator>,
     tlp: Tlp,
     onOpenFiltered: (FeedFilters) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
         names.forEach { name ->
             PivotChip(
                 name.text,

@@ -38,20 +38,30 @@ internal data class Indicator(
 
 private fun Story.named(field: EntityField): List<Indicator> = valuesOf(field).map { Indicator(it, field) }
 
-/** The things an analyst looks for first: actors, malware, CVEs, techniques. */
-internal fun Story.indicators(): List<Indicator> =
-    listOf(EntityField.Actor, EntityField.Malware, EntityField.Cve, EntityField.Technique).flatMap { named(it) }
+private fun Story.grouped(vararg fields: Pair<Int, EntityField>): List<Pair<Int, List<Indicator>>> =
+    fields.map { (label, field) -> label to named(field) }.filter { it.second.isNotEmpty() }
 
-/** The other names, grouped, each group with its label. No name here is also under the indicators. */
+/** The things an analyst looks for first, each group with its label: actors, malware, CVEs, techniques. */
+internal fun Story.profileGroups(): List<Pair<Int, List<Indicator>>> =
+    grouped(
+        R.string.detail_actors to EntityField.Actor,
+        R.string.detail_malware to EntityField.Malware,
+        R.string.detail_cves to EntityField.Cve,
+        R.string.detail_techniques to EntityField.Technique,
+    )
+
+/** The same names in one list, in the same order. */
+internal fun Story.indicators(): List<Indicator> = profileGroups().flatMap { it.second }
+
+/** The other names, grouped. No name here is also in the threat profile. */
 internal fun Story.entityGroups(): List<Pair<Int, List<Indicator>>> =
-    listOf(
+    grouped(
         R.string.detail_tools to EntityField.Tool,
         R.string.detail_vendors to EntityField.Vendor,
         R.string.detail_products to EntityField.Product,
         R.string.detail_sectors to EntityField.Sector,
         R.string.detail_countries to EntityField.Country,
-    ).map { (label, field) -> label to named(field) }
-        .filter { it.second.isNotEmpty() }
+    )
 
 /** The prose of a text section, or null when [section] is not one or the report left it out. */
 internal fun Story.prose(section: StorySection): String? =
