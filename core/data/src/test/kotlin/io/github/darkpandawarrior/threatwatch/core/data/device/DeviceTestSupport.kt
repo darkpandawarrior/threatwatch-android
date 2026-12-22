@@ -36,10 +36,6 @@ class RecordingScheduler : DeviceWorkScheduler {
     override fun enqueueRegister() {
         calls += "register"
     }
-
-    override fun enqueueRevoke(deviceId: String) {
-        calls += "revoke:$deviceId"
-    }
 }
 
 class FlagStore(signedOut: Boolean = false) : SessionFlagStore {

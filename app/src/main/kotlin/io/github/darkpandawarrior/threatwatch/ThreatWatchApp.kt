@@ -11,7 +11,7 @@ import javax.inject.Inject
 
 /**
  * WorkManager is configured here, not by its startup initializer (removed in the manifest), so the
- * `@HiltWorker` registration and revoke workers get their dependencies.
+ * `@HiltWorker` classes get their dependencies.
  */
 @HiltAndroidApp
 class ThreatWatchApp : Application(), Configuration.Provider {

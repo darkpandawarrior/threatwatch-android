@@ -37,6 +37,9 @@ come from working logs and the commit history.
    list crash").
 5. A proposal to put the story detail screen in `:core:designsystem` was rejected. A design system should not hold a
    domain screen, and feed, matches and push all open it. It became its own `:feature:story` module.
+6. Device revoke on sign out was queued as background work, which could start after the session had ended and get 401. A review of
+   the docs against the code caught it, because the existing test checked only that the job was scheduled. The call now
+   completes before the session ends ([DECISIONS.md](DECISIONS.md#sign-out-and-device-revoke)).
 
 ## Alternatives ruled out by design
 
@@ -77,6 +80,4 @@ These were decided before or while the code was written, so they were never bugs
 - Jank and ANRs are not measured. No ANR dialog appeared in this round, but I did not capture a trace.
 - The undo bug (an undone delete deleting itself again) was found on the emulator. No Robolectric test could be made to
   fail on it, so it has no regression test. The fix was checked on the emulator, where the debug logs showed no second delete.
-- Device revoke on sign out. The job is scheduled, but it probably runs after the session has ended and gets 401. I read
-  this from the code and have not reproduced it. See [DECISIONS.md](DECISIONS.md#sign-out-and-device-revoke).
 - TalkBack was not walked by hand. Semantics are asserted in the UI tests (descriptions, roles, the scene budget).

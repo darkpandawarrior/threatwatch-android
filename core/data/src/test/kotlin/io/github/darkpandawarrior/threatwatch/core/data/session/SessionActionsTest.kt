@@ -1,58 +1,66 @@
 package io.github.darkpandawarrior.threatwatch.core.data.session
 
-import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceRegistrar
-import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceWorkScheduler
 import io.github.darkpandawarrior.threatwatch.core.data.device.FixedTokenSource
 import io.github.darkpandawarrior.threatwatch.core.data.device.FlagStore
 import io.github.darkpandawarrior.threatwatch.core.data.device.InMemoryPushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.appScope
+import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.NotificationDevice
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionState
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SessionActionsTest {
-    /** Records which session state was current when the revoke was scheduled. */
-    private class StateCapturingScheduler(val stateNow: () -> SessionState) : DeviceWorkScheduler {
-        var revokedWhile: SessionState? = null
+    private class Devices(val onRevoke: suspend () -> Outcome<Unit>) : DeviceRepository {
+        override suspend fun register(token: String): Outcome<NotificationDevice> = error("not used")
 
-        override fun enqueueRegister() = Unit
-
-        override fun enqueueRevoke(deviceId: String) {
-            revokedWhile = stateNow()
-        }
+        override suspend fun revoke() = onRevoke()
     }
 
+    private val store = InMemoryPushTokenStore(PushTokenState("t", "t", "device-1"))
+
+    private fun TestScope.session() = SessionManager(FixedTokenSource(), FlagStore(), appScope())
+
     @Test
-    fun `sign-out revokes the device while still signed in, then signs out`() =
+    fun `the session outlives the whole revoke call, then ends`() =
         runTest {
-            val session = SessionManager(FixedTokenSource(), FlagStore(), appScope())
+            val session = session()
             session.signIn(AccessToken("a"))
-            val scheduler = StateCapturingScheduler { session.state.value }
-            val store = InMemoryPushTokenStore(PushTokenState("t", "t", "device-1"))
-            val actions = SessionActions(DeviceRegistrar(store, scheduler), session)
-
-            actions.signOut()
-            advanceUntilIdle()
-
-            assertTrue(scheduler.revokedWhile is SessionState.SignedIn, "revoke must run before the session ends")
+            var tokenWhenServerAnswered: String? = null
+            val devices =
+                Devices {
+                    delay(1_000)
+                    tokenWhenServerAnswered = session.currentToken()
+                    Outcome.Success(Unit)
+                }
+            SessionActions(devices, store, session).signOut()
+            assertEquals("a", tokenWhenServerAnswered, "the DELETE needs the token until it completes")
             assertEquals(SessionState.SignedOut, session.state.value)
-            assertEquals(null, store.current.deviceId, "registration is forgotten locally")
+            assertEquals(PushTokenState("t", null, null), store.current, "the token stays pending for the next sign-in")
         }
 
     @Test
-    fun `sign-out with no registered device still signs out`() =
+    fun `a revoke that fails or hangs does not block sign-out`() =
         runTest {
-            val session = SessionManager(FixedTokenSource(), FlagStore(), appScope())
-            val actions = SessionActions(DeviceRegistrar(InMemoryPushTokenStore(), StateCapturingScheduler { session.state.value }), session)
-            actions.signOut()
-            assertEquals(SessionState.SignedOut, session.state.value)
-            actions.signIn()
-            assertTrue(session.state.value is SessionState.SignedIn)
+            for (devices in listOf(Devices { Outcome.Failure(DataError.NotFound) }, Devices { awaitCancellation() })) {
+                val session = session()
+                store.markRegistered("t", "device-1")
+                val actions = SessionActions(devices, store, session)
+                actions.signOut()
+                assertEquals(SessionState.SignedOut, session.state.value)
+                assertEquals(null, store.current.deviceId)
+                actions.signIn()
+                assertTrue(session.state.value is SessionState.SignedIn)
+            }
         }
 }

@@ -247,13 +247,14 @@ the service staying alive. A token that arrives while signed out is registered a
 
 ### Sign out and device revoke
 
-Sign out clears the local device id, enqueues a DELETE by id, then ends the session. Clearing first means a late DELETE
-cannot hit a re-registered device. A 404 counts as done, a 4xx other than 401 gives up and there are at most 8 attempts.
+Sign out sends the DELETE first, while the session still has a token, then clears the local device id and ends the
+session. The call gets five seconds and one try, so sign out works offline.
 
-This has a gap. The DELETE runs in a WorkManager job after `signOut()` has been called, and a signed-out session sends no
-token and does not refresh. If the job runs after the session has ended it gets 401 and retries, and it can only succeed
-if the user signs in again before the attempts run out. `SessionActionsTest` checks that the job is scheduled while
-signed in, not that the server call succeeds.
+The first version queued the DELETE in WorkManager and ended the session straight away. A job that starts after
+that has no token and gets 401. Retrying it later was worse: registering a known FCM token again gives back the same device id, so a late
+DELETE after the next sign in would have removed the live registration. The cost of the simpler version is that a failed
+revoke leaves the device registered on the server until the token is registered again or FCM reports it invalid.
+`SessionActionsTest` covers the order, a failure and a server that never answers.
 
 ### Crashlytics
 

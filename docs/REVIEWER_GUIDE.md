@@ -103,7 +103,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 |---|---|---|---|---|
 | O1 | Type ahead for other filters | `SubscriptionEditorViewModel.kt` | `SubscriptionEditorViewModelTest` | Done |
 | O2 | Offline feed cache | `core/database/*`, `core/data/.../FeedRemoteMediator.kt` | `FeedRemoteMediatorTest`, `FeedDaoTest`, `NewsRepositoryCacheTest` | Done |
-| O3 | Revoke device on sign out | `core/data/.../device/DeviceRepositoryImpl.kt` | `DeviceRunnerTest`, `SessionActionsTest` (scheduled while signed in) | Partial; the revoke is scheduled on sign out, but if the job runs after the session has ended it gets 401, so the server may not be told. See [DECISIONS.md](../DECISIONS.md#sign-out-and-device-revoke). The sign out button is on the debug console |
+| O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; the sign out button is on the debug console |
 | O4 | Multi module | `settings.gradle.kts`, `build-logic/` | the graph | Done |
 | O5 | Compose UI tests | `feature/*/src/test`, `core/uitest` | Robolectric semantics tests and Roborazzi screenshots (light, dark, dark at 2x font) for the feed, story, subscriptions, editor, detail, onboarding, settings and the component and scene galleries | Done |
 | O6 | CI workflow | `.github/workflows/ci.yml` | runs `assembleDebug` and unit tests; a release build and APK artifact are TODO | Partial |

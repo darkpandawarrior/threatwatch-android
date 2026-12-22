@@ -49,13 +49,10 @@ class DeviceRepositoryImpl
         /** Revokes the device this phone registered; a no-op success when it has none. */
         override suspend fun revoke(): Outcome<Unit> {
             val id = store.snapshot().deviceId ?: return Outcome.Success(Unit)
-            return revokeById(id).also { if (it is Outcome.Success) store.clearRegistration() }
+            val result = errors.call("devices.revoke") { api.revokeDevice(id) }
+            // 404 counts as success: the device is already gone, which is what was asked.
+            if (result is Outcome.Failure && result.error != DataError.NotFound) return result
+            store.clearRegistration()
+            return Outcome.Success(Unit)
         }
-
-        /** 404 counts as success: the device is already gone, which is what was asked. */
-        suspend fun revokeById(deviceId: String): Outcome<Unit> =
-            when (val result = errors.call("devices.revoke") { api.revokeDevice(deviceId) }) {
-                is Outcome.Success -> Outcome.Success(Unit)
-                is Outcome.Failure -> if (result.error == DataError.NotFound) Outcome.Success(Unit) else result
-            }
     }

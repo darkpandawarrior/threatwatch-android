@@ -20,13 +20,10 @@ import javax.inject.Singleton
 interface DeviceWorkScheduler {
     /** Unique, REPLACE: a newer token supersedes a run that has not finished. */
     fun enqueueRegister()
-
-    fun enqueueRevoke(deviceId: String)
 }
 
 /**
- * Entry points for the app: FCM's `onNewToken` calls [onNewToken]; sign-out calls [revoke] before it
- * signs out. Sign-in is handled by [SessionObserver], which calls [onSignedIn].
+ * Entry points for the app: FCM's `onNewToken` calls [onNewToken]; [SessionObserver] calls [onSignedIn].
  */
 @Singleton
 class DeviceRegistrar
@@ -43,18 +40,6 @@ class DeviceRegistrar
 
         suspend fun onSignedIn() {
             if (store.snapshot().isPending) scheduler.enqueueRegister()
-        }
-
-        /**
-         * Forgets the registration locally at once and revokes it on the server in the background. The token
-         * stays pending, so the next sign-in registers a fresh device. Call it while still signed in.
-         */
-        suspend fun revoke() {
-            val id = store.snapshot().deviceId ?: return
-            withContext(NonCancellable) {
-                store.clearRegistration()
-                scheduler.enqueueRevoke(id)
-            }
         }
     }
 
@@ -85,12 +70,6 @@ class DeviceRegistrationRunner
                 is Outcome.Failure -> result.error.toRun()
             }
         }
-
-        suspend fun revoke(deviceId: String): DeviceRun =
-            when (val result = devices.revokeById(deviceId)) {
-                is Outcome.Success -> DeviceRun.Done
-                is Outcome.Failure -> result.error.toRun()
-            }
 
         private fun DataError.toRun(): DeviceRun =
             when (this) {

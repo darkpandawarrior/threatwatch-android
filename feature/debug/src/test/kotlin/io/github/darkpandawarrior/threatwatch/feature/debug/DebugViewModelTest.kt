@@ -1,14 +1,14 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug
 
 import io.github.darkpandawarrior.threatwatch.core.data.ErrorReporter
-import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceRegistrar
-import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceWorkScheduler
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.data.install.InstallIdSource
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
 import io.github.darkpandawarrior.threatwatch.core.data.push.PushContent
 import io.github.darkpandawarrior.threatwatch.core.data.session.SessionActions
+import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
 import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
@@ -93,7 +93,7 @@ class DebugViewModelTest {
     private val poster = Poster()
     private val reporter = Reporter()
     private val policy = DefaultSecurityPolicy()
-    private val revokes = mutableListOf<String>()
+    private var revokes = 0
 
     private fun viewModel(controls: FakeControls = FakeControls(seed), scope: kotlinx.coroutines.CoroutineScope): DebugViewModel {
         val session = SessionManager(object : TokenSource { override suspend fun refresh() = AccessToken("x") }, object : SessionFlagStore {
@@ -101,13 +101,13 @@ class DebugViewModelTest {
             override val signedOut: Flow<Boolean> = f
             override suspend fun setSignedOut(value: Boolean) { f.value = value }
         }, scope)
-        val scheduler = object : DeviceWorkScheduler {
-            override fun enqueueRegister() = Unit
-            override fun enqueueRevoke(deviceId: String) { revokes += deviceId }
+        val devices = object : DeviceRepository {
+            override suspend fun register(token: String) = error("not used")
+            override suspend fun revoke(): Outcome<Unit> { revokes++; return Outcome.Success(Unit) }
         }
         val store = MemoryStore()
         return DebugViewModel(
-            controls, session, SessionActions(DeviceRegistrar(store, scheduler), session), store, poster, reporter,
+            controls, session, SessionActions(devices, store, session), store, poster, reporter,
             InstallIdSource { "install-1" }, policy, policy, RequestLog(),
         )
     }
@@ -158,7 +158,7 @@ class DebugViewModelTest {
             val vm = viewModel(scope = backgroundScope)
             vm.signOut()
             advanceUntilIdle()
-            assertEquals(listOf("dev-1"), revokes)
+            assertEquals(1, revokes)
             assertEquals(DebugNotice.SignedOut, vm.notice.value)
             vm.noticeShown()
             assertNull(vm.notice.value)

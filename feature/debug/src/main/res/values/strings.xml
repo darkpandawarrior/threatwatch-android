@@ -69,7 +69,7 @@
     <string name="debug_crash_confirm">Crash</string>
     <string name="debug_cancel">Cancel</string>
     <string name="debug_signed_in_notice">Signed in</string>
-    <string name="debug_signed_out_notice">Signed out, device revoked</string>
+    <string name="debug_signed_out_notice">Signed out</string>
 
     <string name="debug_requests_empty_title">No requests yet</string>
     <string name="debug_requests_empty_body">Use the app and they appear here.</string>

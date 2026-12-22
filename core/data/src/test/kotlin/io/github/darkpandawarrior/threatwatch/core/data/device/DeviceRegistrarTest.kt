@@ -34,23 +34,6 @@ class DeviceRegistrarTest {
             assertEquals(listOf("register"), scheduler.calls.toList())
         }
 
-    @Test
-    fun `revoke forgets locally, keeps the token pending and enqueues the delete`() =
-        runTest {
-            store.setLatestToken("t1")
-            store.markRegistered("t1", "d1")
-            registrar.revoke()
-            assertEquals(PushTokenState("t1", null, null), store.current)
-            assertEquals(listOf("revoke:d1"), scheduler.calls.toList())
-        }
-
-    @Test
-    fun `revoke with no registered device does nothing`() =
-        runTest {
-            registrar.revoke()
-            assertEquals(emptyList(), scheduler.calls.toList())
-        }
-
     private fun TestScope.session(signedOut: Boolean) = SessionManager(FixedTokenSource(), FlagStore(signedOut), appScope())
 
     @Test

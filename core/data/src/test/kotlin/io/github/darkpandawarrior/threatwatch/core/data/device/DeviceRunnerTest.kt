@@ -4,6 +4,7 @@ import androidx.work.ListenableWorker.Result
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.ApiHarness
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.RecordingSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.appScope
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class DeviceRunnerTest {
     private val http = ApiHarness()
@@ -90,30 +92,20 @@ class DeviceRunnerTest {
         }
 
     @Test
-    fun `revoke deletes by id, and a 404 counts as done`() =
+    fun `revoke deletes by id and clears local state only when the device is gone`() =
         runTest {
-            val r = runner()
-            http.enqueue("""{"status":"revoked"}""")
-            assertEquals(DeviceRun.Done, r.revoke("dev-1"))
-            assertEquals("DELETE /notification-devices/dev-1", http.server.takeRequest().let { "${it.method} ${it.path}" })
-            http.enqueue("""{"detail":"gone"}""", code = 404)
-            assertEquals(DeviceRun.Done, r.revoke("dev-2"))
-            http.enqueue("{}", code = 503)
-            assertEquals(DeviceRun.Retry, r.revoke("dev-3"))
-        }
-
-    @Test
-    fun `the repository revoke clears local state only on success`() =
-        runTest {
-            store.markRegistered("tok-1", "dev-1")
+            val gone = Outcome.Success(Unit)
             val repo = DeviceRepositoryImpl(http.api, store, { "x" }, sink)
+            store.markRegistered("tok-1", "dev-1")
             http.enqueue("{}", code = 500)
-            repo.revoke()
+            assertTrue(repo.revoke() is Outcome.Failure)
+            assertEquals("DELETE /notification-devices/dev-1", http.server.takeRequest().let { "${it.method} ${it.path}" })
             assertEquals("dev-1", store.current.deviceId)
-            http.enqueue("""{"status":"revoked"}""")
-            repo.revoke()
+            http.enqueue("""{"detail":"gone"}""", code = 404)
+            assertEquals(gone, repo.revoke(), "already gone is what was asked")
             assertEquals(PushTokenState("tok-1", null, null), store.current)
-            assertEquals(io.github.darkpandawarrior.threatwatch.core.model.Outcome.Success(Unit), repo.revoke(), "no device left is a no-op success")
+            assertEquals(gone, repo.revoke(), "no device left is a no-op success")
+            assertEquals(2, http.server.requestCount)
         }
 
     @Test
