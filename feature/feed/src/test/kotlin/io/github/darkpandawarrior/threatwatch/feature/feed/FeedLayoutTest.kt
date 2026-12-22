@@ -1,0 +1,253 @@
+package io.github.darkpandawarrior.threatwatch.feature.feed
+
+import androidx.activity.FullyDrawnReporter
+import androidx.activity.FullyDrawnReporterOwner
+import androidx.activity.compose.LocalFullyDrawnReporterOwner
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.DataException
+import io.github.darkpandawarrior.threatwatch.core.model.Section
+import io.github.darkpandawarrior.threatwatch.core.testing.card
+import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
+import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
+import io.github.darkpandawarrior.threatwatch.core.uitest.pagingItemsOf
+import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
+import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.TimeZone
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** How the feed fits its window, and what it keeps when it leaves the screen and comes back. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")
+class FeedLayoutTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val zone = TimeZone.getDefault()
+
+    @Before
+    fun fixZone() = TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC))
+
+    @After
+    fun restoreZone() = TimeZone.setDefault(zone)
+
+    private val now = Instant.parse("2026-12-22T12:00:00Z")
+    private val day = now.atZone(ZoneOffset.UTC).toLocalDate()
+    private val rows: List<FeedRow> =
+        listOf<FeedRow>(FeedRow.Day(day)) + List(20) { FeedRow.Story(card("k$it").copy(publishedAt = now.minusSeconds(3_600)), day) }
+    private val sections = SectionsState.Loaded(listOf(Section("ransomware_activity", "Ransomware Activity")))
+    private var refresh by mutableStateOf<LoadState>(LoadState.NotLoading(true))
+    private var stories by mutableStateOf(rows)
+    private var savedAt by mutableStateOf<Instant?>(null)
+
+    @Composable
+    private fun Feed() =
+        FeedScreen(
+            items = pagingItemsOf(stories, refresh = refresh),
+            initialQuery = "",
+            total = 80,
+            offlineSince = savedAt,
+            sections = sections,
+            selectedSection = null,
+            onQueryChange = {},
+            onSectionSelected = {},
+            onRetrySections = {},
+            onOpenStory = {},
+            onOpenSettings = {},
+            now = { now },
+        )
+
+    /** The feed in what is left of the window over the bottom bar and under the status bar. */
+    @Composable
+    private fun FeedOverTheBottomBar() =
+        Column {
+            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { Feed() }
+            Spacer(Modifier.fillMaxWidth().height(104.dp))
+        }
+
+    private fun list() = rule.onNode(hasScrollToIndexAction())
+
+    private fun title() = rule.onNodeWithText("Threat feed")
+
+    private fun searchBox() = rule.onNodeWithText("Search stories, actors, CVEs")
+
+    /** Every story card composed, with where it sits. */
+    private fun onScreen() =
+        rule.onAllNodes(hasText("Title k", substring = true)).fetchSemanticsNodes().map { it.config[SemanticsProperties.Text].toString() to it.positionInRoot }
+
+    private fun aStoryShowsAndTheListScrolls() {
+        rule.setScreen { FeedOverTheBottomBar() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Title k0").assertIsDisplayed()
+
+        list().performTouchInput { swipeUp() }
+        list().performTouchInput { swipeUp() }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Title k0").assertIsNotDisplayed()
+        searchBox().assertIsNotDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-mdpi")
+    fun inLandscapeAStoryShowsAndTheListScrolls() = aStoryShowsAndTheListScrolls()
+
+    @Test
+    @Config(qualifiers = "w393dp-h400dp-mdpi")
+    fun inHalfASplitScreenAStoryShowsAndTheListScrolls() = aStoryShowsAndTheListScrolls()
+
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-mdpi")
+    fun aShortWindowInPictures() {
+        val host = rule.setScreen { Feed() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Title k0").assertIsDisplayed()
+        rule.captureVariants(host, "feed_landscape")
+    }
+
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-mdpi")
+    fun inAShortWindowTheRetryCanStillBeReached() {
+        stories = emptyList()
+        refresh = LoadState.Error(DataException(DataError.Network.Server(500)))
+        rule.setScreen { FeedOverTheBottomBar() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Try again").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun onATallWindowTheSearchBoxStaysWhileTheTitleScrollsAway() {
+        rule.setScreen { Feed() }
+        rule.waitForIdle()
+        list().performTouchInput { swipeUp() }
+        rule.waitForIdle()
+
+        title().assertIsNotDisplayed()
+        searchBox().assertIsDisplayed()
+
+        list().performTouchInput { swipeDown() }
+        list().performTouchInput { swipeDown() }
+        rule.waitForIdle()
+        title().assertIsDisplayed()
+    }
+
+    @Test
+    fun theHeaderKeepsOneHeightThroughEveryStatus() {
+        stories = emptyList()
+        refresh = LoadState.Loading
+        rule.setScreen { Feed() }
+        rule.waitForIdle()
+        val whileLoading = searchBox().fetchSemanticsNode().positionInRoot.y
+
+        stories = rows
+        refresh = LoadState.NotLoading(true)
+        rule.waitForIdle()
+        assertEquals(whileLoading, searchBox().fetchSemanticsNode().positionInRoot.y, "with stories")
+
+        refresh = LoadState.Error(DataException(DataError.Network.NoConnection))
+        rule.waitForIdle()
+        assertEquals(whileLoading, searchBox().fetchSemanticsNode().positionInRoot.y, "not updated")
+        assertTrue(whileLoading <= 80f, "a short header, the search box starts at $whileLoading")
+    }
+
+    /** The longest status with its count, at double text, still fits on the one line. */
+    @Test
+    fun atLargeTextASavedCopyDoesNotGrowTheHeader() {
+        stories = emptyList()
+        refresh = LoadState.Loading
+        rule.setScreen { Feed() }.variant = Variant.DarkLarge
+        rule.waitForIdle()
+        val whileLoading = searchBox().fetchSemanticsNode().positionInRoot.y
+
+        stories = rows
+        refresh = LoadState.NotLoading(true)
+        savedAt = Instant.parse("2026-12-22T10:30:00Z")
+        rule.waitForIdle()
+
+        assertEquals(whileLoading, searchBox().fetchSemanticsNode().positionInRoot.y)
+    }
+
+    @Test
+    fun theHeaderDrawsNoSceneAndOffersNoHelp() {
+        rule.setScreen { Feed() }
+        rule.waitForIdle()
+        assertEquals(0, rule.sketchCount("sketch:full"))
+        assertEquals(0, rule.sketchCount("sketch:ornament"))
+        assertEquals(0, rule.onAllNodesWithContentDescription("Help").fetchSemanticsNodes().size)
+        rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
+    }
+
+    @Test
+    fun theListAndTheHeaderComeBackAsTheyWereLeft() {
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { TestTheme { Feed() } }
+        rule.waitForIdle()
+        list().performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        title().assertIsNotDisplayed()
+        val reading = onScreen()
+        assertTrue(reading.isNotEmpty())
+
+        restoration.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+
+        title().assertIsNotDisplayed()
+        assertEquals(reading, onScreen())
+    }
+
+    @Test
+    fun theFeedReportsItselfDrawnOnceThereIsSomethingToRead() {
+        var reports = 0
+        val owner =
+            object : FullyDrawnReporterOwner {
+                override val fullyDrawnReporter = FullyDrawnReporter(Runnable::run) { reports++ }
+            }
+        stories = emptyList()
+        refresh = LoadState.Loading
+        rule.setScreen { CompositionLocalProvider(LocalFullyDrawnReporterOwner provides owner) { Feed() } }
+        rule.waitForIdle()
+        assertEquals(0, reports, "still loading")
+
+        stories = rows
+        refresh = LoadState.NotLoading(true)
+        rule.waitForIdle()
+        assertEquals(1, reports)
+    }
+}

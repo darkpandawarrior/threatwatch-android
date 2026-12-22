@@ -7,10 +7,6 @@
     <string name="feed_status_not_updated">NOT UPDATED</string>
     <string name="feed_status_not_connected">NOT CONNECTED</string>
     <string name="feed_status_not_loaded">NOT LOADED</string>
-    <plurals name="feed_stories_suffix">
-        <item quantity="one">story</item>
-        <item quantity="other">stories</item>
-    </plurals>
     <string name="feed_settings">Settings</string>
     <plurals name="feed_story_count">
         <item quantity="one">%1$d story</item>
@@ -33,13 +29,6 @@
     <string name="feed_append_error_detail">Couldn\'t load more stories: %1$s</string>
     <string name="feed_refresh_error">Couldn\'t refresh. Showing what is already loaded.</string>
     <string name="feed_offline_banner">Offline: showing stories from %1$s</string>
-    <string name="feed_help_title">Threat feed</string>
-    <string name="feed_help_feed_heading">The feed</string>
-    <string name="feed_help_feed_body">Newest reports first. Pull down to refresh; tap a card to read the full analysis.</string>
-    <string name="feed_help_search_heading">Search</string>
-    <string name="feed_help_search_body">Results update as you type. Search matches titles, actors, malware and CVE ids.</string>
-    <string name="feed_help_sections_heading">Sections</string>
-    <string name="feed_help_sections_body">The chips under the search box narrow the feed to one category.</string>
     <string name="feed_day_today">Today</string>
     <string name="feed_day_yesterday">Yesterday</string>
     <string name="feed_filtered_empty_title">No stories match these filters</string>
@@ -85,8 +74,4 @@
     <string name="feed_field_techniques">Techniques</string>
     <string name="feed_field_sectors">Target sectors</string>
     <string name="feed_field_countries">Target countries</string>
-    <string name="feed_help_filters_heading">Filters and days</string>
-    <string name="feed_help_filters_body">The filter button narrows the feed by date, ransomware, TLP, confidence and names. Tap a day heading to fold that day away. Watch turns the section and filters into a subscription.</string>
-    <string name="feed_help_tlp_heading">TLP markings</string>
-    <string name="feed_help_tlp_body">Traffic Light Protocol shows how widely a report may be shared: CLEAR, GREEN, AMBER, AMBER+STRICT or RED.</string>
 </resources>

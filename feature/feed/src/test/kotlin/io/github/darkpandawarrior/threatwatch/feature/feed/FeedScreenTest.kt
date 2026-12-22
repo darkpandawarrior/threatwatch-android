@@ -64,13 +64,21 @@ class FeedScreenTest {
             listOf(Section("ransomware_activity", "Ransomware Activity"), Section("notable_vulnerabilities", "Notable Vulnerabilities"), Section("incidents_and_breaches", "Incidents and Breaches")),
         )
 
+    private val glances =
+        listOf(
+            "A signed driver switches off endpoint tools before the hypervisors are encrypted.",
+            "Unpatched gateways hand attackers a way in without a password.",
+            "Clinics moved to paper while the intrusion was contained.",
+            "New domains appear faster than block lists can follow.",
+        )
+
     private fun story(
         n: Int,
         section: String = "Ransomware Activity",
     ) = StoryCard(
         activityKey = "k$n",
         title = listOf("Qilin affiliates pivot to ESXi with a signed driver", "Edge VPN zero-day exploited against government networks", "Hospital network confirms outage after intrusion", "Phishing kit rotates domains every hour")[n % 4],
-        atAGlance = "Hits healthcare organisations in India using Qilin.",
+        atAGlance = glances[n % 4],
         // Two a day: today, yesterday, then the 20th.
         publishedAt = now.minus(Duration.ofHours(24L * (n / 2) + 2L + n % 2)).minusSeconds(30),
         sectionLabel = section,
@@ -110,16 +118,15 @@ class FeedScreenTest {
     )
 
     @Test
-    fun contentShowsAtLeastThreeCardsAndTheHeroStageAsTheOneFullScene() {
+    fun contentShowsAtLeastThreeCardsAndNoScene() {
         val host = rule.setScreen { Screen(pagingItemsOf(rows(stories))) }
         rule.waitForIdle()
         rule.onNodeWithText("Threat feed").assertIsDisplayed()
-        val cards = rule.onAllNodesWithText("Hits healthcare organisations in India using Qilin.").fetchSemanticsNodes().size
+        val cards = glances.sumOf { rule.onAllNodesWithText(it).fetchSemanticsNodes().size }
         assertTrue(cards >= 3, "393x852dp shows $cards cards, the target is 3")
         rule.onNode(hasText("Today") and isHeading()).assertIsDisplayed()
-        assertEquals(1, rule.sketchCount("sketch:full"), "the hero stage is the one full scene")
+        assertEquals(0, rule.sketchCount("sketch:full"), "the header draws none")
         assertEquals(0, rule.sketchCount("sketch:mini"), "the mini slot is free")
-        rule.assertSketchBudget()
         rule.captureVariants(host, "feed_content")
     }
 
@@ -128,7 +135,7 @@ class FeedScreenTest {
         var opened: StoryCard? = null
         rule.setScreen { Screen(pagingItemsOf(rows(stories)), onOpen = { opened = it }) }
         rule.waitForIdle()
-        rule.onAllNodesWithText("Hits healthcare organisations in India using Qilin.")[0].performClick()
+        rule.onAllNodesWithText(glances[0])[0].performClick()
         assertEquals("k0", opened?.activityKey)
     }
 
@@ -192,7 +199,7 @@ class FeedScreenTest {
     }
 
     @Test
-    fun aSavedCopyShowsTheOfflineBannerWithTheUmbrellaMiniAndTheHeroStage() {
+    fun aSavedCopyShowsTheOfflineBannerWithTheUmbrellaMini() {
         val host =
             rule.setScreen {
                 Screen(
@@ -202,7 +209,7 @@ class FeedScreenTest {
             }
         rule.waitForIdle()
         assertEquals(1, rule.sketchCount("sketch:mini"), "the umbrella is the one mini")
-        assertEquals(1, rule.sketchCount("sketch:full"), "the hero stage is still the one full scene")
+        assertEquals(0, rule.sketchCount("sketch:full"))
         rule.assertSketchBudget()
         rule.captureVariants(host, "feed_offline")
     }
@@ -211,7 +218,7 @@ class FeedScreenTest {
     fun aFailedNextPageKeepsTheListAndOffersARetry() {
         rule.setScreen { Screen(pagingItemsOf(rows(stories), append = LoadState.Error(IOException("page")))) }
         rule.waitForIdle()
-        rule.onAllNodesWithText("Hits healthcare organisations in India using Qilin.")[0].assertIsDisplayed()
+        rule.onAllNodesWithText(glances[0])[0].assertIsDisplayed()
         rule.assertSketchBudget()
     }
 
@@ -226,11 +233,10 @@ class FeedScreenTest {
     }
 
     @Test
-    fun aSectionCanBeWatchedAndTakesTheStageDown() {
+    fun aSectionCanBeWatched() {
         val host = rule.setScreen { Screen(pagingItemsOf(rows(stories)), selectedSection = "ransomware_activity") }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Watch").assertIsDisplayed()
-        assertEquals(0, rule.sketchCount("sketch:full"))
         rule.captureVariants(host, "feed_watch")
     }
 

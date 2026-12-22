@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
@@ -45,7 +44,6 @@ import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.card
-import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -353,23 +351,7 @@ class FeedInteractionTest {
     }
 
     @Test
-    fun theHeroLeavesOnceItHasCollapsedAndComesBackAtTheTop() {
-        repo.feedStories = { days(count = 1, perDay = 20) }
-        start()
-        assertEquals(1, rule.sketchCount("sketch:full"))
-
-        rule.onNode(list).performTouchInput { swipeUp() }
-        rule.waitForIdle()
-        assertEquals(0, rule.sketchCount("sketch:full"), "a collapsed hero must not keep drawing")
-
-        rule.onNode(list).performScrollToIndex(0)
-        rule.onNode(list).performTouchInput { swipeDown() }
-        rule.waitForIdle()
-        assertEquals(1, rule.sketchCount("sketch:full"))
-    }
-
-    @Test
-    fun aShortScrollRecomposesNeitherTheHeroNorTheCardsAlreadyThere() {
+    fun aShortScrollRecomposesNeitherTheHeaderNorTheCardsAlreadyThere() {
         repo.feedStories = { days(count = 1, perDay = 20) }
         start()
         val ran = mutableListOf<String>()
@@ -400,7 +382,7 @@ class FeedInteractionTest {
             Composer.setTracer(null)
         }
 
-        assertEquals(0, ran.count { it == "FeedHero" }, "the collapsing masthead moves in layout only")
+        assertEquals(0, ran.count { it == "FeedHeader" }, "the collapsing header moves in layout only")
         assertEquals(0, ran.count { it == "FeedScreen" })
         // At most the one card the scroll brought into view.
         assertTrue(ran.count { it == "StoryCard" } <= 1, "cards recomposed: ${ran.count { it == "StoryCard" }}")

@@ -5,7 +5,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
 import java.time.Instant
 
-/** How current the list under the masthead is. Only [Live] claims the server answered just now. */
+/** How current the list under the header is. Only [Live] claims the server answered just now. */
 sealed interface HeroStatus {
     data object Loading : HeroStatus
 
