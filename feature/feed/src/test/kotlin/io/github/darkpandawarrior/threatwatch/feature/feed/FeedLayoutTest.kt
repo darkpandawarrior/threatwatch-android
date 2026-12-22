@@ -1,17 +1,22 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import android.app.Application
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.height
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
@@ -98,6 +103,7 @@ class FeedLayoutTest {
     private var stories by mutableStateOf(rows)
     private var savedAt by mutableStateOf<Instant?>(null)
     private var section by mutableStateOf<String?>(null)
+    private var retried = 0
     private var filters by mutableStateOf(FeedFilters())
 
     /** The list the server answers with once the reader has asked for something else. */
@@ -145,7 +151,7 @@ class FeedLayoutTest {
             selectedSection = null,
             onQueryChange = {},
             onSectionSelected = {},
-            onRetrySections = {},
+            onRetrySections = { retried++ },
             onOpenStory = {},
             onOpenSettings = {},
             now = { now },
@@ -382,6 +388,45 @@ class FeedLayoutTest {
         asked = FeedQuery(text = "qilin")
         rule.waitForIdle()
         assertNotEquals(before, dial(), "asked")
+    }
+
+    /** A pull down the middle of what is under the search box, where a list or a message would be. */
+    private fun pull() {
+        rule.onRoot().performTouchInput { swipe(Offset(centerX, height * 0.6f), Offset(centerX, height * 0.95f)) }
+        rule.waitForIdle()
+    }
+
+    private fun aPullAsksAgain(state: LoadState) {
+        stories = emptyList()
+        refresh = state
+        rule.setScreen { Feed() }
+        rule.waitForIdle()
+        pull()
+        assertEquals(1, retried, "a pull asks for the list again")
+    }
+
+    @Test
+    fun anEmptyFeedCanBePulledToRefresh() = aPullAsksAgain(LoadState.NotLoading(true))
+
+    @Test
+    fun anErrorCanBePulledToRefresh() = aPullAsksAgain(LoadState.Error(DataException(DataError.Network.Server(500))))
+
+    @Test
+    fun theOfflineScreenCanBePulledToRefresh() = aPullAsksAgain(LoadState.Error(DataException(DataError.Network.NoConnection)))
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atTwiceTheTextSizeTheRetryCanBeReachedWhole() {
+        stories = emptyList()
+        refresh = LoadState.Error(DataException(DataError.Network.NoConnection))
+        rule.setScreen { FeedOverTheBottomBar() }
+        rule.waitForIdle()
+        val retry = rule.onNodeWithText("Try again")
+        retry.performScrollTo()
+        val button = retry.getUnclippedBoundsInRoot()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot().bottom - 104.dp
+        assertTrue(button.height >= 40.dp, "the button is ${button.height} high")
+        assertTrue(button.bottom <= screen, "the button ends at ${button.bottom}, the list at $screen")
     }
 
     @Test

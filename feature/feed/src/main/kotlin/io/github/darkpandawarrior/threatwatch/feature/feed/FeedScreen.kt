@@ -747,97 +747,102 @@ internal fun StoryList(
     // Ages are counted from when the list last changed at its head.
     val at = remember(refresh, newest) { now() }
     val today = remember(at) { at.atZone(ZoneId.systemDefault()).toLocalDate() }
-    // No room for a message and its button: give them the height they need and let them scroll, which also
-    // collapses the header.
-    val stateModifier =
-        if (short && (state is ScreenState.Empty || state is ScreenState.Error || state is ScreenState.NoNetwork)) {
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(SHORT_STATE_HEIGHT * LocalDensity.current.fontScale)
-        } else {
-            Modifier.fillMaxSize()
-        }
-    ScreenStateContent(
-        state = state,
-        modifier = stateModifier,
-        onRetry = items::refresh,
-        // Paging back to a saved position is brief and silent, so no scene flashes past.
-        loading = { LoadingSkeleton(scenes && !restoring) },
-        empty = { NoStories(query, filtered, scenes, onClearSearch, onClearFilters) },
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            // Nothing above the first row: a pinned day heading would let cards show through the gap.
-            contentPadding = PaddingValues(bottom = bottomSpace),
-        ) {
-            val rows = items.itemSnapshotList
-            // Reading through [items] is what tells Paging how far down the user is.
-            fun touch(index: Int) {
-                if (index < items.itemCount) items[index]
+    // Why there is no list scrolls in every window, so that it can be pulled to refresh, which also collapses
+    // the header. It has the room there is, or the height it needs when that is more.
+    val message = state is ScreenState.Empty || state is ScreenState.Error || state is ScreenState.NoNetwork
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // A message grows with the text size, though only its words do.
+        val needed = STATE_MIN_HEIGHT * (1 + LocalDensity.current.fontScale) / 2
+        val stateModifier =
+            if (message) {
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(maxOf(maxHeight, needed))
+            } else {
+                Modifier.fillMaxSize()
             }
-            var next = 0
+        ScreenStateContent(
+            state = state,
+            modifier = stateModifier,
+            onRetry = items::refresh,
+            // Paging back to a saved position is brief and silent, so no scene flashes past.
+            loading = { LoadingSkeleton(scenes && !restoring) },
+            empty = { NoStories(query, filtered, scenes, onClearSearch, onClearFilters) },
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                // Nothing above the first row: a pinned day heading would let cards show through the gap.
+                contentPadding = PaddingValues(bottom = bottomSpace),
+            ) {
+                val rows = items.itemSnapshotList
+                // Reading through [items] is what tells Paging how far down the user is.
+                fun touch(index: Int) {
+                    if (index < items.itemCount) items[index]
+                }
+                var next = 0
 
-            fun storiesUpTo(end: Int) {
-                val first = next
-                if (end <= first) return
-                items(count = end - first, key = { rows[first + it]!!.key }, contentType = { CONTENT_STORY }) { offset ->
-                    val index = first + offset
-                    touch(index)
-                    (rows[index] as? FeedRow.Story)?.card?.let { story ->
-                        val place =
-                            Modifier
-                                .testTag("feed-story")
-                                .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
-                                .slideInOnArrival(story.activityKey in arrived && story.activityKey !in played) { played[story.activityKey] = Unit }
-                        // The newest story of the whole feed is the one under the first day heading.
-                        // A short window shows it as a row like the rest, so that a whole story fits.
-                        if (lead && index == 1 && !short) {
-                            LeadStory(
-                                activityKey = story.activityKey,
-                                title = story.title,
-                                atAGlance = story.atAGlance,
-                                sectionLabel = story.sectionLabel,
-                                publishedLabel = RelativeTime.ago(at, story.publishedAt),
-                                readTimeMinutes = story.readTimeMinutes,
-                                onClick = { onOpenStory(story) },
-                                scopes = scopes,
-                                modifier =
-                                    place
-                                        .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.xs)
-                                        .staggeredEnter(index),
-                            )
-                        } else {
-                            StoryRow(
-                                activityKey = story.activityKey,
-                                title = story.title,
-                                sectionLabel = story.sectionLabel,
-                                publishedLabel = RelativeTime.ago(at, story.publishedAt),
-                                onClick = { onOpenStory(story) },
-                                scopes = scopes,
-                                modifier = place.staggeredEnter(index),
-                            )
+                fun storiesUpTo(end: Int) {
+                    val first = next
+                    if (end <= first) return
+                    items(count = end - first, key = { rows[first + it]!!.key }, contentType = { CONTENT_STORY }) { offset ->
+                        val index = first + offset
+                        touch(index)
+                        (rows[index] as? FeedRow.Story)?.card?.let { story ->
+                            val place =
+                                Modifier
+                                    .testTag("feed-story")
+                                    .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
+                                    .slideInOnArrival(story.activityKey in arrived && story.activityKey !in played) { played[story.activityKey] = Unit }
+                            // The newest story of the whole feed is the one under the first day heading.
+                            // A short window shows it as a row like the rest, so that a whole story fits.
+                            if (lead && index == 1 && !short) {
+                                LeadStory(
+                                    activityKey = story.activityKey,
+                                    title = story.title,
+                                    atAGlance = story.atAGlance,
+                                    sectionLabel = story.sectionLabel,
+                                    publishedLabel = RelativeTime.ago(at, story.publishedAt),
+                                    readTimeMinutes = story.readTimeMinutes,
+                                    onClick = { onOpenStory(story) },
+                                    scopes = scopes,
+                                    modifier =
+                                        place
+                                            .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.xs)
+                                            .staggeredEnter(index),
+                                )
+                            } else {
+                                StoryRow(
+                                    activityKey = story.activityKey,
+                                    title = story.title,
+                                    sectionLabel = story.sectionLabel,
+                                    publishedLabel = RelativeTime.ago(at, story.publishedAt),
+                                    onClick = { onOpenStory(story) },
+                                    scopes = scopes,
+                                    modifier = place.staggeredEnter(index),
+                                )
+                            }
                         }
                     }
                 }
-            }
-            for (index in rows.indices) {
-                val row = rows[index] as? FeedRow.Day ?: continue
-                storiesUpTo(index)
-                stickyHeader(key = row.key, contentType = CONTENT_DAY) {
-                    touch(index)
-                    CollapsibleHeader(
-                        title = dayLabel(row.day, today),
-                        expanded = row.day !in collapsedDays,
-                        onExpandedChange = { onToggleDay(row.day) },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.background),
-                    )
+                for (index in rows.indices) {
+                    val row = rows[index] as? FeedRow.Day ?: continue
+                    storiesUpTo(index)
+                    stickyHeader(key = row.key, contentType = CONTENT_DAY) {
+                        touch(index)
+                        CollapsibleHeader(
+                            title = dayLabel(row.day, today),
+                            expanded = row.day !in collapsedDays,
+                            onExpandedChange = { onToggleDay(row.day) },
+                            modifier = Modifier.background(MaterialTheme.colorScheme.background),
+                        )
+                    }
+                    next = index + 1
                 }
-                next = index + 1
-            }
-            storiesUpTo(rows.size)
-            when (val append = items.loadState.append) {
-                LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
-                is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
-                else -> Unit
+                storiesUpTo(rows.size)
+                when (val append = items.loadState.append) {
+                    LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
+                    is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
+                    else -> Unit
+                }
             }
         }
     }
@@ -1008,7 +1013,7 @@ private val MINI_SWEEP = 32.dp
 
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */
 private val SHORT_WINDOW = 600.dp
-private val SHORT_STATE_HEIGHT = 240.dp
+private val STATE_MIN_HEIGHT = 240.dp
 private val WIDE_WINDOW = 600.dp
 private const val CONTENT_DAY = "day"
 private const val CONTENT_STORY = "story"
