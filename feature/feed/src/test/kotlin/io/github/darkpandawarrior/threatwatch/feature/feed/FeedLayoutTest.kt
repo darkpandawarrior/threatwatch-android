@@ -13,8 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -22,6 +22,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -29,8 +30,8 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
-import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataException
 import io.github.darkpandawarrior.threatwatch.core.model.Section
@@ -155,19 +156,20 @@ class FeedLayoutTest {
     }
 
     @Test
-    fun onATallWindowTheSearchBoxStaysWhileTheTitleScrollsAway() {
+    fun onATallWindowTheSlimBarAndTheSearchBoxStayWhileTheDialScrollsAway() {
         rule.setScreen { Feed() }
         rule.waitForIdle()
         list().performTouchInput { swipeUp() }
         rule.waitForIdle()
 
-        title().assertIsNotDisplayed()
+        rule.onNodeWithTag("watch-dial").assertIsNotDisplayed()
+        title().assertIsDisplayed()
         searchBox().assertIsDisplayed()
 
         list().performTouchInput { swipeDown() }
         list().performTouchInput { swipeDown() }
         rule.waitForIdle()
-        title().assertIsDisplayed()
+        rule.onNodeWithTag("watch-dial").assertIsDisplayed()
     }
 
     @Test
@@ -186,7 +188,7 @@ class FeedLayoutTest {
         refresh = LoadState.Error(DataException(DataError.Network.NoConnection))
         rule.waitForIdle()
         assertEquals(whileLoading, searchBox().fetchSemanticsNode().positionInRoot.y, "not updated")
-        assertTrue(whileLoading <= 80f, "a short header, the search box starts at $whileLoading")
+        assertTrue(whileLoading <= 340f, "the bar and the dial leave room below, the search box starts at $whileLoading")
     }
 
     /** The longest status with its count, at double text, still fits on the one line. */
@@ -222,15 +224,16 @@ class FeedLayoutTest {
         restoration.setContent { TestTheme { Feed() } }
         rule.waitForIdle()
         list().performTouchInput { swipeUp() }
+        list().performTouchInput { swipeUp() }
         rule.waitForIdle()
-        title().assertIsNotDisplayed()
+        rule.onNodeWithTag("watch-dial").assertIsNotDisplayed()
         val reading = onScreen()
         assertTrue(reading.isNotEmpty())
 
         restoration.emulateSavedInstanceStateRestore()
         rule.waitForIdle()
 
-        title().assertIsNotDisplayed()
+        rule.onNodeWithTag("watch-dial").assertIsNotDisplayed()
         assertEquals(reading, onScreen())
     }
 

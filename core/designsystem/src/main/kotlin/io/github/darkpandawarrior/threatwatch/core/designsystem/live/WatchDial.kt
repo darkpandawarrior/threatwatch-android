@@ -65,16 +65,14 @@ private val walk = poseTrack(WALK_MS) { clip(0, WALK_MS, Poses.Walk) }
 
 /** Which dots are new to the dial, and when each started to ping. */
 private class Pings {
-    private var newest: Instant? = null
+    private val arrivals = Arrivals()
     val started = HashMap<String, Long>()
 
     fun see(
         dots: List<DialDot>,
         atMs: Long,
     ) {
-        DialMath.arrivals(newest, dots.map { it.key to it.at }).forEach { started[it] = atMs }
-        val latest = dots.maxOfOrNull { it.at } ?: return
-        if (newest?.isAfter(latest) != true) newest = latest
+        arrivals.next(dots.map { it.key to it.at }).forEach { started.getOrPut(it) { atMs } }
     }
 }
 
@@ -102,7 +100,7 @@ fun WatchDial(
     val alert = LocalSemanticColors.current.warning
     val ink = colors.onSurface.copy(alpha = 0.85f)
     val timeStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onSurface)
-    val labelStyle = MaterialTheme.typography.labelMedium.copy(color = accent)
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(color = accent)
     val dayWatch = stringResource(R.string.ds_day_watch)
     val nightWatch = stringResource(R.string.ds_night_watch)
     val time = remember(zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withZone(zone) }
@@ -121,7 +119,7 @@ fun WatchDial(
         val moment = now()
         val play = clock.playMs
         val still = clock.still
-        val guard = 22.dp.toPx()
+        val guard = 30.dp.toPx()
         val radius = size.minDimension / 2f - guard - 2.dp.toPx()
         if (radius <= 0f) return@Canvas
         val hand = DialMath.degrees(DialMath.dayFraction(moment, zone))
@@ -143,7 +141,7 @@ fun WatchDial(
             val angle = DialMath.degrees(DialMath.dayFraction(dot.at, zone))
             val at = on(angle, radius * (0.65f + 0.22f * ((i * 7 % 11) / 10f)))
             val lit = beam?.let { (1f - ((it - angle + 720f) % 360f) / 90f).coerceAtLeast(0f) } ?: 0f
-            drawCircle(dot.color.copy(alpha = 0.7f + 0.3f * lit), (3.dp.toPx()) * (1f + 0.7f * lit), at)
+            drawCircle(dot.color.copy(alpha = 0.75f + 0.25f * lit), 3.5.dp.toPx() * (1f + 0.6f * lit), at)
             val age = pings.started[dot.key]?.let { play - it }
             if (age != null && age < PING_MS && !still) {
                 val t = age / PING_MS.toFloat()
@@ -162,18 +160,18 @@ fun WatchDial(
         val watchLine = measurer.measure(if (DialMath.isNight(moment, zone)) nightWatch else dayWatch, labelStyle, softWrap = false, maxLines = 1)
         centred(clockLine, watchLine, inside)
 
-        // Standing still he waits at the present hour; moving he walks a lap a minute.
-        val station = if (still) hand else (play % LAP_MS) * 360f / LAP_MS - 90f
+        // Moving he walks a lap a minute; with nothing moving he stands upright on top of the ring.
+        val station = if (still) -90f else (play % LAP_MS) * 360f / LAP_MS - 90f
         if (still) Poses.Idle.v.copyInto(pose.v) else walk.sampleInto(play, pose.v)
         pen.color = ink
         pen.roughness = 0.4f
-        pen.strokeWidth = 1.4.dp.toPx()
+        pen.strokeWidth = 1.6.dp.toPx()
         val foot = on(station, radius + 1.dp.toPx())
         translate(foot.x, foot.y) {
             rotate(station + 90f, Offset.Zero) {
                 drawStickFigure(pen, pose, joints, 0f, 0f, guard, hat = Hat.Cap)
                 val flicker = if (still) 0.5f else 0.5f + 0.5f * sin(play / 130f)
-                drawLantern(pen, guard * 0.36f, -guard * 0.34f, guard * 0.3f, flicker, alert)
+                drawLantern(pen, guard * 0.38f, -guard * 0.32f, guard * 0.22f, flicker, alert)
             }
         }
     }

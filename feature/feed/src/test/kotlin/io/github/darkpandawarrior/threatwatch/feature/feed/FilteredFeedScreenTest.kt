@@ -27,6 +27,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.card
@@ -109,7 +110,7 @@ class FilteredFeedScreenTest {
         vararg values: String,
     ) = FeedFilters(entities = SubscriptionFilters().with(field, values.toList()))
 
-    private fun viewModel(encoded: String) = FeedViewModel(news, FakeFeedCacheStatus(), SavedStateHandle(mapOf("encodedFilters" to encoded)), FakeLiveCheck())
+    private fun viewModel(encoded: String) = FeedViewModel(news, FakeFeedCacheStatus(), SavedStateHandle(mapOf("encodedFilters" to encoded)), FakeLiveCheck(), FakeInsightRepository())
 
     private fun open(filters: FeedFilters) = openEncoded(FeedFiltersCodec.encode(filters))
 

@@ -83,6 +83,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.graphicsLayer
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.Arrivals
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.ProvideMotionClock
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.RadarSweep
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.WakeMotion
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.slideInOnArrival
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,7 +112,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LeadStory
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressivePullToRefreshIndicator
@@ -181,6 +190,8 @@ fun FeedDestination(
         newCount = viewModel.newCount.collectAsStateWithLifecycle().value,
         onShowNew = viewModel::onShowNew,
         asked = viewModel.asked.collectAsStateWithLifecycle().value,
+        nextAlertAt = viewModel.nextAlertAt.collectAsStateWithLifecycle().value,
+        loadedAt = viewModel.loadedAt.collectAsStateWithLifecycle().value,
     )
 }
 
@@ -214,6 +225,8 @@ fun FeedScreen(
     newCount: Int = 0,
     onShowNew: () -> Unit = {},
     asked: FeedQuery? = null,
+    nextAlertAt: Instant? = null,
+    loadedAt: Instant? = null,
 ) {
     var showFilters by rememberSaveable { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
@@ -252,117 +265,152 @@ fun FeedScreen(
     // Time to full display ends at the first thing worth reading: the stories, or why there are none.
     ReportDrawnWhen { items.itemCount > 0 || items.loadState.refresh !is LoadState.Loading }
 
+    val narrowed = selectedSection != null || queryText.isNotBlank() || !filters.isEmpty
+    // Stories of the list on screen, for the dial; rows left over from the query before are none of them.
+    val listed =
+        if (items.answersAnother(asked)) emptyList() else items.itemSnapshotList.mapNotNull { (it as? FeedRow.Story)?.card }
+    val zone = ZoneId.systemDefault()
+
     Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            val inputField =
-                @Composable {
-                    SearchBarDefaults.InputField(
-                        textFieldState = textState,
-                        searchBarState = searchBarState,
-                        onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
-                        // One line even at large font sizes, so the box does not grow and push the list down.
-                        placeholder = { Text(stringResource(R.string.feed_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        leadingIcon = {
-                            if (searchBarState.currentValue == SearchBarValue.Expanded) {
-                                IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.feed_search_back))
-                                }
-                            } else {
-                                Icon(Icons.Filled.Search, contentDescription = null)
-                            }
-                        },
-                        trailingIcon = {
-                            if (queryText.isNotEmpty()) {
-                                IconButton(onClick = { textState.clearText() }) {
-                                    Icon(Icons.Filled.Close, stringResource(R.string.feed_search_clear))
-                                }
-                            }
-                        },
-                    )
+        ProvideMotionClock {
+            WakeMotion(live.revision)
+            Box(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                    val inputField =
+                        @Composable {
+                            SearchBarDefaults.InputField(
+                                textFieldState = textState,
+                                searchBarState = searchBarState,
+                                onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
+                                // One line even at large font sizes, so the box does not grow and push the list down.
+                                placeholder = { Text(stringResource(R.string.feed_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                leadingIcon = {
+                                    if (searchBarState.currentValue == SearchBarValue.Expanded) {
+                                        IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
+                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.feed_search_back))
+                                        }
+                                    } else {
+                                        Icon(Icons.Filled.Search, contentDescription = null)
+                                    }
+                                },
+                                trailingIcon = {
+                                    if (queryText.isNotEmpty()) {
+                                        IconButton(onClick = { textState.clearText() }) {
+                                            Icon(Icons.Filled.Close, stringResource(R.string.feed_search_clear))
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    val controls: @Composable () -> Unit = {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
+                            FilterButton(filters.activeCount, onClick = { showFilters = true })
+                        }
+                        SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
+                        ActiveFilters(filters, onFiltersChange, sections.labels())
+                        CannotWatchLine(watch, filters)
+                    }
+                    // In a short window the search box and the chips scroll away with the header, or the stories get no room.
+                    val bar: @Composable () -> Unit = {
+                        val settled = if (madeGood) LoadState.NotLoading(endOfPaginationReached = false) else refresh
+                        FeedHeader(
+                            settled,
+                            items.itemCount > 0 && !items.answersAnother(asked),
+                            offlineSince,
+                            live,
+                            total,
+                            onOpenSettings,
+                            now,
+                            narrowed,
+                            loadedAt,
+                            collapsed = if (short) null else ({ header.fraction }),
+                        )
+                    }
+                    if (short) {
+                        CollapsingHeader(header) {
+                            bar()
+                            controls()
+                        }
+                    } else {
+                        bar()
+                        CollapsingHeader(header) {
+                            // A narrowed list starts its own dial, so going back to the whole feed pings nothing.
+                            key(selectedSection, queryText, filters) { FeedDial(listed, nextAlertAt, now, zone) }
+                        }
+                        controls()
+                    }
+                    ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
+                        // The same paged results, so they update as you type. No shared scopes here: the card in
+                        // the list behind owns the shared keys, and two owners of one key is an error.
+                        StoryList(
+                            items = items,
+                            query = queryText,
+                            filtered = !filters.isEmpty,
+                            collapsedDays = collapsedDays,
+                            offlineSince = offlineSince,
+                            listState = rememberLazyListState(),
+                            onClearSearch = { textState.clearText() },
+                            onClearFilters = { onFiltersChange(FeedFilters()) },
+                            onToggleDay = onToggleDay,
+                            onOpenStory = onOpenStory,
+                            scopes = null,
+                            showScenes = true,
+                            now = now,
+                            asked = asked,
+                            lead = !narrowed,
+                        )
+                    }
+                    Box(Modifier.weight(1f)) {
+                        FeedBody(items, header.connection, onRetrySections = onRetrySections, modifier = Modifier.fillMaxSize()) {
+                            StoryList(
+                                items = items,
+                                query = queryText,
+                                filtered = !filters.isEmpty,
+                                collapsedDays = collapsedDays,
+                                offlineSince = offlineSince,
+                                listState = listState,
+                                onClearSearch = { textState.clearText() },
+                                onClearFilters = { onFiltersChange(FeedFilters()) },
+                                onToggleDay = onToggleDay,
+                                onOpenStory = onOpenStory,
+                                scopes = scopes,
+                                showScenes = !searchExpanded,
+                                now = now,
+                                bottomSpace = if (watch?.seed != null) WATCH_CLEARANCE else DesignTokens.Spacing.screen,
+                                errorMadeGood = madeGood,
+                                asked = asked,
+                                lead = !narrowed,
+                            )
+                        }
+                        NewStories(
+                            count = newCount,
+                            listState = listState,
+                            covered = searchExpanded,
+                            onShow = onShowNew,
+                            onTop = {
+                                header.fraction = 0f
+                                scope.launch { if (reduced) listState.scrollToItem(0) else listState.animateScrollToItem(0) }
+                            },
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+                    }
                 }
-            val controls: @Composable () -> Unit = {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
-                    FilterButton(filters.activeCount, onClick = { showFilters = true })
-                }
-                SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
-                ActiveFilters(filters, onFiltersChange, sections.labels())
-                CannotWatchLine(watch, filters)
-            }
-            // In a short window the search box and the chips scroll away with the header, or the stories get no room.
-            CollapsingHeader(header) {
-                val settled = if (madeGood) LoadState.NotLoading(endOfPaginationReached = false) else refresh
-                FeedHeader(settled, items.itemCount > 0 && !items.answersAnother(asked), offlineSince, live, total, onOpenSettings, now)
-                if (short) controls()
-            }
-            if (!short) controls()
-            ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
-                // The same paged results, so they update as you type. No shared scopes here: the card in
-                // the list behind owns the shared keys, and two owners of one key is an error.
-                StoryList(
-                    items = items,
-                    query = queryText,
-                    filtered = !filters.isEmpty,
-                    collapsedDays = collapsedDays,
-                    offlineSince = offlineSince,
-                    listState = rememberLazyListState(),
-                    onClearSearch = { textState.clearText() },
-                    onClearFilters = { onFiltersChange(FeedFilters()) },
-                    onToggleDay = onToggleDay,
-                    onOpenStory = onOpenStory,
-                    scopes = null,
-                    showScenes = true,
-                    now = now,
-                    asked = asked,
-                )
-            }
-            Box(Modifier.weight(1f)) {
-                FeedBody(items, header.connection, onRetrySections = onRetrySections, modifier = Modifier.fillMaxSize()) {
-                    StoryList(
-                        items = items,
-                        query = queryText,
-                        filtered = !filters.isEmpty,
-                        collapsedDays = collapsedDays,
-                        offlineSince = offlineSince,
-                        listState = listState,
-                        onClearSearch = { textState.clearText() },
-                        onClearFilters = { onFiltersChange(FeedFilters()) },
-                        onToggleDay = onToggleDay,
-                        onOpenStory = onOpenStory,
-                        scopes = scopes,
-                        showScenes = !searchExpanded,
-                        now = now,
-                        bottomSpace = if (watch?.seed != null) WATCH_CLEARANCE else DesignTokens.Spacing.screen,
-                        errorMadeGood = madeGood,
-                        asked = asked,
-                    )
-                }
-                NewStories(
-                    count = newCount,
+                FeedFabs(
                     listState = listState,
-                    covered = searchExpanded,
-                    onShow = onShowNew,
+                    watch = watch,
+                    onWatch = onWatch,
                     onTop = {
                         header.fraction = 0f
                         scope.launch { if (reduced) listState.scrollToItem(0) else listState.animateScrollToItem(0) }
                     },
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.BottomEnd),
                 )
             }
         }
-        FeedFabs(
-            listState = listState,
-            watch = watch,
-            onWatch = onWatch,
-            onTop = {
-                header.fraction = 0f
-                scope.launch { if (reduced) listState.scrollToItem(0) else listState.animateScrollToItem(0) }
-            },
-            modifier = Modifier.align(Alignment.BottomEnd),
-        )
     }
     if (showFilters) {
         FeedFilterSheet(
@@ -426,11 +474,14 @@ private fun FeedHeader(
     total: Int?,
     onOpenSettings: (() -> Unit)?,
     now: () -> Instant,
+    narrowed: Boolean,
+    loadedAt: Instant?,
+    collapsed: (() -> Float)?,
 ) {
     // Read here and nowhere above, so a tick redraws the header alone.
     val at by rememberEverySecond(now)
     var kept by remember { mutableStateOf<HeroStatus>(HeroStatus.Live) }
-    val status = heroStatus(refresh, hasItems, offlineSince, live, at, previous = kept)
+    val status = heroStatus(refresh, hasItems, offlineSince, live, at, previous = kept, narrowed = narrowed, loadedAt = loadedAt)
     SideEffect { kept = status }
     // Only beside a list a check can speak for: a saved copy says when it is from, and a list not there has no time.
     val checked = live.lastSuccessAt?.takeIf { status == HeroStatus.Live || status == HeroStatus.NotUpdated }?.let { checkedLabel(Duration.between(it, at)) }
@@ -446,7 +497,7 @@ private fun FeedHeader(
             Text(
                 stringResource(R.string.feed_title),
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(end = HEADER_BUTTON_ROOM).semantics { heading() },
+                modifier = Modifier.padding(end = if (collapsed == null) HEADER_BUTTON_ROOM else HEADER_BUTTON_ROOM + MINI_SWEEP).semantics { heading() },
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
                 Text(
@@ -456,7 +507,7 @@ private fun FeedHeader(
                         when (status) {
                             HeroStatus.Live -> MaterialTheme.colorScheme.primary
                             is HeroStatus.Saved, HeroStatus.NotUpdated -> ThreatColors.warning
-                            HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded -> MaterialTheme.colorScheme.onSurfaceVariant
+                            HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded, is HeroStatus.Loaded -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                 )
                 if (checked != null && !ownLine) CheckedText(checked)
@@ -469,6 +520,19 @@ private fun FeedHeader(
                 }
             }
             if (ownLine) CheckedText(checked.orEmpty())
+        }
+        // With the dial scrolled away, a small sweep in the bar says the watch is still on.
+        if (collapsed != null) {
+            RadarSweep(
+                emptyList(),
+                description = null,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(end = HEADER_BUTTON_ROOM, top = DesignTokens.Spacing.s)
+                        .size(MINI_SWEEP)
+                        .graphicsLayer { alpha = collapsed() },
+            )
         }
         if (onOpenSettings != null) {
             IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.TopEnd)) {
@@ -487,6 +551,7 @@ private fun statusLabel(status: HeroStatus): String =
         HeroStatus.NotUpdated -> stringResource(R.string.feed_status_not_updated)
         HeroStatus.NotConnected -> stringResource(R.string.feed_status_not_connected)
         HeroStatus.NotLoaded -> stringResource(R.string.feed_status_not_loaded)
+        is HeroStatus.Loaded -> stringResource(R.string.feed_status_loaded, rememberClockTime(status.at))
     }
 
 @Composable
@@ -604,6 +669,7 @@ internal fun StoryList(
     bottomSpace: Dp = DesignTokens.Spacing.screen,
     errorMadeGood: Boolean = false,
     asked: FeedQuery? = null,
+    lead: Boolean = false,
 ) {
     // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays
     // plain. A short window has no room for one.
@@ -634,6 +700,13 @@ internal fun StoryList(
         }
     val newest = items.itemSnapshotList.firstOrNull { it is FeedRow.Story }?.key
     FollowTheTop(newest, listState)
+    // Stories that landed while this list was up slide in. Another query is another list, with nothing new in it.
+    val arrivals = remember(asked, filtered, query) { Arrivals() }
+    val played = remember(arrivals) { mutableStateMapOf<String, Unit>() }
+    val arrived =
+        remember(arrivals, newest, stale) {
+            if (stale) emptySet() else arrivals.next(items.itemSnapshotList.mapNotNull { row -> (row as? FeedRow.Story)?.card?.let { it.activityKey to it.publishedAt } })
+        }
     // Ages are counted from when the list last changed at its head.
     val at = remember(refresh, newest) { now() }
     val today = remember(at) { at.atZone(ZoneId.systemDefault()).toLocalDate() }
@@ -658,7 +731,6 @@ internal fun StoryList(
             state = listState,
             // Nothing above the first row: a pinned day heading would let cards show through the gap.
             contentPadding = PaddingValues(bottom = bottomSpace),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
         ) {
             val rows = items.itemSnapshotList
             // Reading through [items] is what tells Paging how far down the user is.
@@ -674,21 +746,37 @@ internal fun StoryList(
                     val index = first + offset
                     touch(index)
                     (rows[index] as? FeedRow.Story)?.card?.let { story ->
-                        StoryCard(
-                            activityKey = story.activityKey,
-                            title = story.title,
-                            atAGlance = story.atAGlance,
-                            sectionLabel = story.sectionLabel,
-                            publishedLabel = RelativeTime.ago(at, story.publishedAt),
-                            readTimeMinutes = story.readTimeMinutes,
-                            onClick = { onOpenStory(story) },
-                            scopes = scopes,
-                            modifier =
-                                Modifier
-                                    .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
-                                    .padding(horizontal = DesignTokens.Spacing.screen)
-                                    .staggeredEnter(index),
-                        )
+                        val place =
+                            Modifier
+                                .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
+                                .slideInOnArrival(story.activityKey in arrived && story.activityKey !in played) { played[story.activityKey] = Unit }
+                        // The newest story of the whole feed is the one under the first day heading.
+                        if (lead && index == 1) {
+                            LeadStory(
+                                activityKey = story.activityKey,
+                                title = story.title,
+                                atAGlance = story.atAGlance,
+                                sectionLabel = story.sectionLabel,
+                                publishedLabel = RelativeTime.ago(at, story.publishedAt),
+                                readTimeMinutes = story.readTimeMinutes,
+                                onClick = { onOpenStory(story) },
+                                scopes = scopes,
+                                modifier =
+                                    place
+                                        .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.xs)
+                                        .staggeredEnter(index),
+                            )
+                        } else {
+                            StoryRow(
+                                activityKey = story.activityKey,
+                                title = story.title,
+                                sectionLabel = story.sectionLabel,
+                                publishedLabel = RelativeTime.ago(at, story.publishedAt),
+                                onClick = { onOpenStory(story) },
+                                scopes = scopes,
+                                modifier = place.staggeredEnter(index),
+                            )
+                        }
                     }
                 }
             }
@@ -871,6 +959,7 @@ private fun AppendError(
 
 private val HEADER_HEIGHT = 56.dp
 private val HEADER_BUTTON_ROOM = 48.dp
+private val MINI_SWEEP = 32.dp
 
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */
 private val SHORT_WINDOW = 600.dp
@@ -896,7 +985,7 @@ private fun isShortWindow(): Boolean = with(LocalDensity.current) { LocalWindowI
 
 /** "14:05" in the user's locale and zone: when the saved copy was fetched. */
 @Composable
-private fun rememberClockTime(at: Instant): String {
+internal fun rememberClockTime(at: Instant): String {
     val formatter = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()) }
     return remember(at) { formatter.format(at) }
 }

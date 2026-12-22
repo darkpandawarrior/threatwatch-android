@@ -28,18 +28,18 @@ data class RadarBlip(
 private const val TURN_MS = 6_000L
 private const val GOLDEN_DEGREES = 137.5f
 
-/** A sweeping radar with one dot per blip, sized by its count. [description] is all TalkBack hears. */
+/** A sweeping radar with one dot per blip, sized by its count. [description] is all TalkBack hears; null hides it. */
 @Composable
 fun RadarSweep(
     blips: List<RadarBlip>,
-    description: String,
+    description: String?,
     modifier: Modifier = Modifier,
     clock: MotionClock = rememberMotionClock(),
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val ring = MaterialTheme.colorScheme.outlineVariant
     val most = blips.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-    Canvas(modifier.clearAndSetSemantics { contentDescription = description }) {
+    Canvas(modifier.clearAndSetSemantics { if (description != null) contentDescription = description }) {
         clock.frame
         val radius = size.minDimension / 2f - 4.dp.toPx()
         if (radius <= 0f) return@Canvas

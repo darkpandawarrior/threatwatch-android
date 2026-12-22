@@ -1,8 +1,10 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.lifecycle.SavedStateHandle
+import app.cash.turbine.test
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.model.Cadence
 import io.github.darkpandawarrior.threatwatch.core.model.Confidence
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
@@ -10,23 +12,29 @@ import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
+import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.card
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.TimeZone
 import kotlin.test.assertEquals
@@ -42,7 +50,24 @@ class FeedViewModelTest {
 
     private val live = FakeLiveCheck()
 
-    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = FeedViewModel(repo, cache, saved, live)
+    private val insights = FakeInsightRepository()
+    private var time = Instant.parse("2026-12-22T12:00:00Z")
+    private val clock =
+        object : Clock() {
+            override fun instant() = time
+
+            override fun getZone(): ZoneId = ZoneOffset.UTC
+
+            override fun withZone(zone: ZoneId): Clock = this
+        }
+
+    private fun subscription(
+        id: String,
+        nextFireAt: Instant?,
+        paused: Boolean = false,
+    ) = Subscription(id, id, SubscriptionFilters(), Cadence.Realtime, ZoneOffset.UTC, nextFireAt, paused, time, time)
+
+    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = FeedViewModel(repo, cache, saved, live, insights, clock)
 
     private val zone = TimeZone.getDefault()
 
@@ -367,4 +392,53 @@ class FeedViewModelTest {
         assertEquals(1, live.shown)
         assertEquals(0, vm.newCount.value)
     }
+
+    @Test
+    fun `the next alert is the soonest one still to come from a subscription that is on`() =
+        runTest {
+            insights.subscriptions = {
+                Outcome.Success(
+                    listOf(
+                        subscription("later", time.plusSeconds(7_200)),
+                        subscription("soon", time.plusSeconds(600)),
+                        subscription("asleep", time.plusSeconds(60), paused = true),
+                        subscription("past", time.minusSeconds(60)),
+                        subscription("realtime", null),
+                    ),
+                )
+            }
+            viewModel().nextAlertAt.test {
+                var next = awaitItem()
+                if (next == null) next = awaitItem()
+                assertEquals(time.plusSeconds(600), next)
+            }
+        }
+
+    @Test
+    fun `the next alert is read again after a check finds something and dropped when it cannot be read`() =
+        runTest {
+            insights.subscriptions = { Outcome.Success(listOf(subscription("soon", time.plusSeconds(600)))) }
+            viewModel().nextAlertAt.test {
+                var next = awaitItem()
+                if (next == null) next = awaitItem()
+                insights.subscriptions = { Outcome.Failure(DataError.Network.NoConnection) }
+                live.found("new")
+                assertEquals(null, awaitItem())
+            }
+        }
+
+    @Test
+    fun `the list says when it was loaded`() =
+        runTest {
+            val model = viewModel()
+            assertEquals(null, model.loadedAt.value)
+            backgroundScope.launch { model.feed.collect {} }
+            advanceUntilIdle()
+            assertEquals(time, model.loadedAt.value)
+
+            time = time.plusSeconds(300)
+            model.onSectionSelected("ransomware_activity")
+            advanceUntilIdle()
+            assertEquals(time, model.loadedAt.value)
+        }
 }

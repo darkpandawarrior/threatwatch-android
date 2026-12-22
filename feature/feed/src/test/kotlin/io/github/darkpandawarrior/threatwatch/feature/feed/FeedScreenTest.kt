@@ -2,9 +2,9 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,9 +19,9 @@ import io.github.darkpandawarrior.threatwatch.core.model.Confidence
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.PublishedRange
-import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.uitest.assertSketchBudget
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.pagingItemsOf
@@ -117,6 +117,7 @@ class FeedScreenTest {
         filters = filters,
         now = { now },
         live = LiveState(lastSuccessAt = now.minusSeconds(12)),
+        loadedAt = now.minusSeconds(60),
     )
 
     @Test
@@ -124,8 +125,8 @@ class FeedScreenTest {
         val host = rule.setScreen { Screen(pagingItemsOf(rows(stories))) }
         rule.waitForIdle()
         rule.onNodeWithText("Threat feed").assertIsDisplayed()
-        val cards = glances.sumOf { rule.onAllNodesWithText(it).fetchSemanticsNodes().size }
-        assertTrue(cards >= 3, "393x852dp shows $cards cards, the target is 3")
+        val cards = stories.map { it.title }.distinct().sumOf { rule.onAllNodesWithText(it).fetchSemanticsNodes().size }
+        assertTrue(cards >= 3, "393x852dp shows $cards stories, the target is 3")
         rule.onNode(hasText("Today") and isHeading()).assertIsDisplayed()
         assertEquals(0, rule.sketchCount("sketch:full"), "the header draws none")
         assertEquals(0, rule.sketchCount("sketch:mini"), "the mini slot is free")

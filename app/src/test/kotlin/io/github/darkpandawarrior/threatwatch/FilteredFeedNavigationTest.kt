@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
@@ -56,7 +57,7 @@ class FilteredFeedNavigationTest {
                     nav,
                     viewModel = {
                         viewModel {
-                            FeedViewModel(FakeNewsRepository(), FakeFeedCacheStatus(), createSavedStateHandle(), FakeLiveCheck())
+                            FeedViewModel(FakeNewsRepository(), FakeFeedCacheStatus(), createSavedStateHandle(), FakeLiveCheck(), FakeInsightRepository())
                         }
                             .also { onScreen = it }
                     },

@@ -7,6 +7,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.DataException
 import org.junit.Test
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class HeroStatusTest {
     private val loading = LoadState.Loading
@@ -56,5 +57,22 @@ class HeroStatusTest {
         val counted = listOf(HeroStatus.Live, HeroStatus.Saved(at), HeroStatus.NotUpdated)
         val silent = listOf(HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded)
         assertEquals(counted, (counted + silent).filter { it.showsCount })
+    }
+
+    @Test
+    fun `a narrowed list is never called live and says when it was loaded`() {
+        fun narrowed(
+            refresh: LoadState,
+            hasItems: Boolean = true,
+            loadedAt: Instant? = at,
+        ) = heroStatus(refresh, hasItems, null, LiveState(lastSuccessAt = at), now = at, narrowed = true, loadedAt = loadedAt)
+
+        assertEquals(HeroStatus.Loaded(at), narrowed(done))
+        assertEquals(HeroStatus.Loaded(at), narrowed(done, hasItems = false))
+        assertEquals(HeroStatus.Loading, narrowed(done, loadedAt = null))
+        assertEquals(HeroStatus.Loading, narrowed(loading, hasItems = false))
+        assertEquals(HeroStatus.NotUpdated, narrowed(serverError))
+        assertEquals(HeroStatus.NotConnected, narrowed(offline, hasItems = false))
+        assertTrue(HeroStatus.Loaded(at).showsCount)
     }
 }

@@ -33,6 +33,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.push.AlertLinks
 import io.github.darkpandawarrior.threatwatch.core.data.settings.AppPrefs
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R as DesignR
 import io.github.darkpandawarrior.threatwatch.core.designsystem.ThreatWatchTheme
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.ProvideMotionClock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.LocalCompactCards
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.LockScreen
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.StartScreen
@@ -99,7 +100,8 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
             ThreatWatchTheme(darkTheme = dark, dynamicColor = prefs?.wallpaperColors == true, reduceMotion = prefs?.reduceMotion == true) {
-                if (prefs != null) Content(prefs, coldStart)
+                // One clock for every moving part, woken by a touch anywhere in this window.
+                ProvideMotionClock { if (prefs != null) Content(prefs, coldStart) }
             }
         }
     }

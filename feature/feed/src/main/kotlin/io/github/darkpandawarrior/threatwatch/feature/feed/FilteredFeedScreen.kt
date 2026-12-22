@@ -96,6 +96,7 @@ fun FilteredFeedDestination(
         now = now,
         showWatch = showWatch,
         asked = viewModel.asked.collectAsStateWithLifecycle().value,
+        loadedAt = viewModel.loadedAt.collectAsStateWithLifecycle().value,
     )
 }
 
@@ -119,6 +120,7 @@ internal fun FilteredFeedScreen(
     now: () -> Instant = Instant::now,
     showWatch: Boolean = true,
     asked: FeedQuery? = null,
+    loadedAt: Instant? = null,
 ) {
     var showFilters by rememberSaveable { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
@@ -135,7 +137,8 @@ internal fun FilteredFeedScreen(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            FilteredTopBar(filteredTitle(filters, labels), total, filters.activeCount, onBack, onFilter = { showFilters = true })
+            val loaded = loadedAt?.let { stringResource(R.string.feed_status_loaded, rememberClockTime(it)) }
+            FilteredTopBar(filteredTitle(filters, labels), total, loaded, filters.activeCount, onBack, onFilter = { showFilters = true })
             ActiveFilters(filters, onFiltersChange, labels)
             CannotWatchLine(watch, filters)
             FeedBody(
@@ -204,6 +207,7 @@ private fun filteredTitle(
 private fun FilteredTopBar(
     title: String,
     total: Int?,
+    loaded: String?,
     activeFilters: Int,
     onBack: () -> Unit,
     onFilter: () -> Unit,
@@ -213,7 +217,7 @@ private fun FilteredTopBar(
     val titleLines = if (density.fontScale > LARGE_TEXT) 2 else 1
     val textHeight: Dp =
         with(density) {
-            MaterialTheme.typography.titleLarge.lineHeight.toDp() * titleLines + MaterialTheme.typography.labelMedium.lineHeight.toDp()
+            MaterialTheme.typography.titleLarge.lineHeight.toDp() * titleLines + MaterialTheme.typography.labelMedium.lineHeight.toDp() * 2
         }
     TopAppBar(
         title = {
@@ -232,6 +236,9 @@ private fun FilteredTopBar(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
+                }
+                if (loaded != null) {
+                    Text(loaded, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
             }
         },

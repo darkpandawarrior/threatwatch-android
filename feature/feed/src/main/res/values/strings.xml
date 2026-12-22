@@ -38,6 +38,15 @@
     <string name="feed_append_error_detail">Couldn\'t load more stories: %1$s</string>
     <string name="feed_refresh_error">Couldn\'t refresh. Showing what is already loaded.</string>
     <string name="feed_offline_banner">Offline: showing stories from %1$s</string>
+    <string name="feed_status_loaded">LOADED %1$s</string>
+    <plurals name="feed_dial_summary">
+        <item quantity="one">Watch dial: %1$d listed story from the last 24 hours.</item>
+        <item quantity="other">Watch dial: %1$d listed stories from the last 24 hours.</item>
+    </plurals>
+    <string name="feed_next_alert_at">Next alert at %1$s.</string>
+    <string name="feed_next_alert_in">Next alert in %1$s</string>
+    <string name="feed_next_alert_in_days">Next alert in %1$d d %2$s</string>
+    <string name="feed_next_alert_due">Next alert is due</string>
     <string name="feed_day_today">Today</string>
     <string name="feed_day_yesterday">Yesterday</string>
     <string name="feed_filtered_empty_title">No stories match these filters</string>

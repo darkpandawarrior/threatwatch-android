@@ -15,13 +15,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.lifecycle.SavedStateHandle
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -37,12 +37,13 @@ import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataException
-import io.github.darkpandawarrior.threatwatch.core.model.Outcome
-import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.card
@@ -298,7 +299,7 @@ class FeedLiveTest {
     }
 
     private fun destination(): FeedViewModel {
-        val viewModel = FeedViewModel(OneBrokenSection(), FakeFeedCacheStatus(), SavedStateHandle(), FakeLiveCheck())
+        val viewModel = FeedViewModel(OneBrokenSection(), FakeFeedCacheStatus(), SavedStateHandle(), FakeLiveCheck(), FakeInsightRepository())
         rule.setContent { TestTheme { FeedDestination(onOpenStory = {}, viewModel = viewModel) } }
         rule.waitForIdle()
         rule.onNodeWithText("Title |").assertIsDisplayed()
@@ -333,7 +334,7 @@ class FeedLiveTest {
     fun `a filtered list whose new filters fail shows none of the old ones stories`() {
         val start = FeedFiltersCodec.encode(FeedFilters(ransomware = false))
         val viewModel =
-            FeedViewModel(OneBrokenSection(), FakeFeedCacheStatus(), SavedStateHandle(mapOf("encodedFilters" to start)), FakeLiveCheck())
+            FeedViewModel(OneBrokenSection(), FakeFeedCacheStatus(), SavedStateHandle(mapOf("encodedFilters" to start)), FakeLiveCheck(), FakeInsightRepository())
         rule.setContent { TestTheme { FilteredFeedDestination(onBack = {}, onOpenStory = {}, onWatch = {}, viewModel = viewModel) } }
         rule.waitForIdle()
         rule.onNodeWithText("Title |").assertIsDisplayed()

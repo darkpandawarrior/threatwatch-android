@@ -115,3 +115,17 @@ fun countingValue(
     to: Int,
     progress: Float,
 ): Int = (from + (to - from) * progress.coerceIn(0f, 1f)).roundToInt()
+
+/** Which stories of a list arrived while it was on screen: newer than the newest shown before. */
+class Arrivals {
+    private var newest: Instant? = null
+    private val arrived = LinkedHashSet<String>()
+
+    /** Every key that has arrived so far, after seeing [stories]. */
+    fun next(stories: List<Pair<String, Instant>>): Set<String> {
+        arrived += DialMath.arrivals(newest, stories)
+        val latest = stories.maxOfOrNull { it.second }
+        if (latest != null && newest?.isAfter(latest) != true) newest = latest
+        return arrived.toSet()
+    }
+}

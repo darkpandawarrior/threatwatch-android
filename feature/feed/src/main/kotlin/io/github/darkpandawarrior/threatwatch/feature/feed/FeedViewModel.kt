@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedCacheStatus
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
@@ -33,10 +34,12 @@ import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -98,6 +101,8 @@ class FeedViewModel
         cacheStatus: FeedCacheStatus,
         savedState: SavedStateHandle,
         private val check: LiveCheck,
+        private val insights: InsightRepository,
+        private val clock: Clock = Clock.systemUTC(),
     ) : ViewModel() {
         /** The last check, for the status line. */
         val live: StateFlow<LiveState> = check.state
@@ -173,6 +178,11 @@ class FeedViewModel
          */
         val asked: StateFlow<FeedQuery?> = _asked.asStateFlow()
 
+        private val _loadedAt = MutableStateFlow<Instant?>(null)
+
+        /** When the list now on screen was asked of the server or the saved copy. */
+        val loadedAt: StateFlow<Instant?> = _loadedAt.asStateFlow()
+
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
         private val grouped: Flow<PagingData<FeedRow>> =
             combine(
@@ -186,8 +196,14 @@ class FeedViewModel
                 .filterNot { routeFilters != null && it.filters.isEmpty }
                 .onEach {
                     ownTotal.value = null
+                    _loadedAt.value = null
                     _asked.value = it
-                }.flatMapLatest { query -> pages(query).map { it.groupedByDay(ZoneId.systemDefault(), query) } }
+                }.flatMapLatest { query ->
+                    pages(query).map {
+                        _loadedAt.value = clock.instant()
+                        it.groupedByDay(ZoneId.systemDefault(), query)
+                    }
+                }
                 .cachedIn(viewModelScope)
 
         val feed: Flow<PagingData<FeedRow>> =
@@ -205,6 +221,21 @@ class FeedViewModel
             combine(check.state, _query, _section, _filters) { state, text, section, filters ->
                 if (routeFilters == null && text.isBlank() && section == null && filters.isEmpty) state.newKeys.size else 0
             }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
+
+        /** The soonest alert a subscription that is on will send, or null when none is known. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val nextAlertAt: StateFlow<Instant?> =
+            check.state
+                .map { it.revision }
+                .distinctUntilChanged()
+                .mapLatest { if (routeFilters == null) soonestAlert() else null }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+        private suspend fun soonestAlert(): Instant? {
+            val all = (insights.allSubscriptions() as? Outcome.Success)?.value.orEmpty()
+            val now = clock.instant()
+            return all.filterNot { it.isPaused }.mapNotNull { it.nextFireAt }.filter { it.isAfter(now) }.minOrNull()
+        }
 
         fun onShowNew() {
             viewModelScope.launch { check.showNew() }
