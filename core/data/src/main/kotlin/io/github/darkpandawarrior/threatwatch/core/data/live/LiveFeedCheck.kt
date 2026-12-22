@@ -25,6 +25,7 @@ import java.time.Instant
  *
  *  - A check is due one interval after the last answer, wherever that answer came from, so coming back to the app
  *    asks at once only when the last one is old.
+ *  - A check the reader asks for goes at once, or, during a `Retry-After`, as soon as that wait ends.
  *  - No check the app makes on its own starts within an interval of the one before, not even one that was cut off
  *    by leaving the app, so a network that drops and returns cannot turn into a request on every return.
  *  - Failures double the wait, up to [MAX_WAIT]. Coming back to the app, or back online, keeps that wait, so a
@@ -46,6 +47,9 @@ internal class LiveFeedCheck(
 
     /** A [checkNow] not yet answered. One check covers every request made before it starts. */
     private val asked = Channel<Unit>(Channel.CONFLATED)
+
+    /** A request held back by the server's wait. It outlives leaving the app. */
+    private var owed = false
 
     private var failures = 0
 
@@ -91,19 +95,20 @@ internal class LiveFeedCheck(
             val last = answeredBefore?.takeUnless { it.isAfter(clock.instant()) }
             // A request "from the future" also means the clock was set back.
             val spaced = askedAt.takeUnless { it.isAfter(clock.instant()) }?.plus(LiveCheck.INTERVAL) ?: Instant.MIN
-            val due = maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore, spaced)
+            // The spacing and the backoff are for the app's own checks; a reader's waits for the server only.
+            val due = if (owed) notBefore else maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore, spaced)
             val wait = Duration.between(clock.instant(), due).toMillis()
             if (wait > 0) {
                 val wanted = withTimeoutOrNull(wait) { asked.receive() } != null
                 // Asked for, it goes now, backoff or not. The server's Retry-After still holds.
                 if (wanted && clock.instant().isBefore(notBefore)) {
-                    // It runs when that wait ends, not when the backoff does.
-                    retryAt = notBefore
+                    owed = true
                     continue
                 }
                 // Something else answered while this slept: count from that instead.
                 if (!wanted && head.answeredAt.value != answeredBefore) {
                     retryAt = null
+                    owed = false
                     continue
                 }
             }
@@ -115,6 +120,7 @@ internal class LiveFeedCheck(
     /** One check, and when to try again if it fails. */
     private suspend fun check() {
         checking.value = true
+        owed = false
         askedAt = clock.instant()
         try {
             val result =
