@@ -64,6 +64,9 @@ class ShellViewModel
         /** The app lock setting waiting for the user to prove who they are, or null when the prompt only unlocks. */
         private var pendingLockSetting: Boolean? = null
 
+        /** True while a tapped alert is starting the app and is not on screen yet: the system splash stays. */
+        var openingAlert = false
+
         /** True once the first page of the feed has landed (the splash sketch can leave). */
         val feedReady: StateFlow<Boolean> =
             news.feedTotal.map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)

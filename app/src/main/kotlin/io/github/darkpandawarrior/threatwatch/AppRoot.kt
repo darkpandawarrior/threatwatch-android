@@ -64,6 +64,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -132,7 +136,21 @@ fun AppRoot(
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
-    val showSections = destination?.hierarchy?.any { d -> topLevelDestinations.any { d.hasRoute(it.routeClass) } } == true
+    val alertToOpen by shell.alertToOpen.collectAsStateWithLifecycle()
+    // Started by a tapped alert: until the alert is up, nothing of the start screen is drawn or read out, and the
+    // system splash stays.
+    var openingAlert by remember { mutableStateOf(alertToOpen != null) }
+    SideEffect { shell.openingAlert = openingAlert }
+    LaunchedEffect(backStack) {
+        val entry = backStack ?: return@LaunchedEffect
+        if (openingAlert && entry.destination.hasRoute<AlertsRoute>()) {
+            // Resumed means the screen it replaced has left.
+            entry.lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+            openingAlert = false
+        }
+    }
+    val showSections =
+        !openingAlert && destination?.hierarchy?.any { d -> topLevelDestinations.any { d.hasRoute(it.routeClass) } } == true
     // Sideways there is no height to spare for a bar, so the sections go down the side.
     val rail = rememberUsesRail()
     val sections = topLevelDestinations.map { NavSection(stringResource(it.labelRes), it.icon) }
@@ -150,7 +168,6 @@ fun AppRoot(
     val permissionRequested by shell.notificationPermissionRequested.collectAsStateWithLifecycle()
     val showPermissionBanner =
         destination?.hasRoute(SubscriptionsRoute::class) == true || destination?.hasRoute(AlertsRoute::class) == true
-    val alertToOpen by shell.alertToOpen.collectAsStateWithLifecycle()
     val launchToOpen by shell.launchToOpen.collectAsStateWithLifecycle()
     // Set by the Search shortcut, cleared once the feed has opened its search bar.
     var searchRequested by remember { mutableStateOf(false) }
@@ -234,9 +251,9 @@ fun AppRoot(
                         NavHost(
                             navController = navController,
                             startDestination = if (start == StartScreen.Subscriptions) SubscriptionsRoute else FeedRoute,
-                            modifier = Modifier.fillMaxSize(),
-                            enterTransition = { enter },
-                            exitTransition = { exit },
+                            modifier = Modifier.fillMaxSize().then(if (openingAlert) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier),
+                            enterTransition = { if (openingAlert) EnterTransition.None else enter },
+                            exitTransition = { if (openingAlert) ExitTransition.None else exit },
                             popEnterTransition = { popEnter },
                             popExitTransition = { popExit },
                         ) {
