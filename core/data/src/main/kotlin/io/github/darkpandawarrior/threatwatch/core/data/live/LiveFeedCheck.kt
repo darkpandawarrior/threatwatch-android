@@ -89,7 +89,11 @@ internal class LiveFeedCheck(
             if (wait > 0) {
                 val wanted = withTimeoutOrNull(wait) { asked.receive() } != null
                 // Asked for, it goes now, backoff or not. The server's Retry-After still holds.
-                if (wanted && clock.instant().isBefore(notBefore)) continue
+                if (wanted && clock.instant().isBefore(notBefore)) {
+                    // It runs when that wait ends, not when the backoff does.
+                    retryAt = notBefore
+                    continue
+                }
                 // Something else answered while this slept: count from that instead.
                 if (!wanted && head.answeredAt.value != answeredBefore) {
                     retryAt = null

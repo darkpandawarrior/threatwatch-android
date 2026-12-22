@@ -116,6 +116,22 @@ class LiveFeedCheckTest {
     }
 
     @Test
+    fun `asked to check during the server's wait, it checks when that wait ends`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = { HeadCheck.Failed(retryAfter = Duration.ofSeconds(30)) }
+        rig.check
+        seconds(60)
+        rig.head.answer = { HeadCheck.Answered(foundMore = false) }
+        seconds(5)
+        rig.check.checkNow()
+        seconds(24)
+        assertEquals(listOf(60L), rig.head.checkedAt, "the server's wait is obeyed")
+        seconds(1)
+        assertEquals(listOf(60L, 90L), rig.head.checkedAt)
+    }
+
+    @Test
     fun `a check asked for while one is running follows it, never beside it`() = runTest {
         val rig = Rig(this)
         rig.head.saved = start
