@@ -1,7 +1,7 @@
 # Security
 
 This is a threat model for the app, with what it does about each threat. In the threat table, the last column names the
-test or check behind each control, so you can run it yourself. What the app doesn't do is under "Out of scope".
+test or check behind each control. What the app doesn't do is under "Out of scope".
 
 ## Assets
 
@@ -99,7 +99,7 @@ Android 12 the system asks for an unlock first, and below that the app sends not
 ## What the app lock does not do
 
 The app lock gates the screen. **It doesn't encrypt anything.** Your cached stories, subscriptions and settings are
-stored exactly as they are with the lock off, and someone who can read the app's files never meets it.
+stored exactly as they are with the lock off, and someone who can read the app's files doesn't meet it.
 
 It doesn't stop pushes either, so alerts are received and posted whatever its state. That means the alert text, its Pause action, the
 home screen widget (which shows no titles while the lock is on) and the Quick Settings tile's count of active subscriptions are all reachable without passing it. If the phone's screen lock is removed, the app opens without

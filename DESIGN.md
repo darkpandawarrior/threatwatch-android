@@ -24,7 +24,7 @@ Read before changing UI. Tokens live in `core/designsystem/src/main/kotlin/.../t
 
 ## Overview
 
-This is a threat intelligence feed for people who read a lot of it, so you get serif headlines, monospace for data, a
+This is a threat intelligence feed for people who read a lot of it: serif headlines, monospace for data, a
 dark control room surface and a drawn guard on watch. The words and numbers are the product, and the guard is the
 character. Dark is the default, but light is complete too.
 
@@ -166,7 +166,7 @@ A scene sits where there's nothing to read, or beside the words that carry the m
 
 ## Responsive
 
-It's phones first. A window under 480dp high and at least 600dp wide (a phone on its side) puts the sections on a
+Phones come first. A window under 480dp high and at least 600dp wide (a phone on its side) puts the sections on a
 navigation rail. From 840dp the feed list and story sit side by side; before a pick the right pane says "Pick a story". No
 `AnimatedPane`, which drew garbage inside the shared transition host on an emulator.
 

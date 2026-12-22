@@ -1,13 +1,13 @@
 # Decisions
 
-For each decision you get what was chosen, what was rejected and why. I've marked the assumptions about the task or the
-API, and the gaps in the API description are in [API_NOTES.md](API_NOTES.md).
+Each entry says what was chosen, what was rejected and why. Assumptions about the task or the API are
+marked, and the gaps in the API description are in [API_NOTES.md](API_NOTES.md).
 
 ## Architecture and modules
 
 ### Module layout
 
-I went with one module per feature over the `:core` modules, and `:app` owns navigation. The alternatives were one
+There's one module per feature over the `:core` modules, and `:app` owns navigation. The alternatives were one
 `:app` module with packages, or a few layer modules. With a module per feature, a change such as a new filter stays in
 one feature (plus perhaps `:core:model`). `:core:model` and `:core:domain` are plain Kotlin/JVM, so you can test cadence rules and PATCH
 diffing without Android. The cost is more build files, but the convention plugins absorb that.
@@ -32,7 +32,7 @@ type of our own would mean rebuilding load states, retry and refresh.
 - The alert and radar features each format a time zone name the same way, because features can't depend on each other
   and the shared function hasn't been moved to `:core`.
 
-I'm leaving them where they're for now. Moving them changes no behaviour and risks breaking a working build late.
+Rejected for now: moving them. It changes no behaviour and risks breaking a working build late.
 
 ### Screen state
 
@@ -58,7 +58,7 @@ a domain screen.
 
 ### Hilt, Retrofit, OkHttp, kotlinx.serialization
 
-I picked the familiar stack. Koin and Ktor would also work, but nothing here justified switching.
+It's the familiar stack. Koin and Ktor would also work, but nothing here justified switching.
 
 ### Result type
 
@@ -69,7 +69,7 @@ exhaustively.
 
 ### A real server inside the app
 
-`mockwebserver3` on 127.0.0.1. An OkHttp interceptor with canned answers was the obvious
+`mockwebserver3` on 127.0.0.1. An OkHttp interceptor with canned answers would be a
 shortcut, but a short circuited 401 never reaches OkHttp's `Authenticator`, so the refresh path wouldn't run and
 timeouts would be faked. Retrofit is built once against `http://api.invalid/` and `BaseUrlInterceptor` rewrites the host, since the port is known only at runtime.
 
@@ -86,7 +86,7 @@ From the first time the feed is read it adds one story about every 45 seconds, f
 own templates, each with its own summary line. After the last one the set starts again under new keys. When each story
 went out is kept in a file, so a restarted process goes on from the same place; before, it began again at zero while
 the app still held the stories, and nothing new showed for minutes. With only a fixed seed the feed never changes, so checking for new
-stories and the radar have nothing to show, and random stories are something tests couldn't pin. Tests use a fixed clock and see no
+stories and the radar have nothing to show, and tests couldn't pin random stories. Tests use a fixed clock and see no
 change. It sends no scheduled pushes.
 
 ### Cleartext
@@ -105,11 +105,11 @@ The token stays in memory; a signed out flag is kept in DataStore. In the live f
 
 The OkHttp `Authenticator` calls `SessionManager`, which refreshes behind one `Mutex` and reuses a newer token if the
 failed request carried an old one. A request is retried once. Ten parallel calls cause one refresh
-(`TokenAuthenticatorConcurrencyTest`). I ruled out refreshing once per failed call.
+(`TokenAuthenticatorConcurrencyTest`). Rejected: refreshing once per failed call.
 
 ### A damaged session file means signed out
 
-If the stored flag can't be read, the app starts signed out. Crashing on every launch would be worse, and so would
+If the stored flag can't be read, the app starts signed out. Rejected: crashing on every launch, and
 treating it as signed in. The first version of the fix signed people in; a review pass caught it, and `DamagedSessionFileTest` now
 holds the direction. A damaged settings file starts the app locked, for the same reason.
 
@@ -132,7 +132,7 @@ connectivity decides that, not the last answer. Asking the server to find out wo
 
 Room rewrites the table on every appended page, and Paging then reads the list again. Without placeholders, Paging counts
 the reader's place from the first row it holds and Room counts it from the top of the table, so the row being read left
-the screen. `KeepPlacePagingSource` adds the rows above (Room's refresh key as it is wasn't enough). Each re-read takes three pages,
+the screen. `KeepPlacePagingSource` adds the rows above (Rejected: Room's refresh key as it is.) Each re-read takes three pages,
 because with one the rows on a tall screen didn't all fit in the new window.
 
 ### No limit on pages held
@@ -149,7 +149,7 @@ items one by one; combining it with the `Pager` flow re-emitted `PagingData` and
 ### Search
 
 Debounce 300 ms, `distinctUntilChanged`, `flatMapLatest`. Collecting after the debounce, or using `flatMapMerge`,
-lets a slow old request overwrite a newer one. Clearing the box and tapping a section aren't debounced.
+can let a slow old request overwrite a newer one. Clearing the box and tapping a section aren't debounced.
 
 ## Live check
 
@@ -157,7 +157,7 @@ lets a slow old request overwrite a newer one. Clearing the box and tapping a se
 
 The app asks for the first page of the feed every 60 seconds while it's on screen, online and signed in. With pull
 to refresh only, the feed claimed to be live while never asking again. A background job would cost battery for a list
-nobody is reading, and a new endpoint is something the API doesn't have. Failures double the wait up to
+nobody is reading. A new endpoint is out too, because the API doesn't have one. Failures double the wait up to
 10 minutes and `Retry-After` is obeyed; a check asked for during that wait runs when it ends. LIVE shows only after an answer less than two intervals old, and never on a
 searched or filtered list, which the check doesn't read.
 
@@ -214,8 +214,8 @@ Stick figures drawn on a `Canvas`. No maintained Kotlin port of rough.js was fou
 
 ### The radar is computed on the phone
 
-The API has no trends, so the phone reads both windows as full stories and counts names. So you get no trend,
-percentage or risk score, and the app doesn't ask for an endpoint that doesn't exist. It has limits: it compares only windows of up to 200
+The API has no trends, so the phone reads both windows as full stories and counts names. Rejected: showing a trend,
+percentage or risk score, and asking for an endpoint that doesn't exist. It has limits: it compares only windows of up to 200
 stories that were read completely (up to four pages of 50), needs at least 5 earlier stories, and is wrong by as much as
 publish times are late. It counts reports, not attacks.
 
@@ -277,8 +277,8 @@ held: a reader who can't see whether it saved tries again. The API has no idempo
 was lost is looked for in the list before it's sent again. The memory of that attempt isn't saved, so a retry after
 process death can still create a duplicate, as can a draft changed between the two tries. A create or edit is given up
 after 20 seconds in total, because a read timeout never ends a reply that trickles in. The form then stays, Back works
-again, and the message says the save may or may not have happened. The app won't let the screen leave at once, or
-send the create again without looking.
+again, and the message says the save may or may not have happened. Rejected: letting the screen leave at once, and
+sending the create again without looking.
 
 ### A draft nobody touched is not saved
 
@@ -328,13 +328,13 @@ so that at most 24 show. 24 is a fixed number well under that limit. The app kee
 
 ### Listen only for CLEAR and GREEN
 
-Speech goes to the speech engine installed on the phone and can be heard by anyone nearby. I ruled out reading AMBER
+Speech goes to the speech engine installed on the phone and can be heard by anyone nearby. Rejected: reading AMBER
 aloud after a confirmation. Only an offline voice is used.
 
 ### Device registration and sign out
 
 A new token is saved and registered by unique WorkManager work. Sign out sends the DELETE first, with five seconds and
-one try. A queued DELETE could run after the session ended and get 401. Retrying it later is out too,
+one try. A queued DELETE could run after the session ended and get 401. Retrying it later was rejected too,
 since registering the same token returns the same device id and a late DELETE would remove the live registration.
 
 A registration in flight holds a lock that sign out waits on. If it outlasts the five seconds, sign out goes ahead and
@@ -351,7 +351,7 @@ Relying on the revoke alone would fail offline. Not tried on a phone ([SECURITY.
 
 Both flavors share an application id, so an install can change from the fake backend to a real one. The push
 registration, the saved stories and the widget's titles are kept per configured base URL. A second application
-id would need its own Firebase app, and the request address won't work because the fake's port changes on every start.
+id would need its own Firebase app, and keying by request address won't work, because the fake's port changes on every start.
 
 ## Crash reporting
 
@@ -359,7 +359,7 @@ From the network, only 5xx responses and unreadable bodies are reported, with no
 device registration gives up, that's reported by error kind and status, because it silently stops every alert. A story cache that
 can't be read or written is reported by endpoint and exception type only: a decoder's message quotes the text it
 failed on, which may be a restricted story. Custom keys come from an allow list of six. R8 merged small exception classes, which a mapping file can't undo, so `proguard-rules.pro` keeps the app's own
-`Throwable` subclasses. The other way out was turning off obfuscation, and I ruled that out.
+`Throwable` subclasses. Rejected: turning off obfuscation.
 
 ## Security
 

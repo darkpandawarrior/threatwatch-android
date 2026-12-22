@@ -37,17 +37,17 @@ a schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose 
 
 <table>
 <tr>
-<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_content_dark.png"><img src="feature/feed/src/test/screenshots/feed_content_light.png" width="250" align="top" alt="Threat feed marked LIVE, with the 24 hour watch dial, search, section chips and the newest story leading the list"></picture><br><b>Feed.</b> Paged, searchable, opens offline, checks every 60 seconds.</td>
-<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/story/src/test/screenshots/story_loaded_dark.png"><img src="feature/story/src/test/screenshots/story_loaded_light.png" width="250" align="top" alt="A story marked TLP:AMBER with its title, takeaway, Watch and Share buttons, and rows of actor, malware and CVE chips"></picture><br><b>Story.</b> Tap or Watch any name. Share and Listen follow the TLP marking.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_content_dark.png"><img src="feature/feed/src/test/screenshots/feed_content_light.png" width="250" align="top" alt="Threat feed marked LIVE, with the 24 hour watch dial, search, section chips and the newest story leading the list"></picture><br><b>Feed.</b> Paged, searchable, opens offline, checks every 60 seconds while on screen, online and signed in.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/story/src/test/screenshots/story_loaded_dark.png"><img src="feature/story/src/test/screenshots/story_loaded_light.png" width="250" align="top" alt="A story marked TLP:AMBER with its title, takeaway, Watch and Share buttons, and rows of actor, malware and CVE chips"></picture><br><b>Story.</b> Tap any name; Watch the actor. Share and Listen follow the TLP marking.</td>
 <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/subs_content_dark.png"><img src="feature/subscriptions/src/test/screenshots/subs_content_light.png" width="250" align="top" alt="Three subscriptions: a realtime one with a check trace, an hourly one counting down, and a paused one with the guard asleep"></picture><br><b>Subscriptions.</b> Pause, edit, delete with undo.</td>
 </tr>
 <tr>
 <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/editor_estimate_dark.png"><img src="feature/subscriptions/src/test/screenshots/editor_estimate_light.png" width="250" align="top" alt="The subscription editor with schedule, time zone, next run and an estimate of what the last seven daily checks would have sent"></picture><br><b>Editor.</b> Next run and what you'd have been sent, both estimates.</td>
 <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/insights/src/test/screenshots/radar_content_dark.png"><img src="feature/insights/src/test/screenshots/radar_content_light.png" width="250" align="top" alt="Radar for seven days: dots for the most reported names, 21 stories against 18 before, and names that are new or up"></picture><br><b>Radar.</b> New and rising names, computed on the phone.</td>
-<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/debug/src/test/screenshots/debug_tools_dark.png"><img src="feature/debug/src/test/screenshots/debug_tools_light.png" width="250" align="top" alt="Debug console with fake backend controls: publish a story, scenarios, latency, failure mode and data size"></picture><br><b>Debug.</b> Force a 401, 500, timeout or offline. Fake and live debug builds.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/debug/src/test/screenshots/debug_tools_dark.png"><img src="feature/debug/src/test/screenshots/debug_tools_light.png" width="250" align="top" alt="Debug console with fake backend controls: publish a story, scenarios, latency, failure mode and data size"></picture><br><b>Debug.</b> Fake builds force a 401, 500, timeout or offline. Live debug builds have the tab too.</td>
 </tr>
 <tr>
-<td valign="top" colspan="3"><b>Alert.</b> When the app builds it, up to five story titles and a Pause button.</td>
+<td valign="top" colspan="3"><b>Alert.</b> When the app posts the notification, up to five story titles and a Pause button.</td>
 </tr>
 </table>
 
@@ -71,7 +71,7 @@ A prebuilt debug APK and a screen recording will be available after publication,
 [v1.0.0 release](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0).
 
 The release build is minified with R8 and signed with the debug key, so you can install it with no signing setup (it
-isn't a store build). The fake release keeps the Debug tab, and the live release leaves it out.
+isn't a store build). The fake release has the same Debug tab as the debug build, and the live release leaves it out.
 
 ## Fake and live flavors
 
@@ -181,7 +181,7 @@ graph LR
 
 This is simplified (`insights` is the radar). [Every module and arrow](docs/ARCHITECTURE.md#module-graph).
 
-## How it is proven
+## What was measured
 
 | Claim | Number | Source |
 |---|---|---|
@@ -190,9 +190,9 @@ This is simplified (`insights` is the radar). [Every module and arrow](docs/ARCH
 | 2,000 changing searches, slow replies | 0 stale answers shown | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
 | 1,000 pause taps with restarts and lost replies | 0 switches wrong after a refresh, 10 before one | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
 | Paging through 10,000 stories served | 0 jumps | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
-| Galaxy S26 Ultra, build `6892dd3`, 30 scroll cycles | 0 freezes, 0.25% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
+| Galaxy S26 Ultra, fake build `6892dd3`, 30 scroll cycles | 0 freezes, 0.25% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
 
-The scale proofs ran at `1d0bce8` against the fake server on a Mac, so they say nothing about speed on a phone.
+The scale proofs ran at `1d0bce8` against the fake server on a Mac, so they say nothing about speed on a phone. The third review's fixes came later and those proofs haven't been measured again.
 
 ## Tests
 
@@ -209,7 +209,7 @@ showed, and what they don't, is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#sca
 ## Documents
 
 [Reviewer guide](docs/REVIEWER_GUIDE.md), [decisions](DECISIONS.md), [API notes](API_NOTES.md),
-[AI usage](AI_USAGE.md), [architecture](docs/ARCHITECTURE.md), [security](SECURITY.md), [manual](docs/MANUAL.md),
+[AI usage](AI_USAGE.md) (how AI tools were used and what they got wrong), [architecture](docs/ARCHITECTURE.md), [security](SECURITY.md), [manual](docs/MANUAL.md),
 [performance](docs/PERFORMANCE.md), [design](DESIGN.md), [third party notices](THIRD_PARTY_NOTICES.md).
 
 ## Licence
