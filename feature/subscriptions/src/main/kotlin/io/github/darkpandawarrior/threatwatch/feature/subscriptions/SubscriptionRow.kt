@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,11 +128,13 @@ private fun MetaLine(
     transientMini: TransientMini?,
 ) {
     val used = remember(subscription.filters) { FilterField.entries.filter { subscription.filters[it].isNotEmpty() } }
-    // The row keeps the mini's height whether or not it shows, so the toggle never makes the list jump.
-    Row(
+    // A flow, so at 200% font the status drops under the chips instead of being cut to "Fir". The row keeps the mini's
+    // height whether or not it shows, so the toggle never makes the list jump.
+    FlowRow(
         Modifier.heightIn(min = MINI_SLOT),
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         used.take(MAX_CHIPS).forEach { field -> TagChip("${field.label()} ${subscription.filters[field].size}") }
         if (used.size > MAX_CHIPS) TagChip("+${used.size - MAX_CHIPS}")
@@ -139,21 +142,23 @@ private fun MetaLine(
         if (transientMini != null) {
             // The toggled row shows the guard dozing or waking in the status slot for a moment; the list allows one at a time.
             if (transientMini.paused) GuardAsleep(compact = true, description = null) else GuardWakes(compact = true, description = null)
-            return@Row
+            return@FlowRow
         }
-        if (subscription.cadence is Cadence.Realtime) {
-            // The live dot sits with the status text, so every row's title starts at the same x. A paused one stops pulsing.
-            CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || paused)) {
-                PulseDot(color = if (paused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (subscription.cadence is Cadence.Realtime) {
+                // The live dot sits with the status text, so every row's title starts at the same x. A paused one stops pulsing.
+                CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || paused)) {
+                    PulseDot(color = if (paused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary)
+                }
             }
+            Text(
+                RelativeTime.untilFire(now, subscription.nextFireAt, paused),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                modifier = Modifier.padding(start = DesignTokens.Spacing.xs),
+            )
         }
-        Text(
-            RelativeTime.untilFire(now, subscription.nextFireAt, paused),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            modifier = Modifier.padding(start = DesignTokens.Spacing.xs),
-        )
     }
 }
 

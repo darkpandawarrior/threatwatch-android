@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -167,6 +168,8 @@ fun PartialErrorBanner(
  * last text on screen while it collapses. Polite live region, so TalkBack announces it once without
  * stealing focus. Instant under reduced motion.
  */
+private const val STACK_FONT_SCALE = 1.3f
+
 @Composable
 fun OfflineNoticeBanner(
     message: String?,
@@ -183,21 +186,29 @@ fun OfflineNoticeBanner(
         enter = expandVertically(tween(duration)) + fadeIn(tween(duration)),
         exit = shrinkVertically(tween(duration)) + fadeOut(tween(duration)),
     ) {
-        Row(
+        // The button sits under the text at large font sizes: beside it, the message was squeezed into a five line column.
+        val stacked = LocalDensity.current.fontScale > STACK_FONT_SCALE
+        val body: @Composable (Modifier) -> Unit = { m ->
+            Text(lastMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = m)
+        }
+        val retry: @Composable () -> Unit = {
+            if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(R.string.ds_retry), style = MaterialTheme.typography.labelMedium) }
+        }
+        Column(
             Modifier
                 .fillMaxWidth()
                 .background(ThreatColors.warning.copy(alpha = 0.14f))
                 .padding(horizontal = DesignTokens.Spacing.l, vertical = DesignTokens.Spacing.s)
                 .semantics { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The umbrella mini owns the mini slot while offline (it outranks the shield and the patrol strip).
-            OfflineUmbrella(compact = true, description = null)
-            Spacer(Modifier.width(DesignTokens.Spacing.s))
-            Text(lastMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            if (onRetry != null) {
-                TextButton(onClick = onRetry) { Text(stringResource(R.string.ds_retry), style = MaterialTheme.typography.labelMedium) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // The umbrella mini owns the mini slot while offline (it outranks the shield and the patrol strip).
+                OfflineUmbrella(compact = true, description = null)
+                Spacer(Modifier.width(DesignTokens.Spacing.s))
+                body(Modifier.weight(1f))
+                if (!stacked) retry()
             }
+            if (stacked) Box(Modifier.align(Alignment.End)) { retry() }
         }
     }
 }

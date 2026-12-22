@@ -12,12 +12,14 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.Sectio
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShushCamera
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -167,10 +169,12 @@ private fun DetailHeader(
     scopes: SharedScopes?,
     captureBlocked: Boolean,
 ) {
-    Box(Modifier.fillMaxWidth().height(HEADER_HEIGHT)) {
+    // A minimum, not a fixed height: at 200% font the title and chips are taller than 280dp and a fixed box clipped the
+    // title away. The top padding keeps them clear of the back button.
+    Box(Modifier.fillMaxWidth().heightIn(min = HEADER_HEIGHT)) {
         Box(
             Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .graphicsLayer {
                     translationY = if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset * 0.5f else 0f
                 }.background(
@@ -180,10 +184,18 @@ private fun DetailHeader(
                 ),
         )
         Column(
-            Modifier.align(Alignment.BottomStart).padding(horizontal = DesignTokens.Spacing.screen).padding(bottom = DesignTokens.Spacing.l),
+            Modifier
+                .align(Alignment.BottomStart)
+                .statusBarsPadding()
+                .padding(horizontal = DesignTokens.Spacing.screen)
+                .padding(top = HEADER_TOP_CLEARANCE, bottom = DesignTokens.Spacing.l),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (section.isNotEmpty()) SectionChip(section, Modifier.storySharedBounds(storySectionKey(key), scopes))
                 if (story != null) TlpBadge(story.tlp, glow = true)
                 if (story?.isRansomware == true) {
@@ -338,3 +350,6 @@ private fun DetailSkeleton() {
 }
 
 private val HEADER_HEIGHT = 280.dp
+
+/** Room above the title block for the back and help buttons. */
+private val HEADER_TOP_CLEARANCE = 56.dp

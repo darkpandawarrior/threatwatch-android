@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,29 +78,23 @@ fun StoryCard(
                 Modifier.padding(horizontal = DesignTokens.Spacing.l, vertical = DesignTokens.Spacing.m),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-                    SectionChip(sectionLabel, Modifier.weight(1f, fill = false).storySharedBounds(storySectionKey(activityKey), scopes))
-                    if (ransomware) {
-                        Icon(
-                            Icons.Filled.Warning,
-                            contentDescription = stringResource(R.string.ds_ransomware),
-                            tint = ThreatColors.ransomware,
-                            modifier = Modifier.size(DesignTokens.Size.iconInline),
-                        )
+                // One line normally, with the section name giving way (ellipsis). At large font sizes a flow: the age and
+                // read time drop to a second line instead of squeezing the section name down to "...".
+                val chip = Modifier.storySharedBounds(storySectionKey(activityKey), scopes)
+                if (LocalDensity.current.fontScale > WRAP_FONT_SCALE) {
+                    FlowRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SectionChip(sectionLabel, chip)
+                        CardMeta(ransomware, publishedLabel, readTimeMinutes)
                     }
-                    Text(
-                        publishedLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                    if (readTimeMinutes > 0) {
-                        Text(
-                            stringResource(R.string.ds_story_read_time, readTimeMinutes),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                        )
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+                        SectionChip(sectionLabel, Modifier.weight(1f, fill = false).then(chip))
+                        CardMeta(ransomware, publishedLabel, readTimeMinutes)
                     }
                 }
                 Text(
@@ -176,5 +172,38 @@ fun StoryCardSkeleton(modifier: Modifier = Modifier) {
             SkeletonBlock(Modifier.fillMaxWidth().height(14.dp))
             SkeletonBlock(Modifier.fillMaxWidth(0.55f).height(14.dp))
         }
+    }
+}
+
+private const val WRAP_FONT_SCALE = 1.3f
+
+/** The ransomware mark, the age and the read time: the tail of a card's metadata line. */
+@Composable
+private fun CardMeta(
+    ransomware: Boolean,
+    publishedLabel: String,
+    readTimeMinutes: Int,
+) {
+    if (ransomware) {
+        Icon(
+            Icons.Filled.Warning,
+            contentDescription = stringResource(R.string.ds_ransomware),
+            tint = ThreatColors.ransomware,
+            modifier = Modifier.size(DesignTokens.Size.iconInline),
+        )
+    }
+    Text(
+        publishedLabel,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+    )
+    if (readTimeMinutes > 0) {
+        Text(
+            stringResource(R.string.ds_story_read_time, readTimeMinutes),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+        )
     }
 }

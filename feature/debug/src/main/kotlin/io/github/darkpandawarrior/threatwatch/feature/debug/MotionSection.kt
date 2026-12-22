@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -122,7 +123,9 @@ private fun StaggerDemo() {
 private fun CounterDemo() {
     var count by rememberSaveable { mutableIntStateOf(41) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
-        FilledTonalButton(onClick = { count = (count - 1).coerceAtLeast(0) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("-", modifier = Modifier.padding(horizontal = 4.dp)) }
+        FilledTonalButton(onClick = { count = (count - 1).coerceAtLeast(0) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            androidx.compose.material3.Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.debug_motion_minus), modifier = Modifier.size(20.dp))
+        }
         AnimatedCounter(count, style = MaterialTheme.typography.displaySmall)
         FilledTonalButton(onClick = { count++ }, modifier = Modifier.heightIn(min = 48.dp)) {
             androidx.compose.material3.Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.debug_motion_plus), modifier = Modifier.size(20.dp))

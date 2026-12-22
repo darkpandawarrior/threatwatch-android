@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.derivedStateOf
@@ -266,7 +268,7 @@ private fun MatchesTitle(count: Int) {
     Row(Modifier.padding(top = DesignTokens.Spacing.m), verticalAlignment = Alignment.Bottom) {
         Text(stringResource(R.string.subs_matches_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         if (count > 0) {
-            Text("  ", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.width(DesignTokens.Spacing.s))
             AnimatedCounter(count, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.primary))
         }
     }

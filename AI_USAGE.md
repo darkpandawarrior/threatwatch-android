@@ -61,6 +61,7 @@ search (a slow old request can overwrite a newer one; I used `flatMapLatest`).
 | The single flight guard in `SessionManager` | three tests, including the 10 parallel call test |
 | `flatMapLatest` swapped for `flatMapMerge` in search | the stale result test |
 | A `PendingIntent` made mutable | `ManifestPolicyTest` |
+| One colour changed in the dark palette (`primaryContainer`) | `verifyRoborazziDebug`, with the screens that use it listed as failures |
 
 ## What I did not verify
 
@@ -74,4 +75,6 @@ search (a slow old request can overwrite a newer one; I used `flatMapLatest`).
 - Animations were recorded on an emulator. Its GL renderer draws small stray rectangles on some of the pencil lines
   (the Vulkan renderer does not), so I recorded with Vulkan. I have not seen the sketches on a physical phone.
 - The jank and ANR questions are not measured. No ANR dialog appeared in this round, but I did not capture a trace.
+- The undo bug (an undone delete deleting itself again) was found on a device. I could not make a Robolectric test fail on
+  it, so it has no regression test. I checked the fix on the emulator, with the debug logs showing no second delete.
 - TalkBack was not walked by hand. Semantics are asserted in the UI tests (descriptions, roles, the scene budget).

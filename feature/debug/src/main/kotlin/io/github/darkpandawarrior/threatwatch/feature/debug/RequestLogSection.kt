@@ -58,7 +58,7 @@ fun RequestLogSection(
     LazyColumn(modifier, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
         item(key = "clear") {
             Row(Modifier.fillMaxWidth()) {
-                Text("${entries.size}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).padding(top = DesignTokens.Spacing.m))
+                Text(entries.size.toString(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).padding(top = DesignTokens.Spacing.m))
                 TextButton(onClick = onClear, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.debug_requests_clear)) }
             }
         }
