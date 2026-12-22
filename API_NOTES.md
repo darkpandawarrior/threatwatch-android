@@ -1,95 +1,94 @@
 # API notes
 
-Gaps and inconsistencies I found in `news-api.md`, and what the app does about each. The fake backend follows the same
-choices, so the app and the fake agree. If the real backend differs, start with the DTOs in `:core:network` and the
-mappers in `:core:data`.
+Gaps and inconsistencies in the API description the app was built from, and what the app does about each. The fake
+backend follows the same choices. Nothing here has been sent to a real backend. If a real one differs, start with the
+DTOs in `:core:network` and the mappers in `:core:data`.
+
+## Push payloads
+
+The description shows a title and body beside the data but does not say whether the backend sends an FCM
+**notification message** or a **data message**. The app accepts both (`PushContent.from`: the notification block wins,
+data fills the gaps). Both need `subscription_id` and `window_id` as canonical UUIDs.
+
+| App state | Data message | Notification message |
+|---|---|---|
+| Foreground | the app builds the notification | the app builds the notification |
+| Background | the app builds the notification | Android shows it; a tap arrives as launcher extras |
+| Closed (no process) | FCM starts the app, which builds it | Android shows it; a tap starts the app with the extras |
+| Force stopped | nothing arrives until the app is opened | nothing arrives until the app is opened |
+
+Only an app built notification gets the story titles and the Pause button. A notification message shown by Android has
+neither.
+
+What was run, on 22 December 2026:
+
+| Case | Device | Result |
+|---|---|---|
+| Data message, app closed, through the FCM HTTP v1 API | Galaxy S26 Ultra, Android 17, release build `9f4880f` | alert within about 3 s including sending, titles about 6 s later; tap opened the 3 seeded stories |
+| Notification message, app closed | same phone and build | shown by Android; tap opened the same 3 stories |
+| Data message, process killed | API 37 emulator | same result |
+| Tap routing for foreground, background and closed, simulated with `adb shell am start` and the debug button | API 37 emulator | opened the alert screen |
+
+Not run: a real push of either kind with the app in the foreground or background on a phone, a send from the Firebase
+console form, and a swipe from Recents by hand.
 
 ## Auth and errors
 
-1. **No refresh endpoint.** The doc says access tokens expire but never says how to get a new one.
-   I treat refresh as the token component's own job. The fake simulates it (1 s delay, 120 s token life) and a live build
-   reads a dev token from `-Pthreatwatch.liveToken`.
-2. **No 401 body.** The doc does not say what a 401 carries or whether the token is revoked server side.
-   The app reacts to the status code only. The fake revokes the token on a forced 401 so that a refresh really runs.
-3. **No error body schema.** 4xx and 5xx bodies are undocumented.
-   For a 4xx, `ApiCall` reads `{"detail": "...", "field": "..."}` when present and otherwise uses the HTTP message. The
-   fake sends that shape.
-4. **The two DELETE endpoints answer differently.** A subscription delete returns 204 with no body, and a device delete
-   returns `{"status": "revoked"}`.
-   Each Retrofit method has its own return type, and the 204 counts as success.
+1. **No refresh endpoint.** Refresh is the token component's job. The fake simulates it (1 s delay, 120 s token life); a
+   live build reads a developer token from `-Pthreatwatch.liveToken`.
+2. **No 401 body, and no word on revocation.** The app reads the status code only.
+3. **No error body schema.** For a 4xx, `ApiCall` reads `{"detail": "...", "field": "..."}` when present, else the HTTP
+   message. The fake sends that shape.
+4. **The two DELETE endpoints differ.** A subscription returns 204; a device returns `{"status": "revoked"}`.
 
 ## Paging
 
-5. **Every page carries both `page`/`size` and `limit`/`offset`.** The doc does not say which is authoritative.
-   I request and compute with `limit`/`offset` and ignore `page` and `size`.
+5. **Pages carry both `page`/`size` and `limit`/`offset`.** The app uses `limit`/`offset`.
 6. **`total_pages` for an empty result is not stated.** The fake returns 0 and the app does not read it.
-7. **`count` is the only total on the feed.** There is no separate total for unfiltered news.
-   The header count is the `count` of the current query. Offline, it falls back to the number of cached stories.
-8. **A push window holds at most 200 stories but a page is capped at 50.** The alerts list needs several calls.
-   `windowMatches` loads pages of 50 up to 200 and fails the whole load if any page fails.
+7. **`count` is the only feed total.** It is the count of the current query; offline, the number of saved stories.
+8. **A window holds up to 200 stories but a page up to 50.** The alert loads several pages and fails if any fails.
 
-## Fields and names
+## Fields, filters and names
 
-9. **A subscription has `actors` and `ransomware_families`, but the feed query has `actor_names` and `malware`.** The same
-   concepts have different names.
-   The DTOs keep each wire name and the domain model uses one name per concept. I treat `ransomware_families` as the
-   feed's `malware`, so a tapped malware name and the editor's estimate filter on `malware`.
-10. **`matched_count` is a string in the push `data` and a number in the window response.**
-    The push path parses the string with `toIntOrNull`, `WindowDto` reads a number, and the models hold an `Int`.
-11. **`confidence` is a feed filter but no payload has a confidence field, and neither it nor `tlp` lists its values.**
-    The app sends `High`, `Medium` or `Low` for confidence and the TLP 2.0 names (`Clear`, `Green`, `Amber`,
-    `Amber+Strict`, `Red`) for `tlp`. A story cannot show its confidence. The fake holds a value per story so the
-    filter works.
-12. **`read_time_minutes` and `at_a_glance` appear in every example, but the doc never says they are guaranteed.**
-    Both are optional in the DTOs (nullable, default null).
-13. **The categories filter option has `value` where a section has `key`.** Same string, two field names.
-    The categories filter sends the section key as the value, as the doc says.
-14. **There is no `GET /news-subscriptions/{id}`.** Detail cannot be loaded directly.
-    `get(id)` reads the local cache first and otherwise walks the list, up to 20 pages.
-15. **`filter-options` has a `sort` parameter but no stated sort key.**
-    The fake sorts by the newest story that carries the value. The app sends no `sort` and shows the order it receives.
+9. **The subscription says `actors` and `ransomware_families`; the feed query says `actor_names` and `malware`.** The
+   DTOs keep each wire name and the app treats `ransomware_families` as `malware`.
+10. **What `q` searches is not stated.** The fake matches title, at a glance, summary, actor names, malware and CVEs,
+    ignoring case. A real server may search other fields, so the app's search hint ("stories, actors, CVEs") is only as
+    true as the server makes it. The app does no matching of its own.
+11. **`matched_count` is a string in push data and a number in the window response.** Both are read into an `Int`.
+12. **`confidence` is a filter but no payload has it, and neither it nor `tlp` lists its values.** The app sends `High`,
+    `Medium`, `Low` and the TLP 2.0 names (`Clear`, `Green`, `Amber`, `Amber+Strict`, `Red`).
+13. **`read_time_minutes` and `at_a_glance` are never said to be guaranteed.** Both are optional.
+14. **A category filter option has `value` where a section has `key`.** Same string.
+15. **No `GET /news-subscriptions/{id}`.** The app reads its cache, else walks the list up to 20 pages.
+16. **`filter-options` has `sort` but no sort key.** The app sends none and shows the order received.
 
 ## Subscriptions and cadence
 
-16. **The `cadence_time` format is given only by example (`09:00:00`).**
-    The app writes `HH:mm:ss`, and reads any time `LocalTime.parse` accepts.
-17. **`is_expand` changes the response type.** `true` gives full stories and `false` gives cards.
-    The flag is fixed in each Retrofit path, so every method has an exact return type. The feed and single story have one
-    method for each value.
-18. **PATCH with cadence fields but no `cadence` is not described.**
-    The fake answers 422. When a cadence field changes, the app always sends `cadence` and the other five cadence keys,
-    with explicit nulls for the unused ones.
-19. **How `next_fire_at` moves for `realtime` is not stated**, nor what it means while a subscription is paused.
-    A realtime subscription reads "As stories publish", with no countdown, and is never listed as due soon. For the
-    others the relative text ("in 3h 12m") is computed from the server's value, and a paused state wins over any value.
-20. **DST gaps and overlaps in `cadence_time` are not specified** (02:30 does not exist on a spring-forward day).
-    The client-side next fire preview uses `java.time` rules (a gap shifts forward) and is labelled an estimate. The
-    server value stays the authority.
-21. **Day of month is capped at 28**, so a monthly subscription cannot fire on the 29th to 31st.
-    The model enforces 1 to 28 and the editor offers a 28-day grid.
-22. **Timestamps have mixed precision** (`...:00Z` in stories, microseconds in subscriptions).
-    DTOs keep them as strings and the data layer parses them. A bad story timestamp in the feed or matches becomes the
-    epoch, so that one bad row does not blank a list. Subscriptions use a strict parser and report the failure.
+17. **`cadence_time` format is given only by example.** The app writes `HH:mm:ss`.
+18. **`is_expand` changes the response type.** Each Retrofit method fixes it, so return types are exact.
+19. **A PATCH with cadence fields but no `cadence` is not described.** The fake answers 422; the app always sends
+    `cadence` with the other five keys.
+20. **How `next_fire_at` moves for `realtime`, or while paused, is not stated.** Realtime reads "As it happens" with no
+    countdown; paused wins over any value.
+21. **DST gaps and overlaps are not specified.** The preview uses `java.time` rules and is labelled an estimate.
+22. **Day of month stops at 28**, so no monthly send on the 29th to 31st.
+23. **Timestamps have mixed precision.** A bad story time becomes the epoch; a bad subscription time is an error.
 
-## Bad wire values
+## Unknown values
 
-23. **The doc does not say what a client should do with a value it does not recognise.**
-    In a subscription or device, an unknown cadence or platform, or a bad time or timezone, throws a
-    `WireFormatException`. It maps to `NetworkError.Serialization`, is shown as an error state and is reported as a
-    non-fatal. Unknown TLP markings on a story map to `Unknown`, which the security policy treats as restricted.
+24. **What to do with an unrecognised value is not stated.** An unknown cadence, platform, time or zone throws a
+    `WireFormatException`, shown as an error and reported as a non-fatal. An unknown TLP marking is treated as
+    restricted.
 
 ## Following names and explaining matches
 
-24. **A story has a `section_label` but no section key**, while a subscription's categories are keys.
-    "Why it matched" maps keys to labels with the sections list. When a label is missing or fits several keys, it says
-    the category could not be checked.
-25. **Whether `published_from` and `published_to` are inclusive is not stated.**
-    The editor's estimate and the radar compare publish times themselves: a story on the last check time belongs to the
-    next window, and a story in both radar windows counts once, in the current one.
-26. **`updated_at` does not say what changed it.** It may move when a scheduled check runs, so it is never shown as
-    "last changed".
-27. **A story opened from an alert can stop matching its subscription.** When
-    `GET /news-subscriptions/{id}/matches/{key}` answers 404, the app loads the story from the feed endpoint. Other
-    errors stay errors.
-28. **A window's `matched_count` and the matches `count` could disagree.** The screen shows what it loaded. When they
-    differ and `matched_count` is 200 or less, the app records a non-fatal.
+25. **A story has a section label but no section key**, while a subscription's categories are keys. "Why it matched"
+    maps them through the sections list and says when it cannot.
+26. **Whether `published_from` and `published_to` are inclusive is not stated.** The estimate and the radar compare
+    publish times themselves, so a story on a boundary counts once.
+27. **`updated_at` does not say what changed it**, so it is never shown as "last changed".
+28. **A story opened from an alert can stop matching.** When the match endpoint answers 404 the app loads the story from
+    the feed.
+29. **A window's `matched_count` and the matches `count` could disagree.** The screen shows what it loaded and records a
+    non-fatal when they differ and `matched_count` is 200 or less.

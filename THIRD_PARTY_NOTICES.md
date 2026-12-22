@@ -11,6 +11,7 @@ listed for provenance only; it carries no third-party licence.
 | `feature/feed/.../FeedScreen.kt` (search bar and pull-to-refresh wiring) | AndroidX Material 3 samples: `SearchBarSamples.kt` (`SimpleSearchBarSample`), `PullToRefreshSamples.kt` | Apache-2.0, Copyright The Android Open Source Project | Input field bound to a `TextFieldState` that feeds the ViewModel; results are the paged feed; expressive refresh indicator |
 | `feature/subscriptions/.../SwipeDeleteBox.kt` | compose-samples `Jetsnack/.../cart/SwipeDismissItem.kt`; AndroidX Material 3 samples `SwipeToDismissSamples.kt` (`onDismiss`, `targetValue`) | Apache-2.0, Copyright The Android Open Source Project | Row hidden by the ViewModel (undo), one direction, animated red background and bin, `onDismiss` reports the delete |
 | `feature/subscriptions/.../CadenceEditor.kt` (kind and weekday toggle rows) | AndroidX Material 3 samples `ButtonGroupSamples.kt` (`SingleSelectConnectedButtonGroupSample`), `ListSamples.kt` (expand in place) | Apache-2.0, Copyright The Android Open Source Project | Two fixed rows of connected `ToggleButton`s instead of one `FlowRow`, theme spring for the reveal |
+| `core/data/.../FeedRemoteMediator.kt` | Android Paging codelab, [`GithubRemoteMediator.kt`](https://github.com/android/codelab-android-paging/blob/main/advanced/end/app/src/main/java/com/example/android/codelabs/paging/data/GithubRemoteMediator.kt) | Apache-2.0, Copyright (C) 2020 The Android Open Source Project | Offset in place of page number as the stored key, no prepend, a freshness window, offline fallback and error mapping |
 | `feature/debug/.../ConnectedChoice.kt` | AndroidX Material 3 samples `ButtonGroupSamples.kt` (`SingleSelectConnectedButtonGroupSample`); the section switcher in `DebugScreen.kt` follows `FloatingToolbarSamples.kt` (`HorizontalFloatingToolbar` usage) | Apache-2.0, Copyright The Android Open Source Project | Generic over the option type, caller-supplied labels, 48dp minimum height, radio-button semantics |
 
 Licence text: https://www.apache.org/licenses/LICENSE-2.0
@@ -19,7 +20,7 @@ Licence text: https://www.apache.org/licenses/LICENSE-2.0
 
 | File here | Source | Change |
 |---|---|---|
-| `core/designsystem/.../DesignTokens.kt`, `motion/MotionTokens.kt`, `component/Skeleton.kt`, `component/Primitives.kt`, `component/StatusPill.kt`, `component/PageIndicator.kt`, `theme/ThreatColors.kt` | kmp-toolkit `designsystem` | Package renamed, KMP removed, trimmed to used tokens, expressive springs, resource strings |
+| `core/designsystem/.../DesignTokens.kt`, `motion/MotionTokens.kt`, `component/Skeleton.kt`, `component/Primitives.kt`, `component/StatusPill.kt`, `theme/ThreatColors.kt` | kmp-toolkit `designsystem` | Package renamed, KMP removed, trimmed to used tokens, expressive springs, resource strings |
 | `core/designsystem/.../component/StatusTone.kt` | PaymentsLab-KMP | Ported |
 | `core/data/.../push/NotificationChannelManager.kt` | kmp-toolkit feedback module (channel manager) | Ported |
 | `core/designsystem/.../motion/ReducedMotion.kt` | kmp-toolkit `designsystem` (`ReducedMotion` + android actual) | Live `ANIMATOR_DURATION_SCALE` observer, expect/actual removed |

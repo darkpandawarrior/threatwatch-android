@@ -10,7 +10,7 @@ test or check behind each control. Things the app does not do are under "Out of 
 | Access token | memory only (`SessionManager`). A developer token passed with `-Pthreatwatch.liveToken` is the exception: it is compiled into that live APK | grants API access as the user |
 | FCM registration token, server device id | the app's copy is in DataStore, sealed with an Android Keystore AES-256-GCM key (the Firebase SDK keeps its own token storage) | lets someone address or revoke this device |
 | TLP-restricted reports (AMBER, AMBER+STRICT, RED) | on screen; cached rows in the local database | sharing is limited to a named audience |
-| Firebase client config (`google-services.json`) | committed | identifies the Firebase project and grants no admin access. Its API key only works for Firebase APIs. I left it without a package and signing-key restriction so that a build signed with your own debug key still gets push |
+| Firebase client config (`google-services.json`) | committed | identifies the Firebase project and grants no admin access. Its API key only works for Firebase APIs. It has no package or signing key restriction, so that a build signed with your own debug key still gets push |
 | Subscription definitions (actors, malware, sectors being watched) | server, mirrored in the cache | reveals what the analyst is tracking |
 
 ## Threats and controls
@@ -32,6 +32,23 @@ test or check behind each control. Things the app does not do are under "Out of 
 | **Log leakage** | HTTP console logging only when the APK is debuggable, headers only with `Authorization` redacted, so no body and no push token reaches logcat; sharing the debug request log sends status, timing, method, path and redacted headers, never a body; R8 deletes `Log.v/d/i` in release; crash report custom keys are limited to `backend`, `screen`, `subscription_id`, `last_http_status`, `endpoint` and `error`, and the user id is an anonymous install id | `ManifestPolicyTest` (log stripping), `CrashReportKeysTest`, `AllowListedErrorReporterTest`, `DebugToolsTest` (shared log) |
 | **Reverse engineering** | R8 minify + obfuscate + shrink in release, full mode (AGP default; the opt-out property is banned by test), minimal keep rules | `ManifestPolicyTest` |
 | Dependency or build drift weakening any of the above | the policy tests read the real manifest, XML configs, proguard file and Gradle files; security-category lint checks are errors | `./gradlew :app:testFakeDebugUnitTest` (run by CI), `:app:lintFakeDebug` (not run by CI) |
+
+## Analytics and crash reporting
+
+The app module applies Firebase Analytics and Crashlytics (`AndroidApplicationFirebaseConventionPlugin`). Analytics is
+there because Crashlytics breadcrumb logs, the trail of screens before a crash, need it.
+
+- The app's code never calls Analytics: no custom events and no user properties.
+- Analytics still does its automatic collection, which Google
+  [lists](https://support.google.com/firebase/answer/9234069): for example first open, app updates, sessions, screen
+  views and notification events, with app and device details under an app instance id.
+- The manifest sets `google_analytics_adid_collection_enabled` to false and removes the `AD_ID`,
+  `ACCESS_ADSERVICES_AD_ID` and `ACCESS_ADSERVICES_ATTRIBUTION` permissions. No other collection switch is set, so there
+  is no consent screen and no opt out in the app.
+- Crashlytics collects crash and non-fatal reports with the custom keys below and an anonymous install id.
+
+The privacy page in Settings says that crash reports and usage statistics go to Google Firebase. A real release would
+need a consent choice.
 
 ## What an alert shows
 
@@ -89,7 +106,7 @@ refuse a system-trusted but wrong certificate.
 - **Play Integrity / app attestation.** Needs a Play Console app and a server that verifies the verdict; a
   client-only check proves nothing. Next step once there is a backend that will enforce it.
 - **Root / emulator detection.** Anyone who controls the device can bypass it, and there is no server
-  here to check a verdict, so I left it out.
+  here to check a verdict, so it is left out.
 - **Pinning on by default.** See above: host unknown.
 - **A lock that protects the data itself.** The app lock is a gate on the screen. Tying it to a Keystore key with
   `setUserAuthenticationRequired` would make the data unreadable without the user, but the access token and the
