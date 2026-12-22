@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -21,10 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -60,6 +64,7 @@ fun SectionChipRow(
     val spatial = motionSpatialSpring<Dp>()
     val pillX by animateDpAsState(with(density) { (target?.first ?: 0).toDp() }, spatial, label = "chipPillX")
     val pillW by animateDpAsState(with(density) { (target?.second ?: 0).toDp() }, spatial, label = "chipPillW")
+    var chipHeight by remember { mutableStateOf(0) } // px, the same for every chip
     val still = LocalReducedMotion.current
     LaunchedEffect(target) {
         target?.let { (x, w) ->
@@ -74,7 +79,7 @@ fun SectionChipRow(
                     .align(Alignment.CenterStart)
                     .offset(x = pillX)
                     .width(pillW)
-                    .height(CHIP_HEIGHT)
+                    .height(with(density) { chipHeight.toDp() })
                     .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large),
             )
         }
@@ -98,7 +103,8 @@ fun SectionChipRow(
                     // the selected one is the sliding pill behind it.
                     Box(
                         Modifier
-                            .height(CHIP_HEIGHT)
+                            .heightIn(min = CHIP_MIN_HEIGHT)
+                            .onSizeChanged { chipHeight = it.height }
                             .then(if (selected) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large))
                             .padding(horizontal = DesignTokens.Spacing.l),
                         contentAlignment = Alignment.Center,
@@ -111,4 +117,4 @@ fun SectionChipRow(
     }
 }
 
-private val CHIP_HEIGHT = 36.dp
+private val CHIP_MIN_HEIGHT = 36.dp
