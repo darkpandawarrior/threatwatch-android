@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 class LaunchLinksTest {
     @Test
     fun `every target round trips through its link`() {
-        listOf(LaunchTarget.Search, LaunchTarget.NewSubscription, LaunchTarget.Subscriptions, LaunchTarget.Story("a1-B_2.c~3")).forEach {
+        listOf(LaunchTarget.Search, LaunchTarget.NewSubscription, LaunchTarget.Subscriptions, LaunchTarget.Story("a1-B_2.c~3"), LaunchTarget.Story("source_campaign_shadow:srcdoc_rss_feed_0123456789abcdef01234567")).forEach {
             assertEquals(it, LaunchLinks.fromUri(LaunchLinks.uri(it)))
         }
     }

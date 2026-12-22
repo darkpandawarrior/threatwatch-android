@@ -1,7 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.component
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
@@ -34,18 +33,14 @@ fun AdaptiveListDetail(
         navigator = navigator,
         modifier = modifier,
         listPane = {
-            AnimatedPane {
-                list { key -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, key) } }
-            }
+            list { key -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, key) } }
         },
         detailPane = {
-            AnimatedPane {
-                val selected = navigator.currentDestination?.contentKey
-                if (selected == null) {
-                    placeholder()
-                } else {
-                    key(selected) { detail(selected) { scope.launch { navigator.navigateBack() } } }
-                }
+            val selected = navigator.currentDestination?.contentKey
+            if (selected == null) {
+                placeholder()
+            } else {
+                key(selected) { detail(selected) { scope.launch { navigator.navigateBack() } } }
             }
         },
     )

@@ -24,14 +24,15 @@ sealed interface LaunchTarget {
 
 /**
  * `threatwatch://open/search`, `.../new-subscription`, `.../subscriptions` and `.../story/{activityKey}`. A pure
- * string parse with a whitelist: a shortcut name must match exactly and a story key may only hold path-safe
- * characters up to 128 long, so a crafted link opens nothing.
+ * string parse with a whitelist: a shortcut name must match exactly and a story key may only hold letters, digits and
+ * `._:~-` up to 128 long, so a crafted link opens nothing.
  */
 object LaunchLinks {
     const val SCHEME = "threatwatch"
     const val HOST = "open"
     private const val PREFIX = "$SCHEME://$HOST/"
-    private val KEY = Regex("[A-Za-z0-9._~-]{1,128}")
+    // Real keys look like `source_campaign_shadow:srcdoc_rss_feed_<hex>`: the colon is part of them.
+    private val KEY = Regex("[A-Za-z0-9._:~-]{1,128}")
 
     fun uri(target: LaunchTarget): String =
         PREFIX +

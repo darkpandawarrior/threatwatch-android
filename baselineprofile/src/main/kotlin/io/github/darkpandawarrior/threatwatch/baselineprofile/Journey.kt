@@ -8,13 +8,35 @@ import androidx.test.uiautomator.Until
 
 internal const val TARGET_PACKAGE = "io.github.darkpandawarrior.threatwatch"
 private const val WAIT_MS = 15_000L
+private const val PULL_REACTION_MS = 3_200L
 
 /**
  * The path a reader takes in the first minute, shared by the profile generator and the benchmarks so they warm exactly
  * what they measure: launch (skipping the intro the first time), scroll the feed, open a story and come back, open the
  * subscriptions tab and come back. Everything is found by the text the screens show, so it needs no test tags in the app.
  */
-internal fun MacrobenchmarkScope.firstMinute() {
+internal fun MacrobenchmarkScope.firstMinute() = withAnimations { journey() }
+
+private val ANIMATION_SETTINGS = listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")
+
+/**
+ * Runs [block] with the system animation scales at 1, then puts them back. The harness emulator ships with animations
+ * off, which is reduced motion to this app: the profile would then miss the sketch clock, the boil and the counters,
+ * which are the code a real user's first minute is spent in.
+ */
+private fun MacrobenchmarkScope.withAnimations(block: () -> Unit) {
+    val before = ANIMATION_SETTINGS.associateWith { device.executeShellCommand("settings get global $it").trim() }
+    ANIMATION_SETTINGS.forEach { device.executeShellCommand("settings put global $it 1") }
+    try {
+        block()
+    } finally {
+        before.forEach { (key, value) ->
+            device.executeShellCommand(if (value == "null" || value.isEmpty()) "settings delete global $key" else "settings put global $key $value")
+        }
+    }
+}
+
+private fun MacrobenchmarkScope.journey() {
     pressHome()
     startActivityAndWait()
     // First run only: the intro offers Skip.
@@ -26,6 +48,10 @@ internal fun MacrobenchmarkScope.firstMinute() {
     device.wait(Until.hasObject(By.textContains("min read")), WAIT_MS)
     flingFeed(Direction.DOWN)
     flingFeed(Direction.UP)
+    // Pull to refresh at the top: the guard reacts, so that drawing is warmed too.
+    device.swipe(device.displayWidth / 2, device.displayHeight / 3, device.displayWidth / 2, device.displayHeight * 2 / 3, 24)
+    device.waitForIdle()
+    Thread.sleep(PULL_REACTION_MS)
 
     // Open the first story, let it load, and go back.
     device.findObject(By.textContains("min read"))?.click()

@@ -25,6 +25,7 @@ private const val GROUND_GAP = 14f
 private const val LANTERN = 34f
 private const val PING_RADIUS = 46f
 private const val HERO_STATIC_MS = 4400L
+private const val BUBBLE_ROOM = 100f
 
 /** One hand at the eyepiece, the other steadying the tube, head tipped up at the horizon. */
 private val SPY = pose(lean = 2f, head = -6f, frontArm = 150f, frontForearm = -42f, backArm = 122f, backForearm = -28f, frontThigh = 5f, backThigh = -6f)
@@ -207,11 +208,13 @@ private fun DrawScope.drawReaction(
     val p = f.palette
     val fade = 1f - between(since, 2600L, HERO_REACT_MS)
     val on = drawOnFraction(since, 250L, 450L)
-    val bx = j.headX + sgn * 44f
+    // The title sits at the left of the stage, so the bubble goes to whichever side of the head is clear of it.
+    val side = if (x < f.width - BUBBLE_ROOM) 1f else -1f
+    val bx = j.headX + side * 44f
     val by = j.headY - 50f
     if (on > 0f) {
-        roughCircle(f.pen, Offset(j.headX + sgn * 14f, j.headY - 24f), 3f, p.warning.copy(alpha = fade))
-        roughCircle(f.pen, Offset(j.headX + sgn * 24f, j.headY - 34f), 4.5f, p.warning.copy(alpha = fade))
+        roughCircle(f.pen, Offset(j.headX + side * 14f, j.headY - 24f), 3f, p.warning.copy(alpha = fade))
+        roughCircle(f.pen, Offset(j.headX + side * 24f, j.headY - 34f), 4.5f, p.warning.copy(alpha = fade))
         roughPathOn(f.pen, Shapes.Cloud, on, Offset(bx, by), 1.05f, p.warning.copy(alpha = fade), f.pen.strokeWidth * 1.3f)
     }
     val pop = between(since, 650L, 900L)
