@@ -1,6 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.core.uitest
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -56,10 +59,14 @@ class ScreenHost {
     var variant by mutableStateOf(Variant.Dark)
 }
 
-/** Shows [content] in the app theme, dark by default, and returns the handle that switches the look. */
+/**
+ * Shows [content] in the app theme, dark by default, and returns the handle that switches the look. Ripples are off:
+ * the platform draws them on its own clock, which the test clock cannot advance, so a tap could leave one in a screenshot.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 fun ComposeContentTestRule.setScreen(content: @Composable () -> Unit): ScreenHost {
     val host = ScreenHost()
-    setContent { TestTheme(host.variant.mode, host.variant.fontScale) { content() } }
+    setContent { TestTheme(host.variant.mode, host.variant.fontScale) { CompositionLocalProvider(LocalRippleConfiguration provides null) { content() } } }
     return host
 }
 
@@ -71,13 +78,8 @@ fun ComposeContentTestRule.captureVariants(
     Variant.entries.forEach {
         host.variant = it
         waitForIdle()
-        // A tap's press ripple keeps animating after idle; let it finish so the image does not depend on timing.
-        mainClock.advanceTimeBy(RIPPLE_SETTLE_MS)
-        waitForIdle()
         captureScreen("${name}_${it.suffix}")
     }
     host.variant = Variant.Dark
     waitForIdle()
 }
-
-private const val RIPPLE_SETTLE_MS = 1_000L
