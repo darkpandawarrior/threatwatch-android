@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +44,15 @@ import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDeflect
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.TlpColors
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.toWatch
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.valuesOf
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.security.ExternalLinks
 import io.github.darkpandawarrior.threatwatch.core.security.TlpSharing
 import io.github.darkpandawarrior.threatwatch.core.security.tlpSharing
@@ -60,6 +67,7 @@ fun StoryActionsBar(
     story: Story?,
     narrator: StoryNarrator,
     modifier: Modifier = Modifier,
+    onWatch: ((Watch) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -73,12 +81,12 @@ fun StoryActionsBar(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
-            if (phase == NarrationPhase.Idle) {
-                FilledTonalButton(
-                    onClick = { story?.let(narrator::play) },
-                    enabled = canListen && !noVoice,
+            val actors = story?.valuesOf(EntityField.Actor).orEmpty()
+            if (onWatch != null && actors.isNotEmpty()) {
+                Button(
+                    onClick = { onWatch(watchActors(actors)) },
                     modifier = Modifier.heightIn(min = TOUCH_TARGET),
-                ) { ButtonLabel(Icons.Filled.PlayArrow, R.string.actions_listen) }
+                ) { Text(stringResource(R.string.actions_watch)) }
             }
             OutlinedButton(
                 onClick = {
@@ -88,6 +96,14 @@ fun StoryActionsBar(
                 enabled = sharing != TlpSharing.Blocked,
                 modifier = Modifier.heightIn(min = TOUCH_TARGET),
             ) { ButtonLabel(Icons.Filled.Share, R.string.actions_share) }
+            // Gone for a report that may not be read aloud; the line below says why. Shown, off, while loading.
+            if (phase == NarrationPhase.Idle && (story == null || canListen)) {
+                TextButton(
+                    onClick = { story?.let(narrator::play) },
+                    enabled = canListen && !noVoice,
+                    modifier = Modifier.heightIn(min = TOUCH_TARGET),
+                ) { ButtonLabel(Icons.Filled.PlayArrow, R.string.actions_listen) }
+            }
         }
 
         if (phase != NarrationPhase.Idle && story != null) StoryPlayer(story, narrator)
@@ -114,6 +130,10 @@ fun StoryActionsBar(
         )
     }
 }
+
+/** A subscription to the actors this story names; nothing is saved until the editor is saved. */
+private fun watchActors(actors: List<String>): Watch =
+    FeedQuery(filters = FeedFilters(entities = SubscriptionFilters().with(FilterField.Actors, actors))).toWatch(emptyMap())
 
 /** Why sharing is off, with the guard holding the shield. He gives way to large text and short windows. */
 @Composable

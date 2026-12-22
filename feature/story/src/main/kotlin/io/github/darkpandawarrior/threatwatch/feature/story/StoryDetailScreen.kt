@@ -94,6 +94,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColo
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.FieldMatch
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.MatchResult
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Story
@@ -115,6 +116,7 @@ fun StoryDetailDestination(
     scopes: SharedScopes? = null,
     onOpenFiltered: (FeedFilters) -> Unit = {},
     onOpenSubscription: (String) -> Unit = {},
+    onWatch: ((Watch) -> Unit)? = null,
     viewModel: StoryDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -140,6 +142,7 @@ fun StoryDetailDestination(
         why = why,
         onOpenFiltered = onOpenFiltered,
         onOpenSubscription = onOpenSubscription,
+        onWatch = onWatch,
     )
 }
 
@@ -153,6 +156,7 @@ fun StoryDetailPane(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenFiltered: (FeedFilters) -> Unit = {},
+    onWatch: ((Watch) -> Unit)? = null,
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current) { "no ViewModelStoreOwner" }
     val base = (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras ?: CreationExtras.Empty
@@ -162,7 +166,7 @@ fun StoryDetailPane(
     val activity = generateSequence(LocalContext.current) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().first()
     val viewModel: StoryDetailViewModel =
         viewModel(owner, key = "story-pane-$activityKey", factory = activity.defaultViewModelProviderFactory, extras = extras)
-    StoryDetailDestination(onBack = onBack, modifier = modifier, onOpenFiltered = onOpenFiltered, viewModel = viewModel)
+    StoryDetailDestination(onBack = onBack, modifier = modifier, onOpenFiltered = onOpenFiltered, onWatch = onWatch, viewModel = viewModel)
 }
 
 @Composable
@@ -184,6 +188,7 @@ fun StoryDetailScreen(
     onOpenSubscription: (String) -> Unit = {},
     zone: ZoneId = ZoneId.systemDefault(),
     clockNow: () -> Instant = Instant::now,
+    onWatch: ((Watch) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val loaded = (state as? StoryDetailState.Loaded)?.story
@@ -236,7 +241,7 @@ fun StoryDetailScreen(
                             )
                         }
                     is StoryDetailState.Loaded -> {
-                        item(key = "lead") { StoryLead(state.story, narrator, zone, clockNow, why, onOpenSubscription) }
+                        item(key = "lead") { StoryLead(state.story, narrator, zone, clockNow, why, onOpenSubscription, onWatch) }
                         storySections(state.story, sections, collapsed, onCollapsedChange, onOpenFiltered, onOpenSource)
                     }
                 }
@@ -360,6 +365,7 @@ private fun StoryLead(
     clockNow: () -> Instant,
     why: WhyMatched?,
     onOpenSubscription: (String) -> Unit,
+    onWatch: ((Watch) -> Unit)?,
 ) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = DesignTokens.Spacing.screen),
@@ -376,7 +382,7 @@ private fun StoryLead(
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-        StoryActionsBar(story, narrator)
+        StoryActionsBar(story, narrator, onWatch = onWatch)
     }
 }
 

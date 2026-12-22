@@ -240,7 +240,9 @@ fun AppRoot(
                                             onWatch = navController::openWatch,
                                         )
                                     },
-                                    detail = { key, back -> StoryDetailPane(activityKey = key, onBack = back, onOpenFiltered = navController::openFiltered) },
+                                    detail = { key, back ->
+                                        StoryDetailPane(key, back, onOpenFiltered = navController::openFiltered, onWatch = navController::openWatch)
+                                    },
                                     placeholder = {
                                         EmptyState(
                                             title = stringResource(R.string.pane_pick_title),
@@ -269,6 +271,7 @@ fun AppRoot(
                                 scopes = SharedScopes(sharedTransition, this),
                                 onOpenFiltered = navController::openFiltered,
                                 onOpenSubscription = navController::openSubscription,
+                                onWatch = navController::openWatch,
                             )
                         }
                         filteredFeedGraph(navController, shell::onUnreadableFilters)

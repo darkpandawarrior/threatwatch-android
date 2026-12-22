@@ -26,6 +26,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.testing.story
@@ -82,7 +83,7 @@ class StoryActionsBarTest {
     @Test
     fun anAmberStoryNamesTheAudienceBeforeSharingAndIsNotReadAloud() {
         val host = show(story())
-        rule.onNodeWithText("Listen").assertIsNotEnabled()
+        rule.onNodeWithText("Listen").assertDoesNotExist()
         rule.onNodeWithText("Listen is off: only CLEAR and GREEN reports are read aloud.").assertIsDisplayed()
         rule.captureVariants(host, "story_actions_amber")
 
@@ -110,9 +111,23 @@ class StoryActionsBarTest {
     fun aRedStoryCannotBeSharedAndSaysWhy() {
         val host = show(story().copy(tlp = Tlp.Red))
         rule.onNodeWithText("Share").assertIsNotEnabled()
-        rule.onNodeWithText("Listen").assertIsNotEnabled()
+        rule.onNodeWithText("Listen").assertDoesNotExist()
         rule.onNodeWithText("Sharing is off: this report is marked TLP:RED.").assertIsDisplayed()
         rule.captureVariants(host, "story_actions_red")
+    }
+
+    @Test
+    fun aStoryThatNamesAnActorOffersToWatchThem() {
+        val watched = mutableListOf<Watch>()
+        rule.setScreen { Surface { StoryActionsBar(inventedStory(), narrator, onWatch = { watched += it }) } }
+        rule.onNodeWithText("Watch").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("Qilin"), watched.single().seed?.filters?.get("actors"))
+    }
+
+    @Test
+    fun aStoryWithNoActorHasNothingToWatch() {
+        rule.setScreen { Surface { StoryActionsBar(clear.copy(actorNames = emptyList()), narrator, onWatch = {}) } }
+        rule.onNodeWithText("Watch").assertDoesNotExist()
     }
 
     @Test
