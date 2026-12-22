@@ -27,7 +27,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.Detective
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardAsleep
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardWakes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OfflineUmbrella
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDeflect
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDrawOn
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShushCamera
@@ -98,7 +97,7 @@ class SceneGalleryTest {
                     Text("Full scenes at their key pose")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val w = Modifier.width(190.dp)
-                        SentinelPatrol(w); DetectiveSearch(w); GuardAsleep(w); GuardWakes(w); ShieldDeflect(w); OfflineUmbrella(w)
+                        DetectiveSearch(w); GuardAsleep(w); GuardWakes(w); ShieldDeflect(w); OfflineUmbrella(w)
                         WireFixer(w); AlarmBell(w); AllClearWave(w); SweepToBin(w); ChaosMonkey(w); ShushCamera(w); BugHunt(w); ShieldDrawOn(w)
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -108,7 +107,7 @@ class SceneGalleryTest {
                 }
             }
         rule.waitForIdle()
-        assertEquals(14, rule.sketchCount("sketch:full"))
+        assertEquals(13, rule.sketchCount("sketch:full"))
         assertEquals(6, rule.sketchCount("sketch:mini"))
         rule.captureVariants(host, "gallery_scenes")
     }

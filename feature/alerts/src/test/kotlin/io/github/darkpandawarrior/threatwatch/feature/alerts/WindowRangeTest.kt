@@ -25,16 +25,6 @@ class WindowRangeTest {
     }
 
     @Test
-    fun `timeline position is the fraction of the window, null outside it`() {
-        assertEquals(0f, timelinePosition(start, end, start))
-        assertEquals(1f, timelinePosition(start, end, end))
-        assertEquals(0.5f, timelinePosition(start, end, Instant.parse("2026-12-22T06:30:00Z")))
-        assertNull(timelinePosition(start, end, start.minusSeconds(1)))
-        assertNull(timelinePosition(start, end, end.plusSeconds(1)))
-        assertEquals(0f, timelinePosition(start, start, start))
-    }
-
-    @Test
     fun `a short name wins when the platform has one`() =
         assertEquals("IST", zoneLabel("IST", "India Standard Time", "GMT+05:30", "Asia/Kolkata"))
 

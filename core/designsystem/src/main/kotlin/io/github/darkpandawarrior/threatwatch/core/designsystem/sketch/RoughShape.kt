@@ -48,8 +48,8 @@ internal object Shapes {
     val BinBody = RoughShape(floatArrayOf(-26f, -20f, 26f, -20f, 20f, 40f, -20f, 40f))
     val FlagA = RoughShape(floatArrayOf(0f, -46f, 18f, -50f, 36f, -44f, 34f, -34f, 36f, -26f, 18f, -30f, 0f, -26f))
     val FlagB = RoughShape(floatArrayOf(0f, -46f, 18f, -42f, 36f, -48f, 34f, -36f, 36f, -30f, 18f, -34f, 0f, -26f))
-    // Nothing draws the next three now. They stay because ids are handed out in order and seed the jitter,
-    // so removing one redraws every shape declared after it.
+    // Nothing draws the next three, FlagA, FlagB or the tower legs now. They stay because ids are handed out in order
+    // and seed the jitter, so removing one redraws every shape declared after it.
     val EnvelopeFlap = RoughShape(floatArrayOf(0f, 0f, 14f, 11f, 28f, 0f), ShapeKind.Polyline)
     val LaptopBase = RoughShape(floatArrayOf(-34f, 0f, 34f, 0f, 42f, 9f, -42f, 9f))
     val LaptopScreen = RoughShape(floatArrayOf(-30f, -40f, 30f, -40f, 30f, -2f, -30f, -2f))

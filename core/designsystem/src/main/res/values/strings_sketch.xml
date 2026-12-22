@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- TalkBack descriptions for the pencil Sentinels. One sentence each, what the picture shows. -->
-    <string name="sketch_patrol">A security guard patrols and checks a padlock</string>
     <string name="sketch_detective">A detective searches the ground with a magnifying glass and finds nothing</string>
     <string name="sketch_guard_asleep">A security guard dozes on a stool</string>
     <string name="sketch_guard_wakes">A security guard wakes up, jumps to his feet and stretches</string>
@@ -15,7 +14,6 @@
     <string name="sketch_shush_camera">A figure shushes and covers a security camera</string>
     <string name="sketch_bug_hunt">A figure chases a scuttling bug with a net</string>
     <string name="sketch_shield_draw_on">A shield sketches itself and a check mark appears</string>
-    <string name="sketch_onboard_watch">A sentinel scans the horizon from a watch tower</string>
     <string name="sketch_onboard_subscribe">A figure pins notes to a board while a clock ticks</string>
     <string name="sketch_onboard_notify">A paper plane flies into a figure\'s hands</string>
 
@@ -23,5 +21,4 @@
     <string name="sketch_gallery_title">Sketch sentinels</string>
     <string name="sketch_gallery_boil">Line boil</string>
     <string name="sketch_gallery_roughness">Roughness %1$s</string>
-    <string name="sketch_gallery_react">Look up</string>
 </resources>

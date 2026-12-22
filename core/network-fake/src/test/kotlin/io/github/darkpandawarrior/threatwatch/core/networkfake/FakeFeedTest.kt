@@ -177,11 +177,55 @@ class FakeFeedTest {
         val byTitle = h.get("cyber-news", "q" to story.title.substring(0, 25).uppercase(), "limit" to "50")
         assertTrue(byTitle.items.any { it.s("activity_key") == story.key })
 
-        // A phrase that is only in the summary: the boilerplate sentence added to every summary.
-        val bySummary = h.get("cyber-news", "q" to "common entry points", "limit" to "50")
-        assertEquals(total.coerceAtMost(50), bySummary.items.size)
+        // A phrase that is only in summaries.
+        val phrase = "further arrests are possible"
+        val bySummary = h.get("cyber-news", "q" to phrase, "limit" to "50")
+        val expected = h.store.stories.count { phrase in it.summary }
+        assertTrue(expected > 0)
+        assertEquals(expected, bySummary.items.size)
 
         assertEquals(0, h.get("cyber-news", "q" to "zzzz-no-such-text").items.size)
+    }
+
+    @Test
+    fun `q finds a CVE id, an actor or a malware that no text of the story prints`() {
+        fun FakeStory.prose() = "$title $atAGlance $summary"
+        listOf<(FakeStory) -> List<String>>({ it.cves }, { it.actorNames }, { it.malware }).forEach { names ->
+            val (story, name) =
+                h.store.stories.firstNotNullOf { s ->
+                    names(s).firstOrNull { !s.prose().contains(it, ignoreCase = true) }?.let { s to it }
+                }
+            val found = h.get("cyber-news", "q" to name.lowercase(), "limit" to "50")
+            assertTrue(found.items.any { it.s("activity_key") == story.key }, "searching $name")
+        }
+    }
+
+    @Test
+    fun `every story has its own at a glance line, which the summary does not repeat`() {
+        val stories = h.store.stories
+        // With the story's own names taken out, one sentence with blanks filled in would collapse to a few.
+        val shapes =
+            stories.map { s ->
+                (s.targetSectors + s.targetCountries + s.malware + s.actorNames + s.tools)
+                    .fold(s.atAGlance) { line, name -> line.replace(name, "", ignoreCase = true) }
+            }
+        assertEquals(stories.size, shapes.toSet().size)
+        stories.forEach { assertTrue(it.atAGlance !in it.summary, it.title) }
+    }
+
+    @Test
+    fun `headlines agree with the facts the story carries`() {
+        val stories = h.store.stories
+        fun titled(part: String) = stories.single { part in it.title }
+        assertEquals(listOf("Retail"), titled("payment-card skimmer").targetSectors)
+        assertEquals(listOf("Transportation"), titled("Airline reports").targetSectors)
+        assertEquals(listOf("Education"), titled("University suspends").targetSectors)
+        assertTrue(titled("Decryption keys").malware.single() in setOf("LockBit 3.0", "ALPHV", "Akira", "Play", "RansomHub", "Medusa", "Cl0p"))
+        assertTrue(titled("Wiper malware").malware.single() in setOf("CaddyWiper", "HermeticWiper"))
+        // No named company is said to have been breached.
+        assertTrue(titled("support-portal breach").vendors.isEmpty())
+        // A story with no actor that names no malware carries none.
+        assertTrue(titled("payment-card skimmer").let { it.actorNames.isNotEmpty() || it.malware.isEmpty() })
     }
 
     @Test

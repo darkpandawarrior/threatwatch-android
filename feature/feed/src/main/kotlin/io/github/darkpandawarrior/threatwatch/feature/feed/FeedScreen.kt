@@ -1,9 +1,16 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalConfiguration
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ActiveFilterRow
@@ -15,40 +22,22 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpa
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import kotlinx.coroutines.delay
 import java.time.LocalDate
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.State
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.CountUpCounter
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.rememberHeartbeat
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.PencilUnderline
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ProvideBoil
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelHero
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.res.pluralStringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.BugHunt
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.DetectiveSearch
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -73,7 +62,6 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,14 +70,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -103,14 +87,11 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressivePullToRefreshIndicator
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.PulseDot
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenState
@@ -130,7 +111,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlin.math.roundToInt
 
 /** Hilt entry point of the feed. [onOpenStory] gets the card so the detail can show its title at once. */
 @Composable
@@ -228,15 +208,8 @@ fun FeedScreen(
         }
     }
 
-    // The hero is the screen's one full scene over the whole feed. A section, a filter or a search leaves the room to
-    // the stories, and when the list brings its own scene (the first load's bug hunt, the empty search's detective, a
-    // failure's wire fixer) the stage steps aside too. Either way the masthead shrinks.
-    val unfiltered = filters.isEmpty && selectedSection == null && queryText.isBlank()
-    val stage = items.itemCount > 0 && unfiltered && !searchExpanded && !LocalFullSceneBusy.current
-    val density = LocalDensity.current
-    val heroTargetPx = with(density) { heroHeight(stage, density.fontScale).toPx() + WindowInsets.statusBars.getTop(density) }
-    val hero = rememberHeroCollapse(heroTargetPx)
-    val heroShownPx = animateFloatAsState(heroTargetPx, tween(HERO_RESIZE_MS), label = "heroHeight")
+    val short = isShortWindow()
+    val header = rememberSaveable(saver = HeaderCollapse.Saver) { HeaderCollapse() }
 
     val refresh = items.loadState.refresh
     var keptStatus by remember { mutableStateOf<HeroStatus>(HeroStatus.Live) }
@@ -245,18 +218,14 @@ fun FeedScreen(
 
     val watch = watchOf(selectedSection, queryText, filters, sections.labels())
 
-    // The guard reacts when the story count rises while the screen is on top, and when the user pulls to refresh.
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var reactKey by remember { mutableIntStateOf(0) }
-    var lastTotal by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(total) {
-        if (shouldReactToTotal(lastTotal, total, lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))) reactKey++
-        lastTotal = total
-    }
+    // With no list there is nothing to drag to bring a collapsed header back.
+    val nothingToScroll = items.itemCount == 0 && refresh !is LoadState.Loading
+    LaunchedEffect(nothingToScroll) { if (nothingToScroll) header.fraction = 0f }
+    // Time to full display ends at the first thing worth reading: the stories, or why there are none.
+    ReportDrawnWhen { items.itemCount > 0 || items.loadState.refresh !is LoadState.Loading }
 
     Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            FeedHero(hero, heroShownPx, status, total, reactKey, stage, onOpenSettings)
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
             val inputField =
                 @Composable {
                     SearchBarDefaults.InputField(
@@ -283,13 +252,24 @@ fun FeedScreen(
                         },
                     )
                 }
-            Row(
-                Modifier.fillMaxWidth().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
-                FilterButton(filters.activeCount, onClick = { showFilters = true })
+            val controls: @Composable () -> Unit = {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
+                    FilterButton(filters.activeCount, onClick = { showFilters = true })
+                }
+                SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
+                ActiveFilters(filters, onFiltersChange, sections.labels())
+                CannotWatchLine(watch, filters)
             }
+            // In a short window the search box and the chips scroll away with the header, or the stories get no room.
+            CollapsingHeader(header) {
+                FeedHeader(status, total, onOpenSettings)
+                if (short) controls()
+            }
+            if (!short) controls()
             ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
                 // The same paged results, so they update as you type. No shared scopes here: the card in
                 // the list behind owns the shared keys, and two owners of one key is an error.
@@ -309,10 +289,7 @@ fun FeedScreen(
                     now = now,
                 )
             }
-            SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
-            ActiveFilters(filters, onFiltersChange, sections.labels())
-            CannotWatchLine(watch, filters)
-            FeedBody(items, hero.connection, onPulled = { reactKey++ }, onRetrySections = onRetrySections, modifier = Modifier.weight(1f)) {
+            FeedBody(items, header.connection, onRetrySections = onRetrySections, modifier = Modifier.weight(1f)) {
                 StoryList(
                     items = items,
                     query = queryText,
@@ -336,7 +313,7 @@ fun FeedScreen(
             watch = watch,
             onWatch = onWatch,
             onTop = {
-                hero.offsetPx = 0f
+                header.fraction = 0f
                 scope.launch { if (reduced) listState.scrollToItem(0) else listState.animateScrollToItem(0) }
             },
             modifier = Modifier.align(Alignment.BottomEnd),
@@ -390,111 +367,52 @@ private fun dayLabel(
     }
 }
 
-/**
- * The masthead: the guard's stage behind, a dot and a word for how current the list is ([status]; the dot pings in
- * step with the stage only while live), the title with a pencil rule drawn on under it, and a story count that counts
- * up the first time. Collapses on scroll. [shownPx] is the animated open height
- * (it glides when the stage comes or goes); [hero] holds the scroll offset on top of it.
- */
+/** The feed's name, how current the list is and how many stories it holds. One height whatever the status. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FeedHero(
-    hero: HeroCollapse,
-    shownPx: State<Float>,
+private fun FeedHeader(
     status: HeroStatus,
     total: Int?,
-    reactKey: Int,
-    stage: Boolean,
     onOpenSettings: (() -> Unit)?,
 ) {
-    val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
-    // Once it has faded out there is nothing to see, so the scene leaves and every clock under it stops.
-    val gone by remember(hero) { derivedStateOf { hero.fraction >= HERO_GONE } }
-    // The reduced-motion switch is what stops the heartbeat and the pencil rule, so it doubles as "off screen".
-    CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || gone)) {
-    val still = remember { mutableFloatStateOf(0f) }
-    val beat = if (status == HeroStatus.Live) rememberHeartbeat() else still
-    val statusColor =
-        when (status) {
-            HeroStatus.Live -> MaterialTheme.colorScheme.primary
-            is HeroStatus.Saved, HeroStatus.NotUpdated -> ThreatColors.warning
-            HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded -> MaterialTheme.colorScheme.onSurfaceVariant
-        }
+    // A box, not a row: the button takes width from the title only, so the status and count keep the whole line.
     Box(
         Modifier
             .fillMaxWidth()
-            .clipToBounds()
-            .layout { measurable, constraints ->
-                val open = shownPx.value.roundToInt()
-                val full = measurable.measure(constraints.copy(minHeight = open, maxHeight = open))
-                val height = (open + hero.offsetPx).roundToInt().coerceAtLeast(0)
-                layout(full.width, height) {
-                    // Parallax: the content moves at half the speed of the scroll, so it seems to recede.
-                    full.placeRelative(0, ((height - full.height) * 0.5f).roundToInt())
-                }
-            }.graphicsLayer { alpha = 1f - hero.fraction * HERO_FADE },
+            .heightIn(min = HEADER_HEIGHT)
+            .padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs, top = DesignTokens.Spacing.xs, bottom = DesignTokens.Spacing.xs),
     ) {
-        if (stage && !gone) {
-            // The LIVE dot sits 16dp in plus its own 12dp radius, and half of a 48dp row below the status bar.
-            SentinelHero(beat, DpOffset(DesignTokens.Spacing.screen + LIVE_DOT_RADIUS, statusTop + LIVE_ROW_HALF), Modifier.matchParentSize(), reactKey)
-        }
-        Column(
-            Modifier.fillMaxSize().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs, top = statusTop),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(LIVE_ROW_HALF * 2)) {
-                PulseDot(color = statusColor, beat = beat)
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.feed_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(end = HEADER_BUTTON_ROOM).semantics { heading() },
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
                 Text(
                     statusLabel(status),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = statusColor,
-                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color =
+                        when (status) {
+                            HeroStatus.Live -> MaterialTheme.colorScheme.primary
+                            is HeroStatus.Saved, HeroStatus.NotUpdated -> ThreatColors.warning
+                            HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
-                if (onOpenSettings != null) {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.feed_settings))
-                    }
-                }
-                HelpIconButton(
-                    title = stringResource(R.string.feed_help_title),
-                    items =
-                        listOf(
-                            HelpItem(stringResource(R.string.feed_help_feed_heading), stringResource(R.string.feed_help_feed_body)),
-                            HelpItem(stringResource(R.string.feed_help_search_heading), stringResource(R.string.feed_help_search_body)),
-                            HelpItem(stringResource(R.string.feed_help_sections_heading), stringResource(R.string.feed_help_sections_body)),
-                            HelpItem(stringResource(R.string.feed_help_filters_heading), stringResource(R.string.feed_help_filters_body)),
-                            HelpItem(stringResource(R.string.feed_help_tlp_heading), stringResource(R.string.feed_help_tlp_body)),
-                        ),
-                )
-            }
-            Column(Modifier.width(IntrinsicSize.Max)) {
-                Text(
-                    stringResource(R.string.feed_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                PencilUnderline(key = "feed_title")
-            }
-            if (total != null && status.showsCount) {
-                val description = pluralStringResource(R.plurals.feed_story_count, total, total)
-                var counted by rememberSaveable { mutableStateOf(false) }
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = description },
-                ) {
-                    CountUpCounter(
-                        total,
-                        firstShown = counted,
-                        onCountedUp = { counted = true },
-                        style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.primary),
-                    )
+                if (total != null && status.showsCount) {
                     Text(
-                        " " + pluralStringResource(R.plurals.feed_stories_suffix, total),
-                        style = MaterialTheme.typography.titleMedium,
+                        pluralStringResource(R.plurals.feed_story_count, total, total),
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
-    }
+        if (onOpenSettings != null) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.TopEnd)) {
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.feed_settings))
+            }
+        }
     }
 }
 
@@ -532,8 +450,7 @@ private fun SectionsRow(
 @Composable
 internal fun FeedBody(
     items: LazyPagingItems<FeedRow>,
-    heroScroll: NestedScrollConnection,
-    onPulled: () -> Unit,
+    headerScroll: NestedScrollConnection,
     onRetrySections: () -> Unit,
     modifier: Modifier,
     content: @Composable () -> Unit,
@@ -554,7 +471,6 @@ internal fun FeedBody(
         isRefreshing = pulling,
         onRefresh = {
             pulling = true
-            onPulled()
             items.refresh()
             onRetrySections()
         },
@@ -562,8 +478,8 @@ internal fun FeedBody(
         state = pullState,
         indicator = { ExpressivePullToRefreshIndicator(pullState, pulling, Modifier.align(Alignment.TopCenter)) },
     ) {
-        // Inside the pull box on purpose: a drag at the top then reopens the masthead first and pulls only after that.
-        Box(Modifier.nestedScroll(heroScroll)) { content() }
+        // Inside the pull box on purpose: a drag at the top then reopens the header first and pulls only after that.
+        Box(Modifier.nestedScroll(headerScroll)) { content() }
     }
 }
 
@@ -585,8 +501,10 @@ internal fun StoryList(
     now: () -> Instant,
     bottomSpace: Dp = DesignTokens.Spacing.screen,
 ) {
-    // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays plain.
-    val scenes = showScenes && !LocalFullSceneBusy.current
+    // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays
+    // plain. A short window has no room for one.
+    val short = isShortWindow()
+    val scenes = showScenes && !short && !LocalFullSceneBusy.current
     val refresh = items.loadState.refresh
     val refreshError = (refresh as? LoadState.Error)?.error?.toDataError()
     val refreshErrorText = refreshError?.userMessage()
@@ -609,74 +527,80 @@ internal fun StoryList(
         }
     val at = remember(refresh) { now() }
     val today = remember(at) { at.atZone(ZoneId.systemDefault()).toLocalDate() }
+    // No room for a message and its button: give them the height they need and let them scroll, which also
+    // collapses the header.
+    val stateModifier =
+        if (short && (state is ScreenState.Empty || state is ScreenState.Error || state is ScreenState.NoNetwork)) {
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(SHORT_STATE_HEIGHT * LocalDensity.current.fontScale)
+        } else {
+            Modifier.fillMaxSize()
+        }
     ScreenStateContent(
         state = state,
-        modifier = Modifier.fillMaxSize(),
+        modifier = stateModifier,
         onRetry = items::refresh,
-        // While paging back to a saved position the hero is still up, and it is the screen's one scene.
+        // Paging back to a saved position is brief and silent, so no scene flashes past.
         loading = { LoadingSkeleton(scenes && !restoring) },
         empty = { NoStories(query, filtered, scenes, onClearSearch, onClearFilters) },
     ) {
-        ProvideBoil {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = listState,
-                // Nothing above the first row: a pinned day heading would let cards show through the gap.
-                contentPadding = PaddingValues(bottom = bottomSpace),
-                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
-            ) {
-                val rows = items.itemSnapshotList
-                // Reading through [items] is what tells Paging how far down the user is.
-                fun touch(index: Int) {
-                    if (index < items.itemCount) items[index]
-                }
-                var next = 0
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            // Nothing above the first row: a pinned day heading would let cards show through the gap.
+            contentPadding = PaddingValues(bottom = bottomSpace),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
+        ) {
+            val rows = items.itemSnapshotList
+            // Reading through [items] is what tells Paging how far down the user is.
+            fun touch(index: Int) {
+                if (index < items.itemCount) items[index]
+            }
+            var next = 0
 
-                fun storiesUpTo(end: Int) {
-                    val first = next
-                    if (end <= first) return
-                    items(count = end - first, key = { rows[first + it]!!.key }, contentType = { CONTENT_STORY }) { offset ->
-                        val index = first + offset
-                        touch(index)
-                        (rows[index] as? FeedRow.Story)?.card?.let { story ->
-                            StoryCard(
-                                activityKey = story.activityKey,
-                                title = story.title,
-                                atAGlance = story.atAGlance,
-                                sectionLabel = story.sectionLabel,
-                                publishedLabel = RelativeTime.ago(at, story.publishedAt),
-                                readTimeMinutes = story.readTimeMinutes,
-                                onClick = { onOpenStory(story) },
-                                scopes = scopes,
-                                modifier =
-                                    Modifier
-                                        .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
-                                        .padding(horizontal = DesignTokens.Spacing.screen)
-                                        .staggeredEnter(index),
-                            )
-                        }
-                    }
-                }
-                for (index in rows.indices) {
-                    val row = rows[index] as? FeedRow.Day ?: continue
-                    storiesUpTo(index)
-                    stickyHeader(key = row.key, contentType = CONTENT_DAY) {
-                        touch(index)
-                        CollapsibleHeader(
-                            title = dayLabel(row.day, today),
-                            expanded = row.day !in collapsedDays,
-                            onExpandedChange = { onToggleDay(row.day) },
-                            modifier = Modifier.background(MaterialTheme.colorScheme.background),
+            fun storiesUpTo(end: Int) {
+                val first = next
+                if (end <= first) return
+                items(count = end - first, key = { rows[first + it]!!.key }, contentType = { CONTENT_STORY }) { offset ->
+                    val index = first + offset
+                    touch(index)
+                    (rows[index] as? FeedRow.Story)?.card?.let { story ->
+                        StoryCard(
+                            activityKey = story.activityKey,
+                            title = story.title,
+                            atAGlance = story.atAGlance,
+                            sectionLabel = story.sectionLabel,
+                            publishedLabel = RelativeTime.ago(at, story.publishedAt),
+                            readTimeMinutes = story.readTimeMinutes,
+                            onClick = { onOpenStory(story) },
+                            scopes = scopes,
+                            modifier =
+                                Modifier
+                                    .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
+                                    .padding(horizontal = DesignTokens.Spacing.screen)
+                                    .staggeredEnter(index),
                         )
                     }
-                    next = index + 1
                 }
-                storiesUpTo(rows.size)
-                when (val append = items.loadState.append) {
-                    LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
-                    is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
-                    else -> Unit
+            }
+            for (index in rows.indices) {
+                val row = rows[index] as? FeedRow.Day ?: continue
+                storiesUpTo(index)
+                stickyHeader(key = row.key, contentType = CONTENT_DAY) {
+                    touch(index)
+                    CollapsibleHeader(
+                        title = dayLabel(row.day, today),
+                        expanded = row.day !in collapsedDays,
+                        onExpandedChange = { onToggleDay(row.day) },
+                        modifier = Modifier.background(MaterialTheme.colorScheme.background),
+                    )
                 }
+                next = index + 1
+            }
+            storiesUpTo(rows.size)
+            when (val append = items.loadState.append) {
+                LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
+                is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
+                else -> Unit
             }
         }
     }
@@ -775,29 +699,23 @@ private fun AppendError(
     }
 }
 
-private val HERO_STAGE_HEIGHT = 232.dp
-private val HERO_PLAIN_HEIGHT = 128.dp
-private val HERO_LARGE_TEXT_EXTRA = 70.dp
-private val LIVE_DOT_RADIUS = 12.dp
-private val LIVE_ROW_HALF = 24.dp
-private const val HERO_RESIZE_MS = 350
+private val HEADER_HEIGHT = 56.dp
+private val HEADER_BUTTON_ROOM = 48.dp
 
-/** How fast the masthead fades as it collapses, and the point where it has faded out. */
-private const val HERO_FADE = 1.3f
-private const val HERO_GONE = 1f / HERO_FADE
+/** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */
+private val SHORT_WINDOW = 600.dp
+private val SHORT_STATE_HEIGHT = 240.dp
 private const val CONTENT_DAY = "day"
 private const val CONTENT_STORY = "story"
 private const val RESTORE_TIMEOUT_MS = 10_000L
 
-/** The open height of the masthead: the stage's, or just the text's; both grow with the user's font size. */
-private fun heroHeight(
-    stage: Boolean,
-    fontScale: Float,
-): Dp = (if (stage) HERO_STAGE_HEIGHT else HERO_PLAIN_HEIGHT) + HERO_LARGE_TEXT_EXTRA * (fontScale - 1f).coerceAtLeast(0f)
 private val SCENE_MAX_WIDTH = 360.dp
 private const val SKELETON_COUNT = 4
 private const val SKELETON_WITH_SCENE = 2
 private const val PULL_TIMEOUT_MS = 20_000L
+
+@Composable
+private fun isShortWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < SHORT_WINDOW
 
 /** "14:05" in the user's locale and zone: when the saved copy was fetched. */
 @Composable

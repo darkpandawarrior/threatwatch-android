@@ -264,7 +264,7 @@ internal class FakeDispatcher(
                     (isRansomware == null || s.isRansomware == isRansomware) &&
                     (hasActor == null || s.actorNames.isNotEmpty() == hasActor) &&
                     (from == null || !s.publishedAt.isBefore(from)) && (to == null || !s.publishedAt.isAfter(to)) &&
-                    (q.isEmpty() || listOf(s.title, s.atAGlance, s.summary).any { it.contains(q, ignoreCase = true) })
+                    (q.isEmpty() || (listOf(s.title, s.atAGlance, s.summary) + s.actorNames + s.malware + s.cves).any { it.contains(q, ignoreCase = true) })
             }
         val paged = paginate(hits, limit, offset)
         return if (expand) ok(pageDto(paged, true) { storyDto(it) }) else ok(pageDto(paged, false) { cardDto(it) })

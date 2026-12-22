@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -247,7 +250,7 @@ private fun NoRows(
     Column {
         Note(words, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (comparison == Comparison.Changed) {
-            TextButton(onClick = onRefresh) { Text(stringResource(R.string.radar_refresh)) }
+            TextButton(onClick = onRefresh, modifier = Modifier.alignWithText()) { Text(stringResource(R.string.radar_refresh)) }
         }
     }
 }
@@ -260,10 +263,12 @@ private fun StandoutRow(
 ) {
     val found = row.standout
     val span = windowLabel(window)
+    // A technique id on its own does not say what kind of thing it is.
+    val named = if (found.field == EntityField.Technique) stringResource(R.string.radar_technique_named, found.name) else found.name
     val sentence =
         when (found.change) {
-            Change.New -> pluralStringResource(R.plurals.radar_new, found.now, found.name, found.now, span)
-            Change.Up -> pluralStringResource(R.plurals.radar_up, found.now, found.name, found.now, found.before, span)
+            Change.New -> pluralStringResource(R.plurals.radar_new, found.now, named, found.now, span)
+            Change.Up -> pluralStringResource(R.plurals.radar_up, found.now, named, found.now, found.before, span)
         }
     Column(Modifier.fillMaxWidth()) {
         Tappable(stringResource(R.string.radar_open_value, found.name), { actions.onOpenValue(found.field, found.name) }) {
@@ -281,19 +286,21 @@ private fun StandoutRow(
                 TextButton(
                     onClick = { actions.onWatch(found.field, found.name) },
                     // Several rows have this button; TalkBack needs to say which name each one watches.
-                    modifier = Modifier.semantics { contentDescription = watch },
+                    modifier = Modifier.alignWithText().semantics { contentDescription = watch },
                 ) { Text(stringResource(R.string.radar_watch)) }
             }
             is Coverage.PausedOnly -> {
                 val only = coverage.by.singleOrNull()
                 if (only != null) {
                     Note(stringResource(R.string.radar_paused_one, only.name))
-                    TextButton(onClick = { actions.onOpenSubscription(only.id) }) {
+                    TextButton(onClick = { actions.onOpenSubscription(only.id) }, modifier = Modifier.alignWithText()) {
                         Text(stringResource(R.string.radar_open_subscription))
                     }
                 } else {
                     Note(stringResource(R.string.radar_paused_many))
-                    TextButton(onClick = actions.onOpenSubscriptions) { Text(stringResource(R.string.radar_open_subscriptions)) }
+                    TextButton(onClick = actions.onOpenSubscriptions, modifier = Modifier.alignWithText()) {
+                        Text(stringResource(R.string.radar_open_subscriptions))
+                    }
                 }
             }
         }
@@ -408,6 +415,9 @@ private fun Modifier.outdent() =
         layout(placeable.width - margin * 2, placeable.height) { placeable.placeRelative(-margin, 0) }
     }
 
+/** A text button pads its label; this takes that back so the label starts in line with the text above it. */
+private fun Modifier.alignWithText() = offset(x = -ButtonDefaults.TextButtonContentPadding.calculateLeftPadding(LayoutDirection.Ltr))
+
 /** The name in the colour that means it can be acted on. */
 @Composable
 private fun highlight(
@@ -443,7 +453,7 @@ private fun Failed(
 
 @Composable
 private fun ShowAll(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text(stringResource(R.string.radar_show_all)) }
+    TextButton(onClick = onClick, modifier = Modifier.alignWithText()) { Text(stringResource(R.string.radar_show_all)) }
 }
 
 @Composable

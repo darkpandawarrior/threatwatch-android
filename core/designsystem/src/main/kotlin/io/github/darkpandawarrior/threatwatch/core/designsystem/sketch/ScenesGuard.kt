@@ -13,62 +13,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 import kotlin.math.PI
 import kotlin.math.sin
 
-// ---- SentinelPatrol ----
-
-private const val PATROL_LOOP = 12000L
 private const val GROUND = 130f
-
-private val patrolPose =
-    poseTrack(PATROL_LOOP) {
-        clip(0, 2600, Poses.Walk)
-        at(3000, Poses.PeerLow)
-        at(4500, Poses.PeerLow)
-        at(4850, Poses.Idle)
-        clip(5000, 2400, Poses.Walk)
-        at(7600, Poses.LookLeft)
-        at(7900, Poses.LookLeft)
-        clip(8100, 3900, Poses.Walk)
-    }
-private val patrolX =
-    floatTrack(PATROL_LOOP) {
-        at(0, 30f)
-        at(2600, 160f, Ease.Linear)
-        at(5000, 160f, Ease.Linear)
-        at(7400, 320f, Ease.Linear)
-        at(8100, 320f, Ease.Linear)
-        at(12000, 30f, Ease.Linear)
-    }
-private val patrolFace =
-    floatTrack(PATROL_LOOP) {
-        at(0, 1f)
-        at(7700, -1f, Ease.Hold)
-        at(12000, -1f, Ease.Hold)
-    }
-
-/** The guard on his rounds past a padlocked gate: the subscriptions list's ambient scene. */
-@Composable
-fun SentinelPatrol(
-    modifier: Modifier = Modifier,
-    playing: Boolean = true,
-    description: String? = stringResource(R.string.sketch_patrol),
-) {
-    val guard = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(106.dp), 360f, 106f, description, playing, staticAtMs = 3700L, designTop = 36f) { f ->
-        val t = f.timeMs % PATROL_LOOP
-        val p = f.palette
-        drawGround(f.pen, GROUND, 6f, 354f)
-        // The gate post with its padlock.
-        roughLine(f.pen, Offset(208f, GROUND), Offset(208f, 84f), p.ink, f.pen.strokeWidth * 1.6f)
-        roughLine(f.pen, Offset(208f, 92f), Offset(224f, 92f), p.ink)
-        val rattle = bump(t, 3300L, 3900L)
-        drawPadlock(f.pen, 208f, 100f, 26f, open = rattle * 0.5f + if (t in 3300L..3900L) 0.15f * sin((t - 3300L) * 0.05f) else 0f, tint = p.warning)
-        val tick = drawOnFraction(t, 4000L, 450L) * (1f - between(t, 4700L, 5100L))
-        if (tick > 0f) roughPathOn(f.pen, Shapes.Tick, tick, Offset(208f, 66f), 0.45f, p.success, f.pen.strokeWidth * 1.8f)
-        val x = patrolX.sample(f.timeMs)
-        val right = patrolFace.sample(f.timeMs) > 0f
-        drawActor(f, guard, patrolPose, x, GROUND, 78f, right, if (t in 3000L..4500L) Expression.Alert else Expression.Neutral, Hat.Cap)
-    }
-}
 
 // ---- DetectiveSearch ----
 

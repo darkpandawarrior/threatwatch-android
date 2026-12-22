@@ -6,6 +6,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -124,7 +126,7 @@ fun DrawScope.drawRadarScope(
     }
 }
 
-/** Expanding ping rings around (cx, cy); [t] 0..1 loops. */
+/** Expanding ping rings around (cx, cy); [t] 0..1 loops. One ring is built for each wobble and drawn at every size. */
 fun DrawScope.drawPing(
     pen: RoughPen,
     cx: Float,
@@ -134,10 +136,16 @@ fun DrawScope.drawPing(
     color: Color,
 ) {
     for (i in 0..1) {
-        val f = (t + i * 0.5f) % 1f
-        roughCircle(pen, Offset(cx, cy), maxR * f, color.fade(1f - f), pen.strokeWidth * (1.4f - f))
+        // In steps, so the stroke widths that undo the scale stay a small set too.
+        val f = ((t + i * 0.5f) % 1f * PING_STEPS).toInt() / PING_STEPS.toFloat()
+        if (f <= 0f) continue
+        translate(cx, cy) {
+            scale(f, Offset.Zero) { roughCircle(pen, Offset.Zero, maxR, color.fade(1f - f), pen.strokeWidth * (1.4f - f) / f) }
+        }
     }
 }
+
+private const val PING_STEPS = 24
 
 /** A radar dish on a mast. */
 fun DrawScope.drawDish(
@@ -313,24 +321,6 @@ fun DrawScope.drawBin(
     }
 }
 
-/** A flag on a pole planted at (cx, groundY); [flip] alternates the cloth shape for a wave. */
-fun DrawScope.drawFlag(
-    pen: RoughPen,
-    cx: Float,
-    groundY: Float,
-    size: Float,
-    flip: Boolean,
-    tint: Color,
-    color: Color = pen.color,
-) {
-    val s = size / 100f
-    val base = Offset(cx, groundY - 26f * s)
-    roughLine(pen, Offset(cx, groundY), at(base.x, base.y, 0f, -46f, s), color, pen.strokeWidth * 1.3f)
-    val cloth = if (flip) Shapes.FlagB else Shapes.FlagA
-    hachureFill(pen, cloth, base, s, tint.fade(0.6f))
-    roughPath(pen, cloth, base, s, color)
-}
-
 /** An envelope torn in two, the halves drifting apart by [apart] units. */
 fun DrawScope.drawBrokenEnvelope(
     pen: RoughPen,
@@ -443,28 +433,6 @@ fun DrawScope.drawBoard(
         }
         drawCircle(tint, pen.strokeWidth * 1.1f, Offset(nx, ny - 11f * noteS))
     }
-}
-
-/** A lattice watch tower with its platform at the top; returns the platform height above [groundY]. */
-fun DrawScope.drawTower(
-    pen: RoughPen,
-    cx: Float,
-    groundY: Float,
-    height: Float,
-    color: Color = pen.color,
-): Float {
-    val s = height / 80f
-    val p = Offset(cx, groundY)
-    roughPath(pen, Shapes.TowerLegL, p, s, color, pen.strokeWidth * 1.2f)
-    roughPath(pen, Shapes.TowerLegR, p, s, color, pen.strokeWidth * 1.2f)
-    for (i in 1..3) {
-        val y = -i * 20f
-        val half = 22f - i * 3.4f
-        roughLine(pen, at(cx, groundY, -half, y, s), at(cx, groundY, half, y, s), color.fade(0.8f), pen.strokeWidth * 0.9f)
-        roughLine(pen, at(cx, groundY, -half, y, s), at(cx, groundY, half - 3.4f, y - 20f, s), color.fade(0.5f), pen.strokeWidth * 0.7f)
-    }
-    roughLine(pen, at(cx, groundY, -26f, -80f, s), at(cx, groundY, 26f, -80f, s), color, pen.strokeWidth * 1.6f)
-    return 80f * s
 }
 
 fun DrawScope.drawPlane(
@@ -597,62 +565,5 @@ fun DrawScope.drawGround(
     while (x < x1 - 8f) {
         roughLine(pen, Offset(x, y + 3f), Offset(x - 8f, y + 9f), color.fade(0.28f), pen.strokeWidth * 0.7f)
         x += 46f
-    }
-}
-
-/**
- * A hand lantern whose body is centred on (cx, cy): a ring handle, a caged box and a flame. [flicker] 0..1 breathes
- * the flame and the three soft halos, which are filled discs in [glow] (a lit patch of ground, not a drawn outline).
- */
-fun DrawScope.drawLantern(
-    pen: RoughPen,
-    cx: Float,
-    cy: Float,
-    size: Float,
-    flicker: Float,
-    glow: Color,
-    color: Color = pen.color,
-) {
-    val w = size * 0.46f
-    val h = size * 0.62f
-    val breathe = 0.85f + 0.3f * flicker
-    drawCircle(glow.fade(0.07f), size * 1.9f * breathe, Offset(cx, cy))
-    drawCircle(glow.fade(0.11f), size * 1.15f * breathe, Offset(cx, cy))
-    drawCircle(glow.fade(0.2f), size * 0.62f * breathe, Offset(cx, cy))
-    roughRect(pen, Offset(cx - w / 2f, cy - h / 2f), Size(w, h), color, pen.strokeWidth)
-    roughLine(pen, Offset(cx - w * 0.3f, cy - h / 2f), Offset(cx, cy - h / 2f - size * 0.2f), color)
-    roughLine(pen, Offset(cx, cy - h / 2f - size * 0.2f), Offset(cx + w * 0.3f, cy - h / 2f), color)
-    roughLine(pen, Offset(cx - w / 2f - 1f, cy + h / 2f), Offset(cx + w / 2f + 1f, cy + h / 2f), color, pen.strokeWidth * 1.4f)
-    drawCircle(glow, size * 0.1f * breathe, Offset(cx, cy + h * 0.1f))
-}
-
-/**
- * A telescope: three tapering tubes from the eyepiece at ([x], [y]) along [angleDeg] (0 is +x, negative is up),
- * a lens ring at the far end and a glint on it ([glint] 0..1).
- */
-fun DrawScope.drawSpyglass(
-    pen: RoughPen,
-    x: Float,
-    y: Float,
-    length: Float,
-    angleDeg: Float,
-    glint: Float,
-    glass: Color,
-    color: Color = pen.color,
-) {
-    val origin = Offset(x, y)
-    rotate(angleDeg, origin) {
-        val cuts = floatArrayOf(0f, 0.34f, 0.68f, 1f)
-        val heights = floatArrayOf(length * 0.12f, length * 0.17f, length * 0.23f)
-        for (i in 0..2) {
-            val a = x + cuts[i] * length
-            val b = x + cuts[i + 1] * length
-            roughRect(pen, Offset(a, y - heights[i] / 2f), Size(b - a, heights[i]), color, pen.strokeWidth)
-        }
-        val tip = Offset(x + length, y)
-        roughLine(pen, Offset(tip.x, y - heights[2] * 0.62f), Offset(tip.x, y + heights[2] * 0.62f), color, pen.strokeWidth * 1.5f)
-        if (glint > 0f) {
-            roughLine(pen, Offset(tip.x + 3f, y - heights[2] * 0.4f), Offset(tip.x + 9f, y - heights[2] * 0.9f), glass.fade(glint), pen.strokeWidth * 1.3f)
-        }
     }
 }

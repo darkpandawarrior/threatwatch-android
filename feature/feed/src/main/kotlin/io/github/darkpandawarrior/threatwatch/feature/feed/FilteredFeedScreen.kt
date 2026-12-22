@@ -59,6 +59,7 @@ fun FilteredFeedDestination(
     modifier: Modifier = Modifier,
     onUnreadableFilters: () -> Unit = {},
     viewModel: FeedViewModel = hiltViewModel(),
+    now: () -> Instant = Instant::now,
 ) {
     if (viewModel.unreadableRoute) {
         LaunchedEffect(Unit) {
@@ -89,6 +90,7 @@ fun FilteredFeedDestination(
         onToggleDay = viewModel::onToggleDay,
         picker = PickerUi(pickerField, pickerQuery, pickerOptions),
         onPicker = viewModel::onPicker,
+        now = now,
     )
 }
 
@@ -131,9 +133,8 @@ internal fun FilteredFeedScreen(
             CannotWatchLine(watch, filters)
             FeedBody(
                 items,
-                // No masthead here, so nothing takes part in the list's scrolling.
-                heroScroll = NoScrollPartner,
-                onPulled = {},
+                // No collapsing header here, so nothing takes part in the list's scrolling.
+                headerScroll = NoScrollPartner,
                 onRetrySections = onRetrySections,
                 modifier = Modifier.weight(1f),
             ) {

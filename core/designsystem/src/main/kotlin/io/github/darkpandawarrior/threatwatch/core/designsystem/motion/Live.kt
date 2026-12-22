@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -27,34 +28,32 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SKETCH_PLAY_MS
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.rememberSketchClock
 
 /**
- * One shared heartbeat: a 0..1 phase that restarts every 1.4 s. The LIVE dot and the hero's pencil ping both read the
- * same value, so the two pulse as one. Always 0 under reduced motion. Read it in a draw block, never in composition.
+ * A 0..1 phase that restarts every 1.4 s, on the clock the scenes use, so it updates no oftener and comes to rest
+ * when they do. 0 at rest and under reduced motion. Read it in a draw block, never in composition.
  */
 @Composable
-fun rememberHeartbeat(): State<Float> {
+internal fun rememberHeartbeat(): State<Float> {
     if (LocalReducedMotion.current) return remember { mutableFloatStateOf(0f) }
-    val t = rememberInfiniteTransition(label = "heartbeat")
-    return t.animateFloat(
-        0f,
-        1f,
-        infiniteRepeatable(tween(PULSE_MS, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "heartbeatPhase",
-    )
+    val clock = rememberSketchClock(boil = false)
+    return remember(clock) {
+        derivedStateOf {
+            if (clock.timeMs >= SKETCH_PLAY_MS) 0f else FastOutSlowInEasing.transform(clock.timeMs % PULSE_MS / PULSE_MS.toFloat())
+        }
+    }
 }
 
-/**
- * A dot with a ring that pulses outward: "this is live". Decorative (hidden from TalkBack); static under reduced motion.
- * Pass a shared [beat] (see [rememberHeartbeat]) to pulse in step with something else; by default it keeps its own.
- */
+/** A dot with a ring that pulses outward: "this is live". Decorative (hidden from TalkBack); static under reduced motion. */
 @Composable
 fun PulseDot(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
     size: Dp = 8.dp,
-    beat: State<Float> = rememberHeartbeat(),
 ) {
+    val beat = rememberHeartbeat()
     Box(
         modifier
             .size(size * 3)

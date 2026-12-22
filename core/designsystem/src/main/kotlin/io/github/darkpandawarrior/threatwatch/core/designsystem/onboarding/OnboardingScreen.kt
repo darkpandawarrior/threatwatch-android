@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,8 +16,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
@@ -30,11 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -45,25 +44,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.PageIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.NotificationPermissionState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.notificationSettingsIntent
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.rememberNotificationPermissionState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OnboardNotify
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OnboardSubscribe
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OnboardWatch
-import kotlinx.coroutines.launch
 
-/** Three pages, in order. */
-const val ONBOARDING_PAGES = 3
+/** Below this height the drawing would leave the words no room. */
+private val SCENE_MIN_HEIGHT = 320.dp
 
 /**
- * The first-run intro: a pager of three pencil scenes (watch, subscribe, notify). The illustration drifts at half
- * the pager's speed and the words at full speed, so the pages feel layered. The last page holds the real
- * notification step: asking is the main action until the user has answered, and "Not now" always finishes. Stateless: [notification] and the two callbacks come from
- * [OnboardingDestination] (or a test).
+ * The first-run intro, one page: what the app does, and the real notification step. Asking is the main action until the
+ * user has answered, and "Not now" always finishes. The words scroll, and the drawing steps aside in a short window.
+ * Stateless: [notification] and the two callbacks come from [OnboardingDestination] (or a test).
  */
 @Composable
 fun OnboardingScreen(
@@ -72,49 +64,48 @@ fun OnboardingScreen(
     onOpenNotificationSettings: () -> Unit,
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
-    initialPage: Int = 0,
 ) {
-    val pager = rememberPagerState(initialPage = initialPage, pageCount = { ONBOARDING_PAGES })
-    val scope = rememberCoroutineScope()
-    val last = pager.currentPage == ONBOARDING_PAGES - 1
-    val asking = last && notification == NotificationPermissionState.CanAsk
+    val asking = notification == NotificationPermissionState.CanAsk
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = DesignTokens.Spacing.xxl)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                HelpIconButton(
-                    title = stringResource(R.string.onb_help_title),
-                    items = listOf(HelpItem(stringResource(R.string.onb_help_heading), stringResource(R.string.onb_help_body))),
-                )
-                // Keeps its space on the last page so the layout does not jump.
-                TextButton(onClick = onFinish, enabled = !last) { Text(if (last) "" else stringResource(R.string.onb_skip)) }
-            }
-            HorizontalPager(pager, Modifier.weight(1f)) { page ->
-                // How far this page is from centre, in pages: 0 centred, 1 one page to the right.
-                val offset = (page - pager.currentPage) - pager.currentPageOffsetFraction
-                OnboardingPage(page, offset, notification, onAllowNotifications, onOpenNotificationSettings)
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val room = maxHeight
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = room),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    if (room >= SCENE_MIN_HEIGHT) {
+                        OnboardNotify(Modifier.widthIn(max = 360.dp))
+                        Spacer(Modifier.height(DesignTokens.Spacing.xxl))
+                    }
+                    Text(
+                        stringResource(R.string.onb_notify_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Spacer(Modifier.height(DesignTokens.Spacing.m))
+                    Text(
+                        stringResource(R.string.onb_notify_body),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (!asking) {
+                        Spacer(Modifier.height(DesignTokens.Spacing.xxl))
+                        NotificationStep(notification, onAllowNotifications, onOpenNotificationSettings)
+                    }
+                }
             }
             Column(Modifier.fillMaxWidth().padding(vertical = DesignTokens.Spacing.l), horizontalAlignment = Alignment.CenterHorizontally) {
-                PageIndicator(pager.currentPage, ONBOARDING_PAGES)
-                Spacer(Modifier.height(DesignTokens.Spacing.l))
                 Button(
-                    onClick = {
-                        when {
-                            asking -> onAllowNotifications()
-                            last -> onFinish()
-                            else -> scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
-                        }
-                    },
+                    onClick = if (asking) onAllowNotifications else onFinish,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) {
-                    val label =
-                        when {
-                            asking -> R.string.onb_notify_allow
-                            last -> R.string.onb_done
-                            else -> R.string.onb_next
-                        }
-                    Text(stringResource(label), textAlign = TextAlign.Center)
+                    Text(stringResource(if (asking) R.string.onb_notify_allow else R.string.onb_done), textAlign = TextAlign.Center)
                 }
-                // Keeps its space on every page so the button above does not move.
+                // Keeps its space once answered so the button above does not move.
                 Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                     if (asking) TextButton(onClick = onFinish) { Text(stringResource(R.string.onb_not_now)) }
                 }
@@ -122,42 +113,6 @@ fun OnboardingScreen(
         }
     }
 }
-
-@Composable
-private fun OnboardingPage(
-    page: Int,
-    offset: Float,
-    notification: NotificationPermissionState,
-    onAllow: () -> Unit,
-    onOpenSettings: () -> Unit,
-) {
-    val title = stringResource(listOf(R.string.onb_watch_title, R.string.onb_subscribe_title, R.string.onb_notify_title)[page])
-    val body = stringResource(listOf(R.string.onb_watch_body, R.string.onb_subscribe_body, R.string.onb_notify_body)[page])
-    Column(
-        Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        // The pager already moves the page 1x; pulling the picture back by half of that makes it travel at 0.5x.
-        Column(Modifier.graphicsLayer { translationX = -offset * size.width * PARALLAX }) {
-            when (page) {
-                0 -> OnboardWatch(Modifier.widthIn(max = 360.dp))
-                1 -> OnboardSubscribe(Modifier.widthIn(max = 360.dp))
-                else -> OnboardNotify(Modifier.widthIn(max = 360.dp))
-            }
-        }
-        Spacer(Modifier.height(DesignTokens.Spacing.xxl))
-        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
-        Spacer(Modifier.height(DesignTokens.Spacing.m))
-        Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        if (page == ONBOARDING_PAGES - 1) {
-            Spacer(Modifier.height(DesignTokens.Spacing.xxl))
-            NotificationStep(notification, onAllow, onOpenSettings)
-        }
-    }
-}
-
-private const val PARALLAX = 0.5f
 
 /** The real permission step: ask, or say it is on, or point at settings. Always optional. */
 @Composable

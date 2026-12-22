@@ -48,8 +48,9 @@ interface NewsRepository {
     suspend fun cachedHead(limit: Int): List<StoryCard>
 
     /**
-     * Fetches the first page and replaces the saved copy, exactly like a pull to refresh, unless the copy is still fresh.
-     * True when the saved copy is fresh afterwards, false when the server could not be reached. For the widget's worker.
+     * Fetches the first page and replaces the saved copy, unless the copy is still fresh or an open list has read past
+     * its first page. False only when the server could not be reached, so there is something to retry. Never touches
+     * [feedTotal]. For the widget's worker.
      */
     suspend fun refreshHead(): Boolean
 

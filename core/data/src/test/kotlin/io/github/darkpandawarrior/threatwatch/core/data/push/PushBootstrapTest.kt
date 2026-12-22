@@ -6,6 +6,8 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
 import io.github.darkpandawarrior.threatwatch.core.data.device.RecordingScheduler
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.appScope
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,6 +40,17 @@ class PushBootstrapTest {
             val store = InMemoryPushTokenStore(PushTokenState(latestToken = "same"))
             bootstrap(store) { "same" }.run()
             assertEquals(emptyList(), scheduler.calls.toList())
+        }
+
+    @Test
+    fun `start leaves the first frame alone before it reads the token`() =
+        runTest {
+            var reads = 0
+            bootstrap(InMemoryPushTokenStore()) { reads++; "new" }.start()
+            advanceTimeBy(1_000)
+            assertEquals(0, reads)
+            advanceUntilIdle()
+            assertEquals(1, reads)
         }
 
     @Test

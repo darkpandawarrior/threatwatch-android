@@ -26,6 +26,7 @@ import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
 import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,8 @@ import kotlinx.coroutines.flow.map
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 
 /**
  * [NewsRepository] over Retrofit, with a Room cache behind two reads. There is no `withContext(Dispatchers.IO)`:
@@ -60,6 +63,9 @@ class NewsRepositoryImpl
         private val total = MutableStateFlow<Int?>(null)
         override val feedTotal: StateFlow<Int?> = total.asStateFlow()
 
+        /** Lists of the saved copy that are open in this process. */
+        private val savedListReaders = AtomicInteger()
+
         private val _freshness = MutableStateFlow<FeedFreshness>(FeedFreshness.Live)
         override val freshness: StateFlow<FeedFreshness> = _freshness.asStateFlow()
 
@@ -80,7 +86,10 @@ class NewsRepositoryImpl
                 remoteMediator =
                     FeedRemoteMediator(api, feedDao, reporter, System::currentTimeMillis, onTotal = { total.value = it }, onFreshness = { _freshness.value = it }),
                 pagingSourceFactory = feedDao::pagingSource,
-            ).flow.map { data -> data.map { it.toModel() } }
+            ).flow
+                .map { data -> data.map { it.toModel() } }
+                .onStart { savedListReaders.incrementAndGet() }
+                .onCompletion { savedListReaders.decrementAndGet() }
 
         private fun networkFeed(
             query: FeedQuery,
@@ -106,9 +115,12 @@ class NewsRepositoryImpl
                     val page = result.value
                     val next = if (page.hasNext && page.items.isNotEmpty()) page.items.size else null
                     val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = i, cachedAt = stamp) }
-                    // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens.
-                    feedDao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
-                    total.value = page.count
+                    // Replacing a list that was read past its first page would cut it short under the reader, so it is
+                    // left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
+                    val beingRead = savedListReaders.get() > 0 && feedDao.count() > PAGE_SIZE
+                    // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens. The
+                    // total belongs to the list on screen, which reads it from the saved copy itself.
+                    if (!beingRead) feedDao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
                     true
                 }
             }

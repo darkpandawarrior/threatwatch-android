@@ -6,6 +6,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,7 +33,11 @@ class PushBootstrap
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         fun start() {
-            scope.launch { run() }
+            scope.launch {
+                // Firebase's first call takes locks the main thread can wait on, so it waits for the first frame.
+                delay(AFTER_FIRST_FRAME_MS)
+                run()
+            }
         }
 
         internal suspend fun run() {
@@ -49,5 +54,6 @@ class PushBootstrap
 
         private companion object {
             const val TAG = "PushBootstrap"
+            const val AFTER_FIRST_FRAME_MS = 3_000L
         }
     }

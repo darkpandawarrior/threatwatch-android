@@ -17,6 +17,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceRepositoryI
 import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceWorkScheduler
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.data.device.WorkManagerDeviceWorkScheduler
+import io.github.darkpandawarrior.threatwatch.core.data.emptyIfDamaged
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.PauseSender
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.ReporterSubscriptionErrorSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionControlsImpl
@@ -29,7 +30,7 @@ import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import javax.inject.Singleton
 
 /** Creates `push_token.preferences_pb`. Private: the store is the only reader. */
-private val Context.pushTokenDataStore: DataStore<Preferences> by preferencesDataStore(name = "push_token")
+private val Context.pushTokenDataStore: DataStore<Preferences> by preferencesDataStore(name = "push_token", corruptionHandler = emptyIfDamaged)
 
 /**
  * Bindings for the subscription and device data, separate from the news `DataModule`.

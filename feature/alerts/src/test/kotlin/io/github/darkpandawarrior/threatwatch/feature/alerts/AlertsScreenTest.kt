@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasScrollAction
@@ -102,6 +103,14 @@ class AlertsScreenTest {
             scrollTo(it.title)
             rule.onNodeWithText(it.title).assertExists()
         }
+    }
+
+    @Test
+    fun theHeaderIsOnlyWhatItSaysInWords() {
+        rule.setScreen { Screen() }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("publish", substring = true, ignoreCase = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Help", substring = true).assertDoesNotExist()
     }
 
     @Test

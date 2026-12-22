@@ -7,12 +7,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.darkpandawarrior.threatwatch.core.data.emptyIfDamaged
 import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.installDataStore: DataStore<Preferences> by preferencesDataStore(name = "install")
+private val Context.installDataStore: DataStore<Preferences> by preferencesDataStore(name = "install", corruptionHandler = emptyIfDamaged)
 
 /** The anonymous install id. An interface so a screen's tests do not need DataStore. */
 fun interface InstallIdSource {

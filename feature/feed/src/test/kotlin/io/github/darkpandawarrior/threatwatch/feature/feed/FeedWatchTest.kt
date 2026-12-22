@@ -23,7 +23,6 @@ import io.github.darkpandawarrior.threatwatch.core.model.DataException
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.testing.card
-import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +35,7 @@ import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What the main feed shows above and over its list: the status word, the masthead's scene and the Watch button. */
+/** What the main feed shows above and over its list: the status word, the story count and the Watch button. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")
@@ -95,28 +94,12 @@ class FeedWatchTest {
     /** Whether the button is showing its word, which screen readers are not given. */
     private fun watchWords() = rule.onAllNodes(hasText("Watch"), useUnmergedTree = true).fetchSemanticsNodes().size
 
-    private fun counted() = rule.onAllNodes(hasContentDescription("80 stories")).fetchSemanticsNodes().size
+    private fun counted() = count("80 stories")
 
     @Test
-    fun theStageBelongsToTheWholeFeedOnly() {
-        show()
-        assertEquals(1, rule.sketchCount("sketch:full"))
-
-        filters = FeedFilters(ransomware = true)
-        rule.waitForIdle()
-        assertEquals(0, rule.sketchCount("sketch:full"), "a filter takes the stage down")
-
-        filters = FeedFilters()
-        section = "ransomware_activity"
-        rule.waitForIdle()
-        assertEquals(0, rule.sketchCount("sketch:full"), "so does a section")
-    }
-
-    @Test
-    fun aSearchTakesTheStageDownToo() {
+    fun aSearchAloneIsNotSomethingToWatch() {
         show(query = "vpn")
-        assertEquals(0, rule.sketchCount("sketch:full"))
-        assertEquals(0, watchButtons(), "a search alone is not something to watch")
+        assertEquals(0, watchButtons())
     }
 
     @Test
