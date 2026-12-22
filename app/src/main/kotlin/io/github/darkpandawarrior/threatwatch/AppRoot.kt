@@ -128,7 +128,7 @@ private val topLevelDestinations: List<TopLevel> =
  * The app shell: navigation along the bottom, or down the side of a phone held sideways, around a type-safe NavHost, all wrapped in one `SharedTransitionLayout`
  * so a story card's title and section chip fly into the detail screen. Destination transitions use the
  * expressive spatial spring (and are cut under reduced motion); predictive back is enabled in the manifest.
- * The shared-bounds wiring is adapted from the Mileway app's root.
+ * The shared-bounds wiring is adapted from the author's earlier code.
  */
 @Composable
 fun AppRoot(

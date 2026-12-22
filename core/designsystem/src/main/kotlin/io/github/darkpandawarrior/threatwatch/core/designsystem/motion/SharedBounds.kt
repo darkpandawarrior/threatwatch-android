@@ -19,7 +19,7 @@ class SharedScopes(
 
 /**
  * Marks this node as one end of a shared bounds transition. Null-safe: with no [scopes], or under reduced
- * motion, it is a no-op. Adapted from the Mileway app's `WhatsNewSharedBounds`.
+ * motion, it is a no-op. Adapted from the author's earlier code.
  */
 @Composable
 fun Modifier.storySharedBounds(

@@ -10,7 +10,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 
 /**
  * Colours that have no Material role slot: status states and the ransomware marker. Provided once by `ThreatWatchTheme`, read through [ThreatColors] so screens never hard-code a hex.
- * Shape adapted from kmp-toolkit's `SemanticColors`, without its multi-variant machinery.
+ * Shape adapted from the author's earlier code, without its multi-variant machinery.
  */
 @Immutable
 data class SemanticColors(

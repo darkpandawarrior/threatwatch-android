@@ -4,8 +4,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 /**
- * Shared spacing (a 4dp scale), shape and size values. Trimmed from kmp-toolkit's set to what this app
- * uses. Add a token here once a second screen needs it.
+ * Shared spacing (a 4dp scale), shape and size values, adapted from the author's earlier code and trimmed to what
+ * this app uses. Add a token here once a second screen needs it.
  */
 object DesignTokens {
     object Spacing {
