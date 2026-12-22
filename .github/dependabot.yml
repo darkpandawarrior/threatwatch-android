@@ -1,0 +1,24 @@
+# Weekly. Minor and patch updates arrive as one pull request per ecosystem; a major update gets its own.
+version: 2
+updates:
+  # Reads gradle/libs.versions.toml and the build files, and updates the wrapper.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      gradle-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+  # Moves the pinned commit SHA and the version comment beside it together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ['*']
