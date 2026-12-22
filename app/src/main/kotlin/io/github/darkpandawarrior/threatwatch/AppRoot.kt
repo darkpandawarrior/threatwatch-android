@@ -70,7 +70,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AdaptiveListDetail
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.rememberIsExpandedWidth
+import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailPane
 import io.github.darkpandawarrior.threatwatch.core.data.push.ThreatWatchChannels
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
@@ -215,15 +218,39 @@ fun AppRoot(
                         popExitTransition = { popExit },
                     ) {
                         composable<FeedRoute> {
-                            FeedDestination(
-                                onOpenSettings = { showSettings = true },
-                                searchRequested = searchRequested,
-                                onSearchRequestHandled = { searchRequested = false },
-                                onOpenStory = { card ->
-                                    navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
-                                },
-                                scopes = SharedScopes(sharedTransition, this),
-                            )
+                            val onSearchHandled = { searchRequested = false }
+                            if (rememberIsExpandedWidth()) {
+                                // Tablet, unfolded foldable, desktop window: the feed and the story it opened side by side.
+                                // The story is a pane here, not a route, so there is no shared-element flight between them.
+                                AdaptiveListDetail(
+                                    list = { select ->
+                                        FeedDestination(
+                                            onOpenSettings = { showSettings = true },
+                                            searchRequested = searchRequested,
+                                            onSearchRequestHandled = onSearchHandled,
+                                            onOpenStory = { card -> select(card.activityKey) },
+                                        )
+                                    },
+                                    detail = { key, back -> StoryDetailPane(activityKey = key, onBack = back) },
+                                    placeholder = {
+                                        EmptyState(
+                                            title = stringResource(R.string.pane_pick_title),
+                                            body = stringResource(R.string.pane_pick_body),
+                                            icon = Icons.Filled.Home,
+                                        )
+                                    },
+                                )
+                            } else {
+                                FeedDestination(
+                                    onOpenSettings = { showSettings = true },
+                                    searchRequested = searchRequested,
+                                    onSearchRequestHandled = onSearchHandled,
+                                    onOpenStory = { card ->
+                                        navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
+                                    },
+                                    scopes = SharedScopes(sharedTransition, this),
+                                )
+                            }
                         }
                         composable<StoryRoute> {
                             StoryDetailDestination(onBack = navController::navigateUp, scopes = SharedScopes(sharedTransition, this))

@@ -47,7 +47,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.os.bundleOf
+import android.content.ContextWrapper
+import androidx.activity.ComponentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipCascade
@@ -94,6 +103,27 @@ fun StoryDetailDestination(
         modifier = modifier,
         scopes = scopes,
     )
+}
+
+/**
+ * The story as one pane of a list-detail layout, where there is no route to carry its arguments: the view model is
+ * created per story key with the same default arguments a [StoryRoute] would have supplied.
+ */
+@Composable
+fun StoryDetailPane(
+    activityKey: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val owner = checkNotNull(LocalViewModelStoreOwner.current) { "no ViewModelStoreOwner" }
+    val base = (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras ?: CreationExtras.Empty
+    val extras = MutableCreationExtras(base).apply { this[DEFAULT_ARGS_KEY] = bundleOf(StoryRoute.Args.ACTIVITY_KEY to activityKey) }
+    // The store is the host screen's (the models go when it does); the factory is the activity's, which is the Hilt-aware one
+    // (a NavBackStackEntry's own default factory cannot build an @HiltViewModel).
+    val activity = generateSequence(LocalContext.current) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().first()
+    val viewModel: StoryDetailViewModel =
+        viewModel(owner, key = "story-pane-$activityKey", factory = activity.defaultViewModelProviderFactory, extras = extras)
+    StoryDetailDestination(onBack = onBack, modifier = modifier, viewModel = viewModel)
 }
 
 @Composable

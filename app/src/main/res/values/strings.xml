@@ -18,4 +18,6 @@
     <string name="widget_empty">Open ThreatWatch once to load the latest threats.</string>
     <string name="widget_open_app">Open ThreatWatch</string>
     <string name="widget_story_meta">%1$s \u00b7 %2$s</string>
+    <string name="pane_pick_title">Pick a story</string>
+    <string name="pane_pick_body">Choose a story from the feed to read it here.</string>
 </resources>
