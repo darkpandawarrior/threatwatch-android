@@ -1,8 +1,10 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.ApiHarness
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionCache
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.cardJson
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.pageJson
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.subJson
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
@@ -16,7 +18,8 @@ import java.util.concurrent.TimeUnit
 
 class InsightRepositoryTest {
     private val harness = ApiHarness()
-    private val repository = InsightRepositoryImpl(harness.api, NoOpErrorReporter)
+    private val cache = SubscriptionCache()
+    private val repository = InsightRepositoryImpl(harness.api, NoOpErrorReporter, cache)
     private val from = Instant.parse("2026-12-15T03:30:00Z")
     private val to = Instant.parse("2026-12-22T03:30:00Z")
 
@@ -55,5 +58,85 @@ class InsightRepositoryTest {
         runTest {
             harness.enqueue("{}", code = 500)
             assertEquals(Outcome.Failure(DataError.Network.Server(500)), repository.cardsIn(filters, from, to))
+        }
+
+    private fun storyJson(key: String) =
+        """{"activity_key":"$key","title":"T $key","section_label":"Ransomware","published_ts":"2026-12-20T10:00:00Z",""" +
+            """"actor_names":["Akira"]}"""
+
+    private fun storyPage(
+        keys: IntRange,
+        count: Int,
+        hasNext: Boolean,
+    ) = pageJson(keys.map { storyJson("s$it") }, hasNext).replace(Regex("\"count\":\\d+"), "\"count\":$count")
+
+    private fun requestedUrl() = checkNotNull(harness.server.takeRequest(5, TimeUnit.SECONDS)).requestUrl!!
+
+    @Test
+    fun `a window is read in pages of expanded stories between the two times`() =
+        runTest {
+            harness.enqueue(storyPage(0..49, count = 60, hasNext = true))
+            harness.enqueue(storyPage(50..59, count = 60, hasNext = false))
+
+            val sample = (repository.storiesIn(from, to) as Outcome.Success).value
+
+            assertEquals(60, sample.stories.size)
+            assertEquals(60, sample.serverCount)
+            assertEquals(listOf("Akira"), sample.stories.first().actorNames)
+            val first = requestedUrl()
+            assertEquals("true", first.queryParameter("is_expand"))
+            assertEquals("50", first.queryParameter("limit"))
+            assertEquals("0", first.queryParameter("offset"))
+            assertEquals("2026-12-15T03:30:00Z", first.queryParameter("published_from"))
+            assertEquals("2026-12-22T03:30:00Z", first.queryParameter("published_to"))
+            assertEquals("50", requestedUrl().queryParameter("offset"))
+        }
+
+    @Test
+    fun `no more than four pages are read, and the server's count says what was left`() =
+        runTest {
+            repeat(5) { harness.enqueue(storyPage(it * 50 until (it + 1) * 50, count = 640, hasNext = true)) }
+
+            val sample = (repository.storiesIn(from, to) as Outcome.Success).value
+
+            assertEquals(200 to 640, sample.stories.size to sample.serverCount)
+            assertEquals(4, harness.server.requestCount)
+        }
+
+    @Test
+    fun `a window that fails part way is a failure`() =
+        runTest {
+            harness.enqueue(storyPage(0..49, count = 60, hasNext = true))
+            harness.enqueue("{}", code = 500)
+            assertEquals(Outcome.Failure(DataError.Network.Server(500)), repository.storiesIn(from, to))
+        }
+
+    @Test
+    fun `every page of subscriptions is read and remembered`() =
+        runTest {
+            harness.enqueue(pageJson(listOf(subJson("a")), hasNext = true))
+            harness.enqueue(pageJson(listOf(subJson("b", paused = true)), hasNext = false))
+
+            val all = (repository.allSubscriptions() as Outcome.Success).value
+
+            assertEquals(listOf("a", "b"), all.map { it.id })
+            assertEquals(true, cache["b"]?.isPaused)
+            assertEquals("0", requestedUrl().queryParameter("offset"))
+            assertEquals("1", requestedUrl().queryParameter("offset"))
+        }
+
+    @Test
+    fun `a failed second page of subscriptions fails the whole list`() =
+        runTest {
+            harness.enqueue(pageJson(listOf(subJson("a")), hasNext = true))
+            harness.enqueue("{}", code = 500)
+            assertEquals(Outcome.Failure(DataError.Network.Server(500)), repository.allSubscriptions())
+        }
+
+    @Test
+    fun `a page that promises more and brings nothing fails the list`() =
+        runTest {
+            harness.enqueue(pageJson(emptyList(), hasNext = true))
+            assertEquals(Outcome.Failure(DataError.Network.Unknown), repository.allSubscriptions())
         }
 }

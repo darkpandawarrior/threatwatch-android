@@ -77,6 +77,8 @@ interface ThreatWatchApi {
         @Query("offset") offset: Int? = null,
         @Query("section_key") sectionKeys: List<String>? = null,
         @Query("q") q: String? = null,
+        @Query("published_from") publishedFrom: String? = null,
+        @Query("published_to") publishedTo: String? = null,
     ): PageDto<StoryDto>
 
     // 4

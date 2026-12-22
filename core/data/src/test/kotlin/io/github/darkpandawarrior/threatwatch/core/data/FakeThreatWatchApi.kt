@@ -78,7 +78,14 @@ class FakeThreatWatchApi(var stories: List<StoryCardDto> = emptyList()) : Threat
         q: String?,
     ): FilterOptionsDto = failure?.let { throw it } ?: FilterOptionsDto(emptyList())
 
-    override suspend fun getFeedExpanded(limit: Int?, offset: Int?, sectionKeys: List<String>?, q: String?): PageDto<StoryDto> = unused()
+    override suspend fun getFeedExpanded(
+        limit: Int?,
+        offset: Int?,
+        sectionKeys: List<String>?,
+        q: String?,
+        publishedFrom: String?,
+        publishedTo: String?,
+    ): PageDto<StoryDto> = unused()
 
     override suspend fun getStoryCard(activityKey: String): StoryCardDto = unused()
 

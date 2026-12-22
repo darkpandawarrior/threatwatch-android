@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.domain
 
 import androidx.paging.PagingData
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.WindowSample
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
@@ -116,6 +117,15 @@ interface InsightRepository {
         from: Instant,
         to: Instant,
     ): Outcome<CardSample>
+
+    /** The stories published from [from] to [to] with their names, newest first: at most 200 of them. */
+    suspend fun storiesIn(
+        from: Instant,
+        to: Instant,
+    ): Outcome<WindowSample>
+
+    /** Every subscription, or a failure: from part of the list something watched could look unwatched. */
+    suspend fun allSubscriptions(): Outcome<List<Subscription>>
 }
 
 interface DeviceRepository {
