@@ -27,6 +27,23 @@ class SessionManagerTest {
         }
 
     @Test
+    fun `parallel callers share one failed refresh, and a later 401 tries again`() =
+        runTest {
+            val source = CountingTokenSource(delayMs = 1_000, fail = true)
+            val session = SessionManager(source, InMemoryFlagStore(), backgroundScope)
+            session.signIn(AccessToken("old"))
+
+            val results = (1..10).map { async { session.refreshAfter("old") } }.awaitAll()
+
+            assertEquals(List(10) { null }, results)
+            assertEquals(1, source.calls.get())
+            assertEquals(1_000, currentTime, "the waiters did not queue ten refreshes")
+
+            assertNull(session.refreshAfter("old"))
+            assertEquals(2, source.calls.get())
+        }
+
+    @Test
     fun `a caller whose failed token is already stale gets the current token without refreshing`() =
         runTest {
             val source = CountingTokenSource()

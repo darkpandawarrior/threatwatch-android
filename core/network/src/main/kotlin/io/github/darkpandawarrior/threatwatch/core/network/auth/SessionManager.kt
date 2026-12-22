@@ -46,6 +46,10 @@ class SessionManager @Inject constructor(
     /** Serialises refreshes: this is the single-flight guard. */
     private val refreshLock = Mutex()
 
+    /** Failed refreshes so far. A waiter that sees it move while queued takes that failure as its own answer. */
+    @Volatile
+    private var failedRefreshes = 0
+
     /** Completes once the persisted flag has been applied, so no request races a restored sign-out. */
     private val restored: Job =
         scope.launch {
@@ -73,14 +77,17 @@ class SessionManager @Inject constructor(
      *
      * Single-flight: one refresh runs while every other caller waits on the lock. When a waiter gets in,
      * the current token no longer equals [failed], so somebody already refreshed and it returns that
-     * token without a second refresh. Ten parallel 401s therefore cost exactly one `refresh()`.
+     * token without a second refresh. Ten parallel 401s therefore cost exactly one `refresh()`, whether it
+     * succeeds or fails.
      */
     suspend fun refreshAfter(failed: String?): String? {
         restored.join()
+        val failuresOnArrival = failedRefreshes
         return refreshLock.withLock {
             val signedIn = _state.value as? SessionState.SignedIn ?: return@withLock null
             val current = signedIn.token
             if (current != null && current.value != failed) return@withLock current.value
+            if (failedRefreshes != failuresOnArrival) return@withLock null
             _refreshing.value = true
             try {
                 val fresh = tokenSource.refresh()
@@ -91,6 +98,7 @@ class SessionManager @Inject constructor(
             } catch (_: Exception) {
                 // Refresh failed: report "no token" and let the original 401 stand. The stale token is
                 // kept, so the next 401 attempts a refresh again instead of wedging.
+                failedRefreshes++
                 null
             } finally {
                 _refreshing.value = false
