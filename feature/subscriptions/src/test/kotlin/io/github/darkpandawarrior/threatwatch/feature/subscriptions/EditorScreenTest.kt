@@ -35,6 +35,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -226,4 +227,19 @@ class EditorScreenTest {
         assertEquals(top("Realtime"), top("Hourly"))
         assertTrue(top("Daily") > top("Realtime"))
     }
+
+    @Test
+    fun `back and the arrow are held while a save is running, so its result cannot be lost`() {
+        var left = 0
+        rule.setScreen { Editor(ui(dirty = true).copy(saving = true, canSave = false), onBack = { left++ }) }
+
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+
+        assertEquals(0, left)
+        rule.onNodeWithText("Discard changes?").assertDoesNotExist()
+        assertFalse(rule.activity.isFinishing, "the held Back must not fall through to the system")
+    }
+
 }

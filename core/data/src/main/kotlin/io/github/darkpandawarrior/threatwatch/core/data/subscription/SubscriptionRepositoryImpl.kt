@@ -12,12 +12,17 @@ import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.WindowMatches
 import io.github.darkpandawarrior.threatwatch.core.domain.toValidation
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
+import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
+import io.github.darkpandawarrior.threatwatch.core.network.dto.CreateSubscriptionRequest
 import io.github.darkpandawarrior.threatwatch.core.network.error.apiCallEmpty
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
@@ -47,6 +52,7 @@ class SubscriptionRepositoryImpl
         private val api: ThreatWatchApi,
         private val cache: SubscriptionCache,
         private val errors: SubscriptionErrorSink,
+        @ApplicationScope private val scope: CoroutineScope,
         private val reporter: ErrorReporter = NoOpErrorReporter,
     ) : SubscriptionRepository, PauseSender {
         /** Live list sources, so a create or delete can invalidate them and the pager refetches. */
@@ -101,9 +107,64 @@ class SubscriptionRepositoryImpl
         override suspend fun create(draft: SubscriptionDraft): Outcome<Subscription> {
             draft.validate().firstOrNull()?.let { return Outcome.Failure(it.toValidation()) }
             val body = draft.toCreateRequest() ?: return Outcome.Failure(DataError.Validation("cadence", "Incomplete cadence"))
-            return errors.call("subscriptions.create") { api.createSubscription(body).toModel() }
-                .also { if (it is Outcome.Success) onWritten(it.value, listChanged = true) }
+            return outliveCaller { createOnce(draft, body) }
         }
+
+        /**
+         * The API has no idempotency key, so a create whose answer was lost is looked for before it is sent again.
+         * Holds the ids already known when it was sent: an older twin of the draft is not the lost one.
+         */
+        private val unanswered = ConcurrentHashMap<SubscriptionDraft, Set<String>>()
+
+        private suspend fun createOnce(
+            draft: SubscriptionDraft,
+            body: CreateSubscriptionRequest,
+        ): Outcome<Subscription> {
+            val earlier = unanswered[draft]
+            if (earlier != null) {
+                when (val found = findCreated(draft, earlier)) {
+                    is Outcome.Failure -> return found
+                    is Outcome.Success -> found.value?.let { return settled(draft, it) }
+                }
+            }
+            val known = earlier ?: cache.state.value.keys
+            val result = errors.call("subscriptions.create") { api.createSubscription(body).toModel() }
+            if (result is Outcome.Success) return settled(draft, result.value)
+            if (result is Outcome.Failure && result.error.hidesTheOutcome()) {
+                findCreated(draft, known).getOrNull()?.let { return settled(draft, it) }
+                unanswered[draft] = known
+            }
+            return result
+        }
+
+        private suspend fun findCreated(
+            draft: SubscriptionDraft,
+            known: Set<String>,
+        ): Outcome<Subscription?> {
+            fun isLost(it: Subscription) = it.id !in known && it.isFrom(draft)
+            return when (val walk = allSubscriptions(until = ::isLost, page = ::listPage)) {
+                is Outcome.Failure -> walk
+                is Outcome.Success -> Outcome.Success(walk.value.firstOrNull(::isLost))
+            }
+        }
+
+        private fun settled(
+            draft: SubscriptionDraft,
+            subscription: Subscription,
+        ): Outcome<Subscription> {
+            unanswered.remove(draft)
+            onWritten(subscription, listChanged = true)
+            return Outcome.Success(subscription)
+        }
+
+        private fun Subscription.isFrom(draft: SubscriptionDraft): Boolean =
+            name.trim() == draft.name.trim() &&
+                cadence == draft.toCadence() &&
+                timezone == draft.timezone &&
+                FilterField.entries.all { filters[it].toSet() == draft.filters[it].toSet() }
+
+        /** A write runs in the app's scope: a screen that is left cannot cancel it half way. */
+        private suspend fun <T> outliveCaller(write: suspend () -> T): T = scope.async { write() }.await()
 
         override suspend fun update(
             id: String,
@@ -112,7 +173,7 @@ class SubscriptionRepositoryImpl
             val body = patch.toJson()
             // Nothing to send (an editor save with no changes, or only the ignored pause flag).
             if (body.isEmpty()) return get(id)
-            return patchWith(id, body)
+            return outliveCaller { patchWith(id, body) }
         }
 
         override suspend fun send(

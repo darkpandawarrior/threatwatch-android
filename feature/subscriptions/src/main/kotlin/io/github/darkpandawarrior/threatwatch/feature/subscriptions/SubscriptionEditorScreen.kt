@@ -194,6 +194,9 @@ fun SubscriptionEditorScreen(
     // Back and the bar's arrow ask first when there is something to lose, and leave at once when there is not.
     var asking by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = ui.isDirty) { asking = true }
+    // While a save is running, Back and the arrow are held: leaving would lose the answer, and a user who cannot
+    // see whether it saved tries again. The wait is bounded by the network timeouts. Registered last, so it wins.
+    BackHandler(enabled = ui.saving) {}
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },
@@ -222,7 +225,7 @@ fun SubscriptionEditorScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = { if (ui.isDirty) asking = true else onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.subs_back)) }
+                        IconButton(onClick = { if (ui.isDirty) asking = true else onBack() }, enabled = !ui.saving) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.subs_back)) }
                     },
                     actions = {
                         HelpIconButton(

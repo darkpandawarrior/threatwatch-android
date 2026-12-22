@@ -13,7 +13,17 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
+import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.MockResponse
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -35,9 +45,13 @@ class SubscriptionRepositoryTest {
     private val http = ApiHarness()
     private val cache = SubscriptionCache()
     private val sink = RecordingSink()
-    private val repo = SubscriptionRepositoryImpl(http.api, cache, sink)
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val repo = SubscriptionRepositoryImpl(http.api, cache, sink, appScope)
 
-    @After fun tearDown() = http.close()
+    @After fun tearDown() {
+        appScope.cancel()
+        http.close()
+    }
 
     private fun refresh(
         limit: Int = 20,
@@ -50,6 +64,88 @@ class SubscriptionRepositoryTest {
     ) = LoadParams.Append(key, limit, false)
 
     private fun bodyOf(request: okhttp3.mockwebserver.RecordedRequest) = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+
+    // ---- a write outlives the screen that asked for it ----
+
+    private val daily =
+        SubscriptionDraft(
+            name = "Sub new",
+            filters = SubscriptionFilters().with(FilterField.Categories, listOf("ransomware_activity")),
+            cadenceKind = CadenceKind.Daily,
+            time = LocalTime.of(9, 0),
+        )
+
+    private fun slow(body: String) =
+        MockResponse().setHeader("Content-Type", "application/json").setBody(body).setHeadersDelay(300, TimeUnit.MILLISECONDS)
+
+    private suspend fun awaitTrue(condition: () -> Boolean) = withTimeout(5_000) { while (!condition()) delay(10) }
+
+    @Test
+    fun `a create finishes and reaches the cache and the list after its caller has left`() =
+        runBlocking {
+            val list = repo.newListSource()
+            http.server.enqueue(slow(subJson("new")))
+            val caller = launch(Dispatchers.Default) { repo.create(daily) }
+            assertEquals("POST", http.server.takeRequest().method)
+            caller.cancelAndJoin()
+
+            awaitTrue { "new" in cache.state.value && list.invalid }
+        }
+
+    @Test
+    fun `an edit finishes and reaches the cache and the list after its caller has left`() =
+        runBlocking {
+            cache.put(model("a"))
+            val list = repo.newListSource()
+            http.server.enqueue(slow(subJson("a", name = "Renamed", updatedAt = "2026-10-24T00:00:00Z")))
+            val caller = launch(Dispatchers.Default) { repo.update("a", SubscriptionPatch(name = "Renamed")) }
+            assertEquals("PATCH", http.server.takeRequest().method)
+            caller.cancelAndJoin()
+
+            awaitTrue { cache["a"]?.name == "Renamed" && list.invalid }
+        }
+
+    private fun requestMethods() = List(http.server.requestCount) { http.server.takeRequest().method }
+
+    @Test
+    fun `a create whose answer was lost is found again instead of being sent twice`() =
+        runTest {
+            http.enqueue("{}", code = 500)
+            http.enqueue(pageJson(emptyList(), hasNext = false))
+            assertIs<Outcome.Failure>(repo.create(daily))
+
+            // The server was only slow: by the time the user tries again, the subscription is there.
+            http.enqueue(pageJson(listOf(subJson("new")), hasNext = false))
+            val again = repo.create(daily)
+
+            assertEquals("new", assertIs<Outcome.Success<Subscription>>(again).value.id)
+            assertEquals(listOf("POST", "GET", "GET"), requestMethods())
+        }
+
+    @Test
+    fun `a create whose answer was lost succeeds at once when the server already has it`() =
+        runTest {
+            cache.put(model("old"))
+            http.enqueue("{}", code = 500)
+            http.enqueue(pageJson(listOf(subJson("old"), subJson("new")), hasNext = false))
+
+            val result = repo.create(daily)
+
+            assertEquals("new", assertIs<Outcome.Success<Subscription>>(result).value.id)
+        }
+
+    @Test
+    fun `while the server cannot be asked, a lost create is not sent again`() =
+        runTest {
+            http.enqueue("{}", code = 500)
+            http.enqueue("{}", code = 500)
+            assertIs<Outcome.Failure>(repo.create(daily))
+
+            http.enqueue("{}", code = 500)
+            assertIs<Outcome.Failure>(repo.create(daily))
+
+            assertEquals(listOf("POST", "GET", "GET"), requestMethods())
+        }
 
     // ---- list ----
 
@@ -358,7 +454,7 @@ class SubscriptionRepositoryTest {
     fun `a window whose page count disagrees with matched_count is recorded once`() =
         runTest {
             val reporter = RecordingErrorReporter()
-            val repo = SubscriptionRepositoryImpl(http.api, cache, sink, reporter)
+            val repo = SubscriptionRepositoryImpl(http.api, cache, sink, appScope, reporter)
 
             suspend fun load(
                 matched: Int,

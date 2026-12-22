@@ -134,11 +134,11 @@ class PauseCoordinator
                 }
             }
 
-        /** True when the request may have reached the server and been applied. */
-        private fun DataError.hidesTheOutcome(): Boolean = this is DataError.Network && this != DataError.Network.Unauthorized
-
         private fun update(
             id: String,
             transform: (PauseUiState) -> PauseUiState,
         ) = _states.update { all -> all[id]?.let { all + (id to transform(it)) } ?: all }
     }
+
+/** True when the request may have reached the server and been applied. */
+internal fun DataError.hidesTheOutcome(): Boolean = this is DataError.Network && this != DataError.Network.Unauthorized
