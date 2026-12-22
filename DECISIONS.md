@@ -33,6 +33,24 @@ difference.
 alerts all open it. Putting the story screen in the design system was considered and rejected, since a design
 system should not know about a domain screen.
 
+### Module rules and the test that holds them
+
+- No feature depends on another feature.
+- No feature uses `:core:data`, `:core:database`, `:core:network` or `:core:network-fake`. `:feature:debug` is the one
+  exception, because the debug console drives the backend, the session and the push token.
+- `:core:model` and `:core:domain` import only Kotlin, the JDK, kotlinx coroutines and serialization, `javax.inject` and
+  each other. No Android or framework types.
+
+The convention plugins set these dependencies up, but a module's build file could still add another one.
+`ModuleBoundaryTest` in `:core:testing` fails when that happens, locally and in CI. It takes the module list from
+`settings.gradle.kts`, so a new feature is covered without editing the test, reads imports with Konsist (test only) and
+reads declared dependencies from the build files. It does not look for fully qualified names inside code.
+
+One stated trade-off: `Repositories.kt` in the domain returns `PagingData`, a type from an AndroidX library.
+`paging-common` is plain JVM, so the domain still builds and tests without Android. A paging type of my own would mean
+rebuilding the load states, retry and refresh that the library already has. The test allows that one import in that one
+file.
+
 ### Hilt, Retrofit, OkHttp, kotlinx.serialization
 
 I chose the stack I know best and can defend line by line in the live session. Koin and Ktor would have worked too. I saw
