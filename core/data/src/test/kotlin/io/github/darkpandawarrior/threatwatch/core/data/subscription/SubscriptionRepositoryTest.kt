@@ -6,6 +6,7 @@ import io.github.darkpandawarrior.threatwatch.core.network.dto.SubscriptionDto
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import androidx.paging.PagingSource.LoadParams
 import androidx.paging.PagingSource.LoadResult
 import io.github.darkpandawarrior.threatwatch.core.data.RecordingErrorReporter
@@ -593,27 +594,38 @@ class SubscriptionRepositoryTest {
 
     // ---- a save that the server does not answer ----
 
-    @Test
-    fun `a save is given up after twenty seconds, and saving again looks before it sends`() =
-        runTest {
-            val silent =
-                object : ThreatWatchApi by http.api {
-                    override suspend fun createSubscription(body: CreateSubscriptionRequest): SubscriptionDto = awaitCancellation()
+    /** A server that takes a write and never answers it. Reads go to the local server as usual. */
+    private val silent =
+        object : ThreatWatchApi by http.api {
+            override suspend fun createSubscription(body: CreateSubscriptionRequest): SubscriptionDto = awaitCancellation()
 
-                    override suspend fun patchSubscription(
-                        id: String,
-                        body: JsonObject,
-                    ): SubscriptionDto = awaitCancellation()
-                }
+            override suspend fun patchSubscription(
+                id: String,
+                body: JsonObject,
+            ): SubscriptionDto = awaitCancellation()
+        }
+
+    @Test
+    fun `a save is given up after twenty seconds`() =
+        runTest {
             val repo = SubscriptionRepositoryImpl(silent, cache, sink, appScope())
 
             assertEquals(Outcome.Failure(DataError.Network.Timeout), repo.create(daily))
             assertEquals(20_000, testScheduler.currentTime)
             assertEquals(Outcome.Failure(DataError.Network.Timeout), repo.update("a", SubscriptionPatch(name = "Renamed")))
             assertEquals(40_000, testScheduler.currentTime)
+        }
+
+    @Test
+    fun `saving again after a create was given up looks before it sends`() =
+        runBlocking {
+            val repo = SubscriptionRepositoryImpl(silent, cache, sink, appScope)
+            repo.writeLimit = 300.milliseconds
+            assertEquals(Outcome.Failure(DataError.Network.Timeout), repo.create(daily))
 
             // It had reached the server after all: the next save finds it and sends nothing.
             http.enqueue(pageJson(listOf(subJson("new")), hasNext = false))
+            repo.writeLimit = 10.seconds
             assertEquals("new", assertIs<Outcome.Success<Subscription>>(repo.create(daily)).value.id)
             assertEquals(listOf("GET"), requestMethods())
         }

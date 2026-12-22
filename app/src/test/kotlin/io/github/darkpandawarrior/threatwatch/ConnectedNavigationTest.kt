@@ -63,6 +63,7 @@ class ConnectedNavigationTest {
             nav = rememberNavController()
             NavHost(nav, startDestination = TestHome) {
                 composable<StoryRoute> {}
+                composable<SettingsRoute> {}
                 composable<TestHome> {}
                 composable<TestStory> {}
                 composable<AlertsRoute> {}
