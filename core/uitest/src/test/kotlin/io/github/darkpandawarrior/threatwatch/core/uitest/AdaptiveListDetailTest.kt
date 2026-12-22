@@ -54,6 +54,11 @@ class AdaptiveListDetailTest {
         rule.onNodeWithText("Story k7").assertIsDisplayed()
         rule.onNodeWithText("Feed list").assertIsDisplayed()
         assertEquals(0, rule.onAllNodesWithText("Pick a story").fetchSemanticsNodes().size, "the placeholder is replaced")
+        // Back closes the story and leaves the list (not the screen).
+        androidx.test.espresso.Espresso.pressBack()
+        rule.waitForIdle()
+        rule.onNodeWithText("Feed list").assertIsDisplayed()
+        rule.onNodeWithText("Pick a story").assertIsDisplayed()
     }
 
     @Test

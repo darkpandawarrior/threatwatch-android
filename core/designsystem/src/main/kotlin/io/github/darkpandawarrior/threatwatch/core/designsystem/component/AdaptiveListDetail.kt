@@ -2,6 +2,7 @@ package io.github.darkpandawarrior.threatwatch.core.designsystem.component
 
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
@@ -29,18 +30,27 @@ fun AdaptiveListDetail(
 ) {
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
+    val twoPanes = navigator.scaffoldDirective.maxHorizontalPartitions > 1
     NavigableListDetailPaneScaffold(
         navigator = navigator,
+        // Back closes the story and leaves the list. The default pops until the visible panes change, which with both
+        // panes showing means leaving the screen.
+        defaultBackBehavior = BackNavigationBehavior.PopUntilContentChange,
         modifier = modifier,
+        // The panes are plain, not AnimatedPane: inside the app's shared-transition host that drew garbage on a tablet window.
+        // AnimatedPane is also what drops the hidden pane in a one-pane window, so that is done here by hand.
         listPane = {
-            list { key -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, key) } }
+            val selected = navigator.currentDestination?.contentKey
+            if (twoPanes || selected == null) {
+                list { key -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, key) } }
+            }
         },
         detailPane = {
             val selected = navigator.currentDestination?.contentKey
-            if (selected == null) {
-                placeholder()
-            } else {
+            if (selected != null) {
                 key(selected) { detail(selected) { scope.launch { navigator.navigateBack() } } }
+            } else if (twoPanes) {
+                placeholder()
             }
         },
     )
