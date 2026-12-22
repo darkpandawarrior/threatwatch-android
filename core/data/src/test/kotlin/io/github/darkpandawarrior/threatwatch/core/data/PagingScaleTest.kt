@@ -171,10 +171,14 @@ class PagingScaleTest {
             var window = screen.scroll(down = true, from = emptyList())
             check(window, "first")
             var nextPublish = random.nextInt(100, 300)
+            var jumps = 0
             val down =
                 measureTime {
                     while (place.getValue(window.last()) < TARGET - 1) {
+                        val edge = window.last()
                         window = screen.scroll(down = true, from = window)
+                        // The row the reader is on must still be there, or the list has jumped under them.
+                        if (edge !in window) jumps++
                         check(window, "down")
                         if (place.getValue(window.last()) > nextPublish) {
                             backend.publishNow()
@@ -183,6 +187,7 @@ class PagingScaleTest {
                         }
                     }
                 }
+            assertEquals(0, jumps, "seed $seed: times the list jumped away from the row being read")
             val rowsAtTarget = database.feedDao().count()
             val bytesAtTarget = size()
             // Everything read so far is in the database, in the server's order, from the top without a hole.

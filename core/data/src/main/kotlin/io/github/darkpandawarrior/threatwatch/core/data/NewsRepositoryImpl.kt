@@ -114,7 +114,6 @@ class NewsRepositoryImpl
                 initialLoadSize = PAGE_SIZE,
                 prefetchDistance = PREFETCH,
                 enablePlaceholders = false,
-                maxSize = MAX_HELD,
             )
 
         @OptIn(ExperimentalPagingApi::class)
