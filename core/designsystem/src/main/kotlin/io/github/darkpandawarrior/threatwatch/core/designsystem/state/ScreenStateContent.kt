@@ -146,20 +146,25 @@ fun PartialErrorBanner(
     onRetry: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    // As in the offline banner: at large font sizes the button sits under the text instead of squeezing it.
+    val stacked = LocalDensity.current.fontScale > STACK_FONT_SCALE
+    val retry: @Composable () -> Unit = {
+        if (onRetry != null) TextButton(onClick = onRetry) { Text(stringResource(R.string.ds_retry), style = MaterialTheme.typography.labelMedium) }
+    }
+    Column(
         modifier
             .fillMaxWidth()
             .background(ThreatColors.warning.copy(alpha = 0.14f))
             .padding(horizontal = DesignTokens.Spacing.l, vertical = DesignTokens.Spacing.s)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Warning, contentDescription = null, tint = ThreatColors.warning, modifier = Modifier.size(DesignTokens.Size.iconInline))
-        Spacer(Modifier.width(DesignTokens.Spacing.s))
-        Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-        if (onRetry != null) {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.ds_retry), style = MaterialTheme.typography.labelMedium) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Warning, contentDescription = null, tint = ThreatColors.warning, modifier = Modifier.size(DesignTokens.Size.iconInline))
+            Spacer(Modifier.width(DesignTokens.Spacing.s))
+            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            if (!stacked) retry()
         }
+        if (stacked) Box(Modifier.align(Alignment.End)) { retry() }
     }
 }
 
