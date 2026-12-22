@@ -5,19 +5,28 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.core.domain.DraftError
+import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.diff
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.LeftOut
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.WatchSeed
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.decodeWatchSeed
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.planEstimate
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.toFilters
+import io.github.darkpandawarrior.threatwatch.core.model.Cadence
 import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,16 +39,19 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
 import java.time.Month
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /** The editor fields a message can attach to. */
@@ -70,11 +82,21 @@ data class EditorUiState(
     val errors: Map<EditorField, FieldError>,
     val saving: Boolean,
     val canSave: Boolean,
+    /** The draft differs from what the editor opened with, so leaving would lose something. */
+    val isDirty: Boolean = false,
+    /** What the list this was filled in from was narrowed by that a subscription cannot hold. */
+    val leftOut: List<LeftOut> = emptyList(),
+    /** A malware name filled in from a story is not one the server offers. */
+    val unlistedName: Boolean = false,
+    val isPaused: Boolean = false,
 )
 
 sealed interface EditorEvent {
     /** Saved (or nothing to save): leave the editor. */
     data object Saved : EditorEvent
+
+    /** A new subscription was saved: show it. */
+    data class Created(val id: String) : EditorEvent
 
     /** A failure with no field to blame (offline, 5xx, a field the form does not know). */
     data class Failed(
@@ -99,7 +121,11 @@ sealed interface OptionsState {
  *
  * Draft: an [EditorDraft], written to the [SavedStateHandle] as JSON on every change. A draft already in the
  * handle ALWAYS wins: the late answer of `get(id)` only supplies the original (for diffing) and seeds the form
- * when there is no draft yet.
+ * when there is no draft yet. A new subscription can start from a list's filters (the route's prefill); a
+ * restored draft wins over that too.
+ *
+ * Estimate: each change of filter or schedule asks once, after a pause in the changes, for the recent stories
+ * the draft would have matched, and replays the schedule over them. A late answer never replaces a newer one.
  *
  * Type-ahead per filter field: `query -> debounce(300) -> distinctUntilChanged -> flatMapLatest { lookup }`, so
  * keystrokes inside the window cost one call and an old slow answer can never replace a newer one. A failed
@@ -116,13 +142,26 @@ class SubscriptionEditorViewModel
         private val news: NewsRepository,
         private val savedState: SavedStateHandle,
         ticker: MinuteTicker,
+        private val insights: InsightRepository,
+        private val clock: Clock,
     ) : ViewModel() {
         private val id: String? = savedState.get<String>(SubscriptionEditorRoute.Args.ID)
         private val json = Json { ignoreUnknownKeys = true }
+        private val prefill: WatchSeed? =
+            if (id == null) savedState.get<String>(SubscriptionEditorRoute.Args.PREFILL)?.let(::decodeWatchSeed) else null
+
+        // Navigation keeps a list argument as an array.
+        private val leftOut: List<LeftOut> =
+            savedState.get<Array<String>>(SubscriptionEditorRoute.Args.LEFT_OUT).orEmpty()
+                .mapNotNull { name -> LeftOut.entries.firstOrNull { it.name == name } }
 
         private data class Core(
             val draft: EditorDraft,
+            /** What the editor opened with; null until the subscription being edited has loaded. */
+            val start: EditorDraft? = null,
             val original: Subscription? = null,
+            /** Prefilled names the server's list does not have. */
+            val unlisted: Set<String> = emptySet(),
             val load: EditorLoad,
             val touched: Set<EditorField> = emptySet(),
             val submitted: Boolean = false,
@@ -170,17 +209,77 @@ class SubscriptionEditorViewModel
                     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), OptionsState.Loading)
             }
 
+        private data class EstimateKey(
+            val filters: SubscriptionFilters,
+            val cadence: Cadence?,
+            val zone: ZoneId,
+        )
+
+        private val estimateRetries = MutableStateFlow(0)
+
+        /** What the draft would have sent. Only its filters, schedule and zone matter, so typing a name asks nothing. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val estimate: StateFlow<EstimateState>
+
         init {
             val restored = savedState.get<String>(KEY_DRAFT)?.let { runCatching { json.decodeFromString<EditorDraft>(it) }.getOrNull() }
+            val start = if (id != null) null else prefill?.let { EditorDraft.from(it) } ?: EditorDraft.seed()
             core =
                 MutableStateFlow(
                     Core(
-                        draft = restored ?: EditorDraft.seed(),
+                        draft = restored ?: start ?: EditorDraft.seed(),
+                        start = start,
                         load = if (id == null) EditorLoad.Ready else EditorLoad.Loading,
                     ),
                 )
             ui = core.map(::toUi).stateIn(viewModelScope, SharingStarted.Eagerly, toUi(core.value))
+            estimate =
+                combine(
+                    core.map { c ->
+                        if (c.load != EditorLoad.Ready) return@map null
+                        val draft = c.draft.toDomain()
+                        EstimateKey(draft.filters, draft.toCadence(), draft.timezone)
+                    }.distinctUntilChanged(),
+                    estimateRetries,
+                ) { key, _ -> key }
+                    .transformLatest { key ->
+                        when {
+                            key == null -> emit(EstimateState.Hidden)
+                            key.filters.isEmpty -> emit(EstimateState.NoFilter)
+                            else -> {
+                                emit(EstimateState.Loading)
+                                delay(ESTIMATE_DEBOUNCE_MS)
+                                emit(estimate(key))
+                            }
+                        }
+                    }.stateIn(viewModelScope, SharingStarted.Eagerly, EstimateState.Hidden)
             if (id != null) loadOriginal(id)
+            checkPrefilledMalware()
+        }
+
+        private suspend fun estimate(key: EstimateKey): EstimateState {
+            val plan = planEstimate(key.cadence, key.zone, clock.instant().truncatedTo(ChronoUnit.SECONDS))
+            return when (val result = insights.cardsIn(key.filters, plan.from, plan.to)) {
+                is Outcome.Success -> EstimateState.Ready(estimateLine(key.cadence, plan, result.value), key.filters, plan.from, plan.to)
+                is Outcome.Failure -> EstimateState.Failed
+            }
+        }
+
+        fun onRetryEstimate() {
+            estimateRetries.update { it + 1 }
+        }
+
+        /** A story can name malware the server does not offer as a filter; say so before the save is refused. */
+        private fun checkPrefilledMalware() {
+            val names = prefill?.toFilters()?.get(FilterField.RansomwareFamilies).orEmpty()
+            names.forEach { name ->
+                viewModelScope.launch {
+                    val result = news.filterOptions(FilterField.RansomwareFamilies, name)
+                    if (result is Outcome.Success && result.value.none { it.value == name }) {
+                        core.update { it.copy(unlisted = it.unlisted + name) }
+                    }
+                }
+            }
         }
 
         /** Loads the saved subscription (edit mode); also the retry after a failure. */
@@ -197,7 +296,7 @@ class SubscriptionEditorViewModel
                         core.update { c ->
                             // A draft in the handle wins: the original only seeds a form that has no draft yet.
                             val seed = if (savedState.contains(KEY_DRAFT)) c.draft else EditorDraft.from(original)
-                            c.copy(original = original, load = EditorLoad.Ready, draft = seed)
+                            c.copy(original = original, start = EditorDraft.from(original), load = EditorLoad.Ready, draft = seed)
                         }
                         persist()
                     }
@@ -314,18 +413,26 @@ class SubscriptionEditorViewModel
             if (domain.validate().isNotEmpty()) return
             core.update { it.copy(saving = true, server = emptyMap()) }
             viewModelScope.launch {
-                val result: Outcome<*> =
+                val result: Outcome<EditorEvent> =
                     if (original == null) {
-                        repository.create(domain)
+                        when (val created = repository.create(domain)) {
+                            is Outcome.Failure -> created
+                            is Outcome.Success -> Outcome.Success(EditorEvent.Created(created.value.id))
+                        }
                     } else {
-                        when (val patch = diff(original, domain)) {
-                            is Outcome.Failure -> patch
-                            is Outcome.Success -> if (patch.value.isEmpty) Outcome.Success(Unit) else repository.update(original.id, patch.value)
+                        val patched =
+                            when (val patch = diff(original, domain)) {
+                                is Outcome.Failure -> patch
+                                is Outcome.Success -> if (patch.value.isEmpty) Outcome.Success(Unit) else repository.update(original.id, patch.value)
+                            }
+                        when (patched) {
+                            is Outcome.Failure -> patched
+                            is Outcome.Success -> Outcome.Success(EditorEvent.Saved)
                         }
                     }
                 core.update { it.copy(saving = false) }
                 when (result) {
-                    is Outcome.Success<*> -> _events.send(EditorEvent.Saved)
+                    is Outcome.Success -> _events.send(result.value)
                     is Outcome.Failure -> onSaveFailed(result.error)
                 }
             }
@@ -364,11 +471,16 @@ class SubscriptionEditorViewModel
                 errors = errors,
                 saving = c.saving,
                 canSave = c.load == EditorLoad.Ready && rules.isEmpty() && !c.saving && dirty,
+                isDirty = c.start != null && c.draft.toDomain() != c.start.toDomain(),
+                leftOut = leftOut,
+                unlistedName = c.draft.selected(FilterField.RansomwareFamilies).any { it in c.unlisted },
+                isPaused = c.original?.isPaused == true,
             )
         }
 
         companion object {
             const val TYPE_AHEAD_DEBOUNCE_MS = 300L
+            const val ESTIMATE_DEBOUNCE_MS = 300L
             private const val KEY_DRAFT = "editor_draft"
             private const val STOP_TIMEOUT_MS = 5_000L
             private val TIME_KINDS = setOf(CadenceKind.Daily, CadenceKind.Weekly, CadenceKind.Monthly, CadenceKind.Yearly)

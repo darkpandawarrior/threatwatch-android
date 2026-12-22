@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,6 +78,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.domain.CadenceField
 import io.github.darkpandawarrior.threatwatch.core.domain.DraftError
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.LeftOut
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
@@ -96,12 +99,14 @@ fun SubscriptionEditorDestination(
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
+    val estimate by viewModel.estimate.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 EditorEvent.Saved -> onClose()
+                is EditorEvent.Created -> onCreated(event.id)
                 is EditorEvent.Failed -> {
                     val validation = event.error as? DataError.Validation
                     snackbar.showSnackbar(validation?.message ?: event.error.message(context))
@@ -138,6 +143,9 @@ fun SubscriptionEditorDestination(
         onSave = viewModel::save,
         modifier = modifier,
         scopes = scopes,
+        estimate = estimate,
+        onRetryEstimate = viewModel::onRetryEstimate,
+        onOpenFiltered = onOpenFiltered,
     )
 }
 
@@ -175,7 +183,28 @@ fun SubscriptionEditorScreen(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    estimate: EstimateState = EstimateState.Hidden,
+    onRetryEstimate: () -> Unit = {},
+    onOpenFiltered: (FeedFilters) -> Unit = {},
 ) {
+    // Back and the bar's arrow ask first when there is something to lose, and leave at once when there is not.
+    var asking by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = ui.isDirty) { asking = true }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.subs_discard_title)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onBack()
+                    },
+                ) { Text(stringResource(R.string.subs_discard)) }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.subs_keep_editing)) } },
+        )
+    }
     // The surface is the other end of the list's FAB shared bounds: the FAB grows into this screen.
     Surface(modifier.fillMaxSize().containerBounds(EDITOR_CONTAINER_KEY, scopes), color = MaterialTheme.colorScheme.background) {
         Scaffold(
@@ -189,7 +218,7 @@ fun SubscriptionEditorScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.subs_back)) }
+                        IconButton(onClick = { if (ui.isDirty) asking = true else onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.subs_back)) }
                     },
                     actions = {
                         HelpIconButton(
@@ -231,6 +260,9 @@ fun SubscriptionEditorScreen(
                     onRemoveValue = onRemoveValue,
                     onQueryChange = onQueryChange,
                     onRetryOptions = onRetryOptions,
+                    estimate = estimate,
+                    onRetryEstimate = onRetryEstimate,
+                    onOpenFiltered = onOpenFiltered,
                 )
             }
         }
@@ -289,6 +321,9 @@ private fun EditorForm(
     onRemoveValue: (FilterField, String) -> Unit,
     onQueryChange: (FilterField, String) -> Unit,
     onRetryOptions: (FilterField) -> Unit,
+    estimate: EstimateState,
+    onRetryEstimate: () -> Unit,
+    onOpenFiltered: (FeedFilters) -> Unit,
 ) {
     val draft = ui.draft
     val domain = remember(draft) { draft.toDomain() }
@@ -303,6 +338,14 @@ private fun EditorForm(
             .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.s),
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.l),
     ) {
+        if (ui.leftOut.isNotEmpty()) {
+            Text(
+                stringResource(R.string.subs_left_out, ui.leftOut.map { it.words() }.joinToString()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         OutlinedTextField(
             value = draft.name,
             onValueChange = onNameChange,
@@ -334,6 +377,13 @@ private fun EditorForm(
                         }
                     }
                     SelectedValueChips(field, draft, onRemove = { onRemoveValue(field, it) })
+                    if (field == FilterField.RansomwareFamilies && ui.unlistedName) {
+                        Text(
+                            stringResource(R.string.subs_unlisted_name),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             ui.errors[EditorField.Filters]?.let { ErrorLine(it.text()) }
@@ -356,7 +406,7 @@ private fun EditorForm(
             ui.errors[EditorField.Timezone]?.let { ErrorLine(it.text()) }
         }
 
-        SummaryCard(domain, now)
+        SummaryCard(domain, now) { EstimateSection(estimate, ui.isPaused, onRetryEstimate, onOpenFiltered) }
     }
 
     pickerField?.let { wire ->
@@ -391,6 +441,7 @@ private fun EditorForm(
 private fun SummaryCard(
     draft: io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft,
     now: Instant,
+    below: @Composable () -> Unit,
 ) {
     val summary = editorSummary(draft, now)
     val reduced = LocalReducedMotion.current
@@ -414,6 +465,7 @@ private fun SummaryCard(
                         Text(stringResource(R.string.subs_summary_next, s.next), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                         Text(stringResource(R.string.subs_summary_estimate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                EditorSummary.AsPublished -> Text(stringResource(R.string.subs_as_published), style = MaterialTheme.typography.titleMedium)
                 is EditorSummary.Incomplete ->
                     Text(
                         stringResource(R.string.subs_summary_missing, s.missing.map { it.cadenceFieldName() }.joinToString()),
@@ -422,8 +474,23 @@ private fun SummaryCard(
                     )
             }
         }
+        below()
     }
 }
+
+/** The word for a part of a list's filters that a subscription cannot hold. */
+@Composable
+private fun LeftOut.words(): String =
+    stringResource(
+        when (this) {
+            LeftOut.Cve -> R.string.subs_left_cve
+            LeftOut.Tlp -> R.string.subs_left_tlp
+            LeftOut.Confidence -> R.string.subs_left_confidence
+            LeftOut.Published -> R.string.subs_left_published
+            LeftOut.SearchText -> R.string.subs_left_search
+            LeftOut.Ransomware -> R.string.subs_left_ransomware
+        },
+    )
 
 @Composable
 private fun ErrorLine(

@@ -11,6 +11,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
@@ -25,9 +26,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.time.Clock
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -39,13 +43,15 @@ class SubscriptionEditorViewModelTest {
 
     private val repo = FakeSubscriptionRepository()
     private val news = FakeNewsRepository()
+    private val insights = FakeInsightRepository()
+    private val clock = Clock.fixed(Instant.parse("2026-12-22T12:00:00.500Z"), ZoneOffset.UTC)
 
     private fun newHandle(id: String? = null) = SavedStateHandle(if (id == null) emptyMap() else mapOf(SubscriptionEditorRoute.Args.ID to id))
 
     private fun viewModel(
         id: String? = null,
         handle: SavedStateHandle = newHandle(id),
-    ) = SubscriptionEditorViewModel(repo, news, handle, FakeMinuteTicker())
+    ) = SubscriptionEditorViewModel(repo, news, handle, FakeMinuteTicker(), insights, clock)
 
     /** The ViewModel's UI state after its coroutines caught up with the edits just made. */
     private fun TestScope.state(vm: SubscriptionEditorViewModel): EditorUiState {
@@ -366,7 +372,7 @@ class SubscriptionEditorViewModelTest {
                 assertTrue(state(vm).saving)
                 gate.complete(Unit)
                 runCurrent()
-                assertEquals(EditorEvent.Saved, awaitItem())
+                assertEquals(EditorEvent.Created("created"), awaitItem())
             }
             val sent: SubscriptionDraft = repo.createCalls.single()
             assertEquals("My watch", sent.name)

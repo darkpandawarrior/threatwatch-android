@@ -52,4 +52,50 @@
     <string name="subs_editor_help_cadence_body">Realtime pushes immediately. The others send one digest at the time you choose; the card below shows an estimate of the next one.</string>
     <string name="subs_editor_help_timezone_heading">Timezone</string>
     <string name="subs_editor_help_timezone_body">The schedule is read in this timezone, so daylight saving changes move the push with your local clock.</string>
+    <string name="subs_discard_title">Discard changes?</string>
+    <string name="subs_discard">Discard</string>
+    <string name="subs_keep_editing">Keep editing</string>
+    <string name="subs_left_out">Not part of a subscription: %1$s.</string>
+    <string name="subs_left_cve">CVEs</string>
+    <string name="subs_left_tlp">TLP</string>
+    <string name="subs_left_confidence">confidence</string>
+    <string name="subs_left_published">dates</string>
+    <string name="subs_left_search">search text</string>
+    <string name="subs_left_ransomware">the ransomware choice</string>
+    <string name="subs_unlisted_name">This name is not in the server\'s list, so it may not be accepted.</string>
+    <string name="subs_estimate_no_filter">Choose a filter to see an estimate.</string>
+    <string name="subs_estimate_loading">Checking past stories</string>
+    <string name="subs_estimate_failed">Could not load an estimate.</string>
+    <string name="subs_estimate_paused">No alerts are sent while this is paused.</string>
+    <string name="subs_estimate_footnote">An estimate from publish times. Late stories can change it.</string>
+    <string name="subs_estimate_see">See these stories</string>
+    <string name="subs_estimate_hourly">The last %1$d hourly checks would have sent %2$s with %3$s, at most %4$d in one.</string>
+    <string name="subs_estimate_daily">The last %1$d daily checks would have sent %2$s with %3$s, at most %4$d in one.</string>
+    <string name="subs_estimate_weekly">The last %1$d weekly checks would have sent %2$s with %3$s, at most %4$d in one.</string>
+    <plurals name="subs_estimate_alerts">
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
+    </plurals>
+    <plurals name="subs_estimate_stories">
+        <item quantity="one">%1$d story</item>
+        <item quantity="other">%1$d stories</item>
+    </plurals>
+    <plurals name="subs_estimate_realtime">
+        <item quantity="one">%1$d story matched in the last %2$s. It could arrive as its own alert.</item>
+        <item quantity="other">%1$d stories matched in the last %2$s. Each could arrive as its own alert.</item>
+    </plurals>
+    <plurals name="subs_estimate_matched">
+        <item quantity="one">%1$d story matched in the last %2$s.</item>
+        <item quantity="other">%1$d stories matched in the last %2$s.</item>
+    </plurals>
+    <string name="subs_estimate_nothing">Nothing matched in the last %1$s. You may still get alerts later.</string>
+    <string name="subs_estimate_many">More than 50 stories matched in the last %1$s. Alerts may be frequent.</string>
+    <plurals name="subs_span_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="subs_span_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
 </resources>

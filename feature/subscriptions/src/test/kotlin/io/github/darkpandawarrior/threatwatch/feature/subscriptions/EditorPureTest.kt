@@ -55,6 +55,12 @@ class EditorPureTest {
     }
 
     @Test
+    fun `a realtime summary has no countdown and no zone`() {
+        val draft = SubscriptionDraft(name = "x", filters = categories, cadenceKind = CadenceKind.Realtime, timezone = ZoneId.of("Asia/Kolkata"))
+        assertEquals(EditorSummary.AsPublished, editorSummary(draft, now = T0))
+    }
+
+    @Test
     fun `an incomplete cadence says what is missing instead of a wrong sentence`() {
         val draft = SubscriptionDraft(name = "x", filters = categories, cadenceKind = CadenceKind.Weekly, time = LocalTime.of(10, 0))
         val summary = editorSummary(draft, now = T0)

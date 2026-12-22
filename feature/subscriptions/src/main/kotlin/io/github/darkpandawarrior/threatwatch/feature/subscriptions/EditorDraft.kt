@@ -1,6 +1,8 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.WatchSeed
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.toFilters
 import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
@@ -93,6 +95,22 @@ data class EditorDraft(
 
         /** A new subscription starts daily at 09:00 in the phone's zone. */
         fun seed(zone: ZoneId = ZoneId.systemDefault()) = EditorDraft(timezone = zone.id)
+
+        /** A new subscription filled in from a list: its name and filters on top of [seed]. */
+        fun from(
+            watch: WatchSeed,
+            zone: ZoneId = ZoneId.systemDefault(),
+        ): EditorDraft {
+            val filters = watch.toFilters()
+            return seed(zone).copy(
+                name = watch.name,
+                filters = FilterField.entries.mapNotNull { f -> filters[f].takeIf { it.isNotEmpty() }?.let { f.wireName to it } }.toMap(),
+                labels =
+                    FilterField.entries
+                        .flatMap { f -> filters[f].mapNotNull { value -> watch.labels[value]?.let { labelKey(f, value) to it } } }
+                        .toMap(),
+            )
+        }
 
         /** Editing: everything the subscription has; values show as themselves until a lookup supplies a label. */
         fun from(subscription: Subscription): EditorDraft = EditorDraft().withDomain(SubscriptionDraft.from(subscription))

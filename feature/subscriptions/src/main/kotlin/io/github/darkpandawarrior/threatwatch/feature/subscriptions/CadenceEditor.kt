@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -76,6 +77,8 @@ import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
 
+private const val LARGE_TEXT = 1.3f
+
 /** What the cadence editor reports. Each is one ViewModel call, so the screen holds no cadence state of its own. */
 class CadenceActions(
     val onKind: (CadenceKind) -> Unit,
@@ -87,7 +90,7 @@ class CadenceActions(
 )
 
 /**
- * The cadence form: six kinds as two connected rows of toggle buttons (the selection morphs the button shape),
+ * The cadence form: six kinds as connected rows of toggle buttons (the selection morphs the button shape),
  * and under them only the inputs the chosen kind has, which expand and collapse in place.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -99,8 +102,9 @@ fun CadenceEditor(
 ) {
     val kind = draft.cadenceKind
     Column(modifier, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
-        KindRow(listOf(CadenceKind.Realtime, CadenceKind.Hourly, CadenceKind.Daily), kind, actions.onKind)
-        KindRow(listOf(CadenceKind.Weekly, CadenceKind.Monthly, CadenceKind.Yearly), kind, actions.onKind)
+        // Two to a row at large text, so no name is cut off.
+        val perRow = if (LocalDensity.current.fontScale > LARGE_TEXT) 2 else 3
+        CadenceKind.entries.chunked(perRow).forEach { KindRow(it, kind, actions.onKind) }
 
         Reveal(kind == CadenceKind.Realtime) {
             Text(stringResource(R.string.subs_cadence_realtime_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
