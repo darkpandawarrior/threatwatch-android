@@ -22,6 +22,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.Filter
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.model.Confidence
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.DataException
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.PublishedRange
 import io.github.darkpandawarrior.threatwatch.core.model.Section
@@ -225,8 +226,10 @@ class FeedScreenTest {
 
     @Test
     fun noNetworkWithNothingSavedIsTheOfflineScreenWithTheWireFixer() {
-        rule.setScreen { Screen(pagingItemsOf(emptyList<FeedRow>(), refresh = LoadState.Error(IOException("down")))) }
+        rule.setScreen { Screen(pagingItemsOf(emptyList<FeedRow>(), refresh = LoadState.Error(DataException(DataError.Network.NoConnection)))) }
         rule.waitForIdle()
+        rule.onNodeWithText("You are offline").assertIsDisplayed()
+        rule.onNodeWithText("Check your connection and try again.").assertIsDisplayed()
         rule.assertSketchBudget()
     }
 
@@ -266,7 +269,8 @@ class FeedScreenTest {
 
     @Test
     fun aSectionCanBeWatched() {
-        val host = rule.setScreen { Screen(pagingItemsOf(rows(stories)), selectedSection = "ransomware_activity") }
+        // The server lists only the chosen section, and so does the picture.
+        val host = rule.setScreen { Screen(pagingItemsOf(rows(List(6) { story(it) })), selectedSection = "ransomware_activity") }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Watch").assertIsDisplayed()
         rule.captureVariants(host, "feed_watch")
@@ -286,11 +290,5 @@ class FeedScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("Show 12 stories").assertIsDisplayed()
         rule.captureVariants(host, "feed_filter_sheet")
-    }
-
-    @Test
-    fun theWrongKindOfErrorStillSurvivesTheMapper() {
-        // DataError is what the ViewModel layer would hand over; the screen only needs it to be mappable.
-        assertTrue(DataError.NotFound.toString().isNotEmpty())
     }
 }
