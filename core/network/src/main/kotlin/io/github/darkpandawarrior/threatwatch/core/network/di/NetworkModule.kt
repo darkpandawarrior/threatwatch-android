@@ -31,7 +31,10 @@ import java.util.Optional
 import javax.inject.Singleton
 
 /** Creates `session.preferences_pb` in the app's files dir. */
-private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataStore(name = "session")
+private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "session",
+    corruptionHandler = DataStoreSessionFlagStore.whenDamaged,
+)
 
 /**
  * Wires the HTTP stack. It does NOT bind `BaseUrlProvider`, `TokenSource` or `BackendControls`: the

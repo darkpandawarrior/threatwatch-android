@@ -1,9 +1,11 @@
 package io.github.darkpandawarrior.threatwatch.core.network.auth
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.preferencesOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -23,7 +25,10 @@ class DataStoreSessionFlagStore(private val store: DataStore<Preferences>) : Ses
         store.edit { it[SIGNED_OUT] = value }
     }
 
-    private companion object {
-        val SIGNED_OUT = booleanPreferencesKey("signed_out")
+    companion object {
+        private val SIGNED_OUT = booleanPreferencesKey("signed_out")
+
+        /** Whether the user had signed out is lost with a damaged file, so it is taken to have been. */
+        internal val whenDamaged = ReplaceFileCorruptionHandler { preferencesOf(SIGNED_OUT to true) }
     }
 }
