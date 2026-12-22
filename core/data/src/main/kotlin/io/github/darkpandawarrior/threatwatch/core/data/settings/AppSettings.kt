@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -15,14 +16,27 @@ import javax.inject.Singleton
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-/** What the user has chosen. [themeMode] is the stored name (the UI layer owns the enum); null means never chosen. */
+/**
+ * What the user has chosen. [themeMode] and [startScreen] are stored names (the UI layer owns the enums); null means
+ * never chosen.
+ */
 data class AppPrefs(
     val themeMode: String?,
     val onboardingSeen: Boolean,
-)
+    val wallpaperColors: Boolean = false,
+    val compactCards: Boolean = false,
+    val reduceMotion: Boolean = false,
+    val startScreen: String? = null,
+    val appLock: Boolean = false,
+    val lockAfterSeconds: Int = DEFAULT_LOCK_AFTER_SECONDS,
+) {
+    companion object {
+        const val DEFAULT_LOCK_AFTER_SECONDS = 60
+    }
+}
 
 /**
- * The user's own settings: theme and whether the intro was seen. Not sensitive, so a plain DataStore. The
+ * The user's own settings, from the theme to the app lock. Not sensitive, so a plain DataStore. The
  * first emission is the stored value, so a screen that waits for it never paints the wrong theme first.
  */
 @Singleton
@@ -34,7 +48,18 @@ class AppSettings internal constructor(
     ) : this(context.settingsDataStore)
 
     val prefs: Flow<AppPrefs> =
-        store.data.map { AppPrefs(themeMode = it[THEME], onboardingSeen = it[ONBOARDING_SEEN] ?: false) }
+        store.data.map {
+            AppPrefs(
+                themeMode = it[THEME],
+                onboardingSeen = it[ONBOARDING_SEEN] ?: false,
+                wallpaperColors = it[WALLPAPER_COLORS] ?: false,
+                compactCards = it[COMPACT_CARDS] ?: false,
+                reduceMotion = it[REDUCE_MOTION] ?: false,
+                startScreen = it[START_SCREEN],
+                appLock = it[APP_LOCK] ?: false,
+                lockAfterSeconds = it[LOCK_AFTER_SECONDS] ?: AppPrefs.DEFAULT_LOCK_AFTER_SECONDS,
+            )
+        }
 
     suspend fun setThemeMode(name: String) {
         store.edit { it[THEME] = name }
@@ -44,8 +69,38 @@ class AppSettings internal constructor(
         store.edit { it[ONBOARDING_SEEN] = seen }
     }
 
+    suspend fun setWallpaperColors(on: Boolean) {
+        store.edit { it[WALLPAPER_COLORS] = on }
+    }
+
+    suspend fun setCompactCards(on: Boolean) {
+        store.edit { it[COMPACT_CARDS] = on }
+    }
+
+    suspend fun setReduceMotion(on: Boolean) {
+        store.edit { it[REDUCE_MOTION] = on }
+    }
+
+    suspend fun setStartScreen(name: String) {
+        store.edit { it[START_SCREEN] = name }
+    }
+
+    suspend fun setAppLock(on: Boolean) {
+        store.edit { it[APP_LOCK] = on }
+    }
+
+    suspend fun setLockAfterSeconds(seconds: Int) {
+        store.edit { it[LOCK_AFTER_SECONDS] = seconds }
+    }
+
     private companion object {
         val THEME = stringPreferencesKey("theme_mode")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
+        val WALLPAPER_COLORS = booleanPreferencesKey("wallpaper_colors")
+        val COMPACT_CARDS = booleanPreferencesKey("compact_cards")
+        val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
+        val START_SCREEN = stringPreferencesKey("start_screen")
+        val APP_LOCK = booleanPreferencesKey("app_lock")
+        val LOCK_AFTER_SECONDS = intPreferencesKey("lock_after_seconds")
     }
 }
