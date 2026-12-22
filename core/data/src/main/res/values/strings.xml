@@ -7,6 +7,14 @@
     <string name="alert_default_body">A subscription has new matches.</string>
     <string name="alert_public_title">New threat alert</string>
     <string name="alert_public_body">Unlock to read it.</string>
+    <string name="alert_summary_title">Threat alerts</string>
+    <string name="alert_more">+%d more</string>
+    <string name="alert_action_pause">Pause subscription</string>
+    <string name="alert_pausing">Pausing this subscription.</string>
+    <string name="alert_paused">Paused. Resume it from the Subscriptions tab.</string>
+    <string name="alert_pause_failed">Could not pause. Try again.</string>
+    <string name="alert_pause_unconfirmed">Could not confirm. Open the app to check.</string>
+    <string name="alert_pause_locked">Unlock your phone, then pause again.</string>
     <plurals name="alert_new_stories">
         <item quantity="one">%d new story</item>
         <item quantity="other">%d new stories</item>

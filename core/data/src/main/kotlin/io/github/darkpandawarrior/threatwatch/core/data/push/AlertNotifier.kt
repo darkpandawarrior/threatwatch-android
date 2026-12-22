@@ -1,19 +1,29 @@
 package io.github.darkpandawarrior.threatwatch.core.data.push
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.darkpandawarrior.threatwatch.core.data.R
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** Posts an alert. The debug screen's tests fake it instead of using a real notification manager. */
 fun interface AlertPoster {
@@ -22,40 +32,152 @@ fun interface AlertPoster {
 
     /** [post], then whatever more detail the alert can be given. The alert is out before anything slow starts. */
     suspend fun deliver(content: PushContent): Boolean = post(content)
+
+    /** Takes down every alert that is showing. */
+    fun clear() = Unit
 }
 
 /**
- * Shows the notification for one push. The FCM service and the debug screen's "fire a seeded push" button
- * both call [post], so testing by hand runs the shipping code.
+ * Shows the notification for one push. The FCM service calls [deliver]: the basic alert goes out first, then the
+ * same notification is posted again with the story titles if they can be read in time.
  *
  * The tap opens the app's launcher activity with `threatwatch://alerts/{subscription}/{window}` as data, so
  * this module needs no `:app` class. The notification id AND the PendingIntent request code come from the
  * window id: a constant would make two windows share one PendingIntent, and the second tap would open the
  * first window. The PendingIntent is immutable (a lint error otherwise) and the notification hides its
  * content on the lock screen behind a generic public version, because the text names a threat topic.
+ *
+ * Alerts share one group. A summary is added once two are showing.
  */
 @Singleton
 class AlertNotifier
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        // Lazy: nothing of the network stack is built until the alert is already out.
+        private val titles: Lazy<AlertTitles>,
     ) : AlertPoster {
         /** Where a tap goes. Overridable in tests, which have no launcher activity to resolve. */
         internal var launchIntent: () -> Intent? = { context.packageManager.getLaunchIntentForPackage(context.packageName) }
 
+        private val manager get() = NotificationManagerCompat.from(context)
+
+        /** Where each alert's Pause action got to, so adding the titles later cannot undo it. Also the post lock. */
+        private val pauseStatuses = mutableMapOf<Int, PauseStatus>()
+
         /** False when it could not be shown (permission off, no launcher). */
         override fun post(content: PushContent): Boolean {
-            val manager = NotificationManagerCompat.from(context)
-            val permitted =
-                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            if (!permitted || !manager.areNotificationsEnabled()) return false
-            val notification = build(content) ?: return false
-            manager.notify(idFor(content.target), notification)
+            if (!permitted()) return false
+            val id = idFor(content.target)
+            synchronized(pauseStatuses) {
+                pauseStatuses.remove(id)
+                show(id, build(content) ?: return false)
+            }
+            // Grouping is cosmetic: it must never cost the alert.
+            runCatching { updateSummary(id) }
             return true
         }
 
-        internal fun build(content: PushContent) = launchIntent()?.let { launch ->
+        override suspend fun deliver(content: PushContent): Boolean {
+            if (!post(content)) return false
+            try {
+                addTitles(content)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The alert is already out. The class only: the message can carry a URL with ids in it.
+                Log.w(TAG, "Could not add story titles (${e.javaClass.simpleName})")
+            }
+            return true
+        }
+
+        override fun clear() {
+            synchronized(pauseStatuses) {
+                pauseStatuses.clear()
+                manager.cancelAll()
+            }
+        }
+
+        /** Rewrites a showing alert for its Pause action. One the user has swiped away stays away. */
+        internal fun showPauseStatus(
+            target: AlertTarget,
+            status: PauseStatus,
+        ) {
+            val id = idFor(target)
+            synchronized(pauseStatuses) {
+                pauseStatuses[id] = status
+                val extras = active(id)?.extras ?: return
+                if (!permitted()) return
+                val content =
+                    PushContent(
+                        target = target,
+                        title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+                        body = extras.getString(EXTRA_BODY),
+                        matchedCount = extras.getInt(EXTRA_COUNT),
+                    )
+                val listed = extras.getStringArray(EXTRA_LINES)?.let { WindowTitles(it.toList(), extras.getInt(EXTRA_TOTAL)) }
+                build(content, listed, status)?.let { show(id, it) }
+            }
+        }
+
+        private suspend fun addTitles(content: PushContent) {
+            val found = withTimeoutOrNull(TITLES_TIMEOUT) { titles.get().of(content.target) } ?: return
+            val id = idFor(content.target)
+            // notify() is asynchronous, so a very quick answer can arrive before the alert is listed.
+            if (active(id) == null) delay(SETTLE)
+            synchronized(pauseStatuses) {
+                // Not showing means the user dismissed or opened it, or signed out: do not bring it back.
+                if (active(id) != null && permitted()) build(content, found, pauseStatuses[id])?.let { show(id, it) }
+            }
+        }
+
+        private fun permitted(): Boolean =
+            (
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            ) && manager.areNotificationsEnabled()
+
+        @SuppressLint("MissingPermission") // every caller has checked permitted()
+        private fun show(
+            id: Int,
+            notification: Notification,
+            tag: String? = null,
+        ) = manager.notify(tag, id, notification)
+
+        private fun alerts() = manager.activeNotifications.filter { it.tag == null && it.notification.group == GROUP }
+
+        private fun active(id: Int): Notification? = alerts().firstOrNull { it.id == id }?.notification
+
+        private fun updateSummary(newId: Int) {
+            // The alert just posted may not be listed yet, so its id is added by hand.
+            if ((alerts().map { it.id } + newId).distinct().size < 2) {
+                manager.cancel(SUMMARY_TAG, SUMMARY_ID) // one left over from alerts that are gone
+                return
+            }
+            val launch = launchIntent() ?: return
+            launch.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            val open =
+                PendingIntent.getActivity(context, SUMMARY_ID, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // No auto-cancel: cancelling a summary takes its alerts with it.
+            val summary =
+                NotificationCompat.Builder(context, ThreatWatchChannels.ALERTS)
+                    .setSmallIcon(R.drawable.ic_stat_alert)
+                    .setContentTitle(context.getString(R.string.alert_summary_title))
+                    .setGroup(GROUP)
+                    .setGroupSummary(true)
+                    .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+                    .setOnlyAlertOnce(true)
+                    .setContentIntent(open)
+                    .build()
+            show(SUMMARY_ID, summary, SUMMARY_TAG)
+        }
+
+        private fun build(
+            content: PushContent,
+            listed: WindowTitles? = null,
+            status: PauseStatus? = null,
+        ): Notification? {
+            val launch = launchIntent() ?: return null
             val target = content.target
             val tap =
                 PendingIntent.getActivity(
@@ -69,6 +191,7 @@ class AlertNotifier
                 )
             val title = content.title ?: context.getString(R.string.alert_default_title)
             val body = content.body ?: context.getString(R.string.alert_default_body)
+            val statusText = status?.let { context.getString(it.text) }
             val countLabel =
                 content.matchedCount.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.alert_new_stories, it, it) }
             val public =
@@ -77,22 +200,85 @@ class AlertNotifier
                     .setContentTitle(context.getString(R.string.alert_public_title))
                     .setContentText(context.getString(R.string.alert_public_body))
                     .build()
-            NotificationCompat.Builder(context, ThreatWatchChannels.ALERTS)
+            // What showPauseStatus needs to rebuild this alert, in a new process too.
+            val kept =
+                Bundle().apply {
+                    putString(EXTRA_BODY, content.body)
+                    putInt(EXTRA_COUNT, content.matchedCount)
+                    listed?.let {
+                        putStringArray(EXTRA_LINES, it.lines.toTypedArray())
+                        putInt(EXTRA_TOTAL, it.total)
+                    }
+                }
+            return NotificationCompat.Builder(context, ThreatWatchChannels.ALERTS)
                 .setSmallIcon(R.drawable.ic_stat_alert)
                 .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setContentText(statusText ?: body)
+                .setStyle(style(body, listed, statusText))
                 .apply { countLabel?.let(::setSubText) }
+                .setNumber(content.matchedCount)
                 .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(public)
                 .setContentIntent(tap)
                 .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setGroup(GROUP)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+                .addExtras(kept)
+                .apply { if (status?.offersPause != false) addAction(pauseAction(target)) }
+                .build()
+        }
+
+        private fun style(
+            body: String,
+            listed: WindowTitles?,
+            statusText: String?,
+        ): NotificationCompat.Style {
+            // A status has to be readable when expanded, so it leads the text in place of the inbox list.
+            if (statusText != null) {
+                val rest = listed?.lines ?: listOf(body)
+                return NotificationCompat.BigTextStyle().bigText((listOf(statusText) + rest).joinToString("\n"))
+            }
+            if (listed == null) return NotificationCompat.BigTextStyle().bigText(body)
+            val inbox = NotificationCompat.InboxStyle()
+            listed.lines.forEach(inbox::addLine)
+            val more = listed.total - listed.lines.size
+            if (more > 0) inbox.setSummaryText(context.getString(R.string.alert_more, more))
+            return inbox
+        }
+
+        /** From API 31 the system asks for an unlock first; [PauseFromAlert] checks the lock itself below that. */
+        private fun pauseAction(target: AlertTarget): NotificationCompat.Action {
+            val intent =
+                Intent(context, AlertActionReceiver::class.java)
+                    .setAction(AlertActionReceiver.ACTION_PAUSE)
+                    .setData(AlertLinks.uri(target))
+            val send =
+                PendingIntent.getBroadcast(context, idFor(target), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            return NotificationCompat.Action.Builder(R.drawable.ic_stat_alert, context.getString(R.string.alert_action_pause), send)
+                .setAuthenticationRequired(true)
                 .build()
         }
 
         internal companion object {
+            private const val TAG = "AlertNotifier"
+            private const val GROUP = "io.github.darkpandawarrior.threatwatch.ALERTS"
+
+            /** The summary has its own tag, so its id can never be taken by a window. */
+            const val SUMMARY_TAG = "summary"
+            const val SUMMARY_ID = 1
+
+            private const val EXTRA_BODY = "threatwatch.body"
+            private const val EXTRA_COUNT = "threatwatch.count"
+            private const val EXTRA_LINES = "threatwatch.lines"
+            private const val EXTRA_TOTAL = "threatwatch.total"
+
+            /** FCM allows a few seconds; the alert is already out, so a slow server only costs the titles. */
+            private val TITLES_TIMEOUT = 4.seconds
+            private val SETTLE = 500.milliseconds
+
             /** One id per window: notification id and PendingIntent request code. */
             fun idFor(target: AlertTarget): Int = target.windowId.hashCode()
         }

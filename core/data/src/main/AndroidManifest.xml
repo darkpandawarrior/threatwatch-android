@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The Pause action on an alert. Only our own PendingIntent can reach it. -->
+        <receiver
+            android:name=".push.AlertActionReceiver"
+            android:exported="false" />
+    </application>
+</manifest>
