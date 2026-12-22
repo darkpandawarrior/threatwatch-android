@@ -112,7 +112,7 @@
     <string name="debug_requests_share_title">ThreatWatch request log</string>
     <string name="debug_requests_curl">Copy as cURL</string>
     <string name="debug_requests_failed">failed</string>
-    <string name="debug_requests_detail_off">Headers and bodies are kept only in debuggable builds.</string>
+    <string name="debug_requests_detail_off">This build does not keep headers and bodies.</string>
     <string name="debug_requests_ms">%1$d ms</string>
 
     <string name="debug_motion_press">Press scale</string>

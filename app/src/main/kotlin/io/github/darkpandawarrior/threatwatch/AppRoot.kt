@@ -100,20 +100,22 @@ import io.github.darkpandawarrior.threatwatch.feature.subscriptions.Subscription
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.subscriptionsGraph
 import kotlin.reflect.KClass
 
-private data class TopLevel(
+internal data class TopLevel(
     val route: Any,
     val routeClass: KClass<*>,
     val labelRes: Int,
     val icon: ImageVector,
 )
 
-/** Bottom navigation. Debug is compiled in but only listed in debuggable builds. */
-private val topLevelDestinations: List<TopLevel> =
+/** Bottom navigation. Debug is compiled into every build and listed where BuildConfig.DEBUG_MENU is on. */
+private val topLevelDestinations: List<TopLevel> = sectionsFor(BuildConfig.DEBUG_MENU)
+
+internal fun sectionsFor(debugMenu: Boolean): List<TopLevel> =
     buildList {
         add(TopLevel(FeedRoute, FeedRoute::class, R.string.nav_feed, Icons.Filled.Home))
         add(TopLevel(RadarRoute, RadarRoute::class, R.string.nav_radar, Icons.Filled.Search))
         add(TopLevel(SubscriptionsRoute, SubscriptionsRoute::class, R.string.nav_subscriptions, Icons.Filled.Notifications))
-        if (BuildConfig.DEBUG) add(TopLevel(DebugRoute, DebugRoute::class, R.string.nav_debug, Icons.Filled.Settings))
+        if (debugMenu) add(TopLevel(DebugRoute, DebugRoute::class, R.string.nav_debug, Icons.Filled.Settings))
     }
 
 /**
@@ -317,7 +319,7 @@ fun AppRoot(
                                 onOpenSubscriptions = navController::openSubscriptions,
                             )
                             settingsGraph(navController = navController, shell = shell, onLockChange = onLockChange)
-                            if (BuildConfig.DEBUG) {
+                            if (BuildConfig.DEBUG_MENU) {
                                 composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
                             }
                         }

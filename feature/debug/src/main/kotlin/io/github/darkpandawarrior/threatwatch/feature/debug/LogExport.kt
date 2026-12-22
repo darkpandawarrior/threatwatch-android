@@ -9,8 +9,8 @@ import io.github.darkpandawarrior.threatwatch.core.network.LoggedRequest
 private const val MAX_EXPORT_CHARS = 100_000
 
 /**
- * The log as text to share, newest first: status, timing, method, path and the redacted headers (debuggable builds
- * only). No body and no query: a response can be a restricted report, which does not leave the app this way.
+ * The log as text to share, newest first: status, timing, method, path and the redacted headers (where the log
+ * keeps detail). No body and no query: a response can be a restricted report, which does not leave the app this way.
  * Whole requests are dropped from the old end to stay under [maxChars].
  */
 internal fun exportText(

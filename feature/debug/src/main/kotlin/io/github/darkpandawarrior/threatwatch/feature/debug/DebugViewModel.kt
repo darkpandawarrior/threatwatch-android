@@ -53,8 +53,9 @@ class DebugTestException : RuntimeException("Intentional test non-fatal from the
 
 /**
  * Every control on the debug screen. This module may depend on `:core:network` and `:core:data` (see its build
- * file); it exists only in debuggable builds' navigation, but the class is compiled into every variant, so
- * nothing here may be dangerous when reached: the controls only act on the fake backend and on the device itself.
+ * file). It is in the navigation of every fake build and of live debug builds (DEBUG_MENU in :app's build file),
+ * but the class is compiled into every variant, so nothing here may be dangerous when reached: the controls only
+ * act on the fake backend and on the device itself.
  */
 @HiltViewModel
 class DebugViewModel

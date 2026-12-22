@@ -13,8 +13,8 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * One finished (or failed) request, as the debug screen shows it. [headers] and the bodies are `null`/empty in a
- * non-debuggable build: only method, URL and status are kept there, because the log also feeds the
- * `last_http_status` crash key and must never hold anything worth leaking.
+ * build without the debug menu: only method, URL and status are kept there, because nothing can show the rest.
+ * The status also feeds the `last_http_status` crash key.
  */
 data class LoggedRequest(
     val id: Long,
@@ -30,7 +30,8 @@ data class LoggedRequest(
 
 /**
  * The last [capacity] requests, newest first, plus the status of the most recent response. A ring in memory:
- * nothing is written to disk. [keepDetail] (headers and bodies) is true only for debuggable builds.
+ * nothing is written to disk. [keepDetail] (headers and bodies) is true only in builds that have the
+ * debug menu.
  */
 class RequestLog(
     private val capacity: Int = 50,
