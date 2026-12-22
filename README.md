@@ -25,6 +25,8 @@ Short recordings of most flows are in [docs/MANUAL.md](docs/MANUAL.md). Design r
 
 You need JDK 17 (or a current Android Studio) and the Android SDK with platform 37. `minSdk` is 26, `targetSdk` is 37.
 
+The [v1.0.0 release](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) has a debug APK ready to install. To build it yourself:
+
 ```
 ./gradlew assembleDebug      # both flavors
 ./gradlew installFakeDebug   # fake backend build, on a connected device or emulator
@@ -103,7 +105,8 @@ work, but I have not sent one from it. It sends a notification message: in the b
 arrives as launcher extras; in the foreground the app builds the notification itself. A force-stopped app receives
 nothing until you open it again, so swipe it from recents instead.
 
-Screen recording of a push arriving with the app not running: TODO.
+[Screen recording](https://github.com/darkpandawarrior/threatwatch-android/releases/download/v1.0.0/threatwatch-push-demo.mp4) (2:19): a short tour, then the app is swiped away, a
+real push arrives, and tapping it opens the stories behind it.
 
 ## Check Crashlytics
 

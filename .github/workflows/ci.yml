@@ -16,3 +16,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew assembleDebug testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: threatwatch-fake-debug
+          path: app/build/outputs/apk/fake/debug/*.apk
+          if-no-files-found: error

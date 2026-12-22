@@ -446,7 +446,8 @@ Robolectric with native graphics at SDK 35, and Roborazzi 1.82.0 for the images.
 (paging items, the sketch budget assertion, the screenshot variants). The variants are light, dark and dark at 2x font,
 all with reduced motion on. Baselines are in the repo at mdpi and total under 3 MB. I check them locally with
 `verifyRoborazziDebug`. CI (`.github/workflows/ci.yml`) runs `assembleDebug` and the unit tests, including the fake flavor
-tests, but not the screenshot verification. A release build and APK artifact step in CI is TODO.
+tests, but not the screenshot verification. CI uploads the fake debug APK as an artifact. It does not build the
+R8 release.
 
 ## Assumptions where the brief was unclear
 

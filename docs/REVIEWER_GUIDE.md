@@ -106,7 +106,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; the sign out button is on the debug console |
 | O4 | Multi module | `settings.gradle.kts`, `build-logic/` | the graph | Done |
 | O5 | Compose UI tests | `feature/*/src/test`, `core/uitest` | Robolectric semantics tests and Roborazzi screenshots (light, dark, dark at 2x font) for the feed, story, subscriptions, editor, detail, onboarding, settings and the component and scene galleries | Done |
-| O6 | CI workflow | `.github/workflows/ci.yml` | runs `assembleDebug` and unit tests; a release build and APK artifact are TODO | Partial |
+| O6 | CI workflow | `.github/workflows/ci.yml` | runs `assembleDebug` and the unit tests, uploads the debug APK; no R8 build or screenshot check in CI | Partial |
 
 ### Experience and submission
 
@@ -114,10 +114,10 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 |---|---|---|---|---|
 | X1 | Motion and aliveness, reduced motion respected | `core/designsystem/.../motion/*`, `sketch/*` | `PaletteContrastTest`, `PoseTest`, `TimelineTest`, `RoughGeneratorTest`; motion itself is checked by eye | Built |
 | X2 | Onboarding, per screen help, manual | `onboarding/OnboardingScreen.kt`, `settings/SettingsSheet.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsAndGalleryTest`; the manual has recordings for most flows | Done |
-| Sub1 | Public repo with full history, no company name | repo | `git log` | TODO: the repo is not public yet |
+| Sub1 | Public repo with full history, no company name | repo | `git log` | Done |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
-| Sub3 | Debug APK on a GitHub release or under `/apk` | none yet | none | TODO |
-| Sub4 | Recording of a push with the app not running | README link | none | TODO |
+| Sub3 | Debug APK on a GitHub release or under `/apk` | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | Done |
+| Sub4 | Recording of a push with the app not running | README link | the recording | Done |
 
 ## Running the fake backend demos
 
