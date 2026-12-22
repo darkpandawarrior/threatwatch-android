@@ -3,6 +3,7 @@ plugins {
     id("threatwatch.hilt")
     id("threatwatch.android.application.firebase")
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -63,6 +64,26 @@ android {
     }
 }
 
+// The profile is recorded on the fake flavor (no server needed) and shipped in both: the classes are the same.
+baselineProfile {
+    mergeIntoMain = true
+    // Our code and the libraries that ship no profile of their own. Compose, the lifecycle and the other AndroidX UI
+    // libraries carry theirs, and listing them again would only grow this file (4.4 MB unfiltered, 0.96 MB here).
+    filter {
+        include("io.github.darkpandawarrior.threatwatch.**")
+        include("androidx.paging.**")
+        include("androidx.room.**")
+        include("androidx.work.**")
+        include("androidx.datastore.**")
+        include("androidx.glance.**")
+        include("okhttp3.**")
+        include("okio.**")
+        include("retrofit2.**")
+        include("dagger.**")
+        include("kotlinx.serialization.**")
+    }
+}
+
 dependencies {
     implementation(projects.core.model)
     implementation(projects.core.domain)
@@ -93,6 +114,9 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.glance.appwidget)
+    // Reads the baseline profile at install time so the first launch is already partly compiled.
+    implementation(libs.androidx.profileinstaller)
+    "baselineProfile"(projects.baselineprofile)
     implementation(libs.androidx.hilt.work)
 
     testImplementation(libs.junit)

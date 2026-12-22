@@ -50,6 +50,10 @@ gradlePlugin {
             id = "threatwatch.android.feature"
             implementationClass = "AndroidFeatureConventionPlugin"
         }
+        register("androidTest") {
+            id = "threatwatch.android.test"
+            implementationClass = "AndroidTestConventionPlugin"
+        }
         register("hilt") {
             id = "threatwatch.hilt"
             implementationClass = "HiltConventionPlugin"
