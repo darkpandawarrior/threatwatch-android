@@ -13,3 +13,27 @@ plugins {
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.androidx.baselineprofile) apply false
 }
+
+// The long, seeded scale proofs are the classes named *ScaleTest. `./gradlew scaleTest` runs only those;
+// every other test task leaves them out. `-Pscale.seed=N` repeats a run with another seed.
+val scaleRun = gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "scaleTest" }
+val scaleSeed = providers.gradleProperty("scale.seed")
+
+subprojects {
+    tasks.withType<Test>().configureEach {
+        filter {
+            if (scaleRun) includeTestsMatching("*ScaleTest") else excludeTestsMatching("*ScaleTest")
+        }
+        if (scaleRun) {
+            scaleSeed.orNull?.let { systemProperty("scale.seed", it) }
+            testLogging.showStandardStreams = true
+            outputs.upToDateWhen { false }
+        }
+    }
+}
+
+tasks.register("scaleTest") {
+    group = "verification"
+    description = "Runs the seeded scale proofs."
+    dependsOn(":core:network-fake:testDebugUnitTest")
+}
