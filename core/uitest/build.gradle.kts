@@ -14,3 +14,6 @@ dependencies {
     api(libs.robolectric)
     api(libs.junit)
 }
+
+// The licences test reads this file, so a change to it has to run the tests again.
+tasks.withType<Test>().configureEach { inputs.file(rootProject.file("THIRD_PARTY_NOTICES.md")) }
