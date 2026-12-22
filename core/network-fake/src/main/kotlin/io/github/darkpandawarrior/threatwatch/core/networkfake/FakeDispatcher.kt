@@ -61,7 +61,8 @@ private fun errorReply(code: Int, detail: String, field: String? = null, allow: 
 
 /**
  * The fake API. Every request is processed in a fixed order: authentication, then a forced failure if one
- * is armed, then the configured latency, then the real handler. Doing it in a real dispatcher behind a
+ * is armed, then the real handler, whose response is held back by the configured latency. So a write takes
+ * effect at once and only the answer is late. Doing it in a real dispatcher behind a
  * real socket is what lets the app's whole HTTP stack (authenticator, timeouts, serialization) run unchanged.
  */
 internal class FakeDispatcher(

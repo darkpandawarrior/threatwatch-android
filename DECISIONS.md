@@ -60,8 +60,8 @@ The fake's port is only known at runtime. Retrofit is built once against `http:/
 ### Fault order
 
 The fake checks auth, then applies a forced failure (`Once` fires on the next request and resets, `Always` stays), then
-waits the latency (300 ms by default), then runs the handler. A forced 401 also revokes the token the server accepts, so
-the refresh really runs.
+runs the handler and holds the response back for the latency (300 ms by default), so a write takes effect at once and
+only the answer is late. A forced 401 also revokes the token the server accepts, so the refresh really runs.
 
 ### Offline mode
 
