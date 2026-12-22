@@ -312,7 +312,14 @@ bans the R8 full mode opt-out. I made a `PendingIntent` mutable on purpose and `
 
 ### Out of scope
 
-Play Integrity, root detection, biometric lock and database encryption. SECURITY.md says why.
+Play Integrity, root detection and database encryption. SECURITY.md says why.
+
+### App lock
+
+Off by default. It swaps the whole app for a lock screen, so the navigation host is not composed while locked and a
+tapped alert waits until the unlock, then opens its own window. It gates the screen only; a Keystore bound lock would
+stop the app working while closed. `androidx.biometric` 1.4.0 is the one library added for it: it takes a
+`ComponentActivity` and covers Android 8 to 9 itself.
 
 ## Design system and motion
 

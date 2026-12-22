@@ -24,10 +24,21 @@ test or check behind each control. Things the app does not do are under "Out of 
 | **Malicious deep link or push** (another app firing intents, forged payload) | the launcher activity and the widget receiver are the only exported components; push extras are read in one place (`PushTarget.parse`) and must be canonical UUIDs; shortcut and widget links are read in one place (`LaunchLinks.from`) against a whitelist (four names, story key of `A-Za-z0-9._:~-` up to 128); `threatwatch://alerts` links need canonical UUIDs; everything else opens nothing | `PushTargetTest` (traversal, SQL, oversize, `1-1-1-1-1`), `LaunchLinksTest`, `AlertLinksTest`, `ManifestPolicyTest` |
 | **Hostile source link** inside a story | `ExternalLinks.sanitize`: https only, real host, no embedded credentials, no whitespace or control characters; opened in a Custom Tab, never a WebView | `ExternalLinksTest`; `ManifestPolicyTest` forbids `WebView` and JavaScript bridges in source |
 | Exported components from libraries | the merged release manifest exports five library components (FCM `FirebaseInstanceIdReceiver`, WorkManager `SystemJobService` and `DiagnosticsReceiver`, `ProfileInstallReceiver`, Glance `GlanceRemoteViewsService`); each is guarded by a permission (`SEND`, `BIND_JOB_SERVICE`, `DUMP`, `DUMP`, `BIND_REMOTEVIEWS`). The app declares exactly two exported components: `MainActivity` and the widget receiver, whose intent filter lists only `APPWIDGET_UPDATE`. The widget shows cached story titles on the home screen (no TLP is available to filter on). | `ManifestPolicyTest` (app manifest), merged-manifest inspection |
+| **Someone holding the unlocked phone** opens the app | optional app lock, off by default: biometrics or the screen lock on a new process and after a chosen time in the background, and the app's card in Recents is blanked (before Android 13 with `FLAG_SECURE`, which also blocks screenshots). See "What the app lock does not do". | `AppLockTest`, `MainActivityScreenTest`, `ScreenProtectionTest` |
+| **Advertising access** added by a library | the three advertising permissions Firebase Analytics brings are removed in the manifest and ad ID collection is off; every remaining permission is listed with its reason on the "Privacy and permissions" page | `ManifestPolicyTest` (merged release manifest) |
 | Intent hijack of notification taps | every `PendingIntent` must carry `FLAG_IMMUTABLE` | `ManifestPolicyTest` source scan; lint `UnspecifiedImmutableFlag` is an error |
 | **Log leakage** | HTTP console logging only when the APK is debuggable, headers only with `Authorization` redacted, so no body and no push token reaches logcat; R8 deletes `Log.v/d/i` in release; crash report custom keys are limited to `backend`, `screen`, `subscription_id`, `last_http_status`, `endpoint` and `error`, and the user id is an anonymous install id | `ManifestPolicyTest` (log stripping), `CrashReportKeysTest`, `AllowListedErrorReporterTest` |
 | **Reverse engineering** | R8 minify + obfuscate + shrink in release, full mode (AGP default; the opt-out property is banned by test), minimal keep rules | `ManifestPolicyTest` |
 | Dependency or build drift weakening any of the above | the policy tests read the real manifest, XML configs, proguard file and Gradle files; security-category lint checks are errors | `./gradlew :app:testFakeDebugUnitTest` (run by CI), `:app:lintFakeDebug` (not run by CI) |
+
+## What the app lock does not do
+
+The app lock gates the screen. **It does not encrypt anything.** The cached stories, the subscriptions and the settings
+are stored exactly as they are with the lock off, and someone who can read the app's files does not meet it.
+
+It does not stop pushes: alerts are received and posted whatever its state. So the alert text, its Pause action and the
+home screen widget are all reachable without passing it. If the phone's screen lock is removed, the app opens without
+asking, because there is nothing left to ask for.
 
 ## Certificate pinning: how and why it is off
 
@@ -68,8 +79,9 @@ refuse a system-trusted but wrong certificate.
 - **Root / emulator detection.** Anyone who controls the device can bypass it, and there is no server
   here to check a verdict, so I left it out.
 - **Pinning on by default.** See above: host unknown.
-- **Biometric app lock.** Listed as the next control: `BiometricPrompt` gating the session and recents
-  re-entry, tied to a Keystore key with `setUserAuthenticationRequired`. Not built in this round.
+- **A lock that protects the data itself.** The app lock is a gate on the screen. Tying it to a Keystore key with
+  `setUserAuthenticationRequired` would make the data unreadable without the user, but the access token and the
+  push path have to work while the app is closed.
 - **Encrypting the local database.** The cached stories are server data that the user is already allowed to
   read, and the app's sandbox plus no-backup rules protect them at rest. SQLCipher would add a dependency
   and a key-management story for a modest gain. This includes restricted stories: any story

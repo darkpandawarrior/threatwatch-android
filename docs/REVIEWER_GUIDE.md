@@ -113,7 +113,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | # | Requirement | Where | Proof | Status |
 |---|---|---|---|---|
 | X1 | Motion and aliveness, reduced motion respected | `core/designsystem/.../motion/*`, `sketch/*` | `PaletteContrastTest`, `PoseTest`, `TimelineTest`, `RoughGeneratorTest`; motion itself is checked by eye | Built |
-| X2 | Onboarding, per screen help, manual | `onboarding/OnboardingScreen.kt`, `settings/SettingsSheet.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsAndGalleryTest`; the manual has recordings for most flows | Done |
+| X2 | Onboarding, per screen help, manual | `onboarding/OnboardingScreen.kt`, `settings/SettingsScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest`; the manual has recordings for most flows | Done |
 | Sub1 | Public repo with full history, no company name | repo | `git log` | Done |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
 | Sub3 | Debug APK on a GitHub release or under `/apk` | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | Done |

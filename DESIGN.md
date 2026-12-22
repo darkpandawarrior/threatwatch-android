@@ -71,7 +71,8 @@ Use these before writing anything new (all in `core/designsystem`):
   `TlpBadge`, `StatusPill`, `PageIndicator`, `HelpSheet`, `SearchPickerSheet`, `Skeleton`, `ErrorState`, `EmptyState`.
 - `ScreenStateContent` for loading, content, empty, error and offline; `ErrorState` and `EmptyState` take an
   `illustration` slot, and the default error illustration is the cable repairer (hidden in a box under 300dp).
-- `OnboardingScreen` (stateless; `OnboardingDestination` wires the permission) and `SettingsSheet`.
+- `OnboardingScreen` (stateless; `OnboardingDestination` wires the permission) and `SettingsScreen`, whose groups are
+  `CollapsibleSection`s.
 - Test helpers: `TestTheme` (designsystem) and `core/uitest` (`setScreen`, `captureVariants`, `assertSketchBudget`).
 
 ### The Sentinels (`sketch/`)
