@@ -17,12 +17,13 @@ class FeedFiltersTest {
             confidence = setOf(Confidence.High, Confidence.Low),
             published = PublishedRange.Within(Duration.ofHours(24)),
             entities = SubscriptionFilters().with(FilterField.Actors, listOf("Qilin", "Akira")),
+            cves = listOf("CVE-2026-0001"),
         )
 
     @Test
     fun `the default narrows nothing and each removable value counts once`() {
         assertTrue(FeedFilters().isEmpty)
-        assertEquals(7, picked.activeCount)
+        assertEquals(8, picked.activeCount)
     }
 
     /** SavedStateHandle keeps it this way across process death. */

@@ -37,6 +37,8 @@ data class FeedFilters(
     val published: PublishedRange = PublishedRange.AnyTime,
     /** The `filter-options` backed fields. Categories apply only while no single section is selected. */
     val entities: SubscriptionFilters = SubscriptionFilters(),
+    /** Vulnerability ids. Apart from [entities] because a subscription cannot filter on them. */
+    val cves: List<String> = emptyList(),
 ) : Serializable {
     /** One per value a user can remove: the number on the filter button and the chips under it. */
     val activeCount: Int
@@ -45,7 +47,8 @@ data class FeedFilters(
                 tlp.count { it != Tlp.Unknown } +
                 confidence.size +
                 (if (published != PublishedRange.AnyTime) 1 else 0) +
-                entities.values.values.sumOf { it.size }
+                entities.values.values.sumOf { it.size } +
+                cves.size
 
     val isEmpty: Boolean get() = activeCount == 0
 }
