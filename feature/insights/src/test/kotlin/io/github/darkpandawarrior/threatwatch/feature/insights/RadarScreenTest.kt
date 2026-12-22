@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.insights
 
+import java.time.Instant
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
@@ -324,5 +325,14 @@ class RadarScreenTest {
     fun tabletKeepsRowsNarrow() {
         show()
         rule.captureScreen("radar_tablet_dark")
+    }
+
+    @Test
+    fun helpExplainsTheRadar() {
+        rule.setScreen { RadarScreen(RadarState(RadarWindow.Day, Instant.EPOCH, Instant.EPOCH), zone, RadarActions()) }
+
+        rule.onNodeWithContentDescription("Help").performClick()
+
+        rule.onNodeWithText("Only the period before").assertExists()
     }
 }

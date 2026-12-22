@@ -79,4 +79,13 @@
     <string name="radar_none_named">No story in this window names one.</string>
     <string name="radar_sample">Based on the newest %1$d of %2$d.</string>
     <string name="radar_open_value">Show stories about %1$s</string>
+
+    <string name="radar_help_sweep_heading">The sweep</string>
+    <string name="radar_help_sweep_body">Each dot is one of the most reported names of the kind picked under Most reported, up to eight. More stories make a bigger dot. Where a dot sits means nothing: dots are only spread apart, and a name is written where there is room. An amber dot is also under New or up. A short screen has no sweep.</string>
+    <string name="radar_help_rise_heading">new and up from</string>
+    <string name="radar_help_rise_body">new: at least two stories name it now and none did in the period before. up from: at least three name it now, at least twice as many as before, and a bigger share of all the stories.</string>
+    <string name="radar_help_before_heading">Only the period before</string>
+    <string name="radar_help_before_body">The radar reads the period you picked and the one just before it, of the same length, and nothing older. A rise means more than in the period before, and nothing about any earlier time.</string>
+    <string name="radar_help_limits_heading">Limits</string>
+    <string name="radar_help_limits_body">Nothing is compared when either period has more than 200 stories, or the one before has fewer than 5. Above 200, Most reported counts the newest 200 and says so.</string>
 </resources>

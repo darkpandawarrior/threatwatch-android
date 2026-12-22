@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
@@ -290,5 +292,20 @@ class FeedScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("Show 12 stories").assertIsDisplayed()
         rule.captureVariants(host, "feed_filter_sheet")
+    }
+
+    @Test
+    fun helpExplainsTheFeedFromABigEnoughButton() = helpOpens()
+
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-mdpi", fontScale = 2f)
+    fun helpIsStillThereSidewaysAtTwiceTheTextSize() = helpOpens()
+
+    private fun helpOpens() {
+        rule.setScreen { Screen(pagingItemsOf(rows(stories))) }
+
+        rule.onNodeWithContentDescription("Help").assertIsDisplayed().assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp).performClick()
+
+        rule.onNodeWithText("LIVE and Checked").assertIsDisplayed()
     }
 }

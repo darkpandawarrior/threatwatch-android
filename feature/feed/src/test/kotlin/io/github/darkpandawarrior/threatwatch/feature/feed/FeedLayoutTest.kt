@@ -42,7 +42,6 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -331,12 +330,11 @@ class FeedLayoutTest {
     }
 
     @Test
-    fun theHeaderDrawsNoSceneAndOffersNoHelp() {
+    fun theHeaderDrawsNoScene() {
         rule.setScreen { Feed() }
         rule.waitForIdle()
         assertEquals(0, rule.sketchCount("sketch:full"))
         assertEquals(0, rule.sketchCount("sketch:ornament"))
-        assertEquals(0, rule.onAllNodesWithContentDescription("Help").fetchSemanticsNodes().size)
         rule.onNodeWithContentDescription("Settings").assertIsDisplayed()
     }
 

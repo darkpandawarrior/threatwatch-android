@@ -356,6 +356,7 @@ fun FeedScreen(
                         ) {
                             SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
                             FilterButton(filters.activeCount, onClick = { showFilters = true })
+                            FeedHelpButton()
                         }
                     }
                     val narrowing: @Composable () -> Unit = {
@@ -1046,7 +1047,7 @@ private fun AppendError(
 
 private val HEADER_HEIGHT = 56.dp
 private val HEADER_BUTTON_ROOM = 48.dp
-private val HINT_MIN_SIZE = 10.sp
+private val HINT_MIN_SIZE = 8.sp
 private val MINI_SWEEP = 32.dp
 
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */

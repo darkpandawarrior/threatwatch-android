@@ -107,11 +107,19 @@ class AlertsScreenTest {
     }
 
     @Test
+    fun helpExplainsTheAlert() {
+        rule.setScreen { Screen() }
+
+        rule.onNodeWithContentDescription("Help").performClick()
+
+        rule.onNodeWithText("Which stories").assertExists()
+    }
+
+    @Test
     fun theHeaderIsOnlyWhatItSaysInWords() {
         rule.setScreen { Screen() }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("publish", substring = true, ignoreCase = true).assertDoesNotExist()
-        rule.onNodeWithContentDescription("Help", substring = true).assertDoesNotExist()
     }
 
     @Test

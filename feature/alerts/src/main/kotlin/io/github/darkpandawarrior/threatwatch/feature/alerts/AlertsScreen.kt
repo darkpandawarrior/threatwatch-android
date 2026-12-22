@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleHeader
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
@@ -130,6 +132,17 @@ fun AlertsScreen(
                     )
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.alerts_back)) } },
+                actions = {
+                    HelpIconButton(
+                        title = stringResource(R.string.alerts_title),
+                        items =
+                            listOf(
+                                HelpItem(stringResource(R.string.alerts_help_stories_heading), stringResource(R.string.alerts_help_stories_body)),
+                                HelpItem(stringResource(R.string.alerts_help_reading_heading), stringResource(R.string.alerts_help_reading_body)),
+                                HelpItem(stringResource(R.string.alerts_help_pause_heading), stringResource(R.string.alerts_help_pause_body)),
+                            ),
+                    )
+                },
             )
         },
     ) { inner ->

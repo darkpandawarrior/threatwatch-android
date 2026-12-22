@@ -4,7 +4,8 @@ What each part of the app does.
 
 The bottom bar has Feed, Radar, Subscriptions and, in debug builds, Debug. With the phone on its side the same items
 are on a rail at the left. The gear on the feed opens Settings. The
-story, subscriptions, subscription detail, editor and Debug screens have an information button that explains them.
+feed, radar, alert, story, subscriptions, subscription detail, editor and Debug screens have an information button that
+explains them; on the feed it is at the end of the search row.
 
 ## First run
 

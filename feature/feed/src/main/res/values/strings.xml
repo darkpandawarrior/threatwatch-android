@@ -92,4 +92,14 @@
     <string name="feed_field_techniques">Techniques</string>
     <string name="feed_field_sectors">Target sectors</string>
     <string name="feed_field_countries">Target countries</string>
+    <string name="feed_help_live_heading">LIVE and Checked</string>
+    <string name="feed_help_live_body">LIVE means the server answered a check less than two minutes ago. Checked says how long ago the last answer came. The app checks every 60 seconds while it is on screen. A searched or filtered list says when it was loaded instead.</string>
+    <string name="feed_help_dial_heading">The watch dial</string>
+    <string name="feed_help_dial_body">24 hours round, midnight at the top. Each dot is a story loaded in the list from the last 24 hours, at the hour it was published, in its section\'s colour. When a subscription that is on has an alert coming, the time left is shown, and its hour is marked if it is within a day. A short screen has no dial, and scrolling folds it away.</string>
+    <string name="feed_help_new_heading">New stories</string>
+    <string name="feed_help_new_body">At the top of the list, new stories appear by themselves. Further down the list stays put and a button says how many are new. Tap it to go up. This is for the whole feed, not a searched or filtered list.</string>
+    <string name="feed_help_sections_heading">Sections</string>
+    <string name="feed_help_sections_body">The chips show one section at a time. All brings every section back.</string>
+    <string name="feed_help_search_heading">Search</string>
+    <string name="feed_help_search_body">Search asks the server, so it needs a connection. The results change as you type.</string>
 </resources>

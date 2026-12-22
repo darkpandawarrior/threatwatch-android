@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.offset
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorState
@@ -157,7 +159,10 @@ internal fun RadarScreen(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.radar_title), Modifier.semantics { heading() }) },
-                actions = { TextButton(onClick = actions.onRefresh) { Text(stringResource(R.string.radar_refresh)) } },
+                actions = {
+                    TextButton(onClick = actions.onRefresh) { Text(stringResource(R.string.radar_refresh)) }
+                    RadarHelpButton()
+                },
             )
         },
     ) { inner ->
@@ -176,6 +181,20 @@ internal fun RadarScreen(
             }
         }
     }
+}
+
+@Composable
+private fun RadarHelpButton() {
+    HelpIconButton(
+        title = stringResource(R.string.radar_title),
+        items =
+            listOf(
+                HelpItem(stringResource(R.string.radar_help_sweep_heading), stringResource(R.string.radar_help_sweep_body)),
+                HelpItem(stringResource(R.string.radar_help_rise_heading), stringResource(R.string.radar_help_rise_body)),
+                HelpItem(stringResource(R.string.radar_help_before_heading), stringResource(R.string.radar_help_before_body)),
+                HelpItem(stringResource(R.string.radar_help_limits_heading), stringResource(R.string.radar_help_limits_body)),
+            ),
+    )
 }
 
 @Composable
