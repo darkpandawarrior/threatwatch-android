@@ -1,11 +1,13 @@
 package io.github.darkpandawarrior.threatwatch
 
+import io.github.darkpandawarrior.threatwatch.core.designsystem.navigation.navigateOnce
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -30,6 +32,8 @@ private const val SHOWN_FILTERS = "shownFilters"
 
 /** Goes to [route], or back to it when it is the screen directly below, so two screens cannot pile up in a loop. */
 private inline fun <reified T : Any> NavController.navigateOrReturn(route: T) {
+    // A second tap, after the first has already brought the route to the front.
+    if (currentBackStackEntry?.let { it.destination.hasRoute<T>() && it.toRoute<T>() == route } == true) return
     val below = previousBackStackEntry
     if (below != null && below.destination.hasRoute<T>() && below.toRoute<T>() == route) {
         popBackStack()
@@ -43,13 +47,19 @@ private inline fun <reified T : Any> NavController.navigateOrReturn(route: T) {
  * its filters can be edited on screen, so what it opened with says nothing about what it lists now.
  */
 internal fun NavController.openFiltered(filters: FeedFilters) {
-    val below = previousBackStackEntry?.takeIf { it.destination.hasRoute<FilteredFeedRoute>() }
-    val shown = below?.let { it.savedStateHandle.get<String>(SHOWN_FILTERS) ?: it.toRoute<FilteredFeedRoute>().encodedFilters }
-    if (shown != null && FeedFiltersCodec.decode(shown) == filters) {
+    // A second tap, after the first has already brought these stories to the front.
+    if (currentBackStackEntry?.listedFilters() == filters) return
+    if (previousBackStackEntry?.listedFilters() == filters) {
         popBackStack()
     } else {
-        navigate(FilteredFeedRoute(FeedFiltersCodec.encode(filters)))
+        navigateOnce(FilteredFeedRoute(FeedFiltersCodec.encode(filters)))
     }
+}
+
+/** What a filtered list on the stack is showing now; null for any other screen. */
+private fun NavBackStackEntry.listedFilters(): FeedFilters? {
+    if (!destination.hasRoute<FilteredFeedRoute>()) return null
+    return FeedFiltersCodec.decode(savedStateHandle.get<String>(SHOWN_FILTERS) ?: toRoute<FilteredFeedRoute>().encodedFilters)
 }
 
 internal fun NavController.openSubscription(id: String) = navigateOrReturn(SubscriptionDetailRoute(id))
@@ -57,7 +67,7 @@ internal fun NavController.openSubscription(id: String) = navigateOrReturn(Subsc
 /** Opens the editor filled in from a list. Nothing is saved until the user saves it. */
 internal fun NavController.openWatch(watch: Watch) {
     val seed = watch.seed ?: return
-    navigate(SubscriptionEditorRoute(prefill = seed.encode(), leftOut = watch.leftOut.map { it.name }))
+    navigateOnce(SubscriptionEditorRoute(prefill = seed.encode(), leftOut = watch.leftOut.map { it.name }))
 }
 
 /** An editor anywhere on the stack holds what the user typed. Popping it loses that without asking. */
@@ -71,11 +81,11 @@ internal fun NavController.openSubscriptions() {
     // An editor asks for the list only when what it was editing is gone, so there is nothing to come back to.
     if (currentDestination?.hasRoute<SubscriptionEditorRoute>() == true) popBackStack()
     if (holdsDraft()) {
-        navigate(SubscriptionsRoute)
+        navigateOnce(SubscriptionsRoute)
         return
     }
     if (popBackStack<SubscriptionsRoute>(inclusive = false)) return
-    navigate(SubscriptionsRoute) { popUpTo(graph.findStartDestination().id) }
+    navigateOnce(SubscriptionsRoute) { popUpTo(graph.findStartDestination().id) }
 }
 
 internal fun NavGraphBuilder.filteredFeedGraph(
@@ -92,7 +102,7 @@ internal fun NavGraphBuilder.filteredFeedGraph(
             viewModel = feed,
             onBack = { navController.navigateUp() },
             onOpenStory = { card ->
-                navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
+                navController.navigateOnce(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
             },
             onWatch = navController::openWatch,
             // Opened from the editor, the reader is already making a subscription.

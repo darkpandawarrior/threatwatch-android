@@ -124,17 +124,40 @@ class JourneyTest {
         await(WATCH)
     }
 
+    /** The feed, the subscription matches and the alert's list each pass their own lambda, so the feed's is pressed here. */
+    @Test
+    fun `two taps on a card open one story, and one Back leaves it`() {
+        activity.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/search")))
+        searchFor("regional hospital network")
+        val card = hasText(STORY) and hasClickAction()
+        await(card)
+        val open = rule.onAllNodes(card).onFirst().fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+
+        rule.runOnUiThread {
+            open()
+            open()
+        }
+        await(chip("LockBit"))
+        back()
+
+        await(card)
+    }
+
     /** The seeded window's first story, found by searching as the feed pages by age. */
     private fun openSeededStory() {
         activity.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/search")))
+        searchFor("regional hospital network")
+        tap(hasText(STORY) and hasClickAction())
+        await(chip("LockBit"))
+    }
+
+    private fun searchFor(text: String) {
         // The expanded bar draws a second input over the collapsed one.
         rule.waitUntil("the open search bar", TIMEOUT) {
             shadowOf(Looper.getMainLooper()).idle()
             rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2
         }
-        rule.onAllNodes(hasSetTextAction()).onLast().performTextInput("regional hospital network")
-        tap(hasText(STORY) and hasClickAction())
-        await(chip("LockBit"))
+        rule.onAllNodes(hasSetTextAction()).onLast().performTextInput(text)
     }
 
     private fun openAlert() {

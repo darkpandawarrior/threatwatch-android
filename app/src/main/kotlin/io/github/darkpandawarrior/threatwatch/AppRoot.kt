@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch
 
+import io.github.darkpandawarrior.threatwatch.core.designsystem.navigation.navigateOnce
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -298,7 +299,7 @@ fun AppRoot(
                                         searchRequested = searchRequested,
                                         onSearchRequestHandled = onSearchHandled,
                                         onOpenStory = { card ->
-                                            navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
+                                            navController.navigateOnce(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
                                         },
                                         // Remembered: a new holder each time would recompose every card that takes it.
                                         scopes = remember(sharedTransition, this) { SharedScopes(sharedTransition, this) },
@@ -328,7 +329,7 @@ fun AppRoot(
                                 navController = navController,
                                 sharedTransition = sharedTransition,
                                 onOpenStory = { subscriptionId, card ->
-                                    navController.navigate(
+                                    navController.navigateOnce(
                                         StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
                                     )
                                 },
@@ -339,7 +340,7 @@ fun AppRoot(
                                 sharedTransition = sharedTransition,
                                 onBack = navController::navigateUp,
                                 onOpenStory = { subscriptionId, card ->
-                                    navController.navigate(
+                                    navController.navigateOnce(
                                         StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
                                     )
                                 },
@@ -372,9 +373,9 @@ fun AppRoot(
                                     LaunchTarget.Subscriptions -> navController.navigateTopLevel(SubscriptionsRoute)
                                     LaunchTarget.NewSubscription -> {
                                         navController.navigateTopLevel(SubscriptionsRoute)
-                                        navController.navigate(SubscriptionEditorRoute())
+                                        navController.navigateOnce(SubscriptionEditorRoute())
                                     }
-                                    is LaunchTarget.Story -> navController.navigate(StoryRoute(activityKey = target.activityKey))
+                                    is LaunchTarget.Story -> navController.navigateOnce(StoryRoute(activityKey = target.activityKey))
                                 }
                                 shell.onLaunchHandled(target)
                             }
