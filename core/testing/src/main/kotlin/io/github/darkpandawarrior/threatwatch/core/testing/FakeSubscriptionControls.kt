@@ -45,6 +45,11 @@ class FakeSubscriptionControls : SubscriptionControls {
         states.value = states.value + (id to PauseUiState(desired = paused, confirmed = !paused, syncing = true))
     }
 
+    override fun sendPaused(
+        id: String,
+        paused: Boolean,
+    ) = setPaused(id, paused)
+
     override suspend fun delete(id: String): Outcome<Unit> {
         deleteCalls += id
         return deleteResult(id)

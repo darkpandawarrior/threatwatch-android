@@ -93,15 +93,16 @@ class PauseFromAlert
         }
 
         private suspend fun pause(target: AlertTarget): PauseStatus {
-            controls.setPaused(target.subscriptionId, true)
+            // An alert arriving suggests the subscription is active, so a copy here that says paused is not the answer.
+            controls.sendPaused(target.subscriptionId, true)
             val settled =
                 withTimeoutOrNull(WAIT) {
                     controls.pauseStates.mapNotNull { it[target.subscriptionId] }.first { !it.syncing }
                 }
             return when {
-                settled == null -> PauseStatus.Unconfirmed
-                settled.confirmed -> PauseStatus.Paused
-                else -> PauseStatus.Failed
+                settled == null || settled.unverified -> PauseStatus.Unconfirmed
+                settled.lastError != null || !settled.confirmed -> PauseStatus.Failed
+                else -> PauseStatus.Paused
             }
         }
 

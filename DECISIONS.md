@@ -154,6 +154,9 @@ latest value after the call in flight, and only server responses update the conf
 back to the last confirmed value and a `PauseEvent.Failed` fires, unless the user already tapped back. Reverting to
 `!enabled` would be wrong under rapid taps.
 
+Pause from an alert sends even when the copy on the device says paused. The alert arriving suggests that copy is old, for
+example after a resume on another device.
+
 ### Limit I accept
 
 A request in flight cannot be unsent, so spaced taps that end on the original value cost up to two PATCHes. If the taps all

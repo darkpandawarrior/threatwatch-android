@@ -35,6 +35,11 @@ class SubscriptionControlsImpl
             paused: Boolean,
         ) = pause.setPaused(id, paused)
 
+        override fun sendPaused(
+            id: String,
+            paused: Boolean,
+        ) = pause.setPaused(id, paused, resend = true)
+
         override suspend fun delete(id: String): Outcome<Unit> = withContext(NonCancellable) { repository.delete(id) }
 
         override fun deleteDetached(id: String) {

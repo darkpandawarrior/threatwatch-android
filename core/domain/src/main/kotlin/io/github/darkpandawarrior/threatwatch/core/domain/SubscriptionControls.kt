@@ -15,6 +15,8 @@ data class PauseUiState(
     val confirmed: Boolean,
     val syncing: Boolean,
     val lastError: DataError? = null,
+    /** The server's value is not known: while [syncing] a request is still owed, afterwards it could not be read back. */
+    val unverified: Boolean = false,
 )
 
 sealed interface PauseEvent {
@@ -40,6 +42,12 @@ interface SubscriptionControls {
 
     /** Records the intent and returns; the request is sent in the background. */
     fun setPaused(
+        id: String,
+        paused: Boolean,
+    )
+
+    /** [setPaused], but the request goes out even if the copy held here already says [paused]: it can be old. */
+    fun sendPaused(
         id: String,
         paused: Boolean,
     )

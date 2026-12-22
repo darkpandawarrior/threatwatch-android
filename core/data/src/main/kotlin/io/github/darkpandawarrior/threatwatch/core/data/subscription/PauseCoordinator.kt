@@ -25,7 +25,7 @@ import javax.inject.Singleton
  *
  * [setPaused] only records the intent and returns. Per subscription, one sender at a time (a [Mutex])
  * sends the LATEST desired value once the request in flight is done, and sends nothing when desired already
- * equals what the server confirmed. So five quick taps cost at most two PATCHes (the one already in
+ * equals what the server confirmed (unless the caller asked for the request to be sent anyway). So five quick taps cost at most two PATCHes (the one already in
  * flight, then the final value), and requests for one subscription are never reordered.
  *
  * A response only updates [PauseUiState.confirmed]: a success that lands after a newer tap never rewrites
@@ -68,39 +68,42 @@ class PauseCoordinator
             }
         }
 
+        /** [resend] sends even if the copy here already says [paused], which may be out of date. */
         fun setPaused(
             id: String,
             paused: Boolean,
+            resend: Boolean = false,
         ) {
             _states.update { all ->
                 val current = all[id]
+                val inFlight = current?.syncing == true
                 // While a request is in flight its base is the truth; otherwise trust the freshest server copy.
                 val confirmed =
-                    if (current?.syncing == true) current.confirmed else cache[id]?.isPaused ?: current?.confirmed ?: !paused
-                all + (id to PauseUiState(desired = paused, confirmed = confirmed, syncing = current?.syncing == true || paused != confirmed))
+                    if (inFlight) current.confirmed else cache[id]?.isPaused ?: current?.confirmed ?: !paused
+                val owed = resend || (inFlight && current.unverified)
+                val syncing = inFlight || owed || paused != confirmed
+                all + (id to PauseUiState(desired = paused, confirmed = confirmed, syncing = syncing, unverified = owed))
             }
             scope.launch { drain(id) }
         }
 
         private suspend fun drain(id: String): Unit =
             locks.getOrPut(id) { Mutex() }.withLock {
-                // A write may or may not have landed and the server could not say, so "desired == confirmed" proves nothing.
-                var unverified = false
                 while (true) {
                     val state = _states.value[id] ?: return
-                    if (state.desired == state.confirmed && !unverified) {
+                    // While syncing, unverified means a request is owed: "desired == confirmed" proves nothing then.
+                    if (state.desired == state.confirmed && !(state.syncing && state.unverified)) {
                         update(id) { it.copy(syncing = false) }
                         return
                     }
                     val sending = state.desired
-                    unverified = false
-                    update(id) { it.copy(syncing = true) }
+                    update(id) { it.copy(syncing = true, unverified = false) }
                     val result = sender.send(id, sending)
                     val lost = result is Outcome.Failure && result.error.hidesTheOutcome()
                     val server = if (lost) sender.read(id).getOrNull() else result.getOrNull()
                     if (lost && server == null && _states.value[id]?.desired != sending) {
                         // The user has tapped back since. Sending that is right whatever happened to the first write.
-                        unverified = true
+                        update(id) { it.copy(unverified = true) }
                         continue
                     }
                     server?.let(cache::put)
@@ -110,7 +113,13 @@ class PauseCoordinator
                             // If the user already tapped back to the confirmed value there is nothing to complain about.
                             finalChoiceRejected = it.desired == sending
                             val confirmed = server?.isPaused ?: it.confirmed
-                            it.copy(desired = confirmed, confirmed = confirmed, syncing = false, lastError = result.error.takeIf { finalChoiceRejected })
+                            it.copy(
+                                desired = confirmed,
+                                confirmed = confirmed,
+                                syncing = false,
+                                lastError = result.error.takeIf { finalChoiceRejected },
+                                unverified = lost && server == null,
+                            )
                         }
                         if (finalChoiceRejected) _events.trySend(PauseEvent.Failed(id, result.error))
                         return

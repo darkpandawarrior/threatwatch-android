@@ -15,9 +15,11 @@ import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -147,6 +149,85 @@ class AlertActionReceiverTest {
             advanceUntilIdle()
             assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
             assertEquals(1, finished)
+        }
+
+    /** A server that records each PATCH and answers [reply] after a moment; a read back gives [readBack]. */
+    private class ScriptedServer(
+        private val reply: Outcome<Subscription>,
+        private val readBack: Outcome<Subscription> = Outcome.Success(model(SUB, paused = false)),
+    ) : PauseSender {
+        val patches = mutableListOf<Boolean>()
+
+        override suspend fun send(
+            id: String,
+            paused: Boolean,
+        ): Outcome<Subscription> {
+            patches += paused
+            delay(100)
+            return reply
+        }
+
+        override suspend fun read(id: String) = readBack
+    }
+
+    /** The real coordinator behind the alert, holding [held] as its copy of the subscription. */
+    private fun TestScope.pauserFor(
+        server: PauseSender,
+        held: Subscription? = null,
+    ): PauseFromAlert {
+        val cache = SubscriptionCache()
+        held?.let(cache::put)
+        val coordinator = PauseCoordinator(server, cache, appScope())
+        return pauser(SubscriptionControlsImpl(coordinator, FakeSubscriptionRepository(), appScope()))
+    }
+
+    @Test
+    fun `a copy here that already says paused does not stand in for asking the server`() =
+        runTest {
+            val server = ScriptedServer(Outcome.Success(model(SUB, paused = true)))
+            notifier().post(content())
+            tap(pauserFor(server, held = model(SUB, paused = true)))
+            assertEquals("Pausing this subscription.", shownText())
+            advanceUntilIdle()
+            assertEquals(listOf(true), server.patches)
+            assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
+            assertEquals(1, finished)
+        }
+
+    @Test
+    fun `a rejection is not hidden by a copy here that already says paused`() =
+        runTest {
+            val server = ScriptedServer(Outcome.Failure(DataError.NotFound))
+            notifier().post(content())
+            tap(pauserFor(server, held = model(SUB, paused = true)))
+            advanceUntilIdle()
+            assertEquals(listOf(true), server.patches)
+            assertEquals("Could not pause. Try again.", shownText())
+        }
+
+    @Test
+    fun `a lost reply and a failed read back say it could not be confirmed`() =
+        runTest {
+            val server =
+                ScriptedServer(
+                    reply = Outcome.Failure(DataError.Network.Timeout),
+                    readBack = Outcome.Failure(DataError.Network.NoConnection),
+                )
+            notifier().post(content())
+            tap(pauserFor(server))
+            advanceUntilIdle()
+            assertEquals("Could not confirm. Open the app to check.", shownText())
+            assertEquals(listOf("Pause subscription"), alerts().single().actionTitles())
+            assertEquals(1, finished)
+        }
+
+    @Test
+    fun `a lost reply that the read back shows was not applied says it failed`() =
+        runTest {
+            notifier().post(content())
+            tap(pauserFor(ScriptedServer(Outcome.Failure(DataError.Network.Server(503)))))
+            advanceUntilIdle()
+            assertEquals("Could not pause. Try again.", shownText())
         }
 
     @Test
