@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.paging.LoadState
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataException
 import org.junit.Test
@@ -14,32 +15,40 @@ class HeroStatusTest {
     private val serverError = LoadState.Error(DataException(DataError.Network.Server(500)))
     private val at = Instant.parse("2026-12-22T08:30:00Z")
 
+    private fun status(
+        refresh: LoadState,
+        hasItems: Boolean,
+        offlineSince: Instant? = null,
+        secondsSinceSuccess: Long? = 5,
+    ) = heroStatus(refresh, hasItems, offlineSince, LiveState(lastSuccessAt = secondsSinceSuccess?.let(at::minusSeconds)), now = at)
+
     @Test
     fun `the word says how current the list is`() {
-        assertEquals(HeroStatus.Loading, heroStatus(loading, hasItems = false, offlineSince = null))
-        assertEquals(HeroStatus.Live, heroStatus(done, hasItems = true, offlineSince = null))
-        assertEquals(HeroStatus.Live, heroStatus(done, hasItems = false, offlineSince = null))
-        assertEquals(HeroStatus.Saved(at), heroStatus(done, hasItems = true, offlineSince = at))
-        assertEquals(HeroStatus.Saved(at), heroStatus(offline, hasItems = true, offlineSince = at))
-        assertEquals(HeroStatus.NotUpdated, heroStatus(offline, hasItems = true, offlineSince = null))
-        assertEquals(HeroStatus.NotUpdated, heroStatus(serverError, hasItems = true, offlineSince = null))
-        assertEquals(HeroStatus.NotConnected, heroStatus(offline, hasItems = false, offlineSince = null))
-        assertEquals(HeroStatus.NotLoaded, heroStatus(serverError, hasItems = false, offlineSince = null))
+        assertEquals(HeroStatus.Loading, status(loading, hasItems = false))
+        assertEquals(HeroStatus.Live, status(done, hasItems = true))
+        assertEquals(HeroStatus.Live, status(done, hasItems = false))
+        assertEquals(HeroStatus.Saved(at), status(done, hasItems = true, offlineSince = at))
+        assertEquals(HeroStatus.Saved(at), status(offline, hasItems = true, offlineSince = at))
+        assertEquals(HeroStatus.NotUpdated, status(offline, hasItems = true))
+        assertEquals(HeroStatus.NotUpdated, status(serverError, hasItems = true))
+        assertEquals(HeroStatus.NotConnected, status(offline, hasItems = false))
+        assertEquals(HeroStatus.NotLoaded, status(serverError, hasItems = false))
+    }
+
+    @Test
+    fun `it is live only while the last success is under two intervals old`() {
+        assertEquals(HeroStatus.Loading, status(done, hasItems = true, secondsSinceSuccess = null), "nothing has answered yet")
+        assertEquals(HeroStatus.Live, status(done, hasItems = true, secondsSinceSuccess = 119))
+        assertEquals(HeroStatus.NotUpdated, status(done, hasItems = true, secondsSinceSuccess = 120))
+        assertEquals(HeroStatus.NotUpdated, status(loading, hasItems = true, secondsSinceSuccess = 600))
+        assertEquals(HeroStatus.Live, status(loading, hasItems = true, secondsSinceSuccess = 30))
     }
 
     @Test
     fun `an empty saved copy is never called live`() {
-        assertEquals(HeroStatus.Saved(at), heroStatus(done, hasItems = false, offlineSince = at))
-        assertEquals(HeroStatus.Loading, heroStatus(loading, hasItems = false, offlineSince = at))
-        assertEquals(HeroStatus.NotConnected, heroStatus(offline, hasItems = false, offlineSince = at))
-    }
-
-    @Test
-    fun `a reload with stories on screen keeps the word it had`() {
-        listOf(HeroStatus.NotUpdated, HeroStatus.Loading, HeroStatus.Live).forEach { before ->
-            assertEquals(before, heroStatus(loading, hasItems = true, offlineSince = null, previous = before))
-        }
-        assertEquals(HeroStatus.Loading, heroStatus(loading, hasItems = false, offlineSince = null, previous = HeroStatus.Live))
+        assertEquals(HeroStatus.Saved(at), status(done, hasItems = false, offlineSince = at))
+        assertEquals(HeroStatus.Loading, status(loading, hasItems = false, offlineSince = at))
+        assertEquals(HeroStatus.NotConnected, status(offline, hasItems = false, offlineSince = at))
     }
 
     @Test

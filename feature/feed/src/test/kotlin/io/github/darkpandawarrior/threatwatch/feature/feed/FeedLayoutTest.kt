@@ -29,6 +29,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataException
@@ -92,6 +93,7 @@ class FeedLayoutTest {
             onOpenStory = {},
             onOpenSettings = {},
             now = { now },
+            live = LiveState(lastSuccessAt = now.minusSeconds(12)),
         )
 
     /** The feed in what is left of the window over the bottom bar and under the status bar. */

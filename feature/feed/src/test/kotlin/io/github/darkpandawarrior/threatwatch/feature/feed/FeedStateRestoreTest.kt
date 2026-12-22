@@ -10,6 +10,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.PublishedRange
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +25,7 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class FeedStateRestoreTest {
-    private fun viewModel(saved: SavedStateHandle) = FeedViewModel(FakeNewsRepository(), FakeFeedCacheStatus(), saved)
+    private fun viewModel(saved: SavedStateHandle) = FeedViewModel(FakeNewsRepository(), FakeFeedCacheStatus(), saved, FakeLiveCheck())
 
     private fun throughAParcel(bundle: Bundle): Bundle {
         val parcel = Parcel.obtain()

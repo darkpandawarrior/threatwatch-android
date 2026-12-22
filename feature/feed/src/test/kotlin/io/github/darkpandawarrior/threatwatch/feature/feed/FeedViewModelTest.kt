@@ -11,11 +11,13 @@ import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.card
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -38,7 +40,9 @@ class FeedViewModelTest {
     private val repo = FakeNewsRepository()
     private val cache = FakeFeedCacheStatus()
 
-    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = FeedViewModel(repo, cache, saved)
+    private val live = FakeLiveCheck()
+
+    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = FeedViewModel(repo, cache, saved, live)
 
     private val zone = TimeZone.getDefault()
 
@@ -343,5 +347,24 @@ class FeedViewModelTest {
         vm.onPicker(PickerEvent.Retry)
         advanceTimeBy(500)
         assertEquals(PickerState.Ready(FilterField.Tools, emptyList()), vm.pickerOptions.value)
+    }
+
+    @Test
+    fun `new stories are counted only on the plain feed`() = runTest {
+        val vm = viewModel()
+        backgroundScope.launch { vm.newCount.collect {} }
+        live.found("a", "b")
+        runCurrent()
+        assertEquals(2, vm.newCount.value)
+
+        vm.onSectionSelected("ransomware_activity")
+        runCurrent()
+        assertEquals(0, vm.newCount.value)
+
+        vm.onSectionSelected(null)
+        vm.onShowNew()
+        runCurrent()
+        assertEquals(1, live.shown)
+        assertEquals(0, vm.newCount.value)
     }
 }

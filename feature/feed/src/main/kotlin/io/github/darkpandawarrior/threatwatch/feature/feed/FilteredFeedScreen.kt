@@ -39,6 +39,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.FilterButton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
@@ -50,6 +51,7 @@ import java.time.LocalDate
 /**
  * The destination of [FilteredFeedRoute]: the stories one set of filters matches, over whatever asked for them.
  * [onUnreadableFilters] is told when the route's filters cannot be read, which is a bug; the screen then goes back.
+ * [showWatch] is false over the subscription editor, where watching would open a second editor on the first.
  */
 @Composable
 fun FilteredFeedDestination(
@@ -60,6 +62,7 @@ fun FilteredFeedDestination(
     onUnreadableFilters: () -> Unit = {},
     viewModel: FeedViewModel = hiltViewModel(),
     now: () -> Instant = Instant::now,
+    showWatch: Boolean = true,
 ) {
     if (viewModel.unreadableRoute) {
         LaunchedEffect(Unit) {
@@ -91,6 +94,8 @@ fun FilteredFeedDestination(
         picker = PickerUi(pickerField, pickerQuery, pickerOptions),
         onPicker = viewModel::onPicker,
         now = now,
+        showWatch = showWatch,
+        asked = viewModel.asked.collectAsStateWithLifecycle().value,
     )
 }
 
@@ -112,6 +117,8 @@ internal fun FilteredFeedScreen(
     picker: PickerUi = PickerUi(),
     onPicker: (PickerEvent) -> Unit = {},
     now: () -> Instant = Instant::now,
+    showWatch: Boolean = true,
+    asked: FeedQuery? = null,
 ) {
     var showFilters by rememberSaveable { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
@@ -124,7 +131,7 @@ internal fun FilteredFeedScreen(
     LaunchedEffect(nothingLeft) { if (nothingLeft) onBack() }
 
     val labels = sections.labels()
-    val watch = watchOf(section = null, text = "", filters = filters, labels = labels)
+    val watch = if (showWatch) watchOf(section = null, text = "", filters = filters, labels = labels) else null
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -154,6 +161,7 @@ internal fun FilteredFeedScreen(
                     showScenes = true,
                     now = now,
                     bottomSpace = if (watch?.seed != null) WATCH_CLEARANCE else DesignTokens.Spacing.screen,
+                    asked = asked,
                 )
             }
         }

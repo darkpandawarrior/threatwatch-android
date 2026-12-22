@@ -7,6 +7,15 @@
     <string name="feed_status_not_updated">NOT UPDATED</string>
     <string name="feed_status_not_connected">NOT CONNECTED</string>
     <string name="feed_status_not_loaded">NOT LOADED</string>
+    <string name="feed_checked_now">Checked just now</string>
+    <string name="feed_checked_seconds">Checked %1$d s ago</string>
+    <string name="feed_checked_minutes">Checked %1$d min ago</string>
+    <string name="feed_checked_hours">Checked %1$d h ago</string>
+    <plurals name="feed_new_stories">
+        <item quantity="one">%1$d new story</item>
+        <item quantity="other">%1$d new stories</item>
+    </plurals>
+    <string name="feed_sections_failed">Couldn\'t load sections. Try again</string>
     <string name="feed_settings">Settings</string>
     <plurals name="feed_story_count">
         <item quantity="one">%1$d story</item>

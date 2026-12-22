@@ -9,6 +9,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedCacheStatus
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
@@ -95,7 +97,11 @@ class FeedViewModel
         private val repository: NewsRepository,
         cacheStatus: FeedCacheStatus,
         savedState: SavedStateHandle,
+        private val check: LiveCheck,
     ) : ViewModel() {
+        /** The last check, for the status line. */
+        val live: StateFlow<LiveState> = check.state
+
         private val _query = savedState.getMutableStateFlow(KEY_QUERY, "")
         val query: StateFlow<String> = _query.asStateFlow()
 
@@ -159,6 +165,14 @@ class FeedViewModel
                 (freshness as? FeedFreshness.Offline)?.cachedAt?.takeIf { text.isBlank() && section == null && filters.isEmpty }
             }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
+        private val _asked = MutableStateFlow<FeedQuery?>(null)
+
+        /**
+         * The query the list was last asked for. A request that fails delivers no rows, so the rows of the query
+         * before stay in the list; the screen compares this with the query they carry and does not show them.
+         */
+        val asked: StateFlow<FeedQuery?> = _asked.asStateFlow()
+
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
         private val grouped: Flow<PagingData<FeedRow>> =
             combine(
@@ -170,8 +184,10 @@ class FeedViewModel
                 .distinctUntilChanged()
                 // A filtered list with nothing left to filter by is on its way back; it must not fetch the whole feed.
                 .filterNot { routeFilters != null && it.filters.isEmpty }
-                .onEach { ownTotal.value = null }
-                .flatMapLatest { query -> pages(query).map { it.groupedByDay(ZoneId.systemDefault()) } }
+                .onEach {
+                    ownTotal.value = null
+                    _asked.value = it
+                }.flatMapLatest { query -> pages(query).map { it.groupedByDay(ZoneId.systemDefault(), query) } }
                 .cachedIn(viewModelScope)
 
         val feed: Flow<PagingData<FeedRow>> =
@@ -179,6 +195,19 @@ class FeedViewModel
 
         init {
             loadSections()
+        }
+
+        /**
+         * New stories waiting for the plain feed. A narrowed list says nothing: whether they belong in it is not known.
+         * ponytail: a section or search list picks them up on its next reload, not by itself.
+         */
+        val newCount: StateFlow<Int> =
+            combine(check.state, _query, _section, _filters) { state, text, section, filters ->
+                if (routeFilters == null && text.isBlank() && section == null && filters.isEmpty) state.newKeys.size else 0
+            }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
+
+        fun onShowNew() {
+            viewModelScope.launch { check.showNew() }
         }
 
         private fun pages(query: FeedQuery) =

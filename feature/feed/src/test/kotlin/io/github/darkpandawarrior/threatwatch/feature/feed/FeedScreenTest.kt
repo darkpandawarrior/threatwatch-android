@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.paging.LoadState
 import androidx.test.espresso.Espresso
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.FilterSheetContent
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.model.Confidence
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
@@ -115,6 +116,7 @@ class FeedScreenTest {
         onOpenSettings = onOpenSettings,
         filters = filters,
         now = { now },
+        live = LiveState(lastSuccessAt = now.minusSeconds(12)),
     )
 
     @Test

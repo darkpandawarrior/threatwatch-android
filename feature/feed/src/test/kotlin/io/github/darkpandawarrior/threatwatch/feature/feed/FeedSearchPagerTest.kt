@@ -10,6 +10,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.card
@@ -70,7 +71,7 @@ class FeedSearchPagerTest {
 
     @Test
     fun `an older query still loading in its pager never shows once a newer one has answered`() = runTest {
-        val vm = FeedViewModel(repository, FakeFeedCacheStatus(), SavedStateHandle())
+        val vm = FeedViewModel(repository, FakeFeedCacheStatus(), SavedStateHandle(), FakeLiveCheck())
         val screen = PagingCollector(backgroundScope, main.testDispatcher)
         screen.collect(vm.feed)
         vm.total.launchIn(backgroundScope)

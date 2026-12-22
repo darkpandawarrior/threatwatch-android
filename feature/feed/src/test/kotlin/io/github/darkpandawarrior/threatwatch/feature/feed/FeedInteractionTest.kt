@@ -42,6 +42,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.card
 import kotlinx.coroutines.flow.Flow
@@ -113,7 +114,7 @@ class FeedInteractionTest {
         }
 
     private fun start(saved: SavedStateHandle = SavedStateHandle()): FeedViewModel {
-        val viewModel = FeedViewModel(news, FakeFeedCacheStatus(), saved)
+        val viewModel = FeedViewModel(news, FakeFeedCacheStatus(), saved, FakeLiveCheck())
         rule.setContent { TestTheme { FeedDestination(onOpenStory = {}, viewModel = viewModel) } }
         rule.waitForIdle()
         return viewModel
