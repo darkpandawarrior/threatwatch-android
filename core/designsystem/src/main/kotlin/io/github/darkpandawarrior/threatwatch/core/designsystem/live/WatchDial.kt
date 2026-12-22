@@ -65,7 +65,7 @@ private class Pings {
 
 /**
  * The watch: 24 hours round, midnight at the top, a dot for each story of the last day at the hour it came out, a
- * sweep, the time, a mark at the next alert and the guard walking the rim. A new story pings its dot and he lifts his
+ * sweep, the time, a mark at the next alert and the guard walking the top of the rim. A new story pings its dot and he lifts his
  * lantern to it. While [offline] there is no sweep and he stands still with the lantern dimmed. Everything that depends on time is read
  * while drawing. TalkBack hears [description] and nothing that ticks.
  */
@@ -107,68 +107,76 @@ fun WatchDial(
         val play = clock.playMs
         val still = clock.still
         val tall = GUARD_HEIGHT.toPx()
-        val radius = size.minDimension / 2f - tall - 2.dp.toPx()
+        // Room for the guard above and on both sides, and only for the next alert's mark underneath.
+        val over = tall + 2.dp.toPx()
+        val radius = minOf(size.width / 2f - over, (size.height - over - UNDER.toPx()) / 2f)
         if (radius <= 0f) return@Canvas
-        val hand = DialMath.degrees(DialMath.dayFraction(moment, zone))
+        translate(top = over + radius - size.height / 2f) {
+            val hand = DialMath.degrees(DialMath.dayFraction(moment, zone))
 
-        val beam = if (still || offline) null else (play % TURN_MS) * 360f / TURN_MS - 90f
-        if (beam != null) sweep(beam, radius, accent, inner = radius * 0.56f)
-        listOf(0.56f, 0.78f).forEach { drawCircle(colors.outlineVariant, radius * it, style = Stroke(1.dp.toPx())) }
-        drawCircle(colors.surfaceContainerHighest, radius, style = Stroke(3.dp.toPx()))
-        // The part of today already watched.
-        drawArc(accent, -90f, hand + 90f, false, center - Offset(radius, radius), Size(radius * 2f, radius * 2f), style = Stroke(3.dp.toPx()))
-        repeat(HOURS) { hour ->
-            val angle = DialMath.degrees(hour / HOURS.toFloat())
-            val long = if (hour % 6 == 0) 8.dp.toPx() else 4.dp.toPx()
-            drawLine(colors.outline, on(angle, radius - 2.dp.toPx()), on(angle, radius - 2.dp.toPx() - long), 1.dp.toPx())
-        }
-
-        // The newest arrival the lantern is still up for.
-        var lifted: Offset? = null
-        var liftedFor = Long.MAX_VALUE
-        dots.forEachIndexed { i, dot ->
-            if (!DialMath.onFace(dot.at, moment)) return@forEachIndexed
-            val angle = DialMath.degrees(DialMath.dayFraction(dot.at, zone))
-            val at = on(angle, radius * (0.65f + 0.22f * ((i * 7 % 11) / 10f)))
-            val lit = beam?.let { (1f - ((it - angle + 720f) % 360f) / 90f).coerceAtLeast(0f) } ?: 0f
-            drawCircle(dot.color.copy(alpha = 0.75f + 0.25f * lit), 3.5.dp.toPx() * (1f + 0.6f * lit), at)
-            val age = pings.started[dot.key]?.let { play - it }
-            if (age != null && age < liftedFor && lanternLift(age) > 0f) {
-                lifted = at
-                liftedFor = age
+            val beam = if (still || offline) null else (play % TURN_MS) * 360f / TURN_MS - 90f
+            if (beam != null) sweep(beam, radius, accent, inner = radius * 0.56f)
+            listOf(0.56f, 0.78f).forEach { drawCircle(colors.outlineVariant, radius * it, style = Stroke(1.dp.toPx())) }
+            drawCircle(colors.surfaceContainerHighest, radius, style = Stroke(3.dp.toPx()))
+            // The part of today already watched.
+            drawArc(accent, -90f, hand + 90f, false, center - Offset(radius, radius), Size(radius * 2f, radius * 2f), style = Stroke(3.dp.toPx()))
+            repeat(HOURS) { hour ->
+                val angle = DialMath.degrees(hour / HOURS.toFloat())
+                val long = if (hour % 6 == 0) 8.dp.toPx() else 4.dp.toPx()
+                drawLine(colors.outline, on(angle, radius - 2.dp.toPx()), on(angle, radius - 2.dp.toPx() - long), 1.dp.toPx())
             }
-            if (age != null && age < PING_MS && !still) {
-                val t = age / PING_MS.toFloat()
-                drawCircle(dot.color.copy(alpha = 1f - t), 3.dp.toPx() + 30.dp.toPx() * t, at, style = Stroke(2.dp.toPx()))
+
+            // The newest arrival the lantern is still up for.
+            var lifted: Offset? = null
+            var liftedFor = Long.MAX_VALUE
+            dots.forEachIndexed { i, dot ->
+                if (!DialMath.onFace(dot.at, moment)) return@forEachIndexed
+                val angle = DialMath.degrees(DialMath.dayFraction(dot.at, zone))
+                val at = on(angle, radius * (0.65f + 0.22f * ((i * 7 % 11) / 10f)))
+                val lit = beam?.let { (1f - ((it - angle + 720f) % 360f) / 90f).coerceAtLeast(0f) } ?: 0f
+                drawCircle(dot.color.copy(alpha = 0.75f + 0.25f * lit), 3.5.dp.toPx() * (1f + 0.6f * lit), at)
+                val age = pings.started[dot.key]?.let { play - it }
+                if (age != null && age < liftedFor && lanternLift(age) > 0f) {
+                    lifted = at
+                    liftedFor = age
+                }
+                if (age != null && age < PING_MS && !still) {
+                    val t = age / PING_MS.toFloat()
+                    drawCircle(dot.color.copy(alpha = 1f - t), 3.dp.toPx() + 30.dp.toPx() * t, at, style = Stroke(2.dp.toPx()))
+                }
             }
+
+            if (nextAlertAt != null && DialMath.markable(nextAlertAt, moment)) {
+                val at = on(DialMath.degrees(DialMath.dayFraction(nextAlertAt, zone)), radius + 8.dp.toPx())
+                val beat = if (still) 0f else sin(play / 320f) * 1.dp.toPx()
+                drawCircle(alert, 4.dp.toPx() + beat, at)
+            }
+
+            val inside = radius * 0.56f * 2f - 8.dp.toPx()
+            val clockLine = measurer.measure(time.format(moment), timeStyle, softWrap = false, maxLines = 1)
+            val watchLine = measurer.measure(if (DialMath.isNight(moment, zone)) nightWatch else dayWatch, labelStyle, softWrap = false, maxLines = 1)
+            centred(clockLine, watchLine, inside)
+
+            val standing = still || offline
+            val stance =
+                WatchGuard.Stance(
+                    station = guardStation(play, standing),
+                    stepMs = if (still) 0L else play,
+                    offline = offline,
+                    towards = lifted.takeUnless { standing },
+                    faceRight = standing || guardWalksRight(play),
+                    lift = if (lifted == null || standing) 0f else lanternLift(liftedFor),
+                    flicker = if (still) 0.5f else 0.5f + 0.5f * sin(play / 130f),
+                )
+            with(guard) { draw(stance, radius, tall, ink, alert) }
         }
-
-        if (nextAlertAt != null && DialMath.markable(nextAlertAt, moment)) {
-            val at = on(DialMath.degrees(DialMath.dayFraction(nextAlertAt, zone)), radius + 8.dp.toPx())
-            val beat = if (still) 0f else sin(play / 320f) * 1.dp.toPx()
-            drawCircle(alert, 4.dp.toPx() + beat, at)
-        }
-
-        val inside = radius * 0.56f * 2f - 8.dp.toPx()
-        val clockLine = measurer.measure(time.format(moment), timeStyle, softWrap = false, maxLines = 1)
-        val watchLine = measurer.measure(if (DialMath.isNight(moment, zone)) nightWatch else dayWatch, labelStyle, softWrap = false, maxLines = 1)
-        centred(clockLine, watchLine, inside)
-
-        val standing = still || offline
-        val stance =
-            WatchGuard.Stance(
-                station = guardStation(play, standing),
-                stepMs = if (still) 0L else play,
-                offline = offline,
-                towards = lifted.takeUnless { standing },
-                lift = if (lifted == null || standing) 0f else lanternLift(liftedFor),
-                flicker = if (still) 0.5f else 0.5f + 0.5f * sin(play / 130f),
-            )
-        with(guard) { draw(stance, radius, tall, ink, alert) }
     }
 }
 
 private val GUARD_HEIGHT = 45.dp
+
+/** Under the ring: the next alert's mark sits there when it falls in the lower half of the day. */
+private val UNDER = 14.dp
 
 private fun DrawScope.on(
     degrees: Float,

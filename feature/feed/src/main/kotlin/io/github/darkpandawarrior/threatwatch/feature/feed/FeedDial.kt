@@ -99,5 +99,5 @@ private fun NextAlert(
 }
 
 /** The dial takes under two fifths of the window, so the lead story shows without scrolling. */
-private val DIAL_HEIGHT = 264.dp
-private const val DIAL_SHARE = 0.31f
+private val DIAL_HEIGHT = 231.dp
+private const val DIAL_SHARE = 0.27f

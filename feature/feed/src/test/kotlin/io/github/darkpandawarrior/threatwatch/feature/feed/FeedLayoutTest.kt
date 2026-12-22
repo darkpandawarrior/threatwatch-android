@@ -1,5 +1,10 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import android.app.Application
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.test.core.app.ApplicationProvider
 import androidx.activity.FullyDrawnReporter
 import androidx.activity.FullyDrawnReporterOwner
 import androidx.activity.compose.LocalFullyDrawnReporterOwner
@@ -109,7 +114,7 @@ class FeedLayoutTest {
 
     private fun title() = rule.onNodeWithText("Threat feed")
 
-    private fun searchBox() = rule.onNodeWithText("Search stories, actors, CVEs")
+    private fun searchBox() = rule.onNodeWithText("Search stories")
 
     /** Every story card composed, with where it sits. */
     private fun onScreen() =
@@ -126,6 +131,20 @@ class FeedLayoutTest {
 
         rule.onNodeWithText("Title k0").assertIsNotDisplayed()
         searchBox().assertIsNotDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w384dp-h832dp-mdpi")
+    fun theSearchHintIsNeverCut() {
+        val host = rule.setScreen { Feed() }
+        val hint = ApplicationProvider.getApplicationContext<Application>().getString(R.string.feed_search_hint)
+        Variant.entries.forEach { variant ->
+            host.variant = variant
+            rule.waitForIdle()
+            val laid = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(hint, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
+            assertEquals(false, laid.single().isLineEllipsized(0), "cut in $variant")
+        }
     }
 
     @Test

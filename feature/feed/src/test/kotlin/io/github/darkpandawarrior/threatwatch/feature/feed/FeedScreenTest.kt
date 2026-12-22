@@ -147,7 +147,7 @@ class FeedScreenTest {
     fun backWithTheSearchOpenCollapsesItAndKeepsTheFeed() {
         rule.setScreen { Screen(pagingItemsOf(rows(stories))) }
         rule.waitForIdle()
-        rule.onNodeWithText("Search stories, actors, CVEs").performClick()
+        rule.onNodeWithText("Search stories").performClick()
         rule.waitForIdle()
         assertTrue(rule.onAllNodesWithContentDescription("Close search").fetchSemanticsNodes().isNotEmpty(), "search is open")
         Espresso.pressBack()

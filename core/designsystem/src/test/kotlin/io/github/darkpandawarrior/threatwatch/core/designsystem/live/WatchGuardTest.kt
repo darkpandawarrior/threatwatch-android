@@ -2,15 +2,31 @@ package io.github.darkpandawarrior.threatwatch.core.designsystem.live
 
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class WatchGuardTest {
     @Test
-    fun `standing he is a little past the top and walking he does a lap a minute`() {
+    fun `standing he is a little past the top`() {
         assertEquals(-60f, guardStation(123_456, standing = true))
-        assertEquals(-90f, guardStation(0, standing = false))
-        assertEquals(90f, guardStation(30_000, standing = false))
-        assertEquals(-90f, guardStation(60_000, standing = false))
+    }
+
+    /** Below the middle he would hang head down under the dial, which needs a band of empty screen there. */
+    @Test
+    fun `walking he paces the top of the dial there and back in a minute`() {
+        assertEquals(-180f, guardStation(0, standing = false))
+        assertEquals(-90f, guardStation(15_000, standing = false))
+        assertEquals(0f, guardStation(30_000, standing = false))
+        assertEquals(-90f, guardStation(45_000, standing = false))
+        assertEquals(-180f, guardStation(60_000, standing = false))
+        (0L..120_000L step 500L).forEach { assertTrue(guardStation(it, standing = false) in -180f..0f) }
+    }
+
+    @Test
+    fun `he faces the way he walks`() {
+        assertTrue(guardWalksRight(1_000))
+        assertFalse(guardWalksRight(31_000))
+        assertTrue(guardWalksRight(61_000))
     }
 
     @Test

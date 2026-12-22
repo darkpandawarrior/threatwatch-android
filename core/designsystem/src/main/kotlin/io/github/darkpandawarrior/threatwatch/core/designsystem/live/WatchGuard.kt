@@ -21,6 +21,7 @@ import kotlin.math.sin
 
 private const val LAP_MS = 60_000L
 private const val STANDING_AT = -60f
+private const val HALF_TURN = 180f
 private const val WALK_MS = 760L
 private const val LIFT_RISE_MS = 200f
 private const val LIFT_HOLD_MS = 900L
@@ -32,11 +33,22 @@ private const val AIM_HIGH = 160f
 private const val CARRY_UPPER = 58f
 private const val CARRY_FORE = 22f
 
-/** Degrees round the dial where the guard stands when he does not walk; walking he does a lap a minute. */
+/**
+ * Degrees round the dial where the guard is; 0 is three o'clock. Standing, a little past the top. Walking, he paces
+ * the top half from side to side and back once a minute, so no room is kept under the dial for him.
+ */
 internal fun guardStation(
     playMs: Long,
     standing: Boolean,
-): Float = if (standing) STANDING_AT else (playMs % LAP_MS) * 360f / LAP_MS - 90f
+): Float {
+    if (standing) return STANDING_AT
+    val at = playMs % LAP_MS
+    val across = minOf(at, LAP_MS - at) / (LAP_MS / 2f)
+    return across * HALF_TURN - HALF_TURN
+}
+
+/** True on the way across to the right, false on the way back. */
+internal fun guardWalksRight(playMs: Long): Boolean = playMs % LAP_MS < LAP_MS / 2
 
 /** How far the lantern is lifted, 0 to 1, [ageMs] after a story arrived. */
 internal fun lanternLift(ageMs: Long): Float =
@@ -72,6 +84,7 @@ internal class WatchGuard {
         val towards: Offset? = null,
         val lift: Float = 0f,
         val flicker: Float = 0.5f,
+        val faceRight: Boolean = true,
     )
 
     fun DrawScope.draw(
@@ -97,7 +110,7 @@ internal class WatchGuard {
                 val d = it - foot
                 Offset(d.x * cos(turn) - d.y * sin(turn), d.x * sin(turn) + d.y * cos(turn))
             }
-        var faceRight = true
+        var faceRight = stance.faceRight
         if (target != null) {
             faceRight = target.x >= 0f
             val aim = lanternAim(target.x, target.y + height * SHOULDER)

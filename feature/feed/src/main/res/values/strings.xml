@@ -25,7 +25,7 @@
     <string name="feed_filtered_title">Filtered stories</string>
     <string name="feed_watch">Watch</string>
     <string name="feed_watch_no_cve">CVEs cannot be watched. Subscriptions have no CVE filter.</string>
-    <string name="feed_search_hint">Search stories, actors, CVEs</string>
+    <string name="feed_search_hint">Search stories</string>
     <string name="feed_search_back">Close search</string>
     <string name="feed_search_clear">Clear search text</string>
     <string name="feed_section_all">All</string>
