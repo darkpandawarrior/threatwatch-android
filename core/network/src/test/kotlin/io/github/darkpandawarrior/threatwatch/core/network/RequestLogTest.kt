@@ -72,7 +72,7 @@ class RequestLogTest {
     }
 
     @Test
-    fun `a non-debuggable log keeps no headers and no bodies`() {
+    fun `a log told to keep no detail keeps no headers and no bodies`() {
         val log = RequestLog(keepDetail = false)
         val c = client(log)
         server.enqueue(MockResponse.Builder().code(500).body("""{"detail":"boom"}""").build())

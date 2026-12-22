@@ -39,7 +39,8 @@ private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataS
 /**
  * Wires the HTTP stack. It does NOT bind `BaseUrlProvider`, `TokenSource` or `BackendControls`: the
  * backend flavor does (the fake module in `fake`, the live bindings in `live`), which is exactly the
- * "switch backend by build variant, not by editing code" seam.
+ * "switch backend by build variant, not by editing code" seam. Nor does it provide the [RequestLog]:
+ * `:app` does, because how much the log keeps follows the debug menu.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -57,12 +58,6 @@ object NetworkModule {
     @Singleton
     fun sessionFlagStore(@ApplicationContext context: Context): SessionFlagStore =
         DataStoreSessionFlagStore(context.sessionDataStore)
-
-    /** Headers and bodies are kept only when the app is debuggable; the log is in memory and never persisted. */
-    @Provides
-    @Singleton
-    fun requestLog(@ApplicationContext context: Context): RequestLog =
-        RequestLog(keepDetail = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
 
     @Provides
     @Singleton

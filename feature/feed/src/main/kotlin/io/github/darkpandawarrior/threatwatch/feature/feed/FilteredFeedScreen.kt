@@ -137,7 +137,7 @@ internal fun FilteredFeedScreen(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            val loaded = loadedAt?.let { stringResource(R.string.feed_status_loaded, rememberClockTime(it)) }
+            val loaded = loadedAt?.let { stringResource(R.string.feed_status_loaded, rememberClockTime(it, rememberToday(now))) }
             FilteredTopBar(filteredTitle(filters, labels), total, loaded, filters.activeCount, onBack, onFilter = { showFilters = true })
             ActiveFilters(filters, onFiltersChange, labels)
             CannotWatchLine(watch, filters)

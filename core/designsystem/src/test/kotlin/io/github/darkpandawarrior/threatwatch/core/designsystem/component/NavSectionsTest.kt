@@ -28,7 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The bar and the rail with the debug build's four sections, which is the tightest they get. */
+/** The bar and the rail with all four sections, as a build with the debug menu has them: the tightest they get. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")

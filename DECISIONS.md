@@ -360,6 +360,11 @@ failed on, which may be a restricted story. Custom keys come from an allow list 
 The threat model is [SECURITY.md](SECURITY.md).
 
 - **HTTPS only**, system CAs, `MODERN_TLS`; user CAs trusted only in debug builds.
+- **The fake release has the debug menu**, so a reviewer can use it in the minified build too. The controls act on the
+  server inside the app and on this phone, with one exception: a forced crash or test non-fatal is sent to the author's
+  Firebase project. The price: anyone holding the phone can copy its push token, add such reports or turn off
+  screenshot blocking, and the release carries the menu's code. The live release leaves the menu out. Android's
+  debuggable flag stays off in both.
 - **Pinning off by default.** The production host is unknown and a wrong pin bricks installs.
 - **Secrets at rest** with an Android Keystore AES-256-GCM key. Rejected: the deprecated `security-crypto` library.
 - **No backups:** `allowBackup=false` alone still permits device to device transfer, so extraction rules exclude all.
@@ -393,7 +398,7 @@ not prove is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
 ## Assumptions
 
 - "Latest stable API level" is 37; `compileSdk` is 37.1 because the Compose BOM needs it.
-- The user is already signed in, so sign out lives in the debug console.
+- The user is already signed in, so sign out lives in the debug console, which a live release does not have.
 - Both flavors share one application id, so one Firebase app covers them.
 - A window holds at most 200 stories; the alert screen loads pages of 50 and fails if any page fails.
 - `confidence` is a filter but not in the story payload; the fake keeps a value so the filter works.

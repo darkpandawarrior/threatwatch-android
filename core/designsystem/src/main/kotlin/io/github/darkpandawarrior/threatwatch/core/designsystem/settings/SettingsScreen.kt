@@ -40,7 +40,7 @@ private enum class Group { Appearance, Start, Notifications, Security, Privacy, 
 
 /**
  * The user's settings, grouped. A closed group shows its current value, so the page reads as a summary. It lives
- * outside the debug tab on purpose: a setting a user needs cannot sit in a screen release builds do not have.
+ * outside the debug tab on purpose: a setting a user needs cannot sit in a screen a live release does not have.
  */
 @Composable
 fun SettingsScreen(

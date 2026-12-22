@@ -2,7 +2,7 @@
 
 What each part of the app does.
 
-The bottom bar has Feed, Radar, Subscriptions and, in debug builds, Debug. With the phone on its side the same items
+The bottom bar has Feed, Radar, Subscriptions and, in fake builds and live debug builds, Debug. With the phone on its side the same items
 are on a rail at the left. The gear on the feed opens Settings. The
 story, subscriptions, subscription detail, editor and Debug screens have an information button that explains them.
 
@@ -19,8 +19,8 @@ Opening the app from a push or a shortcut goes straight there.
   dial, and a guard pacing the top half of the rim. A new story pings its dot and he lifts his lantern. Offline he stands still and
   there is no sweep. When you scroll, the dial folds into a slim bar.
 - **The status line** says how current the list is. LIVE means the server answered less than two minutes ago, with
-  "Checked N s ago" beside it. A saved copy says SAVED and its time. A searched or filtered list says when it was
-  loaded and is never called live. A failed check says NOT UPDATED.
+  "Checked N s ago" beside it. A saved copy says SAVED and its time, with the date if it is not from today. A searched or
+  filtered list says when it was loaded and is never called live. A failed check says NOT UPDATED.
 - **New stories.** While the app is on screen it checks every 60 seconds. At the top of the list, new stories slide
   in. Further down, the list stays put and a button says how many are new; tap it to go up.
 - **The list.** The newest story leads and the rest are compact rows, grouped under day headings you can fold.
@@ -132,7 +132,9 @@ The stick figures are drawn in code. Moving parts run at up to 30 frames a secon
 minute without a touch. With animations removed, reduced motion picked in Settings, or battery saver on, there is no
 sweep or walking and the numbers still update.
 
-## Debug screen (debug builds)
+## Debug screen
+
+Every fake build has it, release included. A live build has it only as a debug build.
 
 - **Tools:** latency and failures (401, 500, timeout, offline), ready made scenarios, expire the token, sign out and
   in, publish a new story now (fake build),

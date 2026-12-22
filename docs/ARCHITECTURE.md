@@ -67,7 +67,8 @@ Facts the graph encodes:
   into the rules.
 - `:core:database` has no project dependencies. It stores primitives and JSON, so it does not know the domain model.
 - `:feature:debug` may use `:core:network`, `:core:data` and `:core:security` because it drives the backend, the session
-  and the push token. Its screen is listed only in debug builds.
+  and the push token. Its screen is listed where `BuildConfig.DEBUG_MENU` is on:
+  every fake build, release included, and live debug builds.
 
 ## Layers
 
@@ -135,7 +136,8 @@ Interceptors run in this order:
 1. `BaseUrlInterceptor` rewrites the host of each request.
 2. `AuthInterceptor` adds the bearer token.
 3. A console logger for headers only, added only when the APK is debuggable, with `Authorization` redacted.
-4. `RequestLogInterceptor` records the request in memory for the debug console.
+4. `RequestLogInterceptor` records the request in memory for the debug console. `:app` provides the log, so that it
+   keeps headers and bodies exactly in the builds that have the console.
 
 `TokenAuthenticator` is the client's `Authenticator`. Connect and read timeouts are 10 s.
 

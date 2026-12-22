@@ -567,7 +567,7 @@ private fun FeedHeader(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
                 Text(
-                    statusLabel(status),
+                    statusLabel(status, today = at.atZone(ZoneId.systemDefault()).toLocalDate()),
                     style = MaterialTheme.typography.labelMedium,
                     color =
                         when (status) {
@@ -615,15 +615,18 @@ private fun SettingsButton(
 }
 
 @Composable
-private fun statusLabel(status: HeroStatus): String =
+private fun statusLabel(
+    status: HeroStatus,
+    today: LocalDate,
+): String =
     when (status) {
         HeroStatus.Loading -> stringResource(R.string.feed_status_loading)
         HeroStatus.Live -> stringResource(R.string.feed_live)
-        is HeroStatus.Saved -> stringResource(R.string.feed_status_saved, rememberClockTime(status.at))
+        is HeroStatus.Saved -> stringResource(R.string.feed_status_saved, rememberClockTime(status.at, today))
         HeroStatus.NotUpdated -> stringResource(R.string.feed_status_not_updated)
         HeroStatus.NotConnected -> stringResource(R.string.feed_status_not_connected)
         HeroStatus.NotLoaded -> stringResource(R.string.feed_status_not_loaded)
-        is HeroStatus.Loaded -> stringResource(R.string.feed_status_loaded, rememberClockTime(status.at))
+        is HeroStatus.Loaded -> stringResource(R.string.feed_status_loaded, rememberClockTime(status.at, today))
     }
 
 @Composable
@@ -751,7 +754,7 @@ internal fun StoryList(
     val refreshError = (refresh as? LoadState.Error)?.error?.toDataError()
     val refreshErrorText = refreshError?.userMessage()
     // A failed refresh with a saved copy on screen is the offline case: its own banner, not the generic one.
-    val offlineNotice = offlineSince?.let { stringResource(R.string.feed_offline_banner, rememberClockTime(it)) }
+    val offlineNotice = offlineSince?.let { stringResource(R.string.feed_offline_banner, rememberClockTime(it, rememberToday(now))) }
     val restoring = restoringScroll(items, listState)
     val stale = items.answersAnother(asked)
     val state: ScreenState<Unit> =
@@ -1078,9 +1081,32 @@ private const val SECONDS_PER_HOUR = 3_600L
 @Composable
 private fun isShortWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < SHORT_WINDOW
 
-/** "14:05" in the user's locale and zone: when the saved copy was fetched. */
+/**
+ * The time alone for a moment of [today], "2:05 PM"; the date too for any other day, or yesterday's saved copy
+ * reads like today's. In the user's locale and the phone's zone.
+ */
 @Composable
-internal fun rememberClockTime(at: Instant): String {
-    val formatter = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault()) }
-    return remember(at) { formatter.format(at) }
+internal fun rememberClockTime(
+    at: Instant,
+    today: LocalDate,
+): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val zone = ZoneId.systemDefault()
+    return remember(at, today, locale, zone) {
+        val formatter =
+            if (at.atZone(zone).toLocalDate() == today) {
+                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+            } else {
+                DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            }
+        formatter.withLocale(locale).withZone(zone).format(at)
+    }
+}
+
+/** Today in the phone's zone, so a screen left open over midnight notices. Its reader redraws when the day changes. */
+@Composable
+internal fun rememberToday(now: () -> Instant): LocalDate {
+    val at = rememberEverySecond(now)
+    val today = remember(at) { derivedStateOf { at.value.atZone(ZoneId.systemDefault()).toLocalDate() } }
+    return today.value
 }

@@ -2,6 +2,8 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -14,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -108,6 +112,7 @@ class FeedScreenTest {
         onOpen: (StoryCard) -> Unit = {},
         filters: FeedFilters = FeedFilters(),
         selectedSection: String? = null,
+        clock: () -> Instant = { now },
     ) = FeedScreen(
         items = items,
         initialQuery = query,
@@ -121,7 +126,7 @@ class FeedScreenTest {
         onOpenStory = onOpen,
         onOpenSettings = onOpenSettings,
         filters = filters,
-        now = { now },
+        now = clock,
         live = LiveState(lastSuccessAt = now.minusSeconds(12)),
         loadedAt = now.minusSeconds(60),
     )
@@ -247,6 +252,79 @@ class FeedScreenTest {
         assertEquals(0, rule.sketchCount("sketch:full"))
         rule.assertSketchBudget()
         rule.captureVariants(host, "feed_offline")
+    }
+
+    @Composable
+    private fun SavedCopy(
+        since: Instant,
+        clock: () -> Instant = { now },
+    ) = Screen(pagingItemsOf(rows(stories), refresh = LoadState.Error(IOException("down"))), offlineSince = since, clock = clock)
+
+    private val header = hasText("SAVED", substring = true)
+    private val banner = hasText("showing stories from", substring = true)
+
+    private fun says(
+        line: SemanticsMatcher,
+        words: String,
+    ) = rule.onAllNodes(line and hasText(words, substring = true)).fetchSemanticsNodes().size
+
+    /** Without the date, yesterday's copy reads like today's. */
+    @Test
+    fun aSavedCopyFromAnotherDaySaysItsDate() {
+        val host = rule.setScreen { SavedCopy(Instant.parse("2026-12-21T08:30:00Z")) }
+        rule.waitForIdle()
+        assertEquals(1, says(header, "Dec 21, 2026"), "header")
+        assertEquals(1, says(banner, "Dec 21, 2026"), "banner")
+        rule.captureVariants(host, "feed_offline_older")
+    }
+
+    @Test
+    fun aSavedCopyFromTodayGivesTheTimeAlone() {
+        rule.setScreen { SavedCopy(Instant.parse("2026-12-22T08:30:00Z")) }
+        rule.waitForIdle()
+        assertEquals(1, says(header, "8:30"), "header")
+        assertEquals(1, says(banner, "8:30"), "banner")
+        assertEquals(0, says(header, "Dec"), "header")
+        assertEquals(0, says(banner, "Dec"), "banner")
+    }
+
+    /** Midnight is the phone's: 18:30 UTC in India. The screen stays up across it and nothing reloads. */
+    @Test
+    fun atMidnightInThePhonesZoneTodaysCopyGetsItsDate() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
+        var clock = Instant.parse("2026-12-21T18:29:30Z")
+        rule.setScreen { SavedCopy(Instant.parse("2026-12-21T18:29:00Z")) { clock } }
+        rule.waitForIdle()
+        assertEquals(0, says(header, "Dec"), "header before midnight")
+        assertEquals(0, says(banner, "Dec"), "banner before midnight")
+
+        clock = Instant.parse("2026-12-21T18:30:05Z")
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+
+        assertEquals(1, says(header, "Dec 21, 2026"), "header after midnight")
+        assertEquals(1, says(banner, "Dec 21, 2026"), "banner after midnight")
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atTwiceTheTextSizeTheDateIsWholeInTheHeaderAndTheBanner() {
+        rule.setScreen { SavedCopy(Instant.parse("2026-12-21T08:30:00Z")) }
+        rule.waitForIdle()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot()
+        listOf(header, banner).forEach { line ->
+            val node = rule.onNode(line and hasText("Dec 21, 2026", substring = true), useUnmergedTree = true)
+            node.assertIsDisplayed()
+            val bounds = node.getUnclippedBoundsInRoot()
+            assertTrue(bounds.left >= screen.left && bounds.right <= screen.right, "off the side: $bounds in $screen")
+            val laid = mutableListOf<TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
+            val text = laid.single()
+            val last = text.lineCount - 1
+            assertEquals(text.layoutInput.text.length, text.getLineEnd(last, visibleEnd = true), "loses its end")
+            assertTrue(text.getLineBottom(last) <= text.size.height + 1, "cut at the bottom: ${text.size}")
+            assertTrue((0..last).all { text.getLineRight(it) - text.getLineLeft(it) <= text.size.width + 1 }, "cut at the side: ${text.size}")
+        }
     }
 
     @Test
