@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.widget
 import android.content.Context
 import android.content.SharedPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.darkpandawarrior.threatwatch.core.database.BackendId
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,7 @@ class WidgetStories
     @Inject
     constructor(
         @ApplicationContext context: Context,
+        private val backend: BackendId,
     ) {
         private val prefs = context.getSharedPreferences("widget", Context.MODE_PRIVATE)
 
@@ -36,13 +38,17 @@ class WidgetStories
 
         fun save(stories: List<StoryCard>) {
             val saved = stories.map { Saved(it.activityKey, it.title, it.sectionLabel, it.publishedAt.toEpochMilli()) }
-            prefs.edit().putString(KEY, Json.encodeToString(saved)).apply()
+            prefs.edit().putString(KEY, Json.encodeToString(saved)).putString(BACKEND, backend.value).apply()
         }
 
         fun clear() = prefs.edit().remove(KEY).apply()
 
-        /** Null until the first [save]. An unreadable copy counts as none; the next refresh writes over it. */
+        /**
+         * Null until the first [save]. A copy from another backend, or an unreadable one, counts as none; the next
+         * refresh writes over it.
+         */
         fun read(): List<StoryCard>? {
+            if (prefs.getString(BACKEND, null) != backend.value) return null
             val json = prefs.getString(KEY, null) ?: return null
             return runCatching { Json.decodeFromString<List<Saved>>(json) }.getOrNull()?.map {
                 StoryCard(it.key, it.title, atAGlance = "", Instant.ofEpochMilli(it.publishedAt), it.section, readTimeMinutes = 0)
@@ -61,5 +67,6 @@ class WidgetStories
 
         private companion object {
             const val KEY = "stories"
+            const val BACKEND = "backend"
         }
     }

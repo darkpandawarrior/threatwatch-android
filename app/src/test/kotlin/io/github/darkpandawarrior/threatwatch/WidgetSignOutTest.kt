@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch
 
+import io.github.darkpandawarrior.threatwatch.core.database.BackendId
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.widget.WidgetStories
@@ -25,7 +26,7 @@ import kotlin.test.assertNull
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class WidgetSignOutTest {
-    private val stories = WidgetStories(RuntimeEnvironment.getApplication())
+    private val stories = WidgetStories(RuntimeEnvironment.getApplication(), BackendId("test"))
     private val story = StoryCard("k1", "Title", "", Instant.parse("2026-12-22T12:00:00Z"), "Ransomware", 0)
     private val signedOut = MutableStateFlow(false)
     private val news = FakeNewsRepository().apply { widgetStories = listOf(story) }
