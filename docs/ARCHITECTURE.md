@@ -1,6 +1,6 @@
 # Architecture
 
-How the app is put together. The reasons are in [../DECISIONS.md](../DECISIONS.md).
+This is how the app is put together. For the reasons, see [../DECISIONS.md](../DECISIONS.md).
 
 ## Module graph
 
@@ -56,16 +56,16 @@ graph TD
     testing --> model
 ```
 
-Facts the graph encodes:
+A few things the graph tells you:
 
 - `:core:network-fake` is reachable only through `fakeImplementation` in `:app`. Run `./gradlew :app:dependencies` and
   compare `liveDebugRuntimeClasspath` with `fakeDebugRuntimeClasspath`.
-- Features do not depend on each other. Apart from `:feature:debug` they do not depend on `:core:data` or
+- Features don't depend on each other. Apart from `:feature:debug` they don't depend on `:core:data` or
   `:core:network`. They see repository interfaces from `:core:domain`, and Hilt modules in `:core:data` bind the
   implementations.
 - `:core:model` and `:core:domain` are plain Kotlin/JVM (`threatwatch.jvm.library`), so nothing from Android can leak
   into the rules.
-- `:core:database` has no project dependencies. It stores primitives and JSON, so it does not know the domain model.
+- `:core:database` has no project dependencies. It stores primitives and JSON, so it doesn't know the domain model.
 - `:feature:debug` may use `:core:network`, `:core:data` and `:core:security` because it drives the backend, the session
   and the push token. Its screen is listed where `BuildConfig.DEBUG_MENU` is on:
   every fake build, release included, and live debug builds.
@@ -98,7 +98,7 @@ ViewModels expose `StateFlow`, and the lists are `PagingData` flows. Errors trav
 screen can match them exhaustively. Of the network failures, the repositories send only 5xx and serialization errors to
 `ErrorReporter`; device registration also reports when it gives up, whatever the error.
 
-The last two rows of the table include Android components that are not strictly UI or data.
+The last two rows of the table include Android components that aren't strictly UI or data.
 [DECISIONS.md](../DECISIONS.md#module-placement-that-is-not-ideal) says why they sit there.
 
 ## The saved feed and its place
@@ -106,7 +106,7 @@ The last two rows of the table include Android components that are not strictly 
 The unfiltered, unsearched feed is read from Room, filled by `FeedRemoteMediator`. Each appended page rewrites the table,
 and the list is then read again around the reader, three pages at once. `KeepPlacePagingSource` wraps Room's source to
 count the reader's place from the top of the table, not from the first row held. No page is ever dropped, so the rows held
-have no fixed cap. Filtered and searched lists go to the network and do not use this.
+have no fixed cap. Filtered and searched lists go to the network and don't use this.
 
 What is saved belongs to one backend, named by the configured base URL. The database has one file per backend and deletes
 any other; the push registration and the widget's titles count only for the backend they came from.
@@ -128,7 +128,7 @@ flowchart LR
     State --> Radar["radar: reads both windows again"]
 ```
 
-New stories are held as "waiting" until the reader is shown them, so the list does not move under anyone.
+New stories are held as "waiting" until you're shown them, so the list doesn't move under you.
 
 ## OkHttp chain
 
@@ -201,7 +201,7 @@ sequenceDiagram
     Note over R: nobody collects them any more, they are dropped
 ```
 
-Clearing the box skips the debounce, and tapping a section is not debounced. Query and section are saved in
+Clearing the box skips the debounce, and tapping a section isn't debounced. Query and section are saved in
 `SavedStateHandle`. `FeedViewModelTest` has a slow first query and checks that it never replaces the second.
 
 ## Sequence: pause tap, PauseCoordinator, PATCH latest value
@@ -259,10 +259,10 @@ sequenceDiagram
     Srv-->>AS: window and stories
 ```
 
-A tap reaches the screen by one route, the bus. The NavHost declares no `navDeepLink`, so Navigation does not also
+A tap reaches the screen by one route, the bus. The NavHost declares no `navDeepLink`, so Navigation doesn't also
 handle `intent.data` and navigate a second time. `MainActivity` is `singleTop`, so a tap while the app is open arrives in
 `onNewIntent` and takes the same path. The launcher intent is published only when `savedInstanceState == null`, so a
-rotation or process restore does not reopen the alert. A tap that arrives while signed out waits in the bus until sign in.
+rotation or process restore doesn't reopen the alert. A tap that arrives while signed out waits in the bus until sign in.
 
 The app builds its own notification (`AlertNotifier`) for a data message in any app state, for a notification message
 received in the foreground, and for the debug button. Its `PendingIntent` carries
@@ -273,7 +273,7 @@ The messaging service posts that alert and returns. `AlertTitlesWorker` then pos
 is still showing.
 At most 24 alerts show; posting one more takes down the oldest.
 
-The diagram shows the system tray case. Which cases were run on a real phone is in
+The diagram shows the system tray case. For which cases were run on a real phone, see
 [API_NOTES.md](../API_NOTES.md#push-payloads).
 
 ## Where state lives

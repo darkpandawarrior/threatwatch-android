@@ -20,7 +20,7 @@ a schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose 
 ```
 
 - **Evidence:** [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), with a ten minute tour.
-- **Limits:** [what has not been done or checked](#known-limits).
+- **Limits:** [what hasn't been done or checked](#known-limits).
 - **AI tools:** start at [AGENTS.md](AGENTS.md).
 
 ## Known limits

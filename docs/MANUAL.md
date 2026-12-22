@@ -1,9 +1,9 @@
 # User manual
 
-What each part of the app does. The pictures come from the screenshot tests, with reduced motion on and sample data.
+Here's what each part of the app does. The pictures come from the screenshot tests, with reduced motion on and sample data.
 
-The bottom bar has Feed, Radar, Subscriptions and, in fake builds and live debug builds, Debug. With the phone on its side the same items
-are on a rail at the left. The gear on the feed opens Settings. The
+The bottom bar has Feed, Radar, Subscriptions and, in fake builds and live debug builds, Debug. Turn the phone on its side and the same items
+move to a rail at the left. The gear on the feed opens Settings. The
 story, subscriptions, subscription detail, editor and Debug screens have an information button that explains them.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="../core/designsystem/src/test/screenshots/nav_bar_dark.png"><img src="../core/designsystem/src/test/screenshots/nav_bar_light.png" width="393" align="top" alt="Bottom bar with Feed, Radar, Subscriptions selected, and Debug"></picture></p>
@@ -12,7 +12,7 @@ story, subscriptions, subscription detail, editor and Debug screens have an info
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="../core/uitest/src/test/screenshots/onboarding_dark.png"><img src="../core/uitest/src/test/screenshots/onboarding_light.png" width="240" align="top" alt="First run page: a figure with a paper plane, the title Hear about it first, Allow notifications and Not now"></picture></p>
 
-One page: what the app is for, and a button to allow notifications. "Not now" skips it. If Android will no longer show
+It's one page that says what the app is for and has a button to allow notifications. "Not now" skips it. If Android will no longer show
 its permission dialog, the page offers system settings. It appears once; "Show intro again" in Settings brings it back.
 Opening the app from a push goes straight to the alert.
 
@@ -33,11 +33,11 @@ Opening the app from a push goes straight to the alert.
 | Mark on the rim | the next alert, with a countdown under the dial |
 | Guard | paces the top half of the rim; a new story pings its dot and he lifts his lantern |
 
-Offline he stands still and there is no sweep. When you scroll, the dial folds into a slim bar.
+Offline he stands still and there's no sweep. When you scroll, the dial folds into a slim bar.
 
 ### The status line
 
-It says how current the list is.
+It tells you how current the list is.
 
 | It says | Meaning |
 |---|---|
@@ -48,8 +48,8 @@ It says how current the list is.
 
 ### The list
 
-- **New stories.** While the app is on screen it checks every 60 seconds. At the top of the list, new stories slide
-  in. Further down, the list stays put and a button says how many are new; tap it to go up.
+- **New stories.** While the app is on screen it checks every 60 seconds. If you're at the top of the list, new stories slide
+  in. Further down, the list stays put and a button says how many are new, so tap it to go up.
 - **Order.** The newest story leads and the rest are compact rows, grouped under day headings you can fold.
 - Pull down to refresh, also on an empty or error screen. Section chips filter by section; the filter button adds dates, ransomware, TLP, confidence,
   actors, products, sectors and more.
@@ -67,7 +67,7 @@ It says how current the list is.
 - The title, marking and takeaway come first, then the actions, then one labelled row each for actor, malware,
   exploits, technique, sector and country. Below are the summary, how the attack works, the analyst observation, and the
   tools, vendors and products named. Tap a name to see the stories about it. On that list, Watch starts a subscription
-  with its filters filled in. A CVE cannot be watched, because subscriptions have no CVE filter.
+  with its filters filled in. A CVE can't be watched, because subscriptions have no CVE filter.
 - When the report names an actor, the story has its own Watch button.
 - A story from the last week counts how long ago it was published.
 - A story opened from a subscription or an alert says why it matched.
@@ -92,7 +92,7 @@ the phone, with pause, stop and speed, and stops when you leave the screen. Both
 </p>
 
 Pick 24 hours, 7 days or 30 days. The radar shows one dot for each of the most reported names, sized by its stories,
-and the number of stories in the window beside the number before it. A dot is named where there is room, and a row
+and the number of stories in the window beside the number before it. A dot is named where there's room, and a row
 with nothing in the earlier window says "new".
 
 - **New or up** lists a name that had no story in the window before and has at least two now, or has at least three now,
@@ -102,7 +102,7 @@ with nothing in the earlier window says "new".
 - **Most reported** ranks actors, malware, CVEs, techniques, sectors or countries.
 - Tap a name to see its stories.
 
-These are counts of published reports. They are not a risk score.
+These are counts of published reports, not a risk score.
 
 ## Subscriptions
 
@@ -132,10 +132,10 @@ When a next run time passes, the app asks the server for the new one.
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/subscriptions/src/test/screenshots/editor_estimate_dark.png"><img src="../feature/subscriptions/src/test/screenshots/editor_estimate_light.png" width="240" align="top" alt="Editor with a daily schedule, time zone UTC, next run and the estimate for the last seven checks"></picture>
 </p>
 
-- One form: name, filters, schedule and time zone. You need a name and at least one filter.
+- It's one form with name, filters, schedule and time zone, and you need a name and at least one filter.
 - Schedules are realtime, hourly, daily, weekly, monthly or yearly; the fields change to match.
 - An hourly schedule follows the local clock: no run at a time the clocks skip, two at a time they repeat.
-- The form says when it would next fire and what the draft would have sent. Both are estimates; the server decides.
+- The form says when it would next fire and what the draft would have sent. Both are estimates, because the server decides.
 - Saving an edit sends only what changed. What you typed survives rotation and the system closing the app, and leaving
   with unsaved changes asks first.
 - While a save is running, Back waits for it, for 20 seconds at most. After that the form stays and tells you the save
@@ -152,7 +152,7 @@ When a next run time passes, the app asks the server for the new one.
 
 The subscription and the stories it matches load together. If only the matches fail, the subscription stays and
 the matches section has its own retry. Matches look like the story rows of the feed, later pages load as you scroll,
-and "Active" is written beside the switch when it is on.
+and "Active" is written beside the switch when it's on.
 
 ## Push alert
 
@@ -171,8 +171,8 @@ late it was sent, the reading time, a link to the subscription, and the stories 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../core/uitest/src/test/screenshots/settings_security_dark.png"><img src="../core/uitest/src/test/screenshots/settings_security_light.png" width="240" align="top" alt="Settings with Security open: App lock switched on and the choices for locking after leaving the app"></picture>
 </p>
 
-Settings, Security. Off by default. It asks for your fingerprint, face or screen lock when the app starts and after the
-time you choose away from it, and blanks the app in Recents. It does not encrypt data, and alerts still arrive.
+You'll find it under Settings, Security, and it's off by default. It asks for your fingerprint, face or screen lock when the app starts and after the
+time you choose away from it, and blanks the app in Recents. It doesn't encrypt data, and alerts still arrive.
 
 ## Settings
 
@@ -196,8 +196,8 @@ app lock, the Quick Settings tile, privacy and permissions, licences.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/feed_offline_older_dark.png"><img src="../feature/feed/src/test/screenshots/feed_offline_older_light.png" width="240" align="top" alt="Offline feed: the header says SAVED with a date and time, and a banner offers Try again above the saved stories"></picture></p>
 
-The feed shows the saved stories under a banner with the time they were fetched. A story you opened before also opens.
-Search, filters and the radar need a connection.
+The feed shows the saved stories under a banner with the time they were fetched, and a story you opened before still
+opens. Search, filters and the radar need a connection.
 
 ## The guard and reduced motion
 
@@ -207,7 +207,7 @@ Search, filters and the radar need a connection.
 </p>
 
 The stick figures are drawn in code. Moving parts run at up to 30 frames a second and drop to once a second after a
-minute without a touch. With animations removed, reduced motion picked in Settings, or battery saver on, there is no
+minute without a touch. With animations removed, reduced motion picked in Settings, or battery saver on, there's no
 sweep or walking and the numbers still update.
 
 ## Debug screen
@@ -217,7 +217,7 @@ sweep or walking and the numbers still update.
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/debug/src/test/screenshots/debug_requests_dark.png"><img src="../feature/debug/src/test/screenshots/debug_requests_light.png" width="240" align="top" alt="Debug Requests page: three logged requests with status, method, time and path, and Share and Clear"></picture>
 </p>
 
-Every fake build has it, release included. A live build has it only as a debug build.
+Every fake build has it (release included), but a live build only has it as a debug build.
 
 | Page | What it holds |
 |---|---|
