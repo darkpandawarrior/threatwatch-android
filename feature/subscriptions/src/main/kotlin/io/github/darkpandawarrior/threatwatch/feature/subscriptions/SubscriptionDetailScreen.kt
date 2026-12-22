@@ -256,12 +256,26 @@ private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
     scopes: SharedScopes?,
 ) {
     when {
-        items.itemCount > 0 ->
+        items.itemCount > 0 -> {
             items(count = items.itemCount, key = items.itemKey { it.activityKey }) { index ->
                 items[index]?.let { story ->
                     MatchRow(story, now, onClick = { onOpen(story) }, modifier = gutter.animateItem().staggeredEnter(index), scopes = scopes)
                 }
             }
+            // The later pages: without this a failed one just ends the list, under a count that says there is more.
+            when (val append = items.loadState.append) {
+                LoadState.Loading -> item(key = "matches-append-loading") { AppendLoading() }
+                is LoadState.Error ->
+                    item(key = "matches-append-error") {
+                        PartialErrorBanner(
+                            message = stringResource(R.string.subs_append_error_detail, append.error.toDataError().userMessage()),
+                            onRetry = items::retry,
+                            modifier = gutter,
+                        )
+                    }
+                is LoadState.NotLoading -> Unit
+            }
+        }
         load is MatchesLoad.Failed ->
             item(key = "matches-failed") {
                 PartialErrorBanner(

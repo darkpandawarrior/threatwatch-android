@@ -484,7 +484,7 @@ private fun ListSkeleton() {
 }
 
 @Composable
-private fun AppendLoading() {
+internal fun AppendLoading() {
     Box(Modifier.fillMaxWidth().padding(DesignTokens.Spacing.l), contentAlignment = Alignment.Center) { ExpressiveLoadingIndicator() }
 }
 
