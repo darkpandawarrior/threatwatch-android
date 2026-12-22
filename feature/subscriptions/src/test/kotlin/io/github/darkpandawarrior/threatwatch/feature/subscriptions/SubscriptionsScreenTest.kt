@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -130,14 +131,18 @@ class SubscriptionsScreenTest {
     @Test
     fun theDeleteSnackbarCarriesTheSweepMiniAndAnUndoButton() {
         val host = SnackbarHostState()
+        var result: SnackbarResult? = null
         rule.setScreen {
             Screen(pagingItemsOf(subs), snackbar = host)
-            LaunchedEffect(Unit) { host.showSnackbar(DeleteVisuals("Deleted Qilin watch", "Undo")) }
+            LaunchedEffect(Unit) { result = host.showSnackbar(DeleteVisuals("Deleted Qilin watch", "Undo")) }
         }
         rule.waitForIdle()
         rule.onNodeWithText("Deleted Qilin watch").assertIsDisplayed()
         rule.onNodeWithText("Undo").assertIsDisplayed()
         assertEquals(1, rule.sketchCount("sketch:mini"))
         rule.assertSketchBudget()
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(SnackbarResult.ActionPerformed, result)
     }
 }

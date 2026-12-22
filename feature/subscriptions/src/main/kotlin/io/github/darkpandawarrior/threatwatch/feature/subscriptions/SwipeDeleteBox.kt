@@ -33,9 +33,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,14 +60,17 @@ fun SwipeDeleteBox(
     content: @Composable () -> Unit,
 ) {
     val reduced = LocalReducedMotion.current
-    val state = rememberSwipeToDismissBoxState()
+    // Not rememberSwipeToDismissBoxState: that one is saveable, and a lazy list keeps the saved state of a row that
+    // left it. An undone delete would come back already swiped away and delete itself again (found on a device).
+    val threshold = SwipeToDismissBoxDefaults.positionalThreshold
+    val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
     SwipeToDismissBox(
         state = state,
         modifier = modifier,
         enableDismissFromStartToEnd = false,
         onDismiss = { direction ->
             // No reset: the ViewModel hides the row, and a row that comes back (undo, failed commit) is a new item
-            // with a fresh, settled swipe state.
+            // with a fresh, settled swipe state (the state above is not saved across that).
             if (direction == SwipeToDismissBoxValue.EndToStart) onDelete()
         },
         backgroundContent = {

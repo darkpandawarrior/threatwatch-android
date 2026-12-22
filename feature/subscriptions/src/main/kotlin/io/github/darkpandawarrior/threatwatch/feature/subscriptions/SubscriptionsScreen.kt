@@ -361,7 +361,11 @@ internal fun SubscriptionsSnackbarHost(state: SnackbarHostState) {
     SnackbarHost(state) { data ->
         val visuals = data.visuals
         if (visuals is DeleteVisuals) {
+            // A surface container, not the default inverse one: the sketch ink is drawn for surfaces and vanishes on it.
             Snackbar(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                actionContentColor = MaterialTheme.colorScheme.primary,
                 action = { TextButton(onClick = data::performAction) { Text(visuals.actionLabel.orEmpty()) } },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {

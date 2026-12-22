@@ -3,11 +3,13 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.paging.LoadState
+import androidx.test.espresso.Espresso
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
@@ -94,6 +96,20 @@ class FeedScreenTest {
         rule.waitForIdle()
         rule.onAllNodesWithText("Hits healthcare organisations in India using Qilin.")[0].performClick()
         assertEquals("k0", opened?.activityKey)
+    }
+
+    /** POLISH 7: Back with the search open closes the search and leaves the feed up; it is not a second exit. */
+    @Test
+    fun backWithTheSearchOpenCollapsesItAndKeepsTheFeed() {
+        rule.setScreen { Screen(pagingItemsOf(stories)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Search stories, actors, CVEs").performClick()
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodesWithContentDescription("Close search").fetchSemanticsNodes().isNotEmpty(), "search is open")
+        Espresso.pressBack()
+        rule.waitForIdle()
+        rule.onNodeWithText("Threat feed").assertIsDisplayed()
+        assertEquals(0, rule.onAllNodesWithContentDescription("Close search").fetchSemanticsNodes().size, "search closed")
     }
 
     @Test

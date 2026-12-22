@@ -1,10 +1,5 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -109,17 +105,9 @@ fun SubscriptionRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                MetaLine(subscription, paused, now)
+                MetaLine(subscription, paused, now, transientMini)
             }
             Spacer(Modifier.width(DesignTokens.Spacing.xs))
-            // The toggled row shows the guard waking or dozing for a moment; the list allows one of these at a time.
-            AnimatedVisibility(visible = transientMini != null, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
-                if (transientMini?.paused == true) {
-                    GuardAsleep(Modifier.padding(end = DesignTokens.Spacing.xs), compact = true, description = null)
-                } else {
-                    GuardWakes(Modifier.padding(end = DesignTokens.Spacing.xs), compact = true, description = null)
-                }
-            }
             PauseSwitch(
                 paused = paused,
                 syncing = pause?.syncing == true,
@@ -136,12 +124,23 @@ private fun MetaLine(
     subscription: Subscription,
     paused: Boolean,
     now: Instant,
+    transientMini: TransientMini?,
 ) {
     val used = remember(subscription.filters) { FilterField.entries.filter { subscription.filters[it].isNotEmpty() } }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+    // The row keeps the mini's height whether or not it shows, so the toggle never makes the list jump.
+    Row(
+        Modifier.heightIn(min = MINI_SLOT),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+    ) {
         used.take(MAX_CHIPS).forEach { field -> TagChip("${field.label()} ${subscription.filters[field].size}") }
         if (used.size > MAX_CHIPS) TagChip("+${used.size - MAX_CHIPS}")
         Spacer(Modifier.weight(1f))
+        if (transientMini != null) {
+            // The toggled row shows the guard dozing or waking in the status slot for a moment; the list allows one at a time.
+            if (transientMini.paused) GuardAsleep(compact = true, description = null) else GuardWakes(compact = true, description = null)
+            return@Row
+        }
         if (subscription.cadence is Cadence.Realtime) {
             // The live dot sits with the status text, so every row's title starts at the same x. A paused one stops pulsing.
             CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || paused)) {
@@ -159,6 +158,7 @@ private fun MetaLine(
 }
 
 private const val MAX_CHIPS = 2
+private val MINI_SLOT = 32.dp
 
 /** The one row that briefly shows a pause or resume sketch: which direction the toggle went. */
 data class TransientMini(
