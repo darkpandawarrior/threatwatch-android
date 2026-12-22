@@ -25,9 +25,11 @@ import java.time.Instant
  *
  *  - A check is due one interval after the last answer, wherever that answer came from, so coming back to the app
  *    asks at once only when the last one is old.
+ *  - No check the app makes on its own starts within an interval of the one before, not even one that was cut off
+ *    by leaving the app, so a network that drops and returns cannot turn into a request on every return.
  *  - Failures double the wait, up to [MAX_WAIT]. Coming back to the app, or back online, keeps that wait, so a
- *    network that comes and goes still backs off; it is dropped when the last answer is older than the wait and
- *    the last request is at least an interval old. The server's `Retry-After` is never dropped.
+ *    network that comes and goes still backs off; it is dropped when the last answer is older than the wait. The
+ *    server's `Retry-After` is never dropped.
  *  - A 401 is left to the app's authenticator, which refreshes once for everybody. Nothing here signs out.
  */
 internal class LiveFeedCheck(
@@ -79,11 +81,7 @@ internal class LiveFeedCheck(
         }
         val now = clock.instant()
         // A wait further off than it was long means the clock was set back since.
-        // Not on its own: in a long outage the answer stays old, and a network that drops and returns would ask
-        // on every return.
-        val outOfDate =
-            head.answeredAt.value?.let { Duration.between(it, now) > backoff } == true &&
-                Duration.between(askedAt, now) >= LiveCheck.INTERVAL
+        val outOfDate = head.answeredAt.value?.let { Duration.between(it, now) > backoff } == true
         if (outOfDate || retryAt?.let { Duration.between(now, it) > backoff } == true) retryAt = null
         // With nothing saved, the screen is loading the first page itself.
         val firstDue = now.plus(LiveCheck.INTERVAL)
@@ -91,7 +89,9 @@ internal class LiveFeedCheck(
             val answeredBefore = head.answeredAt.value
             // An answer "from the future" means the clock was set back; waiting for it could take hours.
             val last = answeredBefore?.takeUnless { it.isAfter(clock.instant()) }
-            val due = maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore)
+            // A request "from the future" also means the clock was set back.
+            val spaced = askedAt.takeUnless { it.isAfter(clock.instant()) }?.plus(LiveCheck.INTERVAL) ?: Instant.MIN
+            val due = maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore, spaced)
             val wait = Duration.between(clock.instant(), due).toMillis()
             if (wait > 0) {
                 val wanted = withTimeoutOrNull(wait) { asked.receive() } != null
