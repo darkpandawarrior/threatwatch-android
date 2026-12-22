@@ -39,8 +39,20 @@ internal fun NavController.openWatch(watch: Watch) {
     navigate(SubscriptionEditorRoute(prefill = seed.encode(), leftOut = watch.leftOut.map { it.name }))
 }
 
-/** The subscriptions list itself, not whatever the tab was last showing. */
+/** An editor anywhere on the stack holds what the user typed. Popping it loses that without asking. */
+internal fun NavController.holdsDraft(): Boolean = runCatching { getBackStackEntry<SubscriptionEditorRoute>() }.isSuccess
+
+/**
+ * The subscriptions list itself, not whatever the tab was last showing. A draft underneath is left where it is and
+ * the list opens on top of it.
+ */
 internal fun NavController.openSubscriptions() {
+    // An editor asks for the list only when what it was editing is gone, so there is nothing to come back to.
+    if (currentDestination?.hasRoute<SubscriptionEditorRoute>() == true) popBackStack()
+    if (holdsDraft()) {
+        navigate(SubscriptionsRoute)
+        return
+    }
     if (popBackStack<SubscriptionsRoute>(inclusive = false)) return
     navigate(SubscriptionsRoute) { popUpTo(graph.findStartDestination().id) }
 }

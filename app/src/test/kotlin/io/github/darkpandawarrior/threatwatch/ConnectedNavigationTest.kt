@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.LeftOut
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.WatchSeed
@@ -21,6 +22,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
+import io.github.darkpandawarrior.threatwatch.feature.alerts.AlertsRoute
 import io.github.darkpandawarrior.threatwatch.feature.feed.FilteredFeedRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionDetailRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionEditorRoute
@@ -57,6 +59,7 @@ class ConnectedNavigationTest {
             NavHost(nav, startDestination = TestHome) {
                 composable<TestHome> {}
                 composable<TestStory> {}
+                composable<AlertsRoute> {}
                 composable<SubscriptionsRoute> {}
                 composable<SubscriptionDetailRoute> {}
                 composable<SubscriptionEditorRoute> { arguments = viewModel { Holder(createSavedStateHandle()) }.handle }
@@ -162,6 +165,53 @@ class ConnectedNavigationTest {
         assertOn<SubscriptionsRoute>()
         back()
         assertOn<TestHome>()
+    }
+
+    @Test
+    fun `open subscriptions from a gone alert leaves the draft under it`() {
+        go { navigate(SubscriptionsRoute) }
+        go { navigate(SubscriptionEditorRoute()) }
+        val draft = nav.currentBackStackEntry!!.id
+        go { openAlert(AlertTarget("s1", "w1")) }
+
+        go { openSubscriptions() }
+
+        assertOn<SubscriptionsRoute>()
+        back()
+        assertOn<AlertsRoute>()
+        back()
+        assertEquals(draft, nav.currentBackStackEntry!!.id, "the same editor, so the same draft")
+    }
+
+    @Test
+    fun `a draft with no list under it is not popped to show the list`() {
+        go { openFiltered(akira) }
+        go { navigate(SubscriptionEditorRoute()) }
+        val draft = nav.currentBackStackEntry!!.id
+        go { openAlert(AlertTarget("s1", "w1")) }
+
+        go { openSubscriptions() }
+
+        assertOn<SubscriptionsRoute>()
+        back()
+        back()
+        assertEquals(draft, nav.currentBackStackEntry!!.id)
+    }
+
+    @Test
+    fun `the editor of a list that is gone does not stay behind`() {
+        go { navigate(SubscriptionEditorRoute()) }
+        val draft = nav.currentBackStackEntry!!.id
+        go { openAlert(AlertTarget("s1", "w1")) }
+        go { navigate(SubscriptionEditorRoute("gone")) }
+
+        go { openSubscriptions() }
+
+        assertOn<SubscriptionsRoute>()
+        back()
+        assertOn<AlertsRoute>()
+        back()
+        assertEquals(draft, nav.currentBackStackEntry!!.id)
     }
 
     private class Holder(val handle: SavedStateHandle) : androidx.lifecycle.ViewModel()
