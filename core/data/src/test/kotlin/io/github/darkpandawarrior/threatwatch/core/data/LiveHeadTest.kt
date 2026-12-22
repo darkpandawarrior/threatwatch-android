@@ -8,6 +8,12 @@ import io.github.darkpandawarrior.threatwatch.core.database.StoryCardEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import androidx.paging.PagingDataEvent
+import androidx.paging.PagingDataPresenter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -218,6 +224,27 @@ class LiveHeadTest {
         api.failure = IOException("down")
         assertEquals(HeadCheck.Failed(null), repo.check())
         assertEquals(20, saved().size)
+    }
+
+    @Test
+    fun `the widget's refresh after an offline start marks the saved feed live again`() = runTest {
+        repo.check()
+        // Old enough that opening the feed asks the server, which cannot be reached.
+        db.feedDao().insertKeys(db.feedDao().remoteKeys(FEED_KEY)!!.copy(lastRefreshedAt = 1))
+        api.failure = IOException("down")
+        val presenter =
+            object : PagingDataPresenter<StoryCard>(Dispatchers.Unconfined) {
+                override suspend fun presentPagingDataEvent(event: PagingDataEvent<StoryCard>) = Unit
+            }
+        val reading = launch { repo.feed(FeedQuery()).collectLatest(presenter::collectFrom) }
+        repo.freshness.first { it is FeedFreshness.Offline }
+        reading.cancel()
+        reading.join()
+
+        api.failure = null
+        repo.widgetHead(3)
+
+        assertEquals(FeedFreshness.Live, repo.freshness.value)
     }
 
     @Test

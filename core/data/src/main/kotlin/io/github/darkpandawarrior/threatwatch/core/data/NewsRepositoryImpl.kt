@@ -153,9 +153,10 @@ class NewsRepositoryImpl
         override suspend fun sections(): Outcome<List<Section>> =
             reporter.outcome("sections", { api.getSections() }) { dto -> dto.items.map { it.toModel() } }
 
-        /** The first page has just been saved, so nothing is waiting. */
+        /** The first page has just been saved, so it is current and nothing is waiting. */
         private fun headSaved() {
             answered.value = clock.instant()
+            _freshness.value = FeedFreshness.Live
             waitingPage = null
             newKeys.value = emptySet()
         }
