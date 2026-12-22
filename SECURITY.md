@@ -39,8 +39,9 @@ test or check behind each control. Things the app does not do are under "Out of 
 Limits of the sign-out rows:
 
 - Sign-out is a button on the debug screen only, so a live release has none.
-- Sign-out does not delete the database. Cached feed rows and opened stories, TLP:RED included, stay until the app's
-  data is cleared (`SessionActions.kt`; `StoryDetailDao` has no delete).
+- Sign-out deletes the saved feed rows and the opened stories, TLP:RED included, and does not save the answer to a
+  request already sent (`SignOutCacheTest`). It deletes rows; it does not overwrite the database files. A story already
+  on screen, a half typed subscription and, in a build with the debug console, its request log are not cleared by it.
 - If a registration is still in flight when the five seconds are up, the app revokes it after it lands, with the
   token of the ended session. That wait is held in memory. If the process dies first, the server keeps the device.
 - A sign-out while offline does not revoke, and nothing retries it later. The server keeps sending and the app drops
@@ -151,8 +152,8 @@ refuse a system-trusted but wrong certificate.
   read. The app's sandbox and no-backup rules keep them from other apps and backups, not from someone who can
   read the app's files. SQLCipher would add a dependency
   and a key-management story for a modest gain. This includes restricted stories: any story
-  you open, TLP:RED included, is cached unencrypted and is not deleted at sign-out. Deleting the cache at sign-out,
-  and skipping or encrypting it for restricted markings, are the next steps.
+  you open, TLP:RED included, is cached unencrypted until you sign out. Skipping or encrypting the cache for
+  restricted markings is the next step.
 - **Gradle dependency verification.** There is no `verification-metadata.xml`, so library and plugin downloads are not
   checked against recorded checksums or signatures. Versions are fixed in `gradle/libs.versions.toml`, the Gradle
   distribution is checked by SHA-256 and CI pins its actions by commit. Recording the checksums is the next step.
