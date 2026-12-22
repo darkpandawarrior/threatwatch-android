@@ -2,6 +2,7 @@ package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import io.github.darkpandawarrior.threatwatch.core.model.DataException
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 
 internal data class OffsetPage<T>(
@@ -23,7 +24,7 @@ internal class OffsetPagingSource<T : Any>(
         val offset = params.key ?: 0
         val limit = params.loadSize.coerceIn(1, MAX_PAGE_LIMIT)
         return when (val outcome = fetch(limit, offset)) {
-            is Outcome.Failure -> LoadResult.Error(DataErrorException(outcome.error))
+            is Outcome.Failure -> LoadResult.Error(DataException(outcome.error))
             is Outcome.Success -> {
                 val page = outcome.value
                 LoadResult.Page(

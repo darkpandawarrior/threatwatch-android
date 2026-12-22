@@ -10,6 +10,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
+import io.github.darkpandawarrior.threatwatch.core.model.toDataError
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -92,17 +93,27 @@ class SubscriptionRepositoryTest {
         runTest {
             http.enqueue("{}", code = 503)
             val result = repo.newListSource().load(refresh())
-            val error = ((result as LoadResult.Error).throwable as DataErrorException).error
+            val error = (result as LoadResult.Error).throwable.toDataError()
             assertEquals(DataError.Network.Server(503), error)
             assertEquals(listOf(NetworkError.Server(503) to "subscriptions.list"), sink.reports.toList())
         }
 
     @Test
     fun `a malformed subscription is a serialization failure, reported`() =
+    @Test
+    fun `a paging error keeps its kind for the screen, so offline is told from a fault`() =
+        runTest {
+            http.server.shutdown()
+            val list = repo.newListSource().load(refresh()) as LoadResult.Error
+            assertEquals(DataError.Network.NoConnection, list.throwable.toDataError())
+            val matches = repo.newMatchesSource("a").load(refresh()) as LoadResult.Error
+            assertEquals(DataError.Network.NoConnection, matches.throwable.toDataError())
+        }
+
         runTest {
             http.enqueue(pageJson(listOf(subJson("a", cadence = """"cadence":"fortnightly"""")), hasNext = false))
             val result = repo.newListSource().load(refresh()) as LoadResult.Error
-            assertEquals(DataError.Network.Unknown, (result.throwable as DataErrorException).error)
+            assertEquals(DataError.Network.Unknown, result.throwable.toDataError())
             assertIs<NetworkError.Serialization>(sink.reports.single().first)
         }
 

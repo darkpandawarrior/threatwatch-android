@@ -37,14 +37,17 @@ class ReporterSubscriptionErrorSink @Inject constructor(private val reporter: Er
 internal suspend fun <T> SubscriptionErrorSink.call(
     operation: String,
     block: suspend () -> T,
+): Outcome<T> = outcomeOf(operation, apiCall(block))
+
+/** The same typing and reporting for a call that already ran, such as the bodiless delete. */
+internal fun <T> SubscriptionErrorSink.outcomeOf(
+    operation: String,
+    result: NetworkResult<T>,
 ): Outcome<T> =
-    when (val result = apiCall(block)) {
+    when (result) {
         is NetworkResult.Success -> Outcome.Success(result.value)
         is NetworkResult.Failure -> {
             if (result.error.isReportable()) report(result.error, operation)
             Outcome.Failure(result.error.toDataError())
         }
     }
-
-/** Thrown into a Paging `LoadResult.Error` so the UI can recover the typed error from the throwable. */
-class DataErrorException(val error: DataError) : Exception(error.toString())
