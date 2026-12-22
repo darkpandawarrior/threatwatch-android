@@ -10,6 +10,7 @@ code or by a test named in the last column; nothing here is aspirational unless 
 | Access token | memory only (`SessionManager`); never written to disk | grants API access as the user |
 | FCM registration token, server device id | DataStore, sealed with an Android Keystore AES-256-GCM key | lets someone address or revoke this device |
 | TLP-restricted reports (AMBER, AMBER+STRICT, RED) | on screen; cached rows in the local database | sharing is limited to a named audience |
+| Firebase client config (`google-services.json`) | committed | identifies the Firebase project and grants no admin access. Its API key only works for Firebase APIs. I left it without a package and signing-key restriction so that a build signed with your own debug key still gets push |
 | Subscription definitions (actors, malware, sectors being watched) | server, mirrored in the cache | reveals what the analyst is tracking |
 
 ## Threats and controls (STRIDE-ish)

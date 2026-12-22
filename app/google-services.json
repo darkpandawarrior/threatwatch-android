@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "000000000000",
-    "project_id": "threatwatch-placeholder",
-    "storage_bucket": "threatwatch-placeholder.firebasestorage.app"
+    "project_number": "370237180160",
+    "project_id": "threatwatch-sp26",
+    "storage_bucket": "threatwatch-sp26.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "mobilesdk_app_id": "1:370237180160:android:12e6c4fb04659ad01c4be5",
         "android_client_info": {
           "package_name": "io.github.darkpandawarrior.threatwatch"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "placeholder-api-key-replace-with-real-google-services-json"
+          "current_key": "AIzaSyCT6-VYfqTyY-bA_dqbQ7IOiM0Q_E5YJVs"
         }
       ],
       "services": {

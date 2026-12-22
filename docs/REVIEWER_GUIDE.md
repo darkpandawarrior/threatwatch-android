@@ -33,7 +33,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 |---|---|---|---|---|
 | C1 | Kotlin, Compose with Material 3, no XML screens | all modules | no `res/layout` directory exists | Done |
 | C2 | minSdk 26, targetSdk 37, plain `./gradlew assembleDebug` | `build-logic/convention/.../ProjectExtensions.kt`, `AndroidApplicationConventionPlugin.kt` | CI runs `assembleDebug` | Done |
-| C3 | Own Firebase project, FCM and Crashlytics, reviewer added as Editor, project id in README | `app/google-services.json`, `AndroidApplicationFirebaseConventionPlugin.kt` | Firebase console | TODO (project id and Editor invite are the owner's step) |
+| C3 | Own Firebase project, FCM and Crashlytics, reviewer added as Editor, project id in README | `app/google-services.json`, `AndroidApplicationFirebaseConventionPlugin.kt` | Firebase console, project `threatwatch-sp26` | Done |
 | C4 | Decisions recorded | [../DECISIONS.md](../DECISIONS.md) | the file | Done |
 
 ### Auth and fake backend

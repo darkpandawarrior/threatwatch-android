@@ -159,8 +159,7 @@ loading, loaded, empty, inline error.
 ## Push
 
 Built: the FCM service, the channel, the permission step in onboarding, tap routing, the alerts screen and the debug
-console. Real delivery from the Firebase console is the one thing I could not prove (it needs my own project), so it is
-listed as not verified in [AI_USAGE.md](AI_USAGE.md).
+console. I tested delivery with a real FCM data message sent to the emulator while the app process was not running.
 
 - **One routing path.** Taps go through `AlertLinkBus`, not `navDeepLink`: both would navigate, so the screen opened
   twice. `MainActivity` is `singleTop`, publishes a link only on a fresh launch, and navigation acts only when signed in.

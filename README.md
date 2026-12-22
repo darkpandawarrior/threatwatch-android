@@ -97,20 +97,19 @@ banner on the Subscriptions tab.
 
    The first is what our own notification carries; the second is what the system tray puts in the launcher intent for a
    notification message in the background or killed. Both must open the alerts screen with 3 new stories.
-3. **Firebase console, real push.** Needs your own `app/google-services.json` (the committed one is a placeholder).
+3. **Firebase console, real push.** Use the `threatwatch-sp26` project; the committed `google-services.json` points at it.
    Messaging, new campaign, Notification, "Send test message", paste the token copied from Debug, Tools (the copy button
    marks it sensitive). Under additional options add the three custom data keys above. The console sends a
    *notification* message: with the app in the background or killed the system shows it and the tap arrives as launcher
    extras; in the foreground the app builds the notification itself. "Killed" means swiped from recents, **not** Force
    stop: a force-stopped app receives nothing until it is opened once.
 
-Crashlytics proof (also needs the real `google-services.json`): Debug, Tools, "Force crash" (confirm), relaunch the app,
+To check Crashlytics: Debug, Tools, "Force crash" (confirm), relaunch the app,
 then look in the Firebase console, Crashlytics. The issue carries `backend`, `screen`, `last_http_status` and, on a
 subscription screen, `subscription_id`; the user id is the install id shown on the same card. "Record test non-fatal"
 sends a non-fatal without ending the process.
 
-Firebase project id: TODO (the committed `google-services.json` is a placeholder; a real push and the Crashlytics console
-need your own)
+Firebase project id: `threatwatch-sp26`
 
 Screen recording (push while the app is not running): TODO
 
@@ -149,8 +148,8 @@ in [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
 ## Status
 
 The feed, story, subscriptions, push, alerts, debug console, onboarding, settings, Crashlytics reporter and the R8 release
-build are on main and were launched on an emulator against the fake backend. Real FCM delivery and the Crashlytics
-console need your own `google-services.json` and are not proven here. What is still open is listed under "What I did not
+build are on main and were launched on an emulator against the fake backend. A real FCM push and a crash from the
+minified build were both checked against the Firebase project above. What is still open is listed under "What I did not
 verify" in [AI_USAGE.md](AI_USAGE.md).
 
 ## Licence

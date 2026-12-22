@@ -66,10 +66,8 @@ search (a slow old request can overwrite a newer one; I used `flatMapLatest`).
 ## What I did not verify
 
 - Certificate pinning has not been tested against a real host; the unit test uses a local TLS server.
-- Real push delivery from the Firebase console, and the Crashlytics console. Both need a Firebase project of my own;
-  the committed `google-services.json` is a placeholder. Everything up to the device was run on the emulator: the seeded
-  push fired from the debug console and tapped in the shade, and the links tested in the foreground, in the background
-  and force stopped.
+- Push on a physical phone. I sent real FCM data messages to an emulator with the app process killed; I did not send one
+  from the Firebase console's own form.
 - The release build with R8 was launched on the emulator once, after the push work. I have not re-launched it since the
   onboarding and sketch work; the debug builds were.
 - Animations were recorded on an emulator. Its GL renderer draws small stray rectangles on some of the pencil lines
