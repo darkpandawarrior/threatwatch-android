@@ -7,8 +7,10 @@ import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
 import io.github.darkpandawarrior.threatwatch.core.database.StoryCardEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -200,5 +202,20 @@ class LiveHeadTest {
         api.failure = IOException("down")
         assertEquals(HeadCheck.Failed(null), repo.check())
         assertEquals(20, saved().size)
+    }
+
+    @Test
+    fun `the widget's refresh changes nothing under an open list, first page included`() = runTest {
+        repo.check()
+        val reading = launch { repo.feed(FeedQuery()).collect {} }
+        advanceUntilIdle()
+        publish(101)
+        repo.check()
+
+        assertEquals(listOf("story-101", "story-1", "story-2"), repo.widgetHead(3)?.map { it.activityKey })
+
+        assertEquals((1..20).map { "story-$it" }, saved(), "rows stay where the reader has them")
+        assertEquals(setOf("story-101"), repo.waiting.value, "and the pill stays")
+        reading.cancel()
     }
 }

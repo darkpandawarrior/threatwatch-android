@@ -250,9 +250,10 @@ class NewsRepositoryImpl
                 is NetworkResult.Success -> {
                     val page = result.value
                     headLock.withLock {
-                        // Replacing a list that was read past its first page would cut it short under the reader, so that
-                        // copy is left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
-                        val beingRead = savedListReaders.get() > 0 && feedDao.count() > PAGE_SIZE
+                        // An open list changes only when its reader asks, so it is left to the live check, which holds what is
+                        // new behind the pill. Asked after the fetch, so a list opened meanwhile counts. An empty one has no
+                        // rows to move.
+                        val beingRead = savedListReaders.get() > 0 && feedDao.count() > 0
                         // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens. The
                         // total belongs to the list on screen, which reads it from the saved copy itself.
                         if (!beingRead) {

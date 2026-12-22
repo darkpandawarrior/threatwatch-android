@@ -225,7 +225,7 @@ class NewsRepositoryCacheTest {
     }
 
     @Test
-    fun `the widget's refresh does not cut a list read past its first page`() = runTest {
+    fun `the widget's refresh does not replace a list that is open`() = runTest {
         api.stories = (0 until 40).map(::cardDto)
         // A fresh copy two pages deep, so opening the feed fetches nothing.
         db.feedDao().replaceAll(
