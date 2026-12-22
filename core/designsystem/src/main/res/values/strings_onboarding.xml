@@ -1,22 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onb_skip">Skip</string>
-    <string name="onb_next">Next</string>
     <string name="onb_done">Get started</string>
-
-    <string name="onb_watch_title">The feed never sleeps</string>
-    <string name="onb_watch_body">Fresh threat reports land here as they are published. Search, filter by section and open any story for the full analysis.</string>
-    <string name="onb_subscribe_title">Say what you care about</string>
-    <string name="onb_subscribe_body">A subscription watches for the actors, malware, products or sectors you pick and checks on the schedule you set.</string>
     <string name="onb_notify_title">Hear about it first</string>
-    <string name="onb_notify_body">When a subscription finds new stories, a notification tells you. You can turn this on now or any time later.</string>
+    <string name="onb_notify_body">ThreatWatch lists new threat reports and notifies you when one of your subscriptions finds a match.</string>
     <string name="onb_notify_allow">Allow notifications</string>
     <string name="onb_not_now">Not now</string>
     <string name="onb_notify_on">Notifications are on.</string>
     <string name="onb_notify_denied">Notifications are off. You can change that in system settings whenever you like.</string>
-
-    <string name="onb_help_title">Welcome</string>
-    <string name="onb_help_heading">What is this?</string>
-    <string name="onb_help_body">Three short pages about the feed, subscriptions and notifications. Skip them whenever you like; you can read them again from Settings.</string>
-
 </resources>

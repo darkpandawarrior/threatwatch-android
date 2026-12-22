@@ -63,6 +63,9 @@ class FilteredFeedScreenTest {
 
     private val published = Instant.parse("2026-12-20T09:00:00Z")
 
+    // The cards say how long ago, so the pictures are taken at one moment.
+    private val atOneMoment = { published.plusSeconds(47 * 3_600 + 1_800) }
+
     private val repo =
         FakeNewsRepository().apply {
             sectionsResults = ArrayDeque(listOf(Outcome.Success(listOf(Section("ransomware_activity", "Ransomware Activity")))))
@@ -118,6 +121,7 @@ class FilteredFeedScreenTest {
                 onWatch = { watched = it },
                 onUnreadableFilters = { unreadable++ },
                 viewModel = viewModel,
+                now = atOneMoment,
             )
         }
         rule.waitForIdle()
@@ -220,7 +224,7 @@ class FilteredFeedScreenTest {
     @Test
     fun theFilteredList() {
         val viewModel = viewModel(FeedFiltersCodec.encode(filters(FilterField.Categories, "ransomware_activity")))
-        val host = rule.setScreen { FilteredFeedDestination(onBack = {}, onOpenStory = {}, onWatch = {}, viewModel = viewModel) }
+        val host = rule.setScreen { FilteredFeedDestination(onBack = {}, onOpenStory = {}, onWatch = {}, viewModel = viewModel, now = atOneMoment) }
         rule.waitForIdle()
         rule.onNode(hasContentDescription("Back")).assertIsDisplayed()
         rule.captureVariants(host, "feed_pivot")
@@ -229,7 +233,7 @@ class FilteredFeedScreenTest {
     @Test
     fun theFilteredListOfACve() {
         val viewModel = viewModel(FeedFiltersCodec.encode(FeedFilters(cves = listOf("CVE-2026-12345"))))
-        val host = rule.setScreen { FilteredFeedDestination(onBack = {}, onOpenStory = {}, onWatch = {}, viewModel = viewModel) }
+        val host = rule.setScreen { FilteredFeedDestination(onBack = {}, onOpenStory = {}, onWatch = {}, viewModel = viewModel, now = atOneMoment) }
         rule.waitForIdle()
         rule.captureVariants(host, "feed_pivot_cve")
     }

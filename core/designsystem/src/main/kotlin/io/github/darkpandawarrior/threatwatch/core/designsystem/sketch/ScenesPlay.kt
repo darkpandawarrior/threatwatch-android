@@ -161,61 +161,7 @@ fun ShieldDrawOn(
     }
 }
 
-// ---- Onboarding trio ----
-
-private const val WATCH_LOOP = 9000L
-private val binocLook = pose(lean = 4f, head = -10f, frontArm = 150f, frontForearm = 118f, backArm = 142f, backForearm = 120f)
-private val watchPose =
-    poseTrack(WATCH_LOOP) {
-        at(0, Poses.Binoculars)
-        at(1800, binocLook)
-        at(3600, Poses.Binoculars)
-        at(4400, Poses.Binoculars)
-        at(5600, binocLook)
-        at(6600, Poses.Binoculars)
-        at(7000, Poses.Point)
-        at(8600, Poses.Point)
-        at(9000, Poses.Binoculars)
-    }
-private val watchFace =
-    floatTrack(WATCH_LOOP) {
-        at(0, 1f)
-        at(4500, -1f, Ease.Hold)
-        at(6800, 1f, Ease.Hold)
-        at(9000, 1f, Ease.Hold)
-    }
-private val bugCreep =
-    floatTrack(WATCH_LOOP) {
-        at(0, 400f)
-        at(6400, 400f)
-        at(8600, 250f, Ease.Linear)
-        at(9000, 250f)
-    }
-
-/** A sentinel on a watch tower sweeps the horizon with binoculars, spots a bug creeping in and points it out: onboarding "watch". */
-@Composable
-fun OnboardWatch(
-    modifier: Modifier = Modifier,
-    playing: Boolean = true,
-    description: String? = stringResource(R.string.sketch_onboard_watch),
-) {
-    val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(200.dp), 360f, 200f, description, playing, staticAtMs = 1800L) { f ->
-        val p = f.palette
-        val t = f.timeMs % WATCH_LOOP
-        val ground = 186f
-        drawGround(f.pen, ground, 6f, 354f)
-        drawCloud(f.pen, ((f.timeMs * 0.012f) % 420f) - 30f, 38f, 54f, p.info)
-        drawCloud(f.pen, 360f - ((f.timeMs * 0.007f) % 420f), 64f, 38f, p.info)
-        val platform = ground - drawTower(f.pen, 120f, ground, 112f)
-        drawFlag(f.pen, 150f, platform + 26f, 56f, (t / 320L) % 2L == 0L, p.danger)
-        drawPing(f.pen, 120f, platform - 10f, 80f, phase(t, 2400L), p.accent.copy(alpha = 0.7f))
-        drawActor(f, actor, watchPose, 120f, platform, 60f, watchFace.sample(f.timeMs) > 0f, if (t in 6800L..8700L) Expression.Alert else Expression.Neutral, Hat.Cap)
-        val bx = bugCreep.sample(f.timeMs)
-        if (bx < 399f) drawBug(f.pen, bx, ground - 14f, 38f, t * 0.03f, false, p.danger)
-        if (t in 7000L..8700L) drawExclaim(f.pen, actor.joints.headX, actor.joints.headY - 22f, 16f, p.warning)
-    }
-}
+// ---- Onboarding ----
 
 private const val SUBSCRIBE_LOOP = 8200L
 private val hammerClip = PoseClip(listOf(Poses.Hammer, Poses.HammerHit), 800L)
