@@ -8,15 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
@@ -26,7 +19,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.Status
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusTone
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TlpBadge
-import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.SettingsContent
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AllClearWave
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AlarmBell
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.BugHunt
@@ -41,7 +33,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDra
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShushCamera
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SweepToBin
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.WireFixer
-import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import org.junit.Rule
 import org.junit.Test
@@ -56,25 +47,6 @@ import kotlin.test.assertEquals
 @Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")
 class SettingsAndGalleryTest {
     @get:Rule val rule = createComposeRule()
-
-    @Test
-    fun choosingAThemeReportsItAndMovesTheSelection() {
-        var chosen = ThemeMode.Dark
-        var intro = 0
-        val host =
-            rule.setScreen {
-                var mode by mutableStateOf(chosen)
-                SettingsContent(mode, onThemeMode = { mode = it; chosen = it }, onShowIntro = { intro++ }, versionName = "1.0.0")
-            }
-        rule.onNodeWithText("Dark").assertIsSelected()
-        rule.onNodeWithText("Light").performClick()
-        rule.waitForIdle()
-        assertEquals(ThemeMode.Light, chosen)
-        rule.onNodeWithText("Show intro again").performClick()
-        assertEquals(1, intro)
-        rule.onNodeWithText("Version 1.0.0").assertIsDisplayed()
-        rule.captureVariants(host, "settings")
-    }
 
     @Test
     fun theComponentGalleryShowsCardsChipsBadgesAndStates() {

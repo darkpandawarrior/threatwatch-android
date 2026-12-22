@@ -1,5 +1,8 @@
 package io.github.darkpandawarrior.threatwatch
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -8,10 +11,12 @@ import io.github.darkpandawarrior.threatwatch.core.domain.AlertLinkBus
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionState
+import io.github.darkpandawarrior.threatwatch.core.data.settings.AppPrefs
 import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
-import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
+import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.SettingsAction
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.launch.LaunchTarget
+import io.github.darkpandawarrior.threatwatch.lock.AppLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the app shell itself needs from the data layer: the "asked for notifications before" bit and the pending alert tap. */
+/** What the app shell itself needs from the data layer: the settings, the pending alert tap and the app lock. */
 @HiltViewModel
 class ShellViewModel
     @Inject
@@ -33,22 +38,29 @@ class ShellViewModel
         private val alertLinks: AlertLinkBus,
         private val crashContext: CrashContext,
         private val settings: AppSettings,
+        private val appLock: AppLock,
         news: NewsRepository,
         session: SessionManager,
     ) : ViewModel() {
-        private val prefsLoaded = MutableStateFlow(false)
-        private val _themeMode = MutableStateFlow(ThemeMode.Default)
+        private val _prefs = MutableStateFlow<AppPrefs?>(null)
 
-        /** The theme to paint. Until [ready] it is the default; the splash screen stays up so nobody sees that. */
-        val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+        /**
+         * The user's settings, or null until DataStore has answered. The system splash holds until then and nothing
+         * is drawn before it, so there is no first frame in the wrong theme, or of an app that should be locked.
+         */
+        val prefs: StateFlow<AppPrefs?> = _prefs.asStateFlow()
 
         private val _showIntro = MutableStateFlow(false)
 
         /** Whether the intro pager is on screen. Decided once at start (see init), then changed only by finishing or asking again. */
         val showIntro: StateFlow<Boolean> = _showIntro.asStateFlow()
 
-        /** False until the stored settings and the intro decision are known: the system splash holds until then. */
-        val ready: StateFlow<Boolean> = prefsLoaded.asStateFlow()
+        /** Why the last unlock attempt failed, for the lock screen. Cancelling is not a failure. */
+        var authError by mutableStateOf<String?>(null)
+            private set
+
+        /** The app lock setting waiting for the user to prove who they are, or null when the prompt only unlocks. */
+        private var pendingLockSetting: Boolean? = null
 
         /** True once the first page of the feed has landed (the splash sketch can leave). */
         val feedReady: StateFlow<Boolean> =
@@ -60,18 +72,53 @@ class ShellViewModel
         init {
             viewModelScope.launch {
                 val first = settings.prefs.first()
-                _themeMode.value = ThemeMode.fromName(first.themeMode)
                 // A first run opens the intro, unless a push tap is waiting: that goes straight to its alert and the
                 // intro stays unseen, so it comes next launch instead of being lost.
                 _showIntro.value = !first.onboardingSeen && alertLinks.target.value == null
-                prefsLoaded.value = true
-                settings.prefs.drop(1).collect { _themeMode.value = ThemeMode.fromName(it.themeMode) }
+                _prefs.value = first
+                settings.prefs.drop(1).collect { _prefs.value = it }
             }
         }
 
-        fun onThemeMode(mode: ThemeMode) {
-            _themeMode.value = mode
-            viewModelScope.launch { settings.setThemeMode(mode.name) }
+        /** Saves one choice; the page, the theme and the cards follow from [prefs]. */
+        fun onSettings(action: SettingsAction) {
+            viewModelScope.launch {
+                when (action) {
+                    is SettingsAction.Theme -> settings.setThemeMode(action.mode.name)
+                    is SettingsAction.WallpaperColors -> settings.setWallpaperColors(action.on)
+                    is SettingsAction.CompactCards -> settings.setCompactCards(action.on)
+                    is SettingsAction.ReduceMotion -> settings.setReduceMotion(action.on)
+                    is SettingsAction.Start -> settings.setStartScreen(action.screen.name)
+                    is SettingsAction.LockDelay -> settings.setLockAfterSeconds(action.after.seconds)
+                    // The app lock needs a prompt first (onAuthRequested), and the rest only open something.
+                    is SettingsAction.AppLock,
+                    SettingsAction.NotificationSettings,
+                    SettingsAction.ChannelSettings,
+                    SettingsAction.SecuritySettings,
+                    SettingsAction.Privacy,
+                    SettingsAction.Licences,
+                    SettingsAction.ShowIntro,
+                    -> Unit
+                }
+            }
+        }
+
+        fun onAuthRequested(lockSetting: Boolean?) {
+            pendingLockSetting = lockSetting
+            authError = null
+        }
+
+        fun onAuthSucceeded() {
+            // Unlocked before the setting is saved, so turning the lock on does not lock the app under the user.
+            appLock.unlock()
+            authError = null
+            pendingLockSetting?.let { on -> viewModelScope.launch { settings.setAppLock(on) } }
+            pendingLockSetting = null
+        }
+
+        fun onAuthFailed(message: String?) {
+            authError = message
+            pendingLockSetting = null
         }
 
         fun onIntroFinished() {

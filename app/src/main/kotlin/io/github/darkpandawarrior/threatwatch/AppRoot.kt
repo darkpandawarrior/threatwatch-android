@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.onboarding.OnboardingDestination
-import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.SettingsSheet
+import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.StartScreen
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDeflect
@@ -121,6 +121,8 @@ private val topLevelDestinations: List<TopLevel> =
 fun AppRoot(
     shell: ShellViewModel = hiltViewModel(),
     showSplash: Boolean = false,
+    startScreen: StartScreen = StartScreen.Feed,
+    onLockChange: (Boolean) -> Unit = {},
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -154,13 +156,14 @@ fun AppRoot(
     }
 
     val showIntro by shell.showIntro.collectAsStateWithLifecycle()
-    val themeMode by shell.themeMode.collectAsStateWithLifecycle()
     val refreshing by shell.sessionRefreshing.collectAsStateWithLifecycle()
-    var showSettings by rememberSaveable { mutableStateOf(false) }
+    // Read once: the setting applies to the next launch, and a new start destination would rebuild the graph.
+    val start = rememberSaveable { startScreen }
+    val openSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } }
 
     // The splash sketch: only on a cold start (not after rotation or process restore), never over the intro,
     // gone when the first feed page is in (but not before it has had time to draw its first strokes) or after 1.5 s.
-    var splashDone by rememberSaveable { mutableStateOf(!showSplash) }
+    var splashDone by rememberSaveable { mutableStateOf(!showSplash || start != StartScreen.Feed) }
     LaunchedEffect(Unit) {
         if (splashDone) return@LaunchedEffect
         val started = System.nanoTime()
@@ -214,7 +217,7 @@ fun AppRoot(
                     val sharedTransition = this
                     NavHost(
                         navController = navController,
-                        startDestination = FeedRoute,
+                        startDestination = if (start == StartScreen.Subscriptions) SubscriptionsRoute else FeedRoute,
                         modifier = Modifier.fillMaxSize(),
                         enterTransition = { enter },
                         exitTransition = { exit },
@@ -229,7 +232,7 @@ fun AppRoot(
                                 AdaptiveListDetail(
                                     list = { select ->
                                         FeedDestination(
-                                            onOpenSettings = { showSettings = true },
+                                            onOpenSettings = openSettings,
                                             searchRequested = searchRequested,
                                             onSearchRequestHandled = onSearchHandled,
                                             onOpenStory = { card -> select(card.activityKey) },
@@ -247,7 +250,7 @@ fun AppRoot(
                                 )
                             } else {
                                 FeedDestination(
-                                    onOpenSettings = { showSettings = true },
+                                    onOpenSettings = openSettings,
                                     searchRequested = searchRequested,
                                     onSearchRequestHandled = onSearchHandled,
                                     onOpenStory = { card ->
@@ -298,6 +301,7 @@ fun AppRoot(
                             onOpenSubscription = navController::openSubscription,
                             onOpenSubscriptions = navController::openSubscriptions,
                         )
+                        settingsGraph(navController = navController, shell = shell, onLockChange = onLockChange)
                         if (BuildConfig.DEBUG) {
                             composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
                         }
@@ -313,6 +317,8 @@ fun AppRoot(
                     // Shortcuts and the widget land through the same navigation host, on existing routes only.
                     LaunchedEffect(launchToOpen) {
                         launchToOpen?.let { target ->
+                            // A shortcut leaves Settings behind, or the tab it lands on would bring it back on top.
+                            navController.popBackStack<SettingsRoute>(inclusive = true)
                             when (target) {
                                 LaunchTarget.Search -> {
                                     navController.navigateTopLevel(FeedRoute)
@@ -352,19 +358,6 @@ fun AppRoot(
 
             AnimatedVisibility(visible = splashVisible, enter = EnterTransition.None, exit = if (reduced) ExitTransition.None else fadeOut()) {
                 SplashOverlay(onTap = { splashDone = true })
-            }
-
-            if (showSettings) {
-                SettingsSheet(
-                    themeMode = themeMode,
-                    onThemeMode = shell::onThemeMode,
-                    onShowIntro = {
-                        showSettings = false
-                        shell.onShowIntroAgain()
-                    },
-                    versionName = BuildConfig.VERSION_NAME,
-                    onDismiss = { showSettings = false },
-                )
             }
         }
     }

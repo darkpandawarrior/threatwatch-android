@@ -1,7 +1,15 @@
 package io.github.darkpandawarrior.threatwatch
 
 import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
+import io.github.darkpandawarrior.threatwatch.core.data.push.ThreatWatchChannels
+import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.PermissionRow
+import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.PermissionStatus
+import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.notificationStatus
 
 /**
  * Every permission the shipped app requests, and why. The "Privacy and permissions" page lists these, and
@@ -20,6 +28,10 @@ internal object PermissionCatalog {
     fun entries(packageName: String): List<Entry> =
         listOf(
             Entry(Manifest.permission.POST_NOTIFICATIONS, R.string.perm_notifications_title, R.string.perm_notifications_reason, sinceSdk = 33),
+            // The two below come with androidx.biometric, for the app lock.
+            Entry(Manifest.permission.USE_BIOMETRIC, R.string.perm_biometric_title, R.string.perm_biometric_reason, sinceSdk = 28),
+            @Suppress("DEPRECATION")
+            Entry(Manifest.permission.USE_FINGERPRINT, R.string.perm_fingerprint_title, R.string.perm_fingerprint_reason),
             Entry(Manifest.permission.INTERNET, R.string.perm_internet_title, R.string.perm_internet_reason),
             Entry(Manifest.permission.ACCESS_NETWORK_STATE, R.string.perm_network_state_title, R.string.perm_network_state_reason),
             Entry("com.google.android.c2dm.permission.RECEIVE", R.string.perm_push_title, R.string.perm_push_reason),
@@ -30,3 +42,17 @@ internal object PermissionCatalog {
             Entry("$packageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", R.string.perm_internal_title, R.string.perm_internal_reason),
         )
 }
+
+/** The catalogue as the privacy page shows it, with what each permission is doing on this phone right now. */
+internal fun permissionRows(context: Context): List<PermissionRow> =
+    PermissionCatalog.entries(context.packageName).map { entry ->
+        val status =
+            when {
+                // Also before Android 13, where there is no permission but the app can still be switched off.
+                entry.name == Manifest.permission.POST_NOTIFICATIONS -> notificationStatus(context, ThreatWatchChannels.ALERTS)
+                Build.VERSION.SDK_INT < entry.sinceSdk -> PermissionStatus.NotUsed
+                ContextCompat.checkSelfPermission(context, entry.name) == PackageManager.PERMISSION_GRANTED -> PermissionStatus.Allowed
+                else -> PermissionStatus.Off
+            }
+        PermissionRow(entry.name, context.getString(entry.title), context.getString(entry.reason), status)
+    }

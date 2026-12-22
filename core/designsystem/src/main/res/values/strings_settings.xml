@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Settings page and the pages opened from it. -->
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_help_heading">Settings</string>
+    <string name="settings_help_body">Changes apply as you make them. The start screen applies the next time the app opens.</string>
+
+    <string name="settings_group_appearance">Appearance</string>
+    <string name="settings_group_start">Start screen</string>
+    <string name="settings_group_notifications">Notifications</string>
+    <string name="settings_group_security">Security</string>
+    <string name="settings_group_privacy">Privacy and permissions</string>
+    <string name="settings_group_about">About</string>
+
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_wallpaper">Wallpaper colours</string>
+    <string name="settings_wallpaper_detail">Match the app to your phone\'s colours. Severity and TLP colours stay the same.</string>
+    <string name="settings_density">Story cards</string>
+    <string name="settings_density_comfortable">Comfortable</string>
+    <string name="settings_density_compact">Compact</string>
+    <string name="settings_motion">Motion</string>
+    <string name="settings_motion_system">System</string>
+    <string name="settings_motion_reduced">Reduced</string>
+    <string name="settings_motion_detail">System follows your phone\'s setting for removing animations.</string>
+
+    <string name="settings_start_label">Open the app on</string>
+    <string name="settings_start_feed">Feed</string>
+    <string name="settings_start_subscriptions">Subscriptions</string>
+    <string name="settings_start_detail">Applies the next time the app opens. Tapping an alert still opens that alert.</string>
+
+    <string name="settings_alerts_state">Alerts: %1$s</string>
+    <string name="settings_notification_settings">Notification settings</string>
+    <string name="settings_channel_settings">Alert sound and channel</string>
+
+    <string name="settings_status_allowed">Allowed</string>
+    <string name="settings_status_off">Off</string>
+    <string name="settings_status_blocked">Blocked</string>
+    <string name="settings_status_not_used">Not used on this Android version</string>
+
+    <string name="settings_lock">App lock</string>
+    <string name="settings_lock_detail">Ask for your fingerprint, face or screen lock to open the app. It does not encrypt data. Alerts still arrive.</string>
+    <string name="settings_lock_no_screen_lock">Set a screen lock on this phone to use app lock.</string>
+    <string name="settings_security_settings">Open security settings</string>
+    <string name="settings_lock_after">Lock after leaving the app</string>
+    <string name="settings_lock_immediately">Immediately</string>
+    <string name="settings_lock_1_minute">1 minute</string>
+    <string name="settings_lock_5_minutes">5 minutes</string>
+    <string name="settings_lock_15_minutes">15 minutes</string>
+    <string name="settings_lock_on">App lock on</string>
+    <string name="settings_lock_off">App lock off</string>
+
+    <string name="settings_privacy_detail">What the app may do on this phone, and why.</string>
+    <string name="settings_privacy_open">Open privacy and permissions</string>
+
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_licences">Open source licences</string>
+    <string name="settings_intro">Show intro again</string>
+
+    <string name="privacy_permissions">Permissions</string>
+    <string name="privacy_protections">Protections in force</string>
+    <string name="privacy_protect_ads">No ads and no advertising ID. The advertising permissions a library asked for are removed.</string>
+    <string name="privacy_protect_backup">App data is left out of cloud backups and device transfers.</string>
+    <string name="privacy_protect_https">Traffic that leaves this phone uses HTTPS only.</string>
+    <string name="privacy_protect_screen">Screenshots are blocked on reports marked TLP AMBER, AMBER+STRICT or RED.</string>
+    <string name="privacy_protect_lock_screen">On the lock screen, alerts do not show story titles if your phone hides private content.</string>
+    <string name="privacy_protect_token">The saved push token is encrypted with a key held on this phone.</string>
+    <string name="privacy_shared">Crash reports and usage statistics are sent to Google Firebase.</string>
+    <string name="privacy_app_settings">Open app settings</string>
+
+    <string name="licences_title">Open source licences</string>
+    <string name="licences_apache">Apache License 2.0</string>
+    <string name="licences_apache_list">AndroidX, Jetpack Compose and Material components\nKotlin, kotlinx.coroutines and kotlinx.serialization\nDagger and Hilt\nOkHttp, Okio and Retrofit\njavax.inject\nFirebase Cloud Messaging and Crashlytics\nCode adapted from the AndroidX Material 3 samples and compose-samples</string>
+    <string name="licences_android_sdk">Android Software Development Kit License</string>
+    <string name="licences_android_sdk_list">Google Analytics for Firebase\nGoogle Play services</string>
+    <string name="licences_apache_link">apache.org/licenses/LICENSE-2.0</string>
+    <string name="licences_android_sdk_link">developer.android.com/studio/terms</string>
+
+    <string name="lock_title">ThreatWatch is locked</string>
+    <string name="lock_body">Unlock with your fingerprint, face or screen lock.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock ThreatWatch</string>
+    <string name="lock_prompt_enable">Turn on app lock</string>
+    <string name="lock_prompt_disable">Turn off app lock</string>
+</resources>
