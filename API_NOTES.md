@@ -45,7 +45,8 @@ console form, and a swipe from Recents by hand.
 
 5. **Pages carry both `page`/`size` and `limit`/`offset`.** The app uses `limit`/`offset`.
 6. **`total_pages` for an empty result is not stated.** The fake returns 0 and the app does not read it.
-7. **`count` is the only feed total.** It is the count of the current query; offline, the number of saved stories.
+7. **`count` is the only feed total.** It is the count of the current query. Offline, a saved copy under 15 minutes old
+   keeps the server's last count; an older one, once its refresh has failed, shows the number of saved stories.
 8. **A window holds up to 200 stories but a page up to 50.** The alert loads several pages and fails if any fails.
 9. **`offset` stops at 10000.** Paging ends before an offset past that, so a longer result cannot be read to the end.
 
