@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">Subscriptions</string>
+    <string name="tile_label_with_detail">Alerts: %1$s</string>
+    <string name="tile_description">%1$s, %2$s</string>
+    <plurals name="tile_active">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <string name="tile_none">None active</string>
+    <string name="tile_locked">Unlock to see</string>
+    <string name="tile_signed_out">Signed out</string>
+    <string name="tile_unavailable">Open to check</string>
+</resources>

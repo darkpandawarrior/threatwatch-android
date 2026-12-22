@@ -5,5 +5,17 @@
         <receiver
             android:name=".push.AlertActionReceiver"
             android:exported="false" />
+
+        <!-- The Quick Settings tile. Exported so the system can bind it; the permission means nothing else can. -->
+        <service
+            android:name=".tile.SubscriptionsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_alert"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

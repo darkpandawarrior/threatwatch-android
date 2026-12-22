@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_add">Add Quick Settings tile</string>
+    <string name="tile_added">Tile added. Open Quick Settings to see it.</string>
+    <string name="tile_already_added">The tile is already in Quick Settings.</string>
+    <string name="tile_not_added">The tile was not added.</string>
+    <string name="tile_add_failed">Could not add it. You can add it by editing Quick Settings.</string>
+</resources>
