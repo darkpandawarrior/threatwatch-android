@@ -31,6 +31,16 @@ test or check behind each control. Things the app does not do are under "Out of 
 | **Reverse engineering** | R8 minify + obfuscate + shrink in release, full mode (AGP default; the opt-out property is banned by test), minimal keep rules | `ManifestPolicyTest` |
 | Dependency or build drift weakening any of the above | the policy tests read the real manifest, XML configs, proguard file and Gradle files; security-category lint checks are errors | `./gradlew :app:testFakeDebugUnitTest` (run by CI), `:app:lintFakeDebug` (not run by CI) |
 
+## What an alert shows
+
+An expanded alert lists up to 5 story titles. The window response carries no TLP marking for them, so the app cannot
+hold back a restricted headline. A lock screen set to hide sensitive content shows a generic version instead. A
+notification listener that has been granted access, or a paired watch, can read the titles.
+
+The alert's Pause action goes to a receiver that is not exported, through an immutable explicit `PendingIntent`. From
+Android 12 the system asks for an unlock first, and below that the app sends nothing while the phone is locked
+(`AlertActionReceiverTest`).
+
 ## What the app lock does not do
 
 The app lock gates the screen. **It does not encrypt anything.** The cached stories, the subscriptions and the settings

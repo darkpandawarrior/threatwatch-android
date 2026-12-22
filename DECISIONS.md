@@ -251,6 +251,9 @@ choice, but nothing keeps the process alive for it once the service returns. The
 because below that expedited work runs as a foreground service. It tries once, stores only the alert's link, and does
 nothing for an alert that is no longer showing.
 
+The titles carry no TLP marking, so the alert cannot hold back a restricted headline. I kept them because they are what
+tells the analyst whether to open the alert. SECURITY.md states the limit.
+
 ### Token registration
 
 `onNewToken` persists the pending token, then enqueues unique WorkManager work with a network constraint. It uses
