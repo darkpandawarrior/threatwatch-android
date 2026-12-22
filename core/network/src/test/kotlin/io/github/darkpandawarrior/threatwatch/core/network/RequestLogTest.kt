@@ -123,6 +123,29 @@ class RequestLogTest {
         assertFalse("s3cr3t-bearer" in text, text)
     }
 
+    /** A secret whose value starts just before the size limit, so a cut there leaves its first characters and no closing quote. */
+    private val straddling = """{"pad":"${"x".repeat(RequestLogFormat.MAX_BODY - 30)}","token":"straddling-secret-value"}"""
+
+    @Test
+    fun `a secret that straddles the size limit is redacted before the body is cut`() {
+        val shown = RequestLogFormat.body(straddling)
+        assertFalse("straddling" in shown, shown.takeLast(40))
+        assertTrue(shown.length <= RequestLogFormat.MAX_BODY)
+    }
+
+    @Test
+    fun `neither logged body keeps the start of a secret that straddles the limit`() {
+        val log = RequestLog(keepDetail = true)
+        val c = client(log)
+        server.enqueue(MockResponse.Builder().code(200).body(straddling).build())
+        val request = Request.Builder().url("http://x.invalid/ping").post(straddling.toRequestBody("application/json".toMediaType())).build()
+        val received = c.newCall(request).execute().use { it.body.string() }
+        val entry = log.entries.value.single()
+        assertFalse("straddling" in entry.requestBody.orEmpty())
+        assertFalse("straddling" in entry.responseBody.orEmpty())
+        assertEquals(straddling, received, "the caller still reads the whole body")
+    }
+
     @Test
     fun `the ring keeps the newest 50`() {
         val log = RequestLog(capacity = 50)

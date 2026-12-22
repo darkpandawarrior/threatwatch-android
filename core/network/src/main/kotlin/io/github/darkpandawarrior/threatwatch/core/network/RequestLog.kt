@@ -76,7 +76,8 @@ object RequestLogFormat {
             else -> value
         }
 
-    fun body(text: String): String = jsonSecret.replace(text.take(MAX_BODY)) { "${it.groupValues[1]}\"$REDACTED\"" }
+    /** Takes the whole body: redacted first and cut second, or a secret cut in half would no longer be recognised. */
+    fun body(text: String): String = jsonSecret.replace(text) { "${it.groupValues[1]}\"$REDACTED\"" }.take(MAX_BODY)
 
     fun url(raw: String): String = querySecret.replace(raw) { "${it.groupValues[1]}$REDACTED" }
 
@@ -108,8 +109,7 @@ class RequestLogInterceptor(private val log: RequestLog) : Interceptor {
         val requestBody =
             if (detail) {
                 request.body?.takeIf { !it.isOneShot() && !it.isDuplex() }?.let { body ->
-                    runCatching { Buffer().also(body::writeTo).let { it.readUtf8(minOf(RequestLogFormat.MAX_BODY.toLong(), it.size)) } }.getOrNull()
-                        ?.let(RequestLogFormat::body)
+                    runCatching { Buffer().also(body::writeTo).readUtf8() }.getOrNull()?.let(RequestLogFormat::body)
                 }
             } else {
                 null
@@ -120,7 +120,7 @@ class RequestLogInterceptor(private val log: RequestLog) : Interceptor {
             generateSequence(response.priorResponse) { it.priorResponse }.toList().asReversed().forEach { prior ->
                 record(prior.request, prior.code, prior.receivedResponseAtMillis - prior.sentRequestAtMillis, requestBody = requestBody)
             }
-            val responseBody = if (detail) runCatching { response.peekBody(RequestLogFormat.MAX_BODY.toLong()).string() }.getOrNull()?.let(RequestLogFormat::body) else null
+            val responseBody = if (detail) runCatching { response.peekBody(Long.MAX_VALUE).string() }.getOrNull()?.let(RequestLogFormat::body) else null
             record(request, response.code, ms(), requestBody = requestBody, responseBody = responseBody)
             return response
         } catch (e: IOException) {
