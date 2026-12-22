@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
@@ -22,11 +23,13 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Duration
@@ -114,6 +117,7 @@ class RadarViewModel
         controls: SubscriptionControls,
         private val clock: Clock,
         saved: SavedStateHandle,
+        private val live: LiveCheck,
     ) : ViewModel() {
         private val window = saved.getMutableStateFlow(KEY_WINDOW, RadarWindow.Week)
         private val field = saved.getMutableStateFlow(KEY_FIELD, EntityField.Actor)
@@ -126,12 +130,32 @@ class RadarViewModel
         private var previousJob: Job? = null
         private var watchersJob: Job? = null
 
-        val state: StateFlow<RadarState> =
-            combine(load, watchers, controls.pauseStates, combine(field, allRows, allValues, ::Picks), ::stateOf)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, stateOf(load.value, watchers.value, emptyMap(), picks()))
+        private val held = MutableStateFlow(stateOf(load.value, watchers.value, emptyMap(), picks()))
+        val state: StateFlow<RadarState> = held.asStateFlow()
+
+        private var quietJob: Job? = null
+
+        /** The live check's revision that the numbers on screen were read after. */
+        private var readRevision = live.state.value.revision
 
         init {
+            viewModelScope.launch {
+                combine(load, watchers, controls.pauseStates, combine(field, allRows, allValues, ::Picks), ::stateOf).collect { held.value = it }
+            }
             loadBoth()
+            // Read again when the live check finds stories, but only for a radar somebody is looking at.
+            viewModelScope.launch {
+                combine(
+                    held.subscriptionCount.map { it > 0 }.distinctUntilChanged(),
+                    live.state.map { it.revision }.distinctUntilChanged(),
+                    ::Pair,
+                ).collect { (shown, revision) ->
+                    if (shown && revision != readRevision) {
+                        readRevision = revision
+                        refreshQuietly()
+                    }
+                }
+            }
         }
 
         fun onWindow(picked: RadarWindow) {
@@ -157,8 +181,25 @@ class RadarViewModel
 
         /** Reads both windows again, counted back from now. */
         fun refresh() {
+            quietJob?.cancel()
+            readRevision = live.state.value.revision
             load.value = newLoad()
             loadBoth()
+        }
+
+        /** Reads both windows again behind the numbers on screen, and swaps them only once both have arrived. */
+        private fun refreshQuietly() {
+            quietJob?.cancel()
+            // A window still loading for the first time is left to finish.
+            if (currentJob?.isActive == true || previousJob?.isActive == true) return
+            val next = newLoad()
+            quietJob =
+                viewModelScope.launch {
+                    val current = async { half(next.from, next.to) }
+                    val previous = async { half(next.previousFrom, next.from) }
+                    val read = next.copy(current = current.await(), previous = previous.await())
+                    if (read.current is Half.Loaded && read.previous is Half.Loaded) load.value = read
+                }
         }
 
         fun retryCurrent() {
