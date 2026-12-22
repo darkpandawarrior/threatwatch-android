@@ -19,7 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.ThreatWatchTheme
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LeadStory
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.LicencesScreen
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.LocalCompactCards
@@ -210,11 +210,11 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun aCompactCardDropsTheTeaserAndIsShorter() {
+    fun aCompactLeadStoryDropsTheTeaserAndIsShorter() {
         var compact by mutableStateOf(false)
         rule.setScreen {
             CompositionLocalProvider(LocalCompactCards provides compact) {
-                StoryCard("k", "Qilin affiliates pivot to ESXi", "Hits healthcare in India.", "Ransomware Activity", "2h ago", 3, {})
+                LeadStory("k", "Qilin affiliates pivot to ESXi", "Hits healthcare in India.", "Ransomware Activity", "2h ago", 3, {})
             }
         }
         val card = rule.onNodeWithText("Qilin affiliates pivot to ESXi")

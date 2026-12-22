@@ -477,7 +477,7 @@ private fun SummaryCard(
                 is EditorSummary.Ready ->
                     Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                         Text(s.cadence, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.subs_summary_next, s.next), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.subs_summary_next, s.next), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(stringResource(R.string.subs_summary_estimate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 EditorSummary.AsPublished -> Text(stringResource(R.string.subs_as_published), style = MaterialTheme.typography.titleMedium)

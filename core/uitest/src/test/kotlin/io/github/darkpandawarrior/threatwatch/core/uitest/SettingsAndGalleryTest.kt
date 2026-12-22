@@ -17,7 +17,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorS
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusPill
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusTone
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LeadStory
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TlpBadge
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AllClearWave
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AlarmBell
@@ -52,8 +53,8 @@ class SettingsAndGalleryTest {
         val host =
             rule.setScreen {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StoryCard("k1", "Qilin affiliates pivot to ESXi with a signed driver", "Hits healthcare organisations in India.", "Ransomware Activity", "2h ago", 3, {})
-                    StoryCard("k2", "Edge VPN zero-day exploited against government networks", "Hits government organisations.", "Notable Vulnerabilities", "5h ago", 5, {})
+                    LeadStory("k1", "Qilin affiliates pivot to ESXi with a signed driver", "Hits healthcare organisations in India.", "Ransomware Activity", "2h ago", 3, {})
+                    StoryRow("k2", "Edge VPN zero-day exploited against government networks", "Notable Vulnerabilities", "5h ago", {})
                     SectionChipRow(listOf(ChipOption(null, "All"), ChipOption("a", "Ransomware"), ChipOption("b", "Vulnerabilities")), "a", {})
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Tlp.entries.filter { it != Tlp.Unknown }.forEach { TlpBadge(it) }

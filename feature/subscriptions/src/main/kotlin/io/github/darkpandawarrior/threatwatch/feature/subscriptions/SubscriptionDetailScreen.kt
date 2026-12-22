@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -269,7 +271,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
         items.itemCount > 0 -> {
             items(count = items.itemCount, key = items.itemKey { it.activityKey }) { index ->
                 items[index]?.let { story ->
-                    MatchRow(story, now, onClick = { onOpen(story) }, modifier = gutter.animateItem().staggeredEnter(index), scopes = scopes)
+                    // The row the feed and an alert draw, with its own margins.
+                    StoryRow(
+                        activityKey = story.activityKey,
+                        title = story.title,
+                        sectionLabel = story.sectionLabel,
+                        publishedLabel = RelativeTime.ago(now, story.publishedAt),
+                        onClick = { onOpen(story) },
+                        modifier = Modifier.animateItem().staggeredEnter(index),
+                        scopes = scopes,
+                    )
                 }
             }
             // The later pages: without this a failed one just ends the list, under a count that says there is more.
@@ -339,6 +350,15 @@ private fun SubscriptionHeader(
                     fireStatus(subscription, paused, now)?.let {
                         Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+                // "Paused" is said by the status on the left; on is said here, so the switch is never the only sign.
+                if (!paused) {
+                    Text(
+                        stringResource(R.string.subs_state_active),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = DesignTokens.Spacing.s),
+                    )
                 }
                 PauseSwitch(paused = paused, syncing = pause?.syncing == true, name = subscription.name, onPausedChange = onPausedChange)
             }
