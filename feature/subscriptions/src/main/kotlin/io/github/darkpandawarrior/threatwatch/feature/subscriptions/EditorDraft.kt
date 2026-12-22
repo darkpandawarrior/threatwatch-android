@@ -29,7 +29,7 @@ data class EditorDraft(
     val labels: Map<String, String> = emptyMap(),
     val kind: String = CadenceKind.Daily.name,
     val minute: Int? = null,
-    /** "HH:mm". */
+    /** ISO local time, seconds kept when there are any: a saved time must come back as it was. */
     val time: String? = DEFAULT_TIME,
     /** `DayOfWeek.getValue()`: Monday = 1. */
     val dayOfWeek: Int? = null,
@@ -75,7 +75,7 @@ data class EditorDraft(
             labels = kept,
             kind = domain.cadenceKind.name,
             minute = domain.minute,
-            time = domain.time?.format(TIME_FORMAT),
+            time = domain.time?.toString(),
             dayOfWeek = domain.dayOfWeek?.value,
             dayOfMonth = domain.dayOfMonth,
             month = domain.month?.value,

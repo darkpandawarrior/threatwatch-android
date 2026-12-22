@@ -33,6 +33,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -77,6 +78,23 @@ class SubscriptionEditorViewModelTest {
         cadence = Cadence.Weekly(LocalTime.of(8, 30), DayOfWeek.MONDAY),
         timezone = ZoneId.of("Asia/Kolkata"),
     )
+
+    @Test
+    fun `a time with seconds is neither a change nor rewritten by another edit`() =
+        runTest {
+            repo.getResult = { Outcome.Success(original().copy(cadence = Cadence.Daily(LocalTime.of(9, 0, 30)))) }
+            val vm = viewModel("s1")
+            assertFalse(state(vm).canSave, "nothing was touched")
+
+            vm.onNameChange("Renamed")
+            state(vm)
+            vm.save()
+            runCurrent()
+
+            val patch = repo.updateCalls.single().second
+            assertEquals("Renamed", patch.name)
+            assertNull(patch.cadence)
+        }
 
     // ---- create seed and cadence kinds -------------------------------------------------------------------
 
