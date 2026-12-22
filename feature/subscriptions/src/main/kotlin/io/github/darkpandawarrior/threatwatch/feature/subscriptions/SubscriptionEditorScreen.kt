@@ -95,6 +95,7 @@ fun SubscriptionEditorDestination(
     scopes: SharedScopes? = null,
     onOpenFiltered: (FeedFilters) -> Unit = {},
     onCreated: (String) -> Unit = { onClose() },
+    onOpenSubscriptions: () -> Unit = onClose,
     viewModel: SubscriptionEditorViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -146,6 +147,7 @@ fun SubscriptionEditorDestination(
         estimate = estimate,
         onRetryEstimate = viewModel::onRetryEstimate,
         onOpenFiltered = onOpenFiltered,
+        onOpenSubscriptions = onOpenSubscriptions,
     )
 }
 
@@ -186,7 +188,9 @@ fun SubscriptionEditorScreen(
     estimate: EstimateState = EstimateState.Hidden,
     onRetryEstimate: () -> Unit = {},
     onOpenFiltered: (FeedFilters) -> Unit = {},
+    onOpenSubscriptions: () -> Unit = {},
 ) {
+    val gone = (ui.load as? EditorLoad.Failed)?.error == DataError.NotFound
     // Back and the bar's arrow ask first when there is something to lose, and leave at once when there is not.
     var asking by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = ui.isDirty) { asking = true }
@@ -234,12 +238,18 @@ fun SubscriptionEditorScreen(
                 )
             },
             snackbarHost = { SnackbarHost(snackbar) },
-            bottomBar = { SaveBar(ui, onSave) },
+            // Nothing can be saved to a subscription that is gone.
+            bottomBar = { if (!gone) SaveBar(ui, onSave) },
         ) { inner ->
             val state: ScreenState<Unit> =
                 when (val load = ui.load) {
                     EditorLoad.Loading -> ScreenState.Loading
-                    is EditorLoad.Failed -> if (load.error.isOffline()) ScreenState.NoNetwork else ScreenState.Error(load.error.userMessage())
+                    is EditorLoad.Failed ->
+                        when {
+                            gone -> ScreenState.Empty
+                            load.error.isOffline() -> ScreenState.NoNetwork
+                            else -> ScreenState.Error(load.error.userMessage())
+                        }
                     EditorLoad.Ready -> ScreenState.Content(Unit)
                 }
             ScreenStateContent(
@@ -247,6 +257,8 @@ fun SubscriptionEditorScreen(
                 modifier = Modifier.padding(inner).fillMaxSize(),
                 onRetry = onRetryLoad,
                 loading = { EditorSkeleton() },
+                // As on the detail: it will not come back, so no retry.
+                empty = { GoneSubscription(onOpenSubscriptions) },
             ) {
                 EditorForm(
                     ui = ui,

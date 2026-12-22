@@ -203,15 +203,7 @@ fun SubscriptionDetailScreen(
             onRetry = onRetry,
             loading = { DetailSkeleton() },
             // The only "empty" here is a subscription that no longer exists: no retry, it will not come back.
-            empty = {
-                EmptyState(
-                    title = stringResource(R.string.subs_gone_title),
-                    body = stringResource(R.string.subs_gone_body),
-                    icon = Icons.Filled.Notifications,
-                    ctaLabel = stringResource(R.string.subs_open_subscriptions),
-                    onCta = onOpenSubscriptions,
-                )
-            },
+            empty = { GoneSubscription(onOpenSubscriptions) },
         ) { content ->
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -239,6 +231,18 @@ fun SubscriptionDetailScreen(
             }
         }
     }
+}
+
+/** A subscription that no longer exists, on the detail and in the editor: the list is the only way on. */
+@Composable
+internal fun GoneSubscription(onOpenSubscriptions: () -> Unit) {
+    EmptyState(
+        title = stringResource(R.string.subs_gone_title),
+        body = stringResource(R.string.subs_gone_body),
+        icon = Icons.Filled.Notifications,
+        ctaLabel = stringResource(R.string.subs_open_subscriptions),
+        onCta = onOpenSubscriptions,
+    )
 }
 
 /** The matches half of the screen, built from the ViewModel's [MatchesLoad] (and the pager for the rows). */

@@ -33,6 +33,7 @@ fun NavGraphBuilder.subscriptionsGraph(
             onClose = { navController.navigateUp() },
             scopes = SharedScopes(sharedTransition, this),
             onOpenFiltered = onOpenFiltered,
+            onOpenSubscriptions = onOpenSubscriptions,
             onCreated = { id ->
                 navController.navigate(SubscriptionDetailRoute(id)) { popUpTo<SubscriptionEditorRoute> { inclusive = true } }
             },

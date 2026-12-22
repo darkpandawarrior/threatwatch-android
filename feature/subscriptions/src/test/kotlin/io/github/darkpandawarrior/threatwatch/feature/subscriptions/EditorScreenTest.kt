@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.LeftOut
 import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.PublishedRange
@@ -75,6 +76,7 @@ class EditorScreenTest {
         onBack: () -> Unit = {},
         onRetryEstimate: () -> Unit = {},
         onOpenFiltered: (FeedFilters) -> Unit = {},
+        onOpenSubscriptions: () -> Unit = {},
     ) = SubscriptionEditorScreen(
         ui = ui,
         now = now,
@@ -94,9 +96,23 @@ class EditorScreenTest {
         estimate = estimate,
         onRetryEstimate = onRetryEstimate,
         onOpenFiltered = onOpenFiltered,
+        onOpenSubscriptions = onOpenSubscriptions,
     )
 
     private fun systemBack() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+
+    @Test
+    fun aSubscriptionThatIsGoneOffersTheListAndNoRetry() {
+        var opened = 0
+        val gone = ui().copy(isEdit = true, load = EditorLoad.Failed(DataError.NotFound), canSave = false)
+        rule.setScreen { Editor(gone, onOpenSubscriptions = { opened++ }) }
+
+        rule.onNodeWithText("This subscription is no longer available").assertIsDisplayed()
+        rule.onNodeWithText("Try again").assertDoesNotExist()
+        rule.onNodeWithText("Save changes").assertDoesNotExist()
+        rule.onNodeWithText("Open subscriptions").performClick()
+        assertEquals(1, opened)
+    }
 
     @Test
     fun backWithChangesAsksFirstFromTheArrowAndTheSystem() {
