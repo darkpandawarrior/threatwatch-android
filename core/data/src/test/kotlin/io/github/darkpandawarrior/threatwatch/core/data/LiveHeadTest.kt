@@ -151,6 +151,22 @@ class LiveHeadTest {
     }
 
     @Test
+    fun `showing on top of a very deep list does not resume past the last offset the API takes`() = runTest {
+        // The last page that could be asked for is the next one.
+        db.feedDao().replaceAll(
+            (1..10_000).map { cardDto(it).toEntity(position = it, cachedAt = 0) },
+            RemoteKeysEntity(FEED_KEY, nextOffset = 10_000, total = 12_000, lastRefreshedAt = now.toEpochMilli()),
+        )
+        publish(20_001)
+        repo.check()
+
+        repo.show()
+
+        assertEquals(10_001, db.feedDao().count())
+        assertNull(db.feedDao().remoteKeys(FEED_KEY)!!.nextOffset, "an offset past 10000 is refused however often it is retried")
+    }
+
+    @Test
     fun `after a long absence with no overlap the saved feed is replaced, not left with a hole`() = runTest {
         repo.check()
         publish(*(100..129).toList().toIntArray())

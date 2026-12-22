@@ -229,7 +229,7 @@ class NewsRepositoryImpl
                         val stamp = clock.millis()
                         val rows = fresh.mapIndexed { i, dto -> dto.toEntity(position = top + i, cachedAt = stamp) }
                         // The server's offsets moved down by as many as arrived, and the saved rows are its first ones.
-                        val next = keys.nextOffset?.let { saved.size + fresh.size }
+                        val next = keys.nextOffset?.let { nextOffset(saved.size, fresh.size, hasNext = true) }
                         feedDao.append(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
                     }
                 }
