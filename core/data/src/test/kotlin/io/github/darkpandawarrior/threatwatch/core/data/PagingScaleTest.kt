@@ -225,17 +225,10 @@ class PagingScaleTest {
                 measureTime {
                     // The server takes offsets up to 10,000, so the list ends there.
                     var stuck = 0
-                    var steps = 0
-                    var timedOut = 0
-                    var mark = System.nanoTime()
                     while (stuck < 3) {
                         val last = window.last()
                         // A list that has ended stops changing.
-                        window = runCatching { screen.scroll(down = true, from = window, limitMs = 2_000) }.getOrElse { timedOut++; window }
-                        if (++steps % 50 == 0) {
-                            println("SCALE paging steps=$steps at=${place.getValue(window.last())} timedOut=$timedOut ms=${(System.nanoTime() - mark) / 1_000_000}")
-                            mark = System.nanoTime()
-                        }
+                        window = runCatching { screen.scroll(down = true, from = window, limitMs = 2_000) }.getOrElse { window }
                         check(window, "to the end")
                         if (window.last() == last) stuck++ else stuck = 0
                         if (place.getValue(window.last()) >= 10_000 - 1 - published) break
