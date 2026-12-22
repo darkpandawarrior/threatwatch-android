@@ -367,8 +367,9 @@ fun FeedScreen(
                     } else {
                         bar(onOpenSettings)
                         CollapsingHeader(header) {
-                            // A narrowed list starts its own dial, so going back to the whole feed pings nothing.
-                            key(selectedSection, queryText, filters) { FeedDial(listed, nextAlertAt, now, zone, offline = offlineSince != null) }
+                            // Each query asked for starts its own dial, so another list pings nothing. The words typed run
+                            // ahead of the query, and a dial started on them would first hold the old results.
+                            key(asked) { FeedDial(listed, nextAlertAt, now, zone, offline = offlineSince != null) }
                         }
                         searchRow(Modifier.fillMaxWidth())
                         narrowing()

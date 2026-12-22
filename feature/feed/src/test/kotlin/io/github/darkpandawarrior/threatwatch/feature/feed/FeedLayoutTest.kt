@@ -3,11 +3,14 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 import android.app.Application
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -43,6 +46,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataException
@@ -54,6 +58,7 @@ import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.pagingItemsOf
 import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
 import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
+import kotlin.test.assertNotEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
@@ -102,6 +107,8 @@ class FeedLayoutTest {
     /** One paged list for the life of the screen, as the ViewModel gives it, with what it holds replaced. */
     private val pages = MutableStateFlow(PagingData.from(rows))
 
+    private var asked by mutableStateOf<FeedQuery?>(null)
+
     @Composable
     private fun NarrowableFeed() =
         FeedScreen(
@@ -121,6 +128,7 @@ class FeedLayoutTest {
                 filters = it
                 pages.value = PagingData.from(other)
             },
+            asked = asked,
             onRetrySections = {},
             onOpenStory = {},
             now = { now },
@@ -352,6 +360,28 @@ class FeedLayoutTest {
         rule.waitForIdle()
 
         assertEquals(reading, onScreen())
+    }
+
+    /**
+     * A dial pings what is newer than what it first held. Search words reach the server after a pause, so a dial
+     * started on the words alone would first hold the old results and ping the new ones: it starts with the
+     * query that was asked.
+     */
+    @Test
+    fun theDialStartsAgainWhenTheQueryIsAskedNotWhileItIsTyped() {
+        asked = FeedQuery()
+        rule.setScreen { NarrowableFeed() }
+        rule.waitForIdle()
+        fun dial() = rule.onAllNodesWithTag("watch-dial").fetchSemanticsNodes().single().id
+        val before = dial()
+
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("qilin")
+        rule.waitForIdle()
+        assertEquals(before, dial(), "typed, not yet asked")
+
+        asked = FeedQuery(text = "qilin")
+        rule.waitForIdle()
+        assertNotEquals(before, dial(), "asked")
     }
 
     @Test
