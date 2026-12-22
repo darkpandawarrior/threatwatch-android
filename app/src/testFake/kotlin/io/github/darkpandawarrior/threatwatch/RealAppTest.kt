@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.os.Looper
 import android.os.Parcel
 import android.provider.Settings
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -32,9 +35,11 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w393dp-h1600dp-mdpi")
 abstract class RealAppTest(private val startScreen: String) {
+    @get:Rule(order = -2) val drain = DrainFrames()
+
     @get:Rule val rule = createEmptyComposeRule()
 
-    private val app: Application = RuntimeEnvironment.getApplication()
+    protected val app: Application = RuntimeEnvironment.getApplication()
     protected lateinit var activity: ActivityController<MainActivity>
     protected val entry get() = EntryPointAccessors.fromApplication(app, ScaleEntryPoint::class.java)
 
@@ -59,9 +64,6 @@ abstract class RealAppTest(private val startScreen: String) {
     fun closeApp() {
         shadowOf(Looper.getMainLooper()).idle()
         activity.close()
-        // Frame work left queued would be thrown away with the looper, and Compose's main dispatcher, one per
-        // process, would then wait for it for good: no paged list would show in any later test.
-        repeat(DRAIN_FRAMES) { step() }
     }
 
     /**
@@ -84,16 +86,30 @@ abstract class RealAppTest(private val startScreen: String) {
 
     /** Waits on the wall clock: the backend answers on its own threads, after its latency. */
     protected fun await(matcher: SemanticsMatcher) =
-        rule.waitUntil("${matcher.description} on screen", TIMEOUT) {
-            step()
-            rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
-        }
+        waitFor("${matcher.description} on screen") { rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 
     protected fun awaitGone(matcher: SemanticsMatcher) =
-        rule.waitUntil("${matcher.description} gone", TIMEOUT) {
-            step()
-            rule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()
+        waitFor("${matcher.description} gone") { rule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+
+    /** A wait that fails says what was on screen instead: a list that is there and one that never came differ. */
+    protected fun waitFor(
+        what: String,
+        done: () -> Boolean,
+    ) {
+        try {
+            rule.waitUntil(what, TIMEOUT) {
+                step()
+                done()
+            }
+        } catch (e: ComposeTimeoutException) {
+            val words =
+                rule
+                    .onAllNodes(SemanticsMatcher("any node") { true })
+                    .fetchSemanticsNodes()
+                    .flatMap { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
+            throw AssertionError("${e.message}; on screen: $words", e)
         }
+    }
 
     /** Robolectric's clock stands still on its own, and work posted for later would never run. */
     private fun step() = shadowOf(Looper.getMainLooper()).idleFor(FRAME)
@@ -115,7 +131,6 @@ abstract class RealAppTest(private val startScreen: String) {
     protected companion object {
         const val TIMEOUT = 20_000L
         const val SPLASH_OVER_MS = 4_000L
-        const val DRAIN_FRAMES = 60
         val FRAME: Duration = Duration.ofMillis(16)
     }
 }

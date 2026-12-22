@@ -52,6 +52,8 @@ import kotlin.time.measureTime
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")
 class ScreensScaleTest {
+    @get:Rule(order = -2) val drain = DrainFrames()
+
     @get:Rule val rule = createEmptyComposeRule()
 
     private val app: Application = RuntimeEnvironment.getApplication()
