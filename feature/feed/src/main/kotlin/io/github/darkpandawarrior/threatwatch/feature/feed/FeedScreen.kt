@@ -97,6 +97,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -302,20 +303,22 @@ fun FeedScreen(
                                 },
                             )
                         }
-                    val controls: @Composable () -> Unit = {
+                    val searchRow: @Composable (Modifier) -> Unit = { place ->
                         Row(
-                            Modifier.fillMaxWidth().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs),
+                            place.padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
                             FilterButton(filters.activeCount, onClick = { showFilters = true })
                         }
+                    }
+                    val narrowing: @Composable () -> Unit = {
                         SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
                         ActiveFilters(filters, onFiltersChange, sections.labels())
                         CannotWatchLine(watch, filters)
                     }
                     // In a short window the search box and the chips scroll away with the header, or the stories get no room.
-                    val bar: @Composable () -> Unit = {
+                    val bar: @Composable ((() -> Unit)?) -> Unit = { settings ->
                         val settled = if (madeGood) LoadState.NotLoading(endOfPaginationReached = false) else refresh
                         FeedHeader(
                             settled,
@@ -323,7 +326,7 @@ fun FeedScreen(
                             offlineSince,
                             live,
                             total,
-                            onOpenSettings,
+                            settings,
                             now,
                             narrowed,
                             loadedAt,
@@ -332,16 +335,27 @@ fun FeedScreen(
                     }
                     if (short) {
                         CollapsingHeader(header) {
-                            bar()
-                            controls()
+                            if (isWideWindow()) {
+                                // Sideways there is width to spare and no height: the title and the search box share a row.
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.weight(1f)) { bar(null) }
+                                    searchRow(Modifier.weight(1f))
+                                    onOpenSettings?.let { SettingsButton(it) }
+                                }
+                            } else {
+                                bar(onOpenSettings)
+                                searchRow(Modifier.fillMaxWidth())
+                            }
+                            narrowing()
                         }
                     } else {
-                        bar()
+                        bar(onOpenSettings)
                         CollapsingHeader(header) {
                             // A narrowed list starts its own dial, so going back to the whole feed pings nothing.
                             key(selectedSection, queryText, filters) { FeedDial(listed, nextAlertAt, now, zone, offline = offlineSince != null) }
                         }
-                        controls()
+                        searchRow(Modifier.fillMaxWidth())
+                        narrowing()
                     }
                     ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
                         // The same paged results, so they update as you type. No shared scopes here: the card in
@@ -534,11 +548,17 @@ private fun FeedHeader(
                         .graphicsLayer { alpha = collapsed() },
             )
         }
-        if (onOpenSettings != null) {
-            IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.TopEnd)) {
-                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.feed_settings))
-            }
-        }
+        if (onOpenSettings != null) SettingsButton(onOpenSettings, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+@Composable
+private fun SettingsButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.feed_settings))
     }
 }
 
@@ -748,10 +768,12 @@ internal fun StoryList(
                     (rows[index] as? FeedRow.Story)?.card?.let { story ->
                         val place =
                             Modifier
+                                .testTag("feed-story")
                                 .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
                                 .slideInOnArrival(story.activityKey in arrived && story.activityKey !in played) { played[story.activityKey] = Unit }
                         // The newest story of the whole feed is the one under the first day heading.
-                        if (lead && index == 1) {
+                        // A short window shows it as a row like the rest, so that a whole story fits.
+                        if (lead && index == 1 && !short) {
                             LeadStory(
                                 activityKey = story.activityKey,
                                 title = story.title,
@@ -964,6 +986,7 @@ private val MINI_SWEEP = 32.dp
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */
 private val SHORT_WINDOW = 600.dp
 private val SHORT_STATE_HEIGHT = 240.dp
+private val WIDE_WINDOW = 600.dp
 private const val CONTENT_DAY = "day"
 private const val CONTENT_STORY = "story"
 private const val RESTORE_TIMEOUT_MS = 10_000L
@@ -979,6 +1002,10 @@ private const val CHECKED_OWN_LINE_SCALE = 1.15f
 private const val ANNOUNCEMENT_MS = 3_000L
 private const val SECONDS_PER_MINUTE = 60L
 private const val SECONDS_PER_HOUR = 3_600L
+
+/** Room for two things side by side: a phone on its side, not half a split screen. */
+@Composable
+private fun isWideWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= WIDE_WINDOW
 
 @Composable
 private fun isShortWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < SHORT_WINDOW

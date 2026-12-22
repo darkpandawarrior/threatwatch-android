@@ -1,6 +1,17 @@
 package io.github.darkpandawarrior.threatwatch
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
@@ -58,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -111,7 +123,7 @@ private val topLevelDestinations: List<TopLevel> =
     }
 
 /**
- * The app shell: bottom navigation over a type-safe NavHost, all wrapped in one `SharedTransitionLayout`
+ * The app shell: navigation along the bottom, or down the side of a phone held sideways, around a type-safe NavHost, all wrapped in one `SharedTransitionLayout`
  * so a story card's title and section chip fly into the detail screen. Destination transitions use the
  * expressive spatial spring (and are cut under reduced motion); predictive back is enabled in the manifest.
  * The shared-bounds wiring is adapted from the Mileway app's root.
@@ -126,7 +138,10 @@ fun AppRoot(
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
-    val showBottomBar = destination?.hierarchy?.any { d -> topLevelDestinations.any { d.hasRoute(it.routeClass) } } == true
+    val showSections = destination?.hierarchy?.any { d -> topLevelDestinations.any { d.hasRoute(it.routeClass) } } == true
+    // Sideways there is no height to spare for a bar, so the sections go down the side.
+    val rail = rememberUsesRail()
+    fun isSelected(top: TopLevel) = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true
     val reduced = LocalReducedMotion.current
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatial = motionSpatialSpring<Float>(reduced)
@@ -180,162 +195,185 @@ fun AppRoot(
         LocalSessionRefreshing provides refreshing,
     ) {
         Box(Modifier.fillMaxSize()) {
-            Scaffold(
-                bottomBar = {
-                    Column {
-                        // Over Subscriptions and Alerts, where a missing notification permission matters most.
-                        if (showPermissionBanner) {
-                            permissionRequested?.let { requested ->
-                                NotificationPermissionBanner(
-                                    wasRequested = requested,
-                                    onRequested = shell::onNotificationPermissionRequested,
-                                    channelId = ThreatWatchChannels.ALERTS,
-                                )
-                            }
+            Row(Modifier.fillMaxSize()) {
+                AnimatedVisibility(
+                    visible = showSections && rail,
+                    enter = if (reduced) EnterTransition.None else expandHorizontally(motionSpatialSpring(false)),
+                    exit = if (reduced) ExitTransition.None else shrinkHorizontally(motionSpatialSpring(false)),
+                ) {
+                    NavigationRail(Modifier.testTag("nav-rail")) {
+                        topLevelDestinations.forEach { top ->
+                            NavigationRailItem(
+                                selected = isSelected(top),
+                                onClick = { navController.navigateTopLevel(top.route) },
+                                icon = { Icon(top.icon, contentDescription = null) },
+                                label = { Text(stringResource(top.labelRes)) },
+                            )
                         }
-                        AnimatedVisibility(
-                            visible = showBottomBar,
-                            enter = if (reduced) EnterTransition.None else slideInVertically(motionSpatialSpring(false)) { it },
-                            exit = if (reduced) ExitTransition.None else slideOutVertically(motionSpatialSpring(false)) { it },
-                        ) {
-                            NavigationBar {
-                                topLevelDestinations.forEach { top ->
-                                    NavigationBarItem(
-                                        selected = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true,
-                                        onClick = { navController.navigateTopLevel(top.route) },
-                                        icon = { Icon(top.icon, contentDescription = null) },
-                                        label = { Text(stringResource(top.labelRes)) },
+                    }
+                }
+                Scaffold(
+                    // The rail has already kept clear of the system bars on its side.
+                    modifier =
+                        Modifier.weight(1f).then(
+                            if (rail && showSections) Modifier.consumeWindowInsets(WindowInsets.systemBars.only(WindowInsetsSides.Start)) else Modifier,
+                        ),
+                    bottomBar = {
+                        Column {
+                            // Over Subscriptions and Alerts, where a missing notification permission matters most.
+                            if (showPermissionBanner) {
+                                permissionRequested?.let { requested ->
+                                    NotificationPermissionBanner(
+                                        wasRequested = requested,
+                                        onRequested = shell::onNotificationPermissionRequested,
+                                        channelId = ThreatWatchChannels.ALERTS,
                                     )
                                 }
                             }
+                            AnimatedVisibility(
+                                visible = showSections && !rail,
+                                enter = if (reduced) EnterTransition.None else slideInVertically(motionSpatialSpring(false)) { it },
+                                exit = if (reduced) ExitTransition.None else slideOutVertically(motionSpatialSpring(false)) { it },
+                            ) {
+                                NavigationBar(Modifier.testTag("nav-bar")) {
+                                    topLevelDestinations.forEach { top ->
+                                        NavigationBarItem(
+                                            selected = isSelected(top),
+                                            onClick = { navController.navigateTopLevel(top.route) },
+                                            icon = { Icon(top.icon, contentDescription = null) },
+                                            label = { Text(stringResource(top.labelRes)) },
+                                        )
+                                    }
+                                }
+                            }
                         }
-                    }
-                },
-            ) { inner ->
-                // Only the bottom inset is applied: each screen handles the status bar itself (the feed's hero
-                // draws behind it), so applying the top here would leave an empty band above the header.
-                SharedTransitionLayout(Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
-                    val sharedTransition = this
-                    NavHost(
-                        navController = navController,
-                        startDestination = if (start == StartScreen.Subscriptions) SubscriptionsRoute else FeedRoute,
-                        modifier = Modifier.fillMaxSize(),
-                        enterTransition = { enter },
-                        exitTransition = { exit },
-                        popEnterTransition = { popEnter },
-                        popExitTransition = { popExit },
-                    ) {
-                        composable<FeedRoute> {
-                            val onSearchHandled = { searchRequested = false }
-                            if (rememberIsExpandedWidth()) {
-                                // Tablet, unfolded foldable, desktop window: the feed and the story it opened side by side.
-                                // The story is a pane here, not a route, so there is no shared-element flight between them.
-                                AdaptiveListDetail(
-                                    list = { select ->
-                                        FeedDestination(
-                                            onOpenSettings = openSettings,
-                                            searchRequested = searchRequested,
-                                            onSearchRequestHandled = onSearchHandled,
-                                            onOpenStory = { card -> select(card.activityKey) },
-                                            onWatch = navController::openWatch,
-                                        )
-                                    },
-                                    detail = { key, back ->
-                                        StoryDetailPane(key, back, onOpenFiltered = navController::openFiltered, onWatch = navController::openWatch)
-                                    },
-                                    placeholder = {
-                                        EmptyState(
-                                            title = stringResource(R.string.pane_pick_title),
-                                            body = stringResource(R.string.pane_pick_body),
-                                            icon = Icons.Filled.Home,
-                                        )
-                                    },
-                                )
-                            } else {
-                                FeedDestination(
-                                    onOpenSettings = openSettings,
-                                    searchRequested = searchRequested,
-                                    onSearchRequestHandled = onSearchHandled,
-                                    onOpenStory = { card ->
-                                        navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
-                                    },
-                                    // Remembered: a new holder each time would recompose every card that takes it.
-                                    scopes = remember(sharedTransition, this) { SharedScopes(sharedTransition, this) },
+                    },
+                ) { inner ->
+                    // Only the bottom inset is applied: each screen handles the status bar itself (the feed's hero
+                    // draws behind it), so applying the top here would leave an empty band above the header.
+                    SharedTransitionLayout(Modifier.fillMaxSize().padding(bottom = inner.calculateBottomPadding())) {
+                        val sharedTransition = this
+                        NavHost(
+                            navController = navController,
+                            startDestination = if (start == StartScreen.Subscriptions) SubscriptionsRoute else FeedRoute,
+                            modifier = Modifier.fillMaxSize(),
+                            enterTransition = { enter },
+                            exitTransition = { exit },
+                            popEnterTransition = { popEnter },
+                            popExitTransition = { popExit },
+                        ) {
+                            composable<FeedRoute> {
+                                val onSearchHandled = { searchRequested = false }
+                                if (rememberIsExpandedWidth()) {
+                                    // Tablet, unfolded foldable, desktop window: the feed and the story it opened side by side.
+                                    // The story is a pane here, not a route, so there is no shared-element flight between them.
+                                    AdaptiveListDetail(
+                                        list = { select ->
+                                            FeedDestination(
+                                                onOpenSettings = openSettings,
+                                                searchRequested = searchRequested,
+                                                onSearchRequestHandled = onSearchHandled,
+                                                onOpenStory = { card -> select(card.activityKey) },
+                                                onWatch = navController::openWatch,
+                                            )
+                                        },
+                                        detail = { key, back ->
+                                            StoryDetailPane(key, back, onOpenFiltered = navController::openFiltered, onWatch = navController::openWatch)
+                                        },
+                                        placeholder = {
+                                            EmptyState(
+                                                title = stringResource(R.string.pane_pick_title),
+                                                body = stringResource(R.string.pane_pick_body),
+                                                icon = Icons.Filled.Home,
+                                            )
+                                        },
+                                    )
+                                } else {
+                                    FeedDestination(
+                                        onOpenSettings = openSettings,
+                                        searchRequested = searchRequested,
+                                        onSearchRequestHandled = onSearchHandled,
+                                        onOpenStory = { card ->
+                                            navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
+                                        },
+                                        // Remembered: a new holder each time would recompose every card that takes it.
+                                        scopes = remember(sharedTransition, this) { SharedScopes(sharedTransition, this) },
+                                        onWatch = navController::openWatch,
+                                    )
+                                }
+                            }
+                            composable<StoryRoute> {
+                                StoryDetailDestination(
+                                    onBack = navController::navigateUp,
+                                    scopes = SharedScopes(sharedTransition, this),
+                                    onOpenFiltered = navController::openFiltered,
+                                    onOpenSubscription = navController::openSubscription,
                                     onWatch = navController::openWatch,
                                 )
                             }
-                        }
-                        composable<StoryRoute> {
-                            StoryDetailDestination(
-                                onBack = navController::navigateUp,
-                                scopes = SharedScopes(sharedTransition, this),
-                                onOpenFiltered = navController::openFiltered,
-                                onOpenSubscription = navController::openSubscription,
-                                onWatch = navController::openWatch,
-                            )
-                        }
-                        filteredFeedGraph(navController, shell::onUnreadableFilters)
-                        composable<RadarRoute> {
-                            RadarDestination(
-                                onOpenValue = navController::openFiltered,
-                                onWatch = navController::openWatch,
-                                onOpenSubscription = navController::openSubscription,
-                                onOpenSubscriptions = { navController.navigateTopLevel(SubscriptionsRoute) },
-                            )
-                        }
-                        subscriptionsGraph(
-                            navController = navController,
-                            sharedTransition = sharedTransition,
-                            onOpenStory = { subscriptionId, card ->
-                                navController.navigate(
-                                    StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
+                            filteredFeedGraph(navController, shell::onUnreadableFilters)
+                            composable<RadarRoute> {
+                                RadarDestination(
+                                    onOpenValue = navController::openFiltered,
+                                    onWatch = navController::openWatch,
+                                    onOpenSubscription = navController::openSubscription,
+                                    onOpenSubscriptions = { navController.navigateTopLevel(SubscriptionsRoute) },
                                 )
-                            },
-                            onOpenFiltered = navController::openFiltered,
-                            onOpenSubscriptions = navController::openSubscriptions,
-                        )
-                        alertsGraph(
-                            sharedTransition = sharedTransition,
-                            onBack = navController::navigateUp,
-                            onOpenStory = { subscriptionId, card ->
-                                navController.navigate(
-                                    StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
-                                )
-                            },
-                            onOpenSubscription = navController::openSubscription,
-                            onOpenSubscriptions = navController::openSubscriptions,
-                        )
-                        settingsGraph(navController = navController, shell = shell, onLockChange = onLockChange)
-                        if (BuildConfig.DEBUG) {
-                            composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
-                        }
-                    }
-                    // The only route from a notification tap to the alerts screen (no navDeepLink on the NavHost, or
-                    // Navigation would handle intent.data too and navigate twice). After the NavHost so the graph exists.
-                    LaunchedEffect(alertToOpen) {
-                        alertToOpen?.let { target ->
-                            navController.openAlert(target)
-                            shell.onAlertOpened(target)
-                        }
-                    }
-                    // Shortcuts and the widget land through the same navigation host, on existing routes only.
-                    LaunchedEffect(launchToOpen) {
-                        launchToOpen?.let { target ->
-                            // A shortcut leaves Settings behind, or the tab it lands on would bring it back on top.
-                            navController.popBackStack<SettingsRoute>(inclusive = true)
-                            when (target) {
-                                LaunchTarget.Search -> {
-                                    navController.navigateTopLevel(FeedRoute)
-                                    searchRequested = true
-                                }
-                                LaunchTarget.Subscriptions -> navController.navigateTopLevel(SubscriptionsRoute)
-                                LaunchTarget.NewSubscription -> {
-                                    navController.navigateTopLevel(SubscriptionsRoute)
-                                    navController.navigate(SubscriptionEditorRoute())
-                                }
-                                is LaunchTarget.Story -> navController.navigate(StoryRoute(activityKey = target.activityKey))
                             }
-                            shell.onLaunchHandled(target)
+                            subscriptionsGraph(
+                                navController = navController,
+                                sharedTransition = sharedTransition,
+                                onOpenStory = { subscriptionId, card ->
+                                    navController.navigate(
+                                        StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
+                                    )
+                                },
+                                onOpenFiltered = navController::openFiltered,
+                                onOpenSubscriptions = navController::openSubscriptions,
+                            )
+                            alertsGraph(
+                                sharedTransition = sharedTransition,
+                                onBack = navController::navigateUp,
+                                onOpenStory = { subscriptionId, card ->
+                                    navController.navigate(
+                                        StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
+                                    )
+                                },
+                                onOpenSubscription = navController::openSubscription,
+                                onOpenSubscriptions = navController::openSubscriptions,
+                            )
+                            settingsGraph(navController = navController, shell = shell, onLockChange = onLockChange)
+                            if (BuildConfig.DEBUG) {
+                                composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
+                            }
+                        }
+                        // The only route from a notification tap to the alerts screen (no navDeepLink on the NavHost, or
+                        // Navigation would handle intent.data too and navigate twice). After the NavHost so the graph exists.
+                        LaunchedEffect(alertToOpen) {
+                            alertToOpen?.let { target ->
+                                navController.openAlert(target)
+                                shell.onAlertOpened(target)
+                            }
+                        }
+                        // Shortcuts and the widget land through the same navigation host, on existing routes only.
+                        LaunchedEffect(launchToOpen) {
+                            launchToOpen?.let { target ->
+                                // A shortcut leaves Settings behind, or the tab it lands on would bring it back on top.
+                                navController.popBackStack<SettingsRoute>(inclusive = true)
+                                when (target) {
+                                    LaunchTarget.Search -> {
+                                        navController.navigateTopLevel(FeedRoute)
+                                        searchRequested = true
+                                    }
+                                    LaunchTarget.Subscriptions -> navController.navigateTopLevel(SubscriptionsRoute)
+                                    LaunchTarget.NewSubscription -> {
+                                        navController.navigateTopLevel(SubscriptionsRoute)
+                                        navController.navigate(SubscriptionEditorRoute())
+                                    }
+                                    is LaunchTarget.Story -> navController.navigate(StoryRoute(activityKey = target.activityKey))
+                                }
+                                shell.onLaunchHandled(target)
+                            }
                         }
                     }
                 }
@@ -368,6 +406,16 @@ fun AppRoot(
 }
 
 private const val SPLASH_MAX_MS = 1_500L
+
+/** A window this short and this wide is a phone on its side. */
+private val RAIL_BELOW_HEIGHT = 480.dp
+private val RAIL_FROM_WIDTH = 600.dp
+
+@Composable
+private fun rememberUsesRail(): Boolean {
+    val size = LocalWindowInfo.current.containerSize
+    return with(LocalDensity.current) { size.height.toDp() < RAIL_BELOW_HEIGHT && size.width.toDp() >= RAIL_FROM_WIDTH }
+}
 
 /** The shield drawing itself, full screen over the loading feed. A tap dismisses it. */
 @Composable
