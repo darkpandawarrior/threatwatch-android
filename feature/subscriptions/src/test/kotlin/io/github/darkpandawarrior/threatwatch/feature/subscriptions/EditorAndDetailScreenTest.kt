@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -13,14 +15,17 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.paging.LoadState
 import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
 import io.github.darkpandawarrior.threatwatch.core.uitest.assertSketchBudget
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
@@ -79,18 +84,25 @@ class EditorAndDetailScreenTest {
         state: DetailState,
         matches: List<StoryCard> = emptyList(),
         refresh: LoadState = LoadState.NotLoading(true),
+        matchCount: Int? = null,
+        onEdit: () -> Unit = {},
+        onOpenFiltered: (FeedFilters) -> Unit = {},
+        onOpenSubscriptions: () -> Unit = {},
     ) = SubscriptionDetailScreen(
         state = state,
         pause = null,
         now = now,
         matches = pagingItemsOf(matches, refresh),
         onBack = {},
-        onEdit = {},
+        onEdit = onEdit,
         onPausedChange = {},
         onRetry = {},
         onRetryMatches = {},
         onOpenStory = {},
         categoryLabels = mapOf("ransomware" to "Ransomware Activity"),
+        matchCount = matchCount,
+        onOpenFiltered = onOpenFiltered,
+        onOpenSubscriptions = onOpenSubscriptions,
     )
 
     private val sub = subscription("s1", "Qilin watch")
@@ -163,5 +175,61 @@ class EditorAndDetailScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("Qilin hits a hospital network").assertIsDisplayed()
         rule.captureVariants(host, "subdetail_content")
+    }
+
+    @Test
+    fun theMatchCountIsTheServersNotTheRowsLoaded() {
+        val cards = List(2) { StoryCard("k$it", "Story $it", "Glance", now, "Ransomware", 4) }
+        var count by mutableStateOf<Int?>(null)
+        rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Loaded), cards, matchCount = count) }
+        rule.waitForIdle()
+        // Two rows are loaded; their number is not the count.
+        rule.onNodeWithText("2").assertDoesNotExist()
+        count = 37
+        rule.waitForIdle()
+        rule.onNodeWithText("37").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFilterValueOpensItsStoriesCategoriesByKey() {
+        val opened = mutableListOf<FeedFilters>()
+        val watching = sub.copy(filters = sub.filters.with(FilterField.Actors, listOf("Qilin")))
+        rule.setScreen { Detail(DetailState.Content(watching, MatchesLoad.Empty), onOpenFiltered = { opened += it }) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Categories").performClick()
+        rule.onNodeWithText("Actors").performClick()
+        rule.waitForIdle()
+        // The group's summary says the same word, so ask for the chip: it speaks what a tap does.
+        rule.onNode(hasClickLabel("Show stories about Ransomware Activity")).performClick()
+        rule.onNode(hasClickLabel("Show stories about Qilin")).performClick()
+        assertEquals(
+            listOf(
+                FeedFilters(entities = SubscriptionFilters().with(FilterField.Categories, listOf("ransomware"))),
+                FeedFilters(entities = SubscriptionFilters().with(FilterField.Actors, listOf("Qilin"))),
+            ),
+            opened,
+        )
+    }
+
+    private fun hasClickLabel(label: String) =
+        SemanticsMatcher("click label is $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
+
+    @Test
+    fun noMatchesOffersToEditTheFilters() {
+        var edits = 0
+        rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Empty), onEdit = { edits++ }) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Edit filters").performScrollTo().performClick()
+        assertEquals(1, edits)
+    }
+
+    @Test
+    fun aDeletedSubscriptionOffersTheListAndNoRetry() {
+        var opened = 0
+        rule.setScreen { Detail(DetailState.Error(DataError.NotFound), onOpenSubscriptions = { opened++ }) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Try again").assertDoesNotExist()
+        rule.onNodeWithText("Open subscriptions").performClick()
+        assertEquals(1, opened)
     }
 }

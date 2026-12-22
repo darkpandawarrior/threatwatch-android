@@ -12,12 +12,14 @@ import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SubscriptionDetailViewModelTest {
@@ -31,7 +33,7 @@ class SubscriptionDetailViewModelTest {
         SubscriptionDetailViewModel(
             repo,
             FakeSubscriptionControls(),
-            news,
+            CategoryLabels(news),
             FakeMinuteTicker(),
             SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "s1")),
         )
@@ -151,5 +153,34 @@ class SubscriptionDetailViewModelTest {
             val vm = viewModel()
             runCurrent()
             assertEquals(emptyMap(), vm.categoryLabels.value)
+        }
+
+    @Test
+    fun `the match count is the server's, unknown until a page lands and again while filters reload`() =
+        runTest {
+            val vm = viewModel()
+            runCurrent()
+            assertNull(vm.matchCount.value)
+
+            repo.matchesTotal = { 37 }
+            vm.retryMatches()
+            val watching = launch { vm.matches.collect { } }
+            runCurrent()
+            assertEquals(37, vm.matchCount.value)
+
+            repo.matchesTotal = { null }
+            vm.retryMatches()
+            runCurrent()
+            assertNull(vm.matchCount.value)
+            watching.cancel()
+        }
+
+    @Test
+    fun `one category lookup serves every screen`() =
+        runTest {
+            news.filterResult = { _, _ -> Outcome.Success(listOf(FilterOption("ransomware_activity", "Ransomware Activity"))) }
+            val labels = CategoryLabels(news)
+            assertEquals(labels.get(), labels.get())
+            assertEquals(1, news.filterCalls.size)
         }
 }

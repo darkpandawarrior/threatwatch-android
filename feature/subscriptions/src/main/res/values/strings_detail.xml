@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="subs_edit">Edit subscription</string>
+    <string name="subs_edit_filters">Edit filters</string>
+    <string name="subs_gone_title">This subscription is no longer available</string>
+    <string name="subs_gone_body">It was deleted, or this device can no longer see it.</string>
+    <string name="subs_open_subscriptions">Open subscriptions</string>
     <string name="subs_filter_values_more">%1$s and %2$d more</string>
     <string name="subs_matches_title">Matching stories</string>
     <string name="subs_matches_failed">Couldn\'t load matching stories. %1$s</string>

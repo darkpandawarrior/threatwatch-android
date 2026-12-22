@@ -26,7 +26,7 @@ class SubscriptionDetailRefreshTest {
         SubscriptionDetailViewModel(
             repo,
             FakeSubscriptionControls(),
-            FakeNewsRepository(),
+            CategoryLabels(FakeNewsRepository()),
             FakeMinuteTicker(),
             SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "s1")),
         )

@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.PivotChip
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AllClearWave
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -57,7 +60,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyS
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TagChip
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.AnimatedCounter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
@@ -66,13 +68,13 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStat
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStateContent
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
-import io.github.darkpandawarrior.threatwatch.core.domain.CadenceFormatter
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
-import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
 import java.time.Instant
 
@@ -93,6 +95,7 @@ fun SubscriptionDetailDestination(
     val now by viewModel.now.collectAsStateWithLifecycle()
     val matches = viewModel.matches.collectAsLazyPagingItems()
     val categoryLabels by viewModel.categoryLabels.collectAsStateWithLifecycle()
+    val matchCount by viewModel.matchCount.collectAsStateWithLifecycle()
 
     // The pager's refresh state is the matches half of the detail state; the ViewModel decides what it means.
     val refresh = matches.loadState.refresh
@@ -121,6 +124,9 @@ fun SubscriptionDetailDestination(
         modifier = modifier,
         scopes = scopes,
         categoryLabels = categoryLabels,
+        matchCount = matchCount,
+        onOpenFiltered = onOpenFiltered,
+        onOpenSubscriptions = onOpenSubscriptions,
     )
 }
 
@@ -140,6 +146,9 @@ fun SubscriptionDetailScreen(
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
     categoryLabels: Map<String, String> = emptyMap(),
+    matchCount: Int? = null,
+    onOpenFiltered: (FeedFilters) -> Unit = {},
+    onOpenSubscriptions: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     var openGroups by rememberSaveable { mutableStateOf(emptyList<FilterField>()) }
@@ -180,7 +189,12 @@ fun SubscriptionDetailScreen(
         val screen: ScreenState<DetailState.Content> =
             when (state) {
                 DetailState.Loading -> ScreenState.Loading
-                is DetailState.Error -> if (state.error.isOffline()) ScreenState.NoNetwork else ScreenState.Error(state.error.userMessage())
+                is DetailState.Error ->
+                    when {
+                        state.error == DataError.NotFound -> ScreenState.Empty
+                        state.error.isOffline() -> ScreenState.NoNetwork
+                        else -> ScreenState.Error(state.error.userMessage())
+                    }
                 is DetailState.Content -> ScreenState.Content(state)
             }
         ScreenStateContent(
@@ -188,6 +202,16 @@ fun SubscriptionDetailScreen(
             modifier = Modifier.padding(inner).fillMaxSize(),
             onRetry = onRetry,
             loading = { DetailSkeleton() },
+            // The only "empty" here is a subscription that no longer exists: no retry, it will not come back.
+            empty = {
+                EmptyState(
+                    title = stringResource(R.string.subs_gone_title),
+                    body = stringResource(R.string.subs_gone_body),
+                    icon = Icons.Filled.Notifications,
+                    ctaLabel = stringResource(R.string.subs_open_subscriptions),
+                    onCta = onOpenSubscriptions,
+                )
+            },
         ) { content ->
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -205,10 +229,13 @@ fun SubscriptionDetailScreen(
                         categoryLabels,
                         openGroups,
                         onGroupOpen = { field, open -> openGroups = if (open) openGroups + field else openGroups - field },
+                        onValue = { field, value ->
+                            onOpenFiltered(FeedFilters(entities = SubscriptionFilters().with(field, listOf(value))))
+                        },
                     )
                 }
-                item(key = "matches-title") { MatchesTitle(matches.itemCount, gutter) }
-                matchesSection(content.matches, matches, now, onRetryMatches, onOpenStory, scopes)
+                item(key = "matches-title") { MatchesTitle(matchCount, gutter) }
+                matchesSection(content.matches, matches, now, onRetryMatches, onOpenStory, onEdit, scopes)
             }
         }
     }
@@ -221,6 +248,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
     now: Instant,
     onRetry: () -> Unit,
     onOpen: (StoryCard) -> Unit,
+    onEditFilters: () -> Unit,
     scopes: SharedScopes?,
 ) {
     when {
@@ -244,8 +272,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
                     title = stringResource(R.string.subs_matches_empty_title),
                     body = stringResource(R.string.subs_matches_empty_body),
                     icon = Icons.Filled.Search,
+                    ctaLabel = stringResource(R.string.subs_edit_filters),
+                    onCta = onEditFilters,
                     illustration = { AllClearWave(Modifier.widthIn(max = SCENE_MAX_WIDTH)) },
-                    modifier = gutter.height(EMPTY_HEIGHT),
+                    // At least this tall; larger text takes what it needs.
+                    modifier = gutter.heightIn(min = EMPTY_HEIGHT),
                 )
             }
         else ->
@@ -264,32 +295,42 @@ private fun SubscriptionHeader(
     categoryLabels: Map<String, String>,
     openGroups: List<FilterField>,
     onGroupOpen: (FilterField, Boolean) -> Unit,
+    onValue: (FilterField, String) -> Unit,
 ) {
     val paused = pause?.desired ?: subscription.isPaused
     Column {
         Column(gutter, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
             Text(subscription.name, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text(
-                CadenceFormatter.summary(subscription.cadence, subscription.timezone),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    RelativeTime.untilFire(now, subscription.nextFireAt, paused),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        cadenceText(subscription.cadence, subscription.timezone),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    fireStatus(subscription, paused, now)?.let {
+                        Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 PauseSwitch(paused = paused, syncing = pause?.syncing == true, name = subscription.name, onPausedChange = onPausedChange)
             }
         }
         FilterField.entries.forEach { field ->
+            // What is filtered on (a category's key) beside what it is called.
             val values =
-                subscription.filters[field].let { raw ->
-                    if (field == FilterField.Categories) raw.map { categoryLabels[it] ?: it } else raw
+                subscription.filters[field].map { raw ->
+                    raw to if (field == FilterField.Categories) categoryLabels[raw] ?: raw else raw
                 }
-            if (values.isNotEmpty()) FilterGroup(field.label(), values, field in openGroups) { onGroupOpen(field, it) }
+            if (values.isNotEmpty()) {
+                FilterGroup(
+                    label = field.label(),
+                    values = values,
+                    monospace = field == FilterField.Techniques,
+                    open = field in openGroups,
+                    onOpenChange = { onGroupOpen(field, it) },
+                    onValue = { onValue(field, it) },
+                )
+            }
         }
     }
 }
@@ -299,11 +340,13 @@ private fun SubscriptionHeader(
 @Composable
 private fun FilterGroup(
     label: String,
-    values: List<String>,
+    values: List<Pair<String, String>>,
+    monospace: Boolean,
     open: Boolean,
     onOpenChange: (Boolean) -> Unit,
+    onValue: (String) -> Unit,
 ) {
-    val first = values.take(SUMMARY_VALUES).joinToString(", ")
+    val first = values.take(SUMMARY_VALUES).joinToString(", ") { it.second }
     val rest = values.size - SUMMARY_VALUES
     CollapsibleSection(
         title = label,
@@ -317,22 +360,24 @@ private fun FilterGroup(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
         ) {
-            values.forEachIndexed { index, value -> TagChip(value, Modifier.staggeredEnter(index)) }
+            values.forEachIndexed { index, (raw, name) ->
+                PivotChip(name, onClick = { onValue(raw) }, modifier = Modifier.staggeredEnter(index), monospace = monospace)
+            }
         }
     }
 }
 
 @Composable
 private fun MatchesTitle(
-    count: Int,
+    count: Int?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.padding(top = DesignTokens.Spacing.m).width(IntrinsicSize.Max)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(stringResource(R.string.subs_matches_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            if (count > 0) {
+            if (count != null) {
                 Spacer(Modifier.width(DesignTokens.Spacing.s))
-                AnimatedCounter(count, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.primary))
+                AnimatedCounter(count, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
             }
         }
         PencilUnderline(key = "subs_matches")

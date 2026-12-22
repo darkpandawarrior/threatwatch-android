@@ -7,9 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
-import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
-import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
@@ -42,7 +40,7 @@ class SubscriptionDetailViewModel
     constructor(
         private val repository: SubscriptionRepository,
         private val controls: SubscriptionControls,
-        private val news: NewsRepository,
+        private val labels: CategoryLabels,
         ticker: MinuteTicker,
         savedState: SavedStateHandle,
     ) : ViewModel() {
@@ -55,9 +53,18 @@ class SubscriptionDetailViewModel
         val state: StateFlow<DetailState> =
             combine(subscription, matchesLoad, ::reduceDetail).stateIn(viewModelScope, SharingStarted.Eagerly, DetailState.Loading)
 
+        private val _matchCount = MutableStateFlow<Int?>(null)
+
+        /** How many stories the server says match, null until the first page of this preview lands. */
+        val matchCount: StateFlow<Int?> = _matchCount
+
         @OptIn(ExperimentalCoroutinesApi::class)
         val matches: Flow<PagingData<StoryCard>> =
-            matchesGeneration.flatMapLatest { repository.matches(id) }.cachedIn(viewModelScope)
+            matchesGeneration
+                .flatMapLatest {
+                    _matchCount.value = null
+                    repository.matches(id) { _matchCount.value = it }
+                }.cachedIn(viewModelScope)
 
         val pauseState: StateFlow<PauseUiState?> =
             controls.pauseStates.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
@@ -65,18 +72,13 @@ class SubscriptionDetailViewModel
         val now: StateFlow<Instant> =
             ticker.ticks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), Instant.now())
 
-        /**
-         * Category ids to their section labels (`ransomware_activity` -> "Ransomware Activity"), loaded once. Until it
-         * lands, or if it fails, the chips show the raw id: a readable id beats a missing chip.
-         */
         private val _categoryLabels = MutableStateFlow<Map<String, String>>(emptyMap())
+
+        /** Category ids to their section labels. Until it lands, or if it fails, the chips show the raw id. */
         val categoryLabels: StateFlow<Map<String, String>> = _categoryLabels
 
         init {
-            viewModelScope.launch {
-                val result = news.filterOptions(FilterField.Categories)
-                if (result is Outcome.Success) _categoryLabels.value = result.value.associate { it.value to it.label }
-            }
+            viewModelScope.launch { _categoryLabels.value = labels.get() }
             loadSubscription()
             // The editor saves while this screen waits underneath it, and a resume moves the next fire time. Every
             // write reaches the repository's copy, so what is shown follows it; new filters also reload the preview.
