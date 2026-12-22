@@ -64,7 +64,7 @@ class SubscriptionRepositoryImpl
             }.flow.map { paging -> paging.map { cache[it.id] ?: it } }
 
         internal fun newListSource(): OffsetPagingSource<Subscription> =
-            OffsetPagingSource { limit, offset -> listPage(limit, offset) }.also { source ->
+            OffsetPagingSource(key = { it.id }) { limit, offset -> listPage(limit, offset) }.also { source ->
                 liveSources += source
                 source.registerInvalidatedCallback { liveSources -= source }
             }
@@ -168,7 +168,7 @@ class SubscriptionRepositoryImpl
             }.flow
 
         internal fun newMatchesSource(id: String): OffsetPagingSource<StoryCard> =
-            OffsetPagingSource { limit, offset ->
+            OffsetPagingSource(key = { it.activityKey }) { limit, offset ->
                 errors.call("subscriptions.matches") {
                     val page = api.getMatches(id, limit, offset)
                     OffsetPage(page.items.map { it.toMatchCard() }, page.hasNext)

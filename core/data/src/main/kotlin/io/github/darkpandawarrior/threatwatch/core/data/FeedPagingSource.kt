@@ -34,6 +34,9 @@ internal class FeedPagingSource(
 ) : PagingSource<Int, StoryCard>() {
     private val published = query.filters.published.bounds(clock.instant())
 
+    /** A story published between two loads shifts the offsets, so a page can repeat one; a repeated key crashes the list. */
+    private val seen = mutableSetOf<String>()
+
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, StoryCard> {
         val offset = params.key ?: 0
         val result =
@@ -68,7 +71,7 @@ internal class FeedPagingSource(
                 onTotal(page.count)
                 val loaded = offset + page.items.size
                 LoadResult.Page(
-                    data = page.items.map { it.toModel() },
+                    data = page.items.filter { seen.add(it.activityKey) }.map { it.toModel() },
                     prevKey = null,
                     // An empty page with has_next=true would loop forever; treat it as the end.
                     nextKey = if (page.hasNext && page.items.isNotEmpty()) loaded else null,

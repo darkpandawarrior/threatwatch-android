@@ -16,10 +16,14 @@ internal const val MAX_PAGE_LIMIT = 50
 /**
  * Paging 3 over the API's `limit` / `offset`. The key is the offset of the page. There is no backward
  * paging: a refresh restarts at 0, which is also what an invalidation after create or delete wants.
+ * [key] is the list key: an item that shifted onto a later page is dropped, because a repeated key crashes the list.
  */
 internal class OffsetPagingSource<T : Any>(
+    private val key: (T) -> String,
     private val fetch: suspend (limit: Int, offset: Int) -> Outcome<OffsetPage<T>>,
 ) : PagingSource<Int, T>() {
+    private val seen = mutableSetOf<String>()
+
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
         val offset = params.key ?: 0
         val limit = params.loadSize.coerceIn(1, MAX_PAGE_LIMIT)
@@ -28,7 +32,7 @@ internal class OffsetPagingSource<T : Any>(
             is Outcome.Success -> {
                 val page = outcome.value
                 LoadResult.Page(
-                    data = page.items,
+                    data = page.items.filter { seen.add(key(it)) },
                     prevKey = null,
                     nextKey = (offset + page.items.size).takeIf { page.hasNext && page.items.isNotEmpty() },
                 )

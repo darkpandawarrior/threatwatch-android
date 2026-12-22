@@ -61,6 +61,18 @@ class FeedPagingSourceTest {
     }
 
     @Test
+    fun `a story published between two pages does not repeat one already loaded`() = runTest {
+        val src = source()
+        val first = src.load(refresh()) as LoadResult.Page
+        api.stories = listOf(cardDto(100)) + api.stories
+        val second = src.load(append(20)) as LoadResult.Page
+
+        val keys = (first.data + second.data).map { it.activityKey }
+        assertEquals("a repeated key crashes the list", keys.distinct(), keys)
+        assertEquals("the next offset counts what the server sent, not what was kept", 40, second.nextKey)
+    }
+
+    @Test
     fun `the server's total count is reported with each page`() = runTest {
         source().load(refresh())
         assertEquals(45, total)
