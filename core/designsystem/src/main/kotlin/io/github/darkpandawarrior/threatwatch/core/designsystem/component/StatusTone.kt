@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.lerp
 
 /**
  * Status tones for pills, badges and timelines. Theme-independent on purpose, so previews and
- * non-composable code can reach them. Ported from PaymentsLab-KMP.
+ * non-composable code can reach them. Adapted from the author's earlier code.
  */
 object StatusColors {
     val Success = Color(0xFF1E9E6A) // done / ready

@@ -103,9 +103,7 @@ class LiveHeadTest {
             dao.reached.await()
 
             publish(102)
-            // Old enough that the widget's refresh really asks the server and writes.
-            dao.insertKeys(dao.remoteKeys(FEED_KEY)!!.copy(lastRefreshedAt = 0))
-            val refreshing = launch { held.refreshHead() }
+            val refreshing = launch { held.widgetHead(3) }
             withTimeoutOrNull(500) { refreshing.join() }
             dao.release.complete(Unit)
             showing.join()

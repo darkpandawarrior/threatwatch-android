@@ -8,7 +8,9 @@ import android.content.Intent
 import io.github.darkpandawarrior.threatwatch.core.data.FakeThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.RecordingSink
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
+import io.github.darkpandawarrior.threatwatch.core.data.device.FlagStore
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryCardDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.WindowDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.WindowMatchesDto
@@ -63,8 +65,10 @@ internal class WindowApi(
     }
 }
 
-internal fun notifier(api: ThreatWatchApi = WindowApi()) =
-    AlertNotifier(context, { AlertTitles(api, RecordingSink()) }).apply {
+internal fun notifier(
+    api: ThreatWatchApi = WindowApi(),
+    session: SessionFlagStore = FlagStore(),
+) = AlertNotifier(context, { AlertTitles(api, RecordingSink()) }, session).apply {
         launchIntent = { Intent(Intent.ACTION_MAIN).setClassName(context.packageName, "x.Main") }
         queueTitles = {} // no WorkManager here: [postThenAddTitles] runs the step itself
     }

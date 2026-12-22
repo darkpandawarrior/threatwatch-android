@@ -119,7 +119,8 @@ sealed interface OptionsState {
 /**
  * Create or edit one subscription.
  *
- * Draft: an [EditorDraft], written to the [SavedStateHandle] as JSON on every change. A draft already in the
+ * Draft: an [EditorDraft], written to the [SavedStateHandle] as JSON on every edit, never before one, so a form
+ * nobody touched is filled from the server again after process death. A draft already in the
  * handle ALWAYS wins: the late answer of `get(id)` only supplies the original (for diffing) and seeds the form
  * when there is no draft yet. A new subscription can start from a list's filters (the route's prefill); a
  * restored draft wins over that too.
@@ -298,7 +299,6 @@ class SubscriptionEditorViewModel
                             val seed = if (savedState.contains(KEY_DRAFT)) c.draft else EditorDraft.from(original)
                             c.copy(original = original, start = EditorDraft.from(original), load = EditorLoad.Ready, draft = seed)
                         }
-                        persist()
                     }
                     is Outcome.Failure -> core.update { it.copy(load = EditorLoad.Failed(result.error)) }
                 }
@@ -492,13 +492,13 @@ class SubscriptionEditorViewModel
                     is DraftError.MissingCadenceField, is DraftError.CadenceFieldOutOfRange -> EditorField.Cadence
                 }
 
-            /** The API names the field in the 422; an unknown one has no place on this form. */
+            /** The API names the wire field in the 422; an unknown one has no place on this form. */
             internal fun fieldNamed(name: String): EditorField? =
-                when (name) {
-                    "name" -> EditorField.Name
-                    "filters" -> EditorField.Filters
-                    "cadence" -> EditorField.Cadence
-                    "timezone" -> EditorField.Timezone
+                when {
+                    name == "name" -> EditorField.Name
+                    name == "filters" || FilterField.fromWireName(name) != null -> EditorField.Filters
+                    name == "cadence" || name.startsWith("cadence_") -> EditorField.Cadence
+                    name == "timezone" -> EditorField.Timezone
                     else -> null
                 }
         }

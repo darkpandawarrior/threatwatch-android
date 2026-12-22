@@ -128,6 +128,50 @@ class SubscriptionsViewModelTest {
             assertTrue(vm.ui.value.shakes.isEmpty())
         }
 
+    @Test
+    fun `a failure the user has already been told about elsewhere is not told again`() =
+        runTest {
+            val vm = viewModel()
+            show(vm)
+            controls.emit(PauseEvent.Failed("a", DataError.Network.Timeout))
+            runCurrent()
+            controls.markFailureReported("a") // the detail showed it while the list was not on screen
+
+            vm.events.test {
+                runCurrent()
+                expectNoEvents()
+            }
+            assertTrue(vm.ui.value.shakes.isEmpty())
+        }
+
+    @Test
+    fun `a failure that a retry has since cleared is not told when the list comes back`() =
+        runTest {
+            val vm = viewModel()
+            show(vm)
+            controls.emit(PauseEvent.Failed("a", DataError.Network.Timeout))
+            runCurrent()
+            controls.setState("a", PauseUiState(desired = true, confirmed = true, syncing = false))
+
+            vm.events.test {
+                runCurrent()
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `telling a failure on the list marks it told`() =
+        runTest {
+            val vm = viewModel()
+            show(vm)
+            vm.events.test {
+                controls.emit(PauseEvent.Failed("a", DataError.Network.Timeout))
+                runCurrent()
+                awaitItem()
+            }
+            assertTrue(controls.pauseStates.value.getValue("a").reported)
+        }
+
     // ---- delete + undo -----------------------------------------------------------------------------------
 
     @Test
@@ -170,6 +214,19 @@ class SubscriptionsViewModelTest {
             advanceTimeBy(SubscriptionsViewModel.UNDO_WINDOW_MS * 2)
             runCurrent()
             assertEquals(listOf("a"), controls.deleteCalls, "and nothing is sent twice")
+        }
+
+    @Test
+    fun `the undo window is as long as the system asks`() =
+        runTest {
+            val vm = viewModel()
+            vm.onDelete("a", 30_000L)
+            advanceTimeBy(29_999L)
+            runCurrent()
+            assertTrue(controls.deleteCalls.isEmpty(), "still inside the longer window")
+            advanceTimeBy(2)
+            runCurrent()
+            assertEquals(listOf("a"), controls.deleteCalls)
         }
 
     @Test

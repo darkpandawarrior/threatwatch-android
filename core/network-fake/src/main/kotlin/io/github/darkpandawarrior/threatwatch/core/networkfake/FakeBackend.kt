@@ -71,6 +71,8 @@ class FakeBackend internal constructor(
 
     override fun expireTokenNow() = auth.revokeAll()
 
+    override fun publishNow() = store.publishNow()
+
     override suspend fun baseUrl(): HttpUrl =
         baseUrl ?: startLock.withLock {
             baseUrl ?: withContext(Dispatchers.IO) {

@@ -16,6 +16,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -95,7 +96,11 @@ interface ThreatWatchApi {
 
     // 6
     @DELETE("notification-devices/{device_id}")
-    suspend fun revokeDevice(@Path("device_id") deviceId: String): RevokeDeviceResponse
+    suspend fun revokeDevice(
+        @Path("device_id") deviceId: String,
+        // Only for a revoke after the session has ended; while signed in the interceptor sets the current token.
+        @Header("Authorization") authorization: String? = null,
+    ): RevokeDeviceResponse
 
     // 7
     @GET("news-subscriptions")

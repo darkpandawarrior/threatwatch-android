@@ -15,7 +15,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew assembleDebug testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test
+      # Debug builds, every unit test (the last three are the plain Kotlin modules), lint and the shrunk release.
+      - run: >-
+          ./gradlew assembleDebug testDebugUnitTest :app:testFakeDebugUnitTest
+          :core:model:test :core:domain:test :core:testing:test
+          :app:lintFakeDebug :app:assembleFakeRelease
       - uses: actions/upload-artifact@v4
         with:
           name: threatwatch-fake-debug

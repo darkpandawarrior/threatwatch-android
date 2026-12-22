@@ -30,6 +30,12 @@ interface LiveCheck {
     /** Puts [LiveState.newKeys] at the head of the saved feed. For when the reader is at the top. */
     suspend fun showNew()
 
+    /**
+     * Checks now instead of at the next interval, or as soon as the app is on screen and online. For the debug
+     * console, which has just made the server publish.
+     */
+    fun checkNow() = Unit
+
     companion object {
         val INTERVAL: Duration = Duration.ofSeconds(60)
     }

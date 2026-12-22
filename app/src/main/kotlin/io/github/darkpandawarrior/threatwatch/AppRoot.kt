@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch
 
+import io.github.darkpandawarrior.threatwatch.core.designsystem.navigation.navigateOnce
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -128,7 +129,7 @@ private val topLevelDestinations: List<TopLevel> =
  * The app shell: navigation along the bottom, or down the side of a phone held sideways, around a type-safe NavHost, all wrapped in one `SharedTransitionLayout`
  * so a story card's title and section chip fly into the detail screen. Destination transitions use the
  * expressive spatial spring (and are cut under reduced motion); predictive back is enabled in the manifest.
- * The shared-bounds wiring is adapted from the Mileway app's root.
+ * The shared-bounds wiring is adapted from the author's earlier code.
  */
 @Composable
 fun AppRoot(
@@ -298,7 +299,7 @@ fun AppRoot(
                                         searchRequested = searchRequested,
                                         onSearchRequestHandled = onSearchHandled,
                                         onOpenStory = { card ->
-                                            navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
+                                            navController.navigateOnce(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
                                         },
                                         // Remembered: a new holder each time would recompose every card that takes it.
                                         scopes = remember(sharedTransition, this) { SharedScopes(sharedTransition, this) },
@@ -328,7 +329,7 @@ fun AppRoot(
                                 navController = navController,
                                 sharedTransition = sharedTransition,
                                 onOpenStory = { subscriptionId, card ->
-                                    navController.navigate(
+                                    navController.navigateOnce(
                                         StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
                                     )
                                 },
@@ -339,7 +340,7 @@ fun AppRoot(
                                 sharedTransition = sharedTransition,
                                 onBack = navController::navigateUp,
                                 onOpenStory = { subscriptionId, card ->
-                                    navController.navigate(
+                                    navController.navigateOnce(
                                         StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
                                     )
                                 },
@@ -372,9 +373,9 @@ fun AppRoot(
                                     LaunchTarget.Subscriptions -> navController.navigateTopLevel(SubscriptionsRoute)
                                     LaunchTarget.NewSubscription -> {
                                         navController.navigateTopLevel(SubscriptionsRoute)
-                                        navController.navigate(SubscriptionEditorRoute())
+                                        navController.navigateOnce(SubscriptionEditorRoute())
                                     }
-                                    is LaunchTarget.Story -> navController.navigate(StoryRoute(activityKey = target.activityKey))
+                                    is LaunchTarget.Story -> navController.navigateOnce(StoryRoute(activityKey = target.activityKey))
                                 }
                                 shell.onLaunchHandled(target)
                             }

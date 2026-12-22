@@ -12,12 +12,36 @@ internal data class WidgetRow(
     val age: String,
 )
 
+/** What goes under the widget's title. */
+internal sealed interface WidgetBody {
+    /** The app lock is on, so no headline goes on the home screen. */
+    data object Locked : WidgetBody
+
+    /** No refresh has reached the server yet. */
+    data object NotLoaded : WidgetBody
+
+    /** Every story of the last refresh was marked for restricted sharing. */
+    data object NoneAllowed : WidgetBody
+
+    data class Stories(val rows: List<WidgetRow>) : WidgetBody
+}
+
 internal const val WIDGET_ROWS = 3
 
-internal fun widgetRows(
-    stories: List<StoryCard>,
+/** [stories] is what the last refresh said may be shown, or null when there has been none. */
+internal fun widgetBody(
+    locked: Boolean,
+    stories: List<StoryCard>?,
     now: Instant,
-): List<WidgetRow> =
-    stories.take(WIDGET_ROWS).map {
-        WidgetRow(it.activityKey, it.title, it.sectionLabel, RelativeTime.ago(now, it.publishedAt))
+): WidgetBody =
+    when {
+        locked -> WidgetBody.Locked
+        stories == null -> WidgetBody.NotLoaded
+        stories.isEmpty() -> WidgetBody.NoneAllowed
+        else ->
+            WidgetBody.Stories(
+                stories.take(WIDGET_ROWS).map {
+                    WidgetRow(it.activityKey, it.title, it.sectionLabel, RelativeTime.ago(now, it.publishedAt))
+                },
+            )
     }

@@ -44,15 +44,14 @@ interface NewsRepository {
 
     suspend fun sections(): Outcome<List<Section>>
 
-    /** The first [limit] stories of the saved copy of the feed, newest first; empty when nothing is saved. Never touches the network. */
-    suspend fun cachedHead(limit: Int): List<StoryCard>
-
     /**
-     * Fetches the first page and replaces the saved copy, unless the copy is still fresh or an open list has read past
-     * its first page. False only when the server could not be reached, so there is something to retry. Never touches
-     * [feedTotal]. For the widget's worker.
+     * For the home screen widget, which anyone can read without unlocking the phone's app lock: fetches the first page
+     * and returns at most [limit] of its stories that are marked TLP CLEAR or GREEN. A missing or unknown marking is
+     * left out. The page also replaces the saved copy of the feed, unless an open list has read past its first page;
+     * the answer is the server's either way. Null only when the server could not be reached, so there is something to
+     * retry. Never touches [feedTotal].
      */
-    suspend fun refreshHead(): Boolean
+    suspend fun widgetHead(limit: Int): List<StoryCard>?
 
     suspend fun story(key: String): Outcome<Story>
 
@@ -70,6 +69,13 @@ interface SubscriptionRepository {
 
     /** The newest known server copy, again after every write. Null until the subscription has been loaded. */
     fun observe(id: String): Flow<Subscription?>
+
+    /**
+     * Reads the list again when the next run of a known subscription has passed, so no screen is left counting
+     * down to the past. Call it on resume, on return to a screen and as the minutes pass: one read answers for
+     * every subscription that is due, and a server that keeps sending an old time is asked less and less often.
+     */
+    suspend fun refreshDue(now: Instant)
 
     suspend fun create(draft: SubscriptionDraft): Outcome<Subscription>
 
@@ -134,5 +140,5 @@ interface DeviceRepository {
     suspend fun register(token: String): Outcome<NotificationDevice>
 
     /** Revokes the device registered earlier; a no-op success when none is registered. */
-    suspend fun revoke(): Outcome<Unit>
+    suspend fun revoke(endedSessionToken: String? = null): Outcome<Unit>
 }

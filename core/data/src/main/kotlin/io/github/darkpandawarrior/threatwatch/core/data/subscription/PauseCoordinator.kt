@@ -68,6 +68,8 @@ class PauseCoordinator
             }
         }
 
+        fun markFailureReported(id: String) = update(id) { it.copy(reported = true) }
+
         /** [resend] sends even if the copy here already says [paused], which may be out of date. */
         fun setPaused(
             id: String,
@@ -118,6 +120,7 @@ class PauseCoordinator
                                 confirmed = confirmed,
                                 syncing = false,
                                 lastError = result.error.takeIf { finalChoiceRejected },
+                                reported = false,
                                 unverified = lost && server == null,
                             )
                         }
@@ -134,11 +137,11 @@ class PauseCoordinator
                 }
             }
 
-        /** True when the request may have reached the server and been applied. */
-        private fun DataError.hidesTheOutcome(): Boolean = this is DataError.Network && this != DataError.Network.Unauthorized
-
         private fun update(
             id: String,
             transform: (PauseUiState) -> PauseUiState,
         ) = _states.update { all -> all[id]?.let { all + (id to transform(it)) } ?: all }
     }
+
+/** True when the request may have reached the server and been applied. */
+internal fun DataError.hidesTheOutcome(): Boolean = this is DataError.Network && this != DataError.Network.Unauthorized

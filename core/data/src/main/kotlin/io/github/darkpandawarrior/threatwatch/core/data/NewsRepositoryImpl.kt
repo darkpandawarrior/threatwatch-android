@@ -22,6 +22,9 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.model.Tlp
+import io.github.darkpandawarrior.threatwatch.core.security.TlpSharing
+import io.github.darkpandawarrior.threatwatch.core.security.tlpSharing
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchJson
 import io.github.darkpandawarrior.threatwatch.core.network.dto.PageDto
@@ -137,8 +140,6 @@ class NewsRepositoryImpl
         override suspend fun sections(): Outcome<List<Section>> =
             reporter.outcome("sections", { api.getSections() }) { dto -> dto.items.map { it.toModel() } }
 
-        override suspend fun cachedHead(limit: Int): List<StoryCard> = feedDao.head(limit).map { it.toModel() }
-
         /** The first page has just been saved, so nothing is waiting. */
         private fun headSaved() {
             answered.value = clock.instant()
@@ -243,29 +244,26 @@ class NewsRepositoryImpl
             return wait?.coerceIn(Duration.ZERO, Duration.ofHours(1))
         }
 
-        override suspend fun refreshHead(): Boolean {
-            val stamp = clock.millis()
-            val keys = feedDao.remoteKeys(FEED_KEY)
-            if (keys != null && stamp - keys.lastRefreshedAt in 0 until FeedRemoteMediator.FRESH_FOR_MS) return true
-            return when (val result = apiCall { api.getFeed(limit = PAGE_SIZE, offset = 0) }) {
-                is NetworkResult.Failure -> false
+        override suspend fun widgetHead(limit: Int): List<StoryCard>? =
+            when (val result = apiCall { api.getFeedExpanded(limit = PAGE_SIZE, offset = 0) }) {
+                is NetworkResult.Failure -> null
                 is NetworkResult.Success -> {
                     val page = result.value
                     headLock.withLock {
-                        // Replacing a list that was read past its first page would cut it short under the reader, so it is
-                        // left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
+                        // Replacing a list that was read past its first page would cut it short under the reader, so that
+                        // copy is left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
                         val beingRead = savedListReaders.get() > 0 && feedDao.count() > PAGE_SIZE
                         // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens. The
                         // total belongs to the list on screen, which reads it from the saved copy itself.
                         if (!beingRead) {
-                            replaceHead(page)
+                            replaceHead(page.withItems(page.items.map { it.toCardDto() }))
                             headSaved()
                         }
                     }
-                    true
+                    // The widget shows without unlock, so only what may be passed to anyone goes on it.
+                    page.items.filter { tlpSharing(Tlp.parse(it.tlp)) == TlpSharing.Open }.take(limit).map { it.toCardDto().toModel() }
                 }
             }
-        }
 
         override suspend fun story(key: String): Outcome<Story> =
             when (val result = apiCall { api.getStory(key) }) {
@@ -287,7 +285,7 @@ class NewsRepositoryImpl
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                reporter.recordNonFatal(e, mapOf("endpoint" to "story-cache-write"))
+                reporter.recordCacheFailure("story-cache-write", e)
             }
         }
 
@@ -298,7 +296,7 @@ class NewsRepositoryImpl
                 throw e
             } catch (e: Exception) {
                 // An unreadable row (e.g. written by a build with a different DTO) is a miss, not a crash.
-                reporter.recordNonFatal(e, mapOf("endpoint" to "story-cache-read"))
+                reporter.recordCacheFailure("story-cache-read", e)
                 null
             }
 

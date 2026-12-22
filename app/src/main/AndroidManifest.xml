@@ -77,6 +77,12 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="@string/channel_alerts_id" />
 
+        <!-- Google Play services would otherwise show some notification messages itself, without starting the app,
+             and only the app knows whether the user has signed out (see ThreatWatchMessagingService). -->
+        <meta-data
+            android:name="firebase_messaging_notification_delegation_enabled"
+            android:value="false" />
+
         <!-- WorkManager is initialised by ThreatWatchApp (Configuration.Provider) so the @HiltWorker classes
              can be built; the default startup initializer would create it first, without the Hilt factory. -->
         <provider

@@ -69,19 +69,16 @@ class DeviceRegistrationRunner
         suspend fun register(): DeviceRun = registrations.mutex.withLock { registerNow() }
 
         private suspend fun registerNow(): DeviceRun {
-            // Signed out: finish. Retrying would spin against a 401; SessionObserver re-enqueues on sign-in.
+            // Signed out: finish without a request; SessionObserver re-enqueues on sign-in.
             if (session.state.value !is SessionState.SignedIn) return DeviceRun.SkippedSignedOut
             val state = store.snapshot()
             val token = state.latestToken
             if (token == null || !state.isPending) return DeviceRun.Done
             return when (val result = devices.register(token)) {
                 is Outcome.Success -> {
-                    // The server has it: record that even if this run is being cancelled by a newer token.
-                    withContext(NonCancellable) {
-                        store.markRegistered(token, result.value.id)
-                        // Sign-out stopped waiting for this request: the phone must not stay marked as registered.
-                        if (session.state.value !is SessionState.SignedIn) store.clearRegistration()
-                    }
+                    // The server has it: record that even if this run is being cancelled by a newer token. If sign-out
+                    // has stopped waiting for this request, it is queued for the lock to revoke the id stored here.
+                    withContext(NonCancellable) { store.markRegistered(token, result.value.id) }
                     DeviceRun.Done
                 }
                 is Outcome.Failure -> result.error.toRun()
@@ -90,6 +87,8 @@ class DeviceRegistrationRunner
 
         private fun DataError.toRun(): DeviceRun =
             when (this) {
+                // Unauthorized too: while signed in, a 401 that gets this far means the token refresh failed or the new
+                // token was refused, and a later run can get past either. MAX_ATTEMPTS bounds the retries.
                 is DataError.Network -> DeviceRun.Retry
                 // The server rejected this request itself; sending it again changes nothing.
                 is DataError.Validation, DataError.NotFound -> DeviceRun.GaveUp

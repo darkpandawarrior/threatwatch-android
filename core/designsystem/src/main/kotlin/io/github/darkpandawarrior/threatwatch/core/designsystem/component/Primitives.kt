@@ -44,7 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Reusable primitives adapted from kmp-toolkit's designsystem `Primitives.kt`; string defaults come from resources.
+// Reusable primitives adapted from the author's earlier code; string defaults come from resources.
 
 /**
  * Bordered surface card: an optional leading icon in a tinted rounded container, title and subtitle,

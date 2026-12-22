@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem
 
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LeadStory
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorS
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusPill
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusTone
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TlpBadge
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.AnimatedCounter
@@ -54,7 +54,7 @@ private fun PreviewHost(
 @Composable
 private fun Gallery() {
     var selected by remember { mutableStateOf<String?>(null) }
-    StoryCard(
+    LeadStory(
         activityKey = "k1",
         title = "Qilin affiliates pivot to ESXi with a signed driver",
         atAGlance = "Operators are disabling EDR through a vulnerable signed driver before encrypting hypervisors.",

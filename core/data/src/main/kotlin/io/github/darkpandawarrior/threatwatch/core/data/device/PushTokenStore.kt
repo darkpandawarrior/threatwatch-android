@@ -47,7 +47,7 @@ interface PushTokenStore {
  */
 class DataStorePushTokenStore(
     private val store: DataStore<Preferences>,
-    private val secretBox: SecretBox = SecretBox.Plain,
+    private val secretBox: SecretBox,
 ) : PushTokenStore {
     override val state: Flow<PushTokenState> =
         store.data.map {

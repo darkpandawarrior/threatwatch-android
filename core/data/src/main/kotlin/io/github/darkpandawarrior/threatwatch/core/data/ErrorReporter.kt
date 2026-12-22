@@ -5,7 +5,8 @@ import io.github.darkpandawarrior.threatwatch.core.security.CrashReportKeys
 /**
  * Where non-fatal problems and crash context go. For API calls the repositories call [recordNonFatal] only on
  * a 5xx or a body that no longer matches the DTO ([ServerErrorException], [ContractBreakException]); a failed
- * story cache read or write is recorded too. Crashlytics lives in `:app`, and [NoOpErrorReporter] serves tests.
+ * story cache read or write is recorded too, as a [StoryCacheException]. Crashlytics lives in `:app`, and
+ * [NoOpErrorReporter] serves tests.
  *
  * [setKey], [setUserId] and [log] describe the session a crash happened in. Keys are limited to the allow list
  * in `CrashReportKeys` (the implementation drops anything else). The user id is an anonymous install id.
@@ -87,3 +88,17 @@ class ServerErrorException(
 class ContractBreakException(
     val endpoint: String,
 ) : Exception("Response from $endpoint did not match the expected shape")
+
+/**
+ * The story cache could not be read or written. Only the type of the cause is kept: a decoder or database
+ * message can quote the story it choked on, and a restricted story must not reach the crash reporter.
+ */
+class StoryCacheException(
+    endpoint: String,
+    causeType: String,
+) : Exception("$endpoint failed with $causeType")
+
+internal fun ErrorReporter.recordCacheFailure(
+    endpoint: String,
+    cause: Exception,
+) = recordNonFatal(StoryCacheException(endpoint, cause.javaClass.simpleName), mapOf("endpoint" to endpoint))

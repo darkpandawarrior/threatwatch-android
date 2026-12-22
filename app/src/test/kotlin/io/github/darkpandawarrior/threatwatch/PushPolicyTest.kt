@@ -39,6 +39,12 @@ class PushPolicyTest {
     }
 
     @Test
+    fun `notification messages are handed to the app, which alone knows whether the user is signed in`() {
+        val meta = application.all("meta-data").single { it.getAttributeNS(ns, "name") == "firebase_messaging_notification_delegation_enabled" }
+        assertEquals("false", meta.getAttributeNS(ns, "value"))
+    }
+
+    @Test
     fun `WorkManager's default initializer is removed so the Hilt factory is used`() {
         val provider = application.all("provider").single { it.getAttributeNS(ns, "name") == "androidx.startup.InitializationProvider" }
         val removed = provider.all("meta-data").single { it.getAttributeNS(ns, "name") == "androidx.work.WorkManagerInitializer" }

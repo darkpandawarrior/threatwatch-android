@@ -7,11 +7,11 @@
     <string name="debug_section_sketches">Sketches</string>
     <string name="debug_help_title">Debug console</string>
     <string name="debug_help_tools_heading">Tools</string>
-    <string name="debug_help_tools_body">Break the fake backend on purpose (latency, 401, 500, timeout, dropped connection), sign out and in, copy the push token, apply a ready made scenario, fire or compose a push locally, copy diagnostics, and test crash reporting.</string>
+    <string name="debug_help_tools_body">Break the fake backend on purpose (latency, 401, 500, timeout, dropped connection), sign out and in, copy the push token, apply a ready made scenario, publish a new story, fire or compose a push locally, copy diagnostics, and test crash reporting.</string>
     <string name="debug_help_requests_heading">Requests</string>
     <string name="debug_help_requests_body">The last 50 requests with status and time. Secrets are redacted. Copy as cURL uses a shell variable for the bearer. Share sends the whole log as text.</string>
     <string name="debug_help_motion_heading">Motion and sketches</string>
-    <string name="debug_help_motion_body">Every animated building block of the design system, live, and the sketch scenes.</string>
+    <string name="debug_help_motion_body">The moving parts the screens are built from, live on sample data, and the sketch scenes.</string>
 
     <string name="debug_chaos_description">A mischievous gremlin snips a cable: fault injection is on</string>
 
@@ -87,6 +87,8 @@
     <string name="debug_crash_body">The process ends now. Relaunch it to send the report.</string>
     <string name="debug_crash_confirm">Crash</string>
     <string name="debug_cancel">Cancel</string>
+    <string name="debug_publish_story">Publish a new story now</string>
+    <string name="debug_story_published">Story published. The feed is checking for it.</string>
     <string name="debug_signed_in_notice">Signed in</string>
     <string name="debug_signed_out_notice">Signed out</string>
 
@@ -109,7 +111,18 @@
     <string name="debug_motion_plus">Increase</string>
     <string name="debug_motion_minus">Decrease</string>
     <string name="debug_motion_minus_sign">\u2212</string>
-    <string name="debug_motion_live">Pulse dot and radar ping</string>
+    <string name="debug_motion_dial">Watch dial (sample stories)</string>
+    <string name="debug_motion_dial_add">Add a story</string>
+    <string name="debug_motion_dial_description">Sample dial with %1$d stories</string>
+    <string name="debug_motion_sweep">Radar sweep (sample names)</string>
+    <string name="debug_motion_sweep_description">Sample radar with three names</string>
+    <string name="debug_motion_bars">Growing and draining bars</string>
+    <string name="debug_motion_change">Change</string>
+    <string name="debug_motion_countdown">Countdown</string>
+    <string name="debug_motion_countdown_description">Sample countdown of 90 minutes</string>
+    <string name="debug_motion_pulse">Check pulse</string>
+    <string name="debug_motion_pulse_check">Check now</string>
+    <string name="debug_motion_guard">Guard on patrol and asleep</string>
     <string name="debug_motion_fab">Morphing FAB</string>
     <string name="debug_motion_fab_toggle">Toggle</string>
     <string name="debug_motion_fab_description">Morphing action</string>

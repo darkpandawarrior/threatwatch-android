@@ -49,6 +49,9 @@ interface BackendControls {
 
     /** Revoke the access token the server currently accepts, so the next request gets a real 401. */
     fun expireTokenNow()
+
+    /** Makes the fake server publish its next story now, without waiting for its own timer. */
+    fun publishNow()
 }
 
 object NoOpBackendControls : BackendControls {
@@ -59,4 +62,6 @@ object NoOpBackendControls : BackendControls {
     override fun update(transform: (BackendConfig) -> BackendConfig) = Unit
 
     override fun expireTokenNow() = Unit
+
+    override fun publishNow() = Unit
 }

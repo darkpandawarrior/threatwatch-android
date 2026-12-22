@@ -4,7 +4,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -41,6 +42,9 @@ internal class LiveFeedCheck(
     override val state: StateFlow<LiveState> =
         combine(head.answeredAt, checking, head.waiting, revision, ::LiveState).stateIn(scope, SharingStarted.Eagerly, LiveState())
 
+    /** A [checkNow] not yet answered. One check covers every request made before it starts. */
+    private val asked = Channel<Unit>(Channel.CONFLATED)
+
     private var failures = 0
 
     /** Set after a failure only; an answer sets the next time by itself. */
@@ -57,6 +61,10 @@ internal class LiveFeedCheck(
     }
 
     override suspend fun showNew() = head.show()
+
+    override fun checkNow() {
+        asked.trySend(Unit)
+    }
 
     private suspend fun run() {
         try {
@@ -79,13 +87,16 @@ internal class LiveFeedCheck(
             val due = maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore)
             val wait = Duration.between(clock.instant(), due).toMillis()
             if (wait > 0) {
-                delay(wait)
+                val wanted = withTimeoutOrNull(wait) { asked.receive() } != null
+                // Asked for, it goes now, backoff or not. The server's Retry-After still holds.
+                if (wanted && clock.instant().isBefore(notBefore)) continue
                 // Something else answered while this slept: count from that instead.
-                if (head.answeredAt.value != answeredBefore) {
+                if (!wanted && head.answeredAt.value != answeredBefore) {
                     retryAt = null
                     continue
                 }
             }
+            asked.tryReceive()
             check()
         }
     }

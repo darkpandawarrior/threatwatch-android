@@ -17,12 +17,16 @@ import io.github.darkpandawarrior.threatwatch.core.network.FailureMode
 import io.github.darkpandawarrior.threatwatch.core.network.FailureScope
 import io.github.darkpandawarrior.threatwatch.core.network.RequestLog
 import io.github.darkpandawarrior.threatwatch.core.network.SeededPush
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.auth.TokenSource
 import io.github.darkpandawarrior.threatwatch.core.security.DefaultSecurityPolicy
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +56,12 @@ class DebugViewModelTest {
 
         override fun expireTokenNow() {
             expired++
+        }
+
+        var published = 0
+
+        override fun publishNow() {
+            published++
         }
     }
 
@@ -83,6 +93,19 @@ class DebugViewModelTest {
         }
     }
 
+    private class Live : LiveCheck {
+        override val state = MutableStateFlow(LiveState())
+        var asked = 0
+
+        override suspend fun showNew() = Unit
+
+        override fun checkNow() {
+            asked++
+        }
+    }
+
+    private val live = Live()
+
     private class Reporter : ErrorReporter {
         val nonFatals = mutableListOf<Throwable>()
         val logs = mutableListOf<String>()
@@ -110,12 +133,12 @@ class DebugViewModelTest {
         }, scope)
         val devices = object : DeviceRepository {
             override suspend fun register(token: String) = error("not used")
-            override suspend fun revoke(): Outcome<Unit> { revokes++; return Outcome.Success(Unit) }
+            override suspend fun revoke(endedSessionToken: String?): Outcome<Unit> { revokes++; return Outcome.Success(Unit) }
         }
         val store = MemoryStore()
         return DebugViewModel(
-            controls, session, SessionActions(devices, store, session, poster, RegistrationLock()), store, poster, reporter,
-            InstallIdSource { "install-1" }, policy, policy, RequestLog(),
+            controls, session, SessionActions(devices, store, session, poster, RegistrationLock(), CoroutineScope(Dispatchers.Unconfined)), store, poster, reporter,
+            InstallIdSource { "install-1" }, policy, policy, RequestLog(), live,
         )
     }
 
@@ -132,6 +155,17 @@ class DebugViewModelTest {
             assertEquals(10_000, controls.config.value.latencyMs)
             vm.expireTokenNow()
             assertEquals(1, controls.expired)
+        }
+
+    @Test
+    fun `publish a story makes the server publish and the live check run at once`() =
+        runTest {
+            val controls = FakeControls(seed)
+            val vm = viewModel(controls, backgroundScope)
+            vm.publishStory()
+            assertEquals(1, controls.published)
+            assertEquals(1, live.asked)
+            assertEquals(DebugNotice.StoryPublished, vm.notice.value)
         }
 
     @Test

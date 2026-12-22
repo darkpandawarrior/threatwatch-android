@@ -10,4 +10,5 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.core.data)
     implementation(projects.core.security)
+    testImplementation(projects.core.uitest)
 }

@@ -8,6 +8,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.network.dto.FilterOptionDto
+import io.github.darkpandawarrior.threatwatch.core.network.dto.PageDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.SectionDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryCardDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
@@ -34,6 +35,19 @@ internal fun parseInstant(raw: String): Instant =
 internal fun SectionDto.toModel() = Section(key = key, label = label)
 
 internal fun FilterOptionDto.toModel() = FilterOption(value = value, label = label)
+
+internal fun StoryDto.toCardDto() =
+    StoryCardDto(
+        activityKey = activityKey,
+        title = title,
+        atAGlance = atAGlance,
+        publishedTs = publishedTs,
+        sectionLabel = sectionLabel,
+        readTimeMinutes = readTimeMinutes,
+    )
+
+internal fun <T> PageDto<*>.withItems(items: List<T>) =
+    PageDto(count, page, size, totalPages, limit, offset, hasNext, hasPrevious, isExpand, items)
 
 internal fun StoryCardDto.toModel() =
     StoryCard(

@@ -11,6 +11,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    // navigateOnce: every screen that opens another does it through this.
+    implementation(libs.androidx.navigation.compose)
     // List and detail side by side on wide windows (tablet, unfolded foldable): the canonical Material 3 layout.
     implementation(libs.androidx.compose.material3.adaptive)
     implementation(libs.androidx.compose.material3.adaptive.layout)

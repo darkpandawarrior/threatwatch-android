@@ -43,6 +43,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -109,10 +111,24 @@ fun SubscriptionsDestination(
     val categoryLabels by viewModel.categoryLabels.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
     WakeMotion(live.revision)
+    // On resume, on coming back to this screen and as each minute passes on it.
+    LifecycleResumeEffect(now) {
+        viewModel.onShown(Instant.now())
+        onPauseOrDispose {}
+    }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    // "Time to take action" in the system's accessibility settings: Undo is a control, so it gets that long.
+    val accessibility = LocalAccessibilityManager.current
+    val undoMillis =
+        accessibility?.calculateRecommendedTimeoutMillis(
+            SubscriptionsViewModel.UNDO_WINDOW_MS,
+            containsIcons = true,
+            containsText = true,
+            containsControls = true,
+        ) ?: SubscriptionsViewModel.UNDO_WINDOW_MS
 
     // The undo snackbar is a function of the ViewModel's window: it appears with it and is dismissed (the effect is
     // cancelled when `pending` changes or goes null) when the ViewModel closes it. No timer lives in the UI.
@@ -157,7 +173,7 @@ fun SubscriptionsDestination(
         onOpen = onOpen,
         onCreate = onCreate,
         onPausedChange = viewModel::onTogglePause,
-        onDelete = viewModel::onDelete,
+        onDelete = { viewModel.onDelete(it, undoMillis) },
         modifier = modifier,
         scopes = scopes,
         controls = listControls,
@@ -484,7 +500,7 @@ private fun ListSkeleton() {
 }
 
 @Composable
-private fun AppendLoading() {
+internal fun AppendLoading() {
     Box(Modifier.fillMaxWidth().padding(DesignTokens.Spacing.l), contentAlignment = Alignment.Center) { ExpressiveLoadingIndicator() }
 }
 

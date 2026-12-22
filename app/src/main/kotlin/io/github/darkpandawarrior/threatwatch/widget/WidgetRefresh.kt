@@ -18,9 +18,9 @@ import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import java.util.concurrent.TimeUnit
 
 /**
- * Brings the saved feed up to date and redraws the widget. A refresh that cannot reach the server still redraws, so the
- * widget never shows less than the app would; it retries a few times with WorkManager's backoff and then waits for the
- * next hour.
+ * Fetches what the widget may show and redraws it, bringing the saved feed up to date on the way. A refresh that cannot
+ * reach the server redraws what was last fetched, so the ages stay right; it retries a few times with WorkManager's
+ * backoff and then waits for the next hour.
  */
 @HiltWorker
 class WidgetRefreshWorker
@@ -29,11 +29,13 @@ class WidgetRefreshWorker
         @Assisted appContext: Context,
         @Assisted params: WorkerParameters,
         private val news: NewsRepository,
+        private val stories: WidgetStories,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
-            val fresh = news.refreshHead()
+            val fetched = news.widgetHead(WIDGET_ROWS)
+            fetched?.let(stories::save)
             ThreatsWidget().updateAll(applicationContext)
-            return if (fresh || runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
+            return if (fetched != null || runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
         }
 
         private companion object {

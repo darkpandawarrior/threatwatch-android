@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,30 +38,41 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.darkpandawarrior.threatwatch.MainActivity
 import io.github.darkpandawarrior.threatwatch.R
-import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
+import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
 import io.github.darkpandawarrior.threatwatch.launch.LaunchLinks
 import io.github.darkpandawarrior.threatwatch.launch.LaunchTarget
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.time.Instant
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 internal interface WidgetEntryPoint {
-    fun news(): NewsRepository
+    fun stories(): WidgetStories
+
+    fun settings(): AppSettings
 }
 
 /**
- * "Latest threats": the three newest stories of the saved feed. It reads Room only (the periodic [WidgetRefreshWorker]
- * is what refreshes the copy), draws no animation (a widget cannot run Canvas scenes) and opens a story by sending
- * [MainActivity] a `threatwatch://open/story/{key}` link, which the app validates like any other launch.
+ * "Latest threats": the three newest stories that are marked TLP CLEAR or GREEN, and none while the app lock is on,
+ * because a home screen is read without it. It reads [WidgetStories] only (the periodic [WidgetRefreshWorker] is what
+ * fills that), draws no animation (a widget cannot run Canvas scenes) and opens a story by sending [MainActivity] a
+ * `threatwatch://open/story/{key}` link, which the app validates like any other launch.
  */
 class ThreatsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(
         context: Context,
         id: GlanceId,
     ) {
-        val news = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java).news()
-        val rows = widgetRows(news.cachedHead(WIDGET_ROWS), Instant.now())
-        provideContent { WidgetContent(context, rows) }
+        val app = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
+        val state = combine(app.settings().prefs.map { it.appLock }, app.stories().stories, ::Pair)
+        val first = state.first()
+        // Collected inside the composition: an update of a widget that is still live does not run this function again.
+        provideContent {
+            val (locked, stories) = state.collectAsState(first).value
+            WidgetContent(context, widgetBody(locked, stories, Instant.now()))
+        }
     }
 }
 
@@ -73,7 +85,7 @@ private val Accent = ColorProvider(day = Color(0xFF00696E), night = Color(0xFF5C
 @Composable
 private fun WidgetContent(
     context: Context,
-    rows: List<WidgetRow>,
+    body: WidgetBody,
 ) {
     val openApp = actionStartActivity(Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
     Column(GlanceModifier.fillMaxSize().background(Surface).cornerRadius(24.dp).padding(12.dp)) {
@@ -87,15 +99,23 @@ private fun WidgetContent(
             Spacer(GlanceModifier.width(8.dp))
             Text(context.getString(R.string.widget_title), style = TextStyle(color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold))
         }
+        // Says why this list can differ from the feed.
+        if (body != WidgetBody.Locked) Text(context.getString(R.string.widget_marking), style = TextStyle(color = Quiet, fontSize = 11.sp))
         Spacer(GlanceModifier.size(6.dp))
-        if (rows.isEmpty()) {
+        if (body is WidgetBody.Stories) {
+            body.rows.forEach { row -> StoryRow(context, row) }
+        } else {
+            val why =
+                when (body) {
+                    WidgetBody.Locked -> R.string.widget_locked
+                    WidgetBody.NoneAllowed -> R.string.widget_none_allowed
+                    else -> R.string.widget_empty
+                }
             Text(
-                context.getString(R.string.widget_empty),
+                context.getString(why),
                 modifier = GlanceModifier.fillMaxWidth().padding(vertical = 8.dp).clickable(openApp),
                 style = TextStyle(color = Quiet, fontSize = 13.sp),
             )
-        } else {
-            rows.forEach { row -> StoryRow(context, row) }
         }
     }
 }

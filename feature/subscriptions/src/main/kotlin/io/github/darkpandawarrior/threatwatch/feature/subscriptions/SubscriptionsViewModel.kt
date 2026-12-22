@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -68,7 +69,7 @@ sealed interface SubscriptionsEvent {
  * Pause is delegated: a tap calls [SubscriptionControls.setPaused] and the switch draws `pauseStates[id]`.
  * This ViewModel is the ONLY collector of `pauseEvents` (a single-consumer channel).
  *
- * Delete hides the row at once and opens one undo window ([UNDO_WINDOW_MS]). The window closes, and the
+ * Delete hides the row at once and opens one undo window ([UNDO_WINDOW_MS], or longer when the system asks). The window closes, and the
  * delete is committed through [SubscriptionControls.delete], on: timeout, the next delete (the earlier one
  * commits first), or the ViewModel clearing ([SubscriptionControls.deleteDetached], because this scope is gone).
  * Undo closes it with no request at all. The snackbar is a function of [SubscriptionsUiState.pending], so it can
@@ -78,7 +79,7 @@ sealed interface SubscriptionsEvent {
 class SubscriptionsViewModel
     @Inject
     constructor(
-        repository: SubscriptionRepository,
+        private val repository: SubscriptionRepository,
         private val controls: SubscriptionControls,
         private val labels: CategoryLabels,
         ticker: MinuteTicker,
@@ -92,7 +93,10 @@ class SubscriptionsViewModel
         val ui: StateFlow<SubscriptionsUiState> = _ui.asStateFlow()
 
         private val _events = Channel<SubscriptionsEvent>(Channel.BUFFERED)
-        val events: Flow<SubscriptionsEvent> = _events.receiveAsFlow()
+
+        // Judged as it is handed to the screen, not as it arrived: the list may not be in front then, and by the time it
+        // is, the detail may have told the user or a retry may have worked.
+        val events: Flow<SubscriptionsEvent> = _events.receiveAsFlow().filter { tell(it) }
 
         /** Ids whose row is hidden: the one in its undo window and any delete being committed. */
         private val hidden = MutableStateFlow<Set<String>>(emptySet())
@@ -144,6 +148,11 @@ class SubscriptionsViewModel
             }
         }
 
+        /** The list is on screen, or a minute has passed on it: a next run that has gone by is read again. */
+        fun onShown(at: Instant) {
+            viewModelScope.launch { repository.refreshDue(at) }
+        }
+
         fun onTogglePause(
             id: String,
             paused: Boolean,
@@ -168,14 +177,18 @@ class SubscriptionsViewModel
             held.value = emptyMap()
         }
 
-        fun onDelete(id: String) {
+        /** [windowMillis] is how long Undo stays: the screen passes what the accessibility settings ask for. */
+        fun onDelete(
+            id: String,
+            windowMillis: Long = UNDO_WINDOW_MS,
+        ) {
             commitPending() // one undoable delete at a time: the earlier one commits first
             val name = known[id]?.name.orEmpty()
             hidden.update { it + id }
             _ui.update { it.copy(pending = PendingDelete(id, name)) }
             undoTimer =
                 viewModelScope.launch {
-                    delay(UNDO_WINDOW_MS)
+                    delay(windowMillis)
                     commitPending()
                 }
         }
@@ -210,8 +223,17 @@ class SubscriptionsViewModel
             val listed = known[event.id] ?: return
             if (event.id in hidden.value) return // the row is gone: nothing to shake, nobody to tell
             val wantedPaused = controls.pauseStates.value[event.id]?.desired?.not() ?: !listed.isPaused
-            _ui.update { it.copy(shakes = it.shakes + (event.id to ((it.shakes[event.id] ?: 0) + 1))) }
             _events.send(SubscriptionsEvent.PauseFailed(event.id, listed.name, wantedPaused))
+        }
+
+        /** Whether the list should still say this. Saying so takes the failure, and shakes its row. */
+        private fun tell(event: SubscriptionsEvent): Boolean {
+            if (event !is SubscriptionsEvent.PauseFailed) return true
+            val state = controls.pauseStates.value[event.id]
+            if (state?.lastError == null || state.reported || event.id in hidden.value) return false
+            controls.markFailureReported(event.id)
+            _ui.update { it.copy(shakes = it.shakes + (event.id to ((it.shakes[event.id] ?: 0) + 1))) }
+            return true
         }
 
         override fun onCleared() {

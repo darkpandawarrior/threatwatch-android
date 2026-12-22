@@ -66,8 +66,24 @@ class SubscriptionDetailViewModel
                     repository.matches(id) { _matchCount.value = it }
                 }.cachedIn(viewModelScope)
 
+        /** This screen showed the failure first, so it keeps showing it. */
+        private var holdsFailure = false
+
         val pauseState: StateFlow<PauseUiState?> =
-            controls.pauseStates.map { it[id] }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+            controls.pauseStates.map { all -> all[id]?.let(::asShownHere) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+        /** A failure the list has already told the user about is not told again here. */
+        private fun asShownHere(state: PauseUiState): PauseUiState {
+            if (state.lastError == null) holdsFailure = false
+            return if (state.reported && !holdsFailure) state.copy(lastError = null) else state
+        }
+
+        /** The banner is in front of the user. */
+        fun onFailureShown() {
+            holdsFailure = true
+            controls.markFailureReported(id)
+        }
 
         val now: StateFlow<Instant> =
             ticker.ticks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), Instant.now())
@@ -92,6 +108,11 @@ class SubscriptionDetailViewModel
             // A pager is lazy: collecting it here starts the matches load now, in parallel with `get`, and the
             // cache lets the screen replay it. The screen's own collector takes over the paging hints.
             viewModelScope.launch { matches.collect { } }
+        }
+
+        /** The screen is shown, or a minute has passed on it: a next run that has gone by is read again. */
+        fun onShown(at: Instant) {
+            viewModelScope.launch { repository.refreshDue(at) }
         }
 
         fun onMatchesState(load: MatchesLoad) {

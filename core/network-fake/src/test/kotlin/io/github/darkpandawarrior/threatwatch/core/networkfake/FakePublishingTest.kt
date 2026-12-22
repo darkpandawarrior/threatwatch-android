@@ -39,6 +39,20 @@ class FakePublishingTest {
     }
 
     @Test
+    fun `asked to publish, it publishes one story now and the next one 45 seconds later`() {
+        val before = feed().count()
+        later(10)
+        h.store.publishNow()
+
+        assertEquals(before + 1, feed().count())
+        assertEquals(h.clock.now, h.store.stories.first().publishedAt)
+        later(44)
+        assertEquals(before + 1, feed().count())
+        later(1)
+        assertEquals(before + 2, feed().count())
+    }
+
+    @Test
     fun `a published story leads the feed and is found by search, its section and matches`() {
         val before = feed()
         val incidents = feed("section_key" to "incidents_and_breaches").count()

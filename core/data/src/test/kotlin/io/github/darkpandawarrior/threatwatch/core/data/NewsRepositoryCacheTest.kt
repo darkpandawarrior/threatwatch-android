@@ -4,6 +4,7 @@ import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
 import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
+import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailDao
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
@@ -112,6 +113,39 @@ class NewsRepositoryCacheTest {
     }
 
     @Test
+    fun `an unreadable TLP RED story sends none of its text to the crash sink`() = runTest {
+        val sink = RecordingCrashSink()
+        val guarded = NewsRepositoryImpl(api, AllowListedErrorReporter(sink), db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
+        api.story = storyDto("a").copy(tlp = "Red", summary = "ZEBRA-SECRET victim list")
+        guarded.story("a")
+        // A row the decoder rejects right at the restricted text, which is what its message quotes.
+        val json = db.storyDetailDao().get("a")!!.json
+        db.storyDetailDao().upsert(StoryDetailEntity("a", json.replace("\"ZEBRA-SECRET victim list\"", "ZEBRA-SECRET"), 1L))
+
+        api.failure = IOException("down")
+        assertEquals(Outcome.Failure(DataError.Network.NoConnection), guarded.story("a"))
+
+        assertEquals("story-cache-read", sink.keys["endpoint"])
+        assertEquals(1, sink.recorded.size)
+        assertFalse(sink.everything(), "ZEBRA" in sink.everything())
+    }
+
+    @Test
+    fun `a failed cache write sends none of the story to the crash sink`() = runTest {
+        val sink = RecordingCrashSink()
+        val failing =
+            object : StoryDetailDao by db.storyDetailDao() {
+                override suspend fun upsert(detail: StoryDetailEntity) = throw IllegalStateException("could not bind ${detail.json}")
+            }
+        api.story = storyDto("a").copy(tlp = "Red", summary = "ZEBRA-SECRET victim list")
+        NewsRepositoryImpl(api, AllowListedErrorReporter(sink), db.feedDao(), failing, Clock.systemUTC()).story("a")
+
+        assertEquals("story-cache-write", sink.keys["endpoint"])
+        assertEquals(1, sink.recorded.size)
+        assertFalse(sink.everything(), "ZEBRA" in sink.everything())
+    }
+
+    @Test
     fun `only the plain feed is cached, sections and search stay on the network`() {
         assertTrue(FeedQuery().isCacheable)
         assertTrue(FeedQuery(text = "   ").isCacheable)
@@ -155,32 +189,38 @@ class NewsRepositoryCacheTest {
     }
 
     @Test
-    fun `refreshing the head fills the saved copy and the widget reads its first three in order`() = runTest {
-        assertEquals(emptyList<Any>(), repo.cachedHead(3))
+    fun `the widget gets the first stories in order and the saved copy is filled`() = runTest {
         api.stories = (0 until 5).map(::cardDto)
-        assertTrue(repo.refreshHead())
-        assertEquals(listOf("story-0", "story-1", "story-2"), repo.cachedHead(3).map { it.activityKey })
+        assertEquals(listOf("story-0", "story-1", "story-2"), repo.widgetHead(3)?.map { it.activityKey })
         assertEquals(5, db.feedDao().count())
     }
 
     @Test
-    fun `a fresh saved copy is not fetched again and a failed fetch says so`() = runTest {
-        api.stories = (0 until 2).map(::cardDto)
-        assertTrue(repo.refreshHead())
-        api.failure = IOException("down")
-        assertTrue("fresh: no call is made, so the failure is never seen", repo.refreshHead())
-        assertEquals(1, api.feedCalls.size)
+    fun `the widget gets only stories marked CLEAR or GREEN`() = runTest {
+        api.stories = (0 until 8).map(::cardDto)
+        api.tlps.putAll(
+            mapOf(
+                "story-0" to "Red",
+                "story-1" to "Amber",
+                "story-2" to "Amber+Strict",
+                "story-3" to null,
+                "story-4" to "Purple",
+                "story-5" to "Green",
+            ),
+        )
+        assertEquals(listOf("story-5", "story-6", "story-7"), repo.widgetHead(3)?.map { it.activityKey })
+    }
 
-        val cold = inMemoryDatabase()
-        val offlineRepo = NewsRepositoryImpl(api, reporter, cold.feedDao(), cold.storyDetailDao(), Clock.systemUTC())
-        assertFalse("nothing saved and the server is down", offlineRepo.refreshHead())
-        cold.close()
+    @Test
+    fun `the widget's refresh says when the server cannot be reached`() = runTest {
+        api.failure = IOException("down")
+        assertEquals(null, repo.widgetHead(3))
     }
 
     @Test
     fun `the widget's refresh leaves the feed's total alone`() = runTest {
         api.stories = (0 until 5).map(::cardDto)
-        assertTrue(repo.refreshHead())
+        repo.widgetHead(3)
         assertEquals(null, repo.feedTotal.value)
     }
 
@@ -194,14 +234,16 @@ class NewsRepositoryCacheTest {
         )
         val reading = launch { repo.feed(FeedQuery()).collect {} }
         advanceUntilIdle()
-        db.feedDao().insertKeys(RemoteKeysEntity(FEED_KEY, nextOffset = null, total = 40, lastRefreshedAt = 0))
 
-        assertTrue("nothing to retry", repo.refreshHead())
+        // The feed's ViewModel keeps the list open with the app in the background, so this can last for days. The widget
+        // still gets what the server has now.
+        api.stories = listOf(cardDto(100)) + api.stories
+        assertEquals(listOf("story-100", "story-0", "story-1"), repo.widgetHead(3)?.map { it.activityKey })
         assertEquals(40, db.feedDao().count())
 
         reading.cancel()
         advanceUntilIdle()
-        assertTrue(repo.refreshHead())
+        repo.widgetHead(3)
         assertEquals("with nobody reading, the copy is replaced", 20, db.feedDao().count())
     }
 }

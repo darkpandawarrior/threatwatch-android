@@ -131,6 +131,18 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
                     .also { all = it }
             }
 
+    /** Publishes the next story now, for the debug screen; the timer counts from here. */
+    fun publishNow() {
+        synchronized(lock) {
+            publishDue()
+            val now = clock.instant()
+            publishedAt += now
+            nextDue = now.plus(PUBLISH_EVERY)
+            all = null
+            writeLog()
+        }
+    }
+
     private fun publishDue() {
         val now = clock.instant()
         // Never more than one round behind, so a process left asleep does not wake to hundreds of stories.

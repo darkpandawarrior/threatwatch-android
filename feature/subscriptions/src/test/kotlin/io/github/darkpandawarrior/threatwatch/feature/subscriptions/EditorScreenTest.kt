@@ -1,5 +1,11 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import kotlin.test.assertNotEquals
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -35,6 +41,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -226,4 +233,39 @@ class EditorScreenTest {
         assertEquals(top("Realtime"), top("Hourly"))
         assertTrue(top("Daily") > top("Realtime"))
     }
+
+    @Test
+    fun `back and the arrow are held while a save is running, so its result cannot be lost`() {
+        var left = 0
+        rule.setScreen { Editor(ui(dirty = true).copy(saving = true, canSave = false), onBack = { left++ }) }
+
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+
+        assertEquals(0, left)
+        rule.onNodeWithText("Discard changes?").assertDoesNotExist()
+        assertFalse(rule.activity.isFinishing, "the held Back must not fall through to the system")
+    }
+
+
+    /** It is a fact, not something to press, so it is not in the colour of the things that are. */
+    @Test
+    fun `the next run is not drawn in the link colour`() {
+        var link = Color.Unspecified
+        var quiet = Color.Unspecified
+        rule.setScreen {
+            link = MaterialTheme.colorScheme.primary
+            quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            Editor(ui())
+        }
+        rule.waitForIdle()
+
+        val laidOut = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText("Next run", substring = true, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laidOut) }
+
+        assertEquals(quiet, laidOut.single().layoutInput.style.color)
+        assertNotEquals(link, laidOut.single().layoutInput.style.color)
+    }
+
 }

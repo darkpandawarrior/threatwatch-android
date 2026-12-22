@@ -1,49 +1,22 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.motion
 
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.compose.animation.core.Easing as ComposeEasing
 
 /**
  * Material 3 motion tokens held as plain numbers, for code that has no composition to read
- * `MaterialTheme.motionScheme` from (non-composable helpers, tests). Durations and easings are the
- * M3 spec values; the springs are the M3 **Expressive** scheme (bouncier than standard) so hand-rolled
- * primitives feel like the Material components around them.
+ * `MaterialTheme.motionScheme` from (non-composable helpers, tests). Durations are the M3 spec values; the springs
+ * are the M3 **Expressive** scheme (bouncier than standard) so hand-rolled primitives feel like the Material
+ * components around them.
  * Spec: https://m3.material.io/styles/motion/easing-and-duration/tokens-specs
  */
 object MotionTokens {
-    /** M3 duration tokens in milliseconds (`md.sys.motion.duration.*`). */
+    /** M3 duration tokens in milliseconds (`md.sys.motion.duration.*`), those the app uses. */
     object Duration {
-        const val SHORT1 = 50
-        const val SHORT2 = 100
         const val SHORT3 = 150
-        const val SHORT4 = 200
-        const val MEDIUM1 = 250
         const val MEDIUM2 = 300
-        const val MEDIUM3 = 350
-        const val MEDIUM4 = 400
-        const val LONG1 = 450
-        const val LONG2 = 500
-        const val LONG3 = 550
-        const val LONG4 = 600
-        const val EXTRA_LONG1 = 700
-        const val EXTRA_LONG2 = 800
-        const val EXTRA_LONG3 = 900
-        const val EXTRA_LONG4 = 1000
-    }
-
-    /** M3 easing curves (`md.sys.motion.easing.*`) as cubic-bezier control points. */
-    object Easing {
-        val Emphasized: ComposeEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-        val EmphasizedDecelerate: ComposeEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-        val EmphasizedAccelerate: ComposeEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
-        val Standard: ComposeEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-        val StandardDecelerate: ComposeEasing = CubicBezierEasing(0f, 0f, 0f, 1f)
-        val StandardAccelerate: ComposeEasing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
     }
 
     /** M3 expressive-scheme spring parameters (damping ratio, stiffness). Spatial = movement and size, effects = alpha and colour. */
@@ -52,34 +25,10 @@ object MotionTokens {
         const val SPATIAL_DEFAULT_STIFFNESS = 380f
         const val SPATIAL_FAST_DAMPING = 0.6f
         const val SPATIAL_FAST_STIFFNESS = 800f
-        const val SPATIAL_SLOW_DAMPING = 0.8f
-        const val SPATIAL_SLOW_STIFFNESS = 200f
         const val EFFECTS_DEFAULT_DAMPING = 1f
         const val EFFECTS_DEFAULT_STIFFNESS = 1600f
-        const val EFFECTS_FAST_DAMPING = 1f
-        const val EFFECTS_FAST_STIFFNESS = 3800f
-        const val EFFECTS_SLOW_DAMPING = 1f
-        const val EFFECTS_SLOW_STIFFNESS = 800f
     }
 }
-
-/**
- * A tween over [duration] ms with [easing], or [snap] when [reducedMotion] is set. Defaults to the
- * M3 medium2 duration and the emphasized curve. Non-composable form for use outside composition
- * and in tests; see the composable overload to default from [LocalReducedMotion].
- */
-fun <T> motionTween(
-    reducedMotion: Boolean,
-    duration: Int = MotionTokens.Duration.MEDIUM2,
-    easing: ComposeEasing = MotionTokens.Easing.Emphasized,
-): FiniteAnimationSpec<T> = if (reducedMotion) snap() else tween(duration, easing = easing)
-
-/** [motionTween] that follows [LocalReducedMotion]. */
-@Composable
-fun <T> motionTween(
-    duration: Int = MotionTokens.Duration.MEDIUM2,
-    easing: ComposeEasing = MotionTokens.Easing.Emphasized,
-): FiniteAnimationSpec<T> = motionTween(LocalReducedMotion.current, duration, easing)
 
 /** M3 spatial spring (movement, size); [snap] under reduced motion. Defaults to the default preset. */
 fun <T> motionSpatialSpring(

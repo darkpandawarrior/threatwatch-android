@@ -92,6 +92,16 @@ class DeviceRunnerTest {
         }
 
     @Test
+    fun `a revoke after the session has ended carries that session's token`() =
+        runTest {
+            val repo = DeviceRepositoryImpl(http.api, store, { "x" }, sink)
+            store.markRegistered("tok-1", "dev-1")
+            http.enqueue("""{"status":"revoked"}""")
+            assertEquals(Outcome.Success(Unit), repo.revoke("ended"))
+            assertEquals("Bearer ended", http.server.takeRequest().getHeader("Authorization"))
+        }
+
+    @Test
     fun `revoke deletes by id and clears local state only when the device is gone`() =
         runTest {
             val gone = Outcome.Success(Unit)

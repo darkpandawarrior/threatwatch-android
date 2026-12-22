@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.width
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.PivotChip
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.PartialErrorBanner
 import org.junit.Rule
 import org.junit.Test
@@ -101,13 +101,10 @@ class PivotAndStoryCardTest {
     }
 
     @Test
-    fun aCardNeverCutsItsSectionName() {
-        // The longest of the seeded section names, in a card as wide as the list makes it.
+    fun aRowNeverCutsItsSectionName() {
+        // The longest of the seeded section names.
         val section = "Geopolitical / Nation-State Watch"
-        val host =
-            rule.setScreen {
-                StoryCard("k", "A headline", "At a glance", section, "2h ago", 3, {}, Modifier.padding(horizontal = 16.dp))
-            }
+        val host = rule.setScreen { StoryRow("k", "A headline", section, "2h ago", {}) }
 
         Variant.entries.forEach { variant ->
             host.variant = variant
@@ -116,12 +113,11 @@ class PivotAndStoryCardTest {
             assertFalse((0 until name.lineCount).any(name::isLineEllipsized), "ellipsis in $variant")
             assertEquals(section.length, name.getLineEnd(name.lineCount - 1, visibleEnd = true), "cut in $variant")
         }
-        rule.captureVariants(host, "story_card_long_section")
     }
 
     @Test
-    fun aCardCanLeaveOutItsSection() {
-        rule.setScreen { StoryCard("k", "Title", "At a glance", "Ransomware Activity", "2h ago", 3, {}, showSection = false) }
+    fun aRowCanLeaveOutItsSection() {
+        rule.setScreen { StoryRow("k", "Title", "Ransomware Activity", "2h ago", {}, showSection = false) }
 
         rule.onNodeWithText("Ransomware Activity", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithText("2h ago", useUnmergedTree = true).assertIsDisplayed()

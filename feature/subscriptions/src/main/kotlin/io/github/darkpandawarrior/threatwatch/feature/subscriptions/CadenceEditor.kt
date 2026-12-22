@@ -71,6 +71,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
+import kotlin.math.roundToInt
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.Month
@@ -188,7 +189,8 @@ private fun MinuteField(
         Text(stringResource(R.string.subs_cadence_minute, minute), style = MaterialTheme.typography.labelLarge)
         Slider(
             value = minute.toFloat(),
-            onValueChange = { onMinute(it.toInt().coerceIn(0, 59)) },
+            // Rounded: a snapped step can arrive a hair under its number (30.999998 for 31), and truncating loses it.
+            onValueChange = { onMinute(it.roundToInt().coerceIn(0, 59)) },
             valueRange = 0f..59f,
             steps = 58,
             modifier = Modifier.semantics { contentDescription = description },

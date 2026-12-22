@@ -51,9 +51,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OfflineUm
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 
 /**
- * What a data screen is showing. Ported from kmp-toolkit's `ScreenState` and Doori's `ScreenStateContent`,
- * trimmed to the five cases this app has: loading, empty, offline, error, content (optionally stale or
- * partly failed).
+ * What a data screen is showing. Adapted from the author's earlier code and trimmed to the five cases this app has:
+ * loading, empty, offline, error, content (optionally stale or partly failed).
  */
 @Immutable
 sealed interface ScreenState<out T> {

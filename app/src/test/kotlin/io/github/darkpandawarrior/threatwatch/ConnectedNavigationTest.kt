@@ -13,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import io.github.darkpandawarrior.threatwatch.core.designsystem.navigation.navigateOnce
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.LeftOut
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
@@ -77,6 +78,54 @@ class ConnectedNavigationTest {
     private inline fun <reified T : Any> assertOn() = assertTrue(nav.currentDestination!!.hasRoute<T>(), "on ${nav.currentDestination?.route}")
 
     private fun back() = go { popBackStack() }
+
+    /** How many screens one Back after another walks through before the start. */
+    private fun depth(): Int {
+        var depth = 0
+        while (!nav.currentDestination!!.hasRoute<TestHome>()) {
+            back()
+            depth++
+        }
+        return depth
+    }
+
+    /** Both calls land before the screen has changed, as the two taps of a double tap do. */
+    private fun twice(move: NavHostController.() -> Unit) =
+        go {
+            move()
+            move()
+        }
+
+    @Test
+    fun `a double tap on a subscription opens it once`() {
+        twice { openSubscription("s1") }
+
+        assertEquals(1, depth())
+    }
+
+    @Test
+    fun `a double tap on a name opens its stories once`() {
+        twice { openFiltered(akira) }
+
+        assertEquals(1, depth())
+    }
+
+    @Test
+    fun `a double tap on Watch opens one editor`() {
+        twice { openWatch(Watch(WatchSeed("Akira", mapOf("actors" to listOf("Akira"))), emptyList())) }
+
+        assertEquals(1, depth())
+    }
+
+    @Test
+    fun `a double tap on a story opens it once, and another story still stacks`() {
+        twice { navigateOnce(TestStory) }
+        assertEquals(1, depth())
+
+        go { navigateOnce(SubscriptionDetailRoute("s1")) }
+        go { navigateOnce(SubscriptionDetailRoute("s2")) }
+        assertEquals(2, depth())
+    }
 
     @Test
     fun `filters reach the filtered feed whole`() {

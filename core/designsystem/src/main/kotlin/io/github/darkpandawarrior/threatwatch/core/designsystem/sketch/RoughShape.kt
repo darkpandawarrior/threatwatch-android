@@ -15,8 +15,13 @@ class RoughShape(
 ) {
     internal val id: Int = counter.incrementAndGet()
 
-    private companion object {
-        val counter = AtomicInteger(0)
+    internal companion object {
+        private val counter = AtomicInteger(0)
+
+        /** Ids are handed out in order and seed the jitter, so a removed shape leaves its number behind here. */
+        fun retire(ids: Int) {
+            counter.addAndGet(ids)
+        }
     }
 }
 
@@ -46,21 +51,18 @@ internal object Shapes {
         )
     val UmbrellaHook = RoughShape(floatArrayOf(0f, 40f, 0f, 50f, -6f, 55f, -12f, 50f), ShapeKind.Curve)
     val BinBody = RoughShape(floatArrayOf(-26f, -20f, 26f, -20f, 20f, 40f, -20f, 40f))
-    val FlagA = RoughShape(floatArrayOf(0f, -46f, 18f, -50f, 36f, -44f, 34f, -34f, 36f, -26f, 18f, -30f, 0f, -26f))
-    val FlagB = RoughShape(floatArrayOf(0f, -46f, 18f, -42f, 36f, -48f, 34f, -36f, 36f, -30f, 18f, -34f, 0f, -26f))
-    // Nothing draws the next three, FlagA, FlagB or the tower legs now. They stay because ids are handed out in order
-    // and seed the jitter, so removing one redraws every shape declared after it.
-    val EnvelopeFlap = RoughShape(floatArrayOf(0f, 0f, 14f, 11f, 28f, 0f), ShapeKind.Polyline)
-    val LaptopBase = RoughShape(floatArrayOf(-34f, 0f, 34f, 0f, 42f, 9f, -42f, 9f))
-    val LaptopScreen = RoughShape(floatArrayOf(-30f, -40f, 30f, -40f, 30f, -2f, -30f, -2f))
+    init {
+        RoughShape.retire(5) // two flags, an envelope flap and a laptop, no longer drawn
+    }
     val CableLeft = RoughShape(floatArrayOf(-60f, 0f, -42f, 10f, -24f, 6f, -8f, 0f), ShapeKind.Curve)
     val CableRight = RoughShape(floatArrayOf(10f, 2f, 26f, 8f, 44f, 12f, 60f, 0f), ShapeKind.Curve)
     val BroomHead = RoughShape(floatArrayOf(-8f, 0f, 8f, 0f, 16f, 24f, -16f, 24f))
     val PlaneBody = RoughShape(floatArrayOf(-28f, -8f, 30f, 0f, -28f, 10f, -16f, 1f))
     val PlaneFold = RoughShape(floatArrayOf(-16f, 1f, 30f, 0f), ShapeKind.Polyline)
     val ZGlyph = RoughShape(floatArrayOf(-5f, -6f, 5f, -6f, -5f, 6f, 5f, 6f), ShapeKind.Polyline)
-    val TowerLegL = RoughShape(floatArrayOf(-22f, 0f, -12f, -80f), ShapeKind.Polyline)
-    val TowerLegR = RoughShape(floatArrayOf(22f, 0f, 12f, -80f), ShapeKind.Polyline)
+    init {
+        RoughShape.retire(2) // the tower legs
+    }
     val DishBowl = RoughShape(floatArrayOf(-28f, -14f, -20f, 6f, 0f, 16f, 20f, 6f, 28f, -14f), ShapeKind.Curve)
     val Question = RoughShape(floatArrayOf(-6f, -10f, -6f, -16f, 0f, -20f, 6f, -16f, 5f, -8f, 0f, -4f, 0f, 2f), ShapeKind.Curve)
     val Note = RoughShape(floatArrayOf(-12f, -12f, 12f, -12f, 12f, 12f, -12f, 12f))

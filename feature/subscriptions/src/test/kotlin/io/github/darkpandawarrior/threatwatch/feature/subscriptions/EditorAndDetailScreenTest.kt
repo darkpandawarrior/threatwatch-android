@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import kotlin.test.assertTrue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -246,13 +248,29 @@ class EditorAndDetailScreenTest {
         rule.onNodeWithText("Couldn't", substring = true).assertDoesNotExist()
     }
 
+    /** The same row as in the feed and behind an alert: section and age first, then the headline. */
     @Test
-    fun aMatchNeverCutsItsSectionName() {
-        val section = "Third-Party / Supply Chain Risk"
-        val story = StoryCard("k", "A headline", "Glance", now.minusSeconds(3_600), section, 4)
-        val host = rule.setScreen { MatchRow(story, now, {}, Modifier.padding(horizontal = 16.dp)) }
+    fun aMatchIsDrawnAsAStoryRow() {
+        val story = StoryCard("k", "A headline", "Glance", now.minusSeconds(3_600), "Incidents and Breaches", 4)
+        rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Loaded), listOf(story)) }
+        rule.waitForIdle()
 
-        rule.assertNeverCut(host, section)
+        val section = rule.onNodeWithText("Incidents and Breaches", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val title = rule.onNodeWithText("A headline", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(section.top < title.top, "the section line is above the headline")
+    }
+
+    @Test
+    fun theSwitchSaysActiveBesideItWhenOn() {
+        var pause by mutableStateOf<PauseUiState?>(null)
+        rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Empty), pause = pause) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Active").assertIsDisplayed()
+
+        pause = PauseUiState(desired = true, confirmed = true, syncing = false)
+        rule.waitForIdle()
+        rule.onNodeWithText("Active").assertDoesNotExist()
+        rule.onNodeWithText("Paused").assertIsDisplayed()
     }
 
     private fun hasClickLabel(label: String) =

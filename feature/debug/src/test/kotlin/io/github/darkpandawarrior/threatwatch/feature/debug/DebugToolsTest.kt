@@ -51,6 +51,7 @@ class DebugToolsTest {
             setFailureMode = {},
             setFailureScope = {},
             expireToken = {},
+            publishStory = {},
             signIn = {},
             signOut = {},
             fireSeededPush = {},

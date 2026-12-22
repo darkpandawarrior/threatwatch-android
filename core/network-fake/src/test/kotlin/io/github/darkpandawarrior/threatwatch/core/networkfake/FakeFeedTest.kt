@@ -27,6 +27,17 @@ class FakeFeedTest {
         assertTrue(h.store.stories.any { it.isRansomware } && h.store.stories.any { it.cves.isNotEmpty() })
     }
 
+    // The numbers the README and the reviewer guide state.
+    @Test
+    fun `80 stories are seeded and 56 more are published while the app runs, each with its own summary line`() {
+        val seeded = seedStories(h.clock.now)
+        val published = storiesToPublish(seeded)
+        assertEquals(80, seeded.size)
+        assertEquals(56, published.size)
+        val repeated = (seeded + published).groupingBy { it.atAGlance }.eachCount().filterValues { it > 1 }.keys
+        assertEquals(emptyList(), published.filter { it.atAGlance in repeated }.map { it.atAGlance })
+    }
+
     @Test
     fun `seed is deterministic for a given clock`() {
         val a = seedStories(h.clock.now)

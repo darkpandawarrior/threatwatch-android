@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import io.github.darkpandawarrior.threatwatch.core.designsystem.navigation.navigateOnce
 import androidx.compose.animation.SharedTransitionScope
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -23,8 +24,8 @@ fun NavGraphBuilder.subscriptionsGraph(
 ) {
     composable<SubscriptionsRoute> {
         SubscriptionsDestination(
-            onOpen = { id -> navController.navigate(SubscriptionDetailRoute(id)) },
-            onCreate = { navController.navigate(SubscriptionEditorRoute()) },
+            onOpen = { id -> navController.navigateOnce(SubscriptionDetailRoute(id)) },
+            onCreate = { navController.navigateOnce(SubscriptionEditorRoute()) },
             scopes = SharedScopes(sharedTransition, this),
         )
     }
@@ -35,14 +36,14 @@ fun NavGraphBuilder.subscriptionsGraph(
             onOpenFiltered = onOpenFiltered,
             onOpenSubscriptions = onOpenSubscriptions,
             onCreated = { id ->
-                navController.navigate(SubscriptionDetailRoute(id)) { popUpTo<SubscriptionEditorRoute> { inclusive = true } }
+                navController.navigateOnce(SubscriptionDetailRoute(id)) { popUpTo<SubscriptionEditorRoute> { inclusive = true } }
             },
         )
     }
     composable<SubscriptionDetailRoute> {
         SubscriptionDetailDestination(
             onBack = { navController.navigateUp() },
-            onEdit = { id -> navController.navigate(SubscriptionEditorRoute(id)) },
+            onEdit = { id -> navController.navigateOnce(SubscriptionEditorRoute(id)) },
             onOpenStory = onOpenStory,
             scopes = SharedScopes(sharedTransition, this),
             onOpenFiltered = onOpenFiltered,

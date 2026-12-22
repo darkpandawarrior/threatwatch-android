@@ -30,9 +30,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 
 /**
  * A modal bottom sheet with a title and a search field. Stateless: the caller owns the query (so a ViewModel can
- * debounce it and run the lookup) and lays out the results in [content] however it likes. Adapted from Doori's
- * `SearchablePickerSheet` scaffold, without its local-filter and async-state variants because here the
- * ViewModel does the searching.
+ * debounce it and run the lookup) and lays out the results in [content] however it likes. Adapted from the author's
+ * earlier code, without its local-filter and async-state variants because here the ViewModel does the searching.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

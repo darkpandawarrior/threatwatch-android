@@ -15,8 +15,8 @@ object ThreatWatchChannels {
 }
 
 /**
- * One channel the host wants created. Ported from the kmp-toolkit feedback module's channel manager,
- * which is app-agnostic: the app names its channels and passes them in.
+ * One channel the host wants created. Adapted from the author's earlier code: the manager is app-agnostic, the app
+ * names its channels and passes them in.
  */
 data class NotificationChannelSpec(
     val id: String,

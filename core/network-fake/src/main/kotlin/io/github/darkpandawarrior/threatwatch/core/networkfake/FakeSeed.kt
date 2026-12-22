@@ -242,6 +242,105 @@ private val TEMPLATES: Map<String, List<Pair<String, String>>> =
         ),
     )
 
+/**
+ * The at-a-glance lines of the stories published while the app runs, one per template in [TEMPLATES] order, so that a
+ * new story never repeats the line of a seeded one.
+ */
+private val PUBLISHED_GLANCE: Map<String, List<String>> =
+    mapOf(
+        "general_threat_activity" to listOf(
+            "Incident teams see the swap on hosts first reached weeks earlier, so older detections no longer fire.",
+            "Stolen sessions are replayed within minutes, before a password reset takes effect.",
+            "Ads for popular utilities lead to copycat download pages that look like the publisher's own.",
+            "Samples now wait several minutes before unpacking, which outlasts many sandbox runs.",
+            "Login attempts arrive from home broadband ranges, so blocking by network reputation misses them.",
+            "Servers and certificates seen before have been brought back with only small changes.",
+            "Indicators and a configuration extractor were shared so defenders can hunt for older infections.",
+            "Scanning the code moves the victim to a personal phone, outside company web filtering.",
+            "The messages copy the layout of real warnings and push the reader to act within the hour.",
+            "Most probes come from rented cloud hosts and look for the administration page.",
+            "Traffic came in waves from several regions, which made simple rate limits less useful.",
+        ),
+        "geopolitical_nation_state_watch" to listOf(
+            "Lures carry draft agendas and attendee lists that would interest only a narrow set of people.",
+            "New victims share the same staging server, with first access dating back several months.",
+            "The public statement names the unit believed responsible and publishes indicators for defenders.",
+            "Engineers who open the file are profiled first, and only chosen machines get the implant.",
+            "The advisory lists dormant accounts and router changes that owners should check for.",
+            "Reporters were sent samples first, with a few altered pages hidden among genuine ones.",
+            "The listed people and firms lose access to banking and hosting in the sanctioning countries.",
+            "Invitations are addressed by name and follow up on a real public event.",
+            "Recovery depends on offline copies, since the damage cannot be undone by paying anyone.",
+            "Commands are hidden in ordinary file uploads to a widely used storage service.",
+            "The messages arrive after a friendly first exchange, which lowers the reader's guard.",
+        ),
+        "incidents_and_breaches" to listOf(
+            "Notices to affected people say names and contact details were in the copied files.",
+            "Shoppers who paid during the period are asked to check their statements and replace cards.",
+            "Most services are back, with a few internal tools still being rebuilt from backups.",
+            "The exports held contact and contract details, and the account has since been disabled.",
+            "Affected members were forced to reset passwords and had missing points restored.",
+            "Exams and enrolment deadlines were moved while accounts were reissued.",
+            "The company has not said how many records are involved and is checking the sample.",
+            "The mailbox rules that hid the intruder's messages have been removed.",
+            "Customers were warned of late deliveries, with priority given to medical and food loads.",
+            "Customers are told to verify the signatures on any build downloaded this quarter.",
+            "Residents could not pay bills or book services online while systems were rebuilt.",
+        ),
+        "law_enforcement_takedowns" to listOf(
+            "Infected machines that still call home are now answered by servers the police control.",
+            "The suspect is due in court, and investigators are tracing payments from the wallets.",
+            "Account records taken from the servers are being used to identify buyers and sellers.",
+            "The charges list intrusions at dozens of organisations over several years.",
+            "Owners of affected devices will be told by their internet providers to update them.",
+            "Customers of the service are now being contacted or investigated in several countries.",
+            "The person is expected to face charges once transferred, after a lengthy appeal.",
+            "Servers, domains and a sum in cryptocurrency were taken in the same action.",
+            "Investigators say fast reporting by the victim made the recovery possible.",
+            "Lists of targeted accounts found on the servers have been passed to the banks.",
+            "The tool works on files locked by recent versions and does not remove the infection itself.",
+        ),
+        "notable_vulnerabilities" to listOf(
+            "An update is available now, and administrators are asked to check logs from before patching.",
+            "Owners who cannot update today should take the management page off the internet.",
+            "Copies of the exploit are already being adapted, which shortens the time left to patch.",
+            "The listing confirms real attacks, so it is worth treating as urgent outside government too.",
+            "A fixed release is out, and a configuration change blocks the attack until it is installed.",
+            "Crashes and restarts of the service may be the only sign that an attempt was made.",
+            "Devices patched late should be checked for unfamiliar files before being trusted again.",
+            "Any password or key stored in those files should be replaced after updating.",
+            "The vendor released the fix ahead of its schedule and rates the flaw high severity.",
+            "Those who applied the first update need to apply the second one as well.",
+            "Neither bug needed an urgent fix alone, which left many systems unpatched.",
+        ),
+        "ransomware_activity" to listOf(
+            "Several of the listed organisations had already reported outages in the days before.",
+            "Responders found the same scheduled tasks and accounts across separate victims.",
+            "Hosts reachable from office networks are most at risk, especially with shared passwords.",
+            "Orders are being rerouted to other sites and no restart date has been given.",
+            "Staff and customers named in the files are being told what was exposed.",
+            "Some former victims have been approached again under the new name.",
+            "More organisations now test restores, which reduces the pressure an attacker can apply.",
+            "The company has not confirmed the claim and says it is still investigating.",
+            "A signed but vulnerable driver is loaded to stop the protection agents.",
+            "Sellers quote prices by company revenue and often offer the same access twice.",
+            "Offline or immutable copies were the only ones to survive in recent cases.",
+        ),
+        "third_party_supply_chain_risk" to listOf(
+            "Any secret present on a build machine that installed them should be rotated.",
+            "Customers should compare installed versions with the list and rebuild affected hosts.",
+            "The vendor has removed old uploads and is contacting those whose files were read.",
+            "One stolen technician login was enough to reach many separate organisations.",
+            "The packages were removed after reports, but copies may remain in private mirrors.",
+            "Projects that pinned the earlier version were not affected.",
+            "The extension asks for no new permissions, so users saw no warning.",
+            "Bank details were not in the affected system, the vendor says, though checks continue.",
+            "Teams should limit token permissions and review recent runs started from forks.",
+            "Buyers are advised to source spares from authorised channels and verify firmware.",
+            "Access logs show the keys being tested from unfamiliar addresses.",
+        ),
+    )
+
 private val SUMMARY_TAIL: Map<String, List<String>> =
     mapOf(
         "general_threat_activity" to listOf(
@@ -331,6 +430,7 @@ private fun slug(title: String): String = title.lowercase().replace(Regex("[^a-z
 internal fun seedStories(
     now: Instant,
     seed: Int = 20261221,
+    glances: Map<String, List<String>> = emptyMap(),
 ): List<FakeStory> {
     val rnd = Random(seed)
     val generated = mutableListOf<FakeStory>()
@@ -374,7 +474,8 @@ internal fun seedStories(
                     .replace("{country}", country).replace("{cve}", cve).replace("{n}", victims)
             }
             val title = fill(titleTemplate)
-            val glance = fill(glanceTemplate)
+            // Only the line changes: what the story is about is still decided by the templates, above and below.
+            val glance = glances[sectionKey]?.get(round) ?: fill(glanceTemplate)
             val mentionsProduct = "{product}" in titleTemplate
             val isRansomware = sectionKey == "ransomware_activity" || (drawnActor in RANSOM_ACTORS && hasActor && rnd.nextInt(3) == 0)
             val withCve = sectionKey == "notable_vulnerabilities" || (mentionsProduct && rnd.nextInt(2) == 0)
@@ -420,12 +521,12 @@ internal val PUBLISH_EVERY: Duration = Duration.ofSeconds(45)
 
 /**
  * The stories the server publishes while the app is in use, in the order they appear: one section after another.
- * They are the seed's own templates drawn a second time, so they read like the rest, less every headline the seed
+ * They are the seed's own templates drawn a second time, each with a second summary line, less every headline the seed
  * already has. Their publish times are set when they go out.
  */
 internal fun storiesToPublish(seeded: List<FakeStory>): List<FakeStory> {
     val taken = seeded.mapTo(HashSet()) { it.title }
-    return seedStories(Instant.EPOCH, seed = 45).filter { taken.add(it.title) }
+    return seedStories(Instant.EPOCH, seed = 45, glances = PUBLISHED_GLANCE).filter { taken.add(it.title) }
 }
 
 /** The seeded push window ends three hours before the clock's "now"; its three stories sit inside it. */

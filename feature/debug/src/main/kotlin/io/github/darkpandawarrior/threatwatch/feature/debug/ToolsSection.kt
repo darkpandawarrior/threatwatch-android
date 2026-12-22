@@ -60,6 +60,7 @@ class DebugActions(
     val setFailureMode: (FailureMode) -> Unit,
     val setFailureScope: (FailureScope) -> Unit,
     val expireToken: () -> Unit,
+    val publishStory: () -> Unit,
     val signIn: () -> Unit,
     val signOut: () -> Unit,
     val fireSeededPush: () -> Unit,
@@ -110,6 +111,9 @@ private fun BackendCard(
         if (!state.isFake) {
             Text(stringResource(R.string.debug_backend_live), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@SectionCard
+        }
+        Button(onClick = actions.publishStory, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.debug_publish_story))
         }
         ScenarioChips(state.config, actions.applyPreset)
         val latencyText = stringResource(R.string.debug_latency, state.config.latencyMs)

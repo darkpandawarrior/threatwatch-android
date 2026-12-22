@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data.device
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,7 +18,7 @@ class PushTokenStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private fun kotlinx.coroutines.test.TestScope.newStore(name: String = "push.preferences_pb") =
-        DataStorePushTokenStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.root.resolve(name) })
+        DataStorePushTokenStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.root.resolve(name) }, SecretBox.Plain)
 
     @Test
     fun `empty store has nothing pending`() =
@@ -64,14 +65,14 @@ class PushTokenStoreTest {
         runTest {
             val file = tmp.root.resolve("persist.preferences_pb")
             val first = CoroutineScope(Dispatchers.IO + Job())
-            DataStorePushTokenStore(PreferenceDataStoreFactory.create(scope = first) { file }).apply {
+            DataStorePushTokenStore(PreferenceDataStoreFactory.create(scope = first) { file }, SecretBox.Plain).apply {
                 setLatestToken("t1")
                 markRegistered("t1", "dev-1")
             }
             first.cancel() // the old process is gone; its DataStore must not be reused
 
             val second = CoroutineScope(Dispatchers.IO + Job())
-            val reborn = DataStorePushTokenStore(PreferenceDataStoreFactory.create(scope = second) { file })
+            val reborn = DataStorePushTokenStore(PreferenceDataStoreFactory.create(scope = second) { file }, SecretBox.Plain)
             assertEquals(PushTokenState("t1", "t1", "dev-1"), reborn.snapshot())
             second.cancel()
         }
