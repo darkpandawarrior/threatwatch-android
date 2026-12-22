@@ -352,6 +352,24 @@ class LiveFeedCheckTest {
     }
 
     @Test
+    fun `a check asked for during the server's wait still runs when the clock was set back meanwhile`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = { HeadCheck.Failed(retryAfter = Duration.ofSeconds(30)) }
+        rig.check
+        seconds(60)
+        rig.check.checkNow()
+        runCurrent()
+        rig.active.value = false
+        runCurrent()
+        rig.clock.setBack = Duration.ofHours(2)
+        rig.head.answer = { HeadCheck.Answered(foundMore = false) }
+        rig.active.value = true
+        runCurrent()
+        assertEquals(2, rig.head.checkedAt.size)
+    }
+
+    @Test
     fun `two checks never run at once, however often the app comes and goes`() = runTest {
         val rig = Rig(this)
         rig.head.saved = start.minusSeconds(3_600)

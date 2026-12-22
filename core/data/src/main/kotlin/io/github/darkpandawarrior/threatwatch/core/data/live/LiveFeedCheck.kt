@@ -25,7 +25,7 @@ import java.time.Instant
  *
  *  - A check is due one interval after the last answer, wherever that answer came from, so coming back to the app
  *    asks at once only when the last one is old.
- *  - A check the reader asks for goes at once, or, during a `Retry-After`, as soon as that wait ends.
+ *  - A check asked for (the debug console does) goes at once, or, during a `Retry-After`, as soon as that wait ends.
  *  - No check the app makes on its own starts within an interval of the one before, not even one that was cut off
  *    by leaving the app, so a network that drops and returns cannot turn into a request on every return.
  *  - Failures double the wait, up to [MAX_WAIT]. Coming back to the app, or back online, keeps that wait, so a
@@ -57,16 +57,16 @@ internal class LiveFeedCheck(
     private var retryAt: Instant? = null
 
     /** When the last request was made. */
-    private var askedAt = Instant.MIN
+    private var askedAt = Instant.EPOCH
 
     /** How long the wait that ends at [retryAt] is. */
     private var backoff = Duration.ZERO
 
     /** Before this the server asked not to be asked. */
-    private var notBefore = Instant.MIN
+    private var notBefore = Instant.EPOCH
 
     /** [notBefore], unless it is further off than any wait is let be: then the clock was set back since. */
-    private fun serverWait(): Instant = notBefore.takeUnless { it.isAfter(clock.instant().plus(LONGEST_SERVER_WAIT)) } ?: Instant.MIN
+    private fun serverWait(): Instant = notBefore.takeUnless { it.isAfter(clock.instant().plus(LONGEST_SERVER_WAIT)) } ?: Instant.EPOCH
 
     init {
         scope.launch { active.distinctUntilChanged().collectLatest { if (it) run() } }
@@ -97,7 +97,7 @@ internal class LiveFeedCheck(
             // An answer "from the future" means the clock was set back; waiting for it could take hours.
             val last = answeredBefore?.takeUnless { it.isAfter(clock.instant()) }
             // A request "from the future" also means the clock was set back.
-            val spaced = askedAt.takeUnless { it.isAfter(clock.instant()) }?.plus(LiveCheck.INTERVAL) ?: Instant.MIN
+            val spaced = askedAt.takeUnless { it.isAfter(clock.instant()) }?.plus(LiveCheck.INTERVAL) ?: Instant.EPOCH
             // The spacing and the backoff are for the app's own checks; a reader's waits for the server only.
             val due = if (owed) serverWait() else maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, serverWait(), spaced)
             val wait = Duration.between(clock.instant(), due).toMillis()
