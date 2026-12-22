@@ -419,4 +419,23 @@ class SubscriptionEditorViewModelTest {
             }
         }
 
+
+    @Test
+    fun `an untouched form takes the newer server copy after process death`() =
+        runTest {
+            val handle = newHandle("s1")
+            repo.getResult = { Outcome.Success(original("Before")) }
+            val first = viewModel("s1", handle)
+            state(first)
+
+            // Changed elsewhere while the process was dead.
+            repo.getResult = { Outcome.Success(original("Renamed elsewhere")) }
+            val restored = viewModel("s1", SavedStateHandle(handle.keys().associateWith { handle.get<Any>(it) }))
+            val ui = state(restored)
+
+            assertEquals("Renamed elsewhere", ui.draft.name)
+            assertFalse(ui.canSave, "there is nothing to send back")
+            assertFalse(ui.isDirty)
+        }
+
 }

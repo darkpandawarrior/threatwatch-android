@@ -119,7 +119,8 @@ sealed interface OptionsState {
 /**
  * Create or edit one subscription.
  *
- * Draft: an [EditorDraft], written to the [SavedStateHandle] as JSON on every change. A draft already in the
+ * Draft: an [EditorDraft], written to the [SavedStateHandle] as JSON on every edit, never before one, so a form
+ * nobody touched is filled from the server again after process death. A draft already in the
  * handle ALWAYS wins: the late answer of `get(id)` only supplies the original (for diffing) and seeds the form
  * when there is no draft yet. A new subscription can start from a list's filters (the route's prefill); a
  * restored draft wins over that too.
@@ -298,7 +299,6 @@ class SubscriptionEditorViewModel
                             val seed = if (savedState.contains(KEY_DRAFT)) c.draft else EditorDraft.from(original)
                             c.copy(original = original, start = EditorDraft.from(original), load = EditorLoad.Ready, draft = seed)
                         }
-                        persist()
                     }
                     is Outcome.Failure -> core.update { it.copy(load = EditorLoad.Failed(result.error)) }
                 }
