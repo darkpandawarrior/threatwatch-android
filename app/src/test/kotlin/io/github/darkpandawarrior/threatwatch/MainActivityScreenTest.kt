@@ -46,6 +46,8 @@ import kotlin.test.assertNull
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class MainActivityScreenTest {
+    @get:Rule(order = -2) val drain = DrainFrames()
+
     @get:Rule val rule = createEmptyComposeRule()
 
     private val app: Application = RuntimeEnvironment.getApplication()

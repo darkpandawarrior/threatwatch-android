@@ -155,7 +155,6 @@ import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard as StoryCardModel
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
-import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -321,16 +320,7 @@ fun FeedScreen(
                                 textFieldState = textState,
                                 searchBarState = searchBarState,
                                 onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
-                                // One line even at large font sizes, so the box does not grow and push the list down;
-                                // where the words do not fit, they are made smaller rather than cut.
-                                placeholder = {
-                                    Text(
-                                        stringResource(R.string.feed_search_hint),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        autoSize = TextAutoSize.StepBased(minFontSize = HINT_MIN_SIZE, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize),
-                                    )
-                                },
+                                placeholder = { SearchHint() },
                                 leadingIcon = {
                                     if (searchBarState.currentValue == SearchBarValue.Expanded) {
                                         IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
@@ -356,6 +346,7 @@ fun FeedScreen(
                         ) {
                             SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
                             FilterButton(filters.activeCount, onClick = { showFilters = true })
+                            FeedHelpButton()
                         }
                     }
                     val narrowing: @Composable () -> Unit = {
@@ -489,6 +480,23 @@ fun FeedScreen(
             onDismiss = { showFilters = false },
         )
     }
+}
+
+/**
+ * One line even at large font sizes, so the box does not grow and push the list down. Words that do not fit are made
+ * smaller, but never smaller than the chips under the box: then fewer words are shown instead.
+ */
+@Composable
+private fun SearchHint() {
+    // Tried again when the window or the text size changes.
+    var short by remember(LocalWindowInfo.current.containerSize, LocalDensity.current) { mutableStateOf(false) }
+    Text(
+        stringResource(if (short) R.string.feed_search_hint_short else R.string.feed_search_hint),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelLarge.fontSize, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize),
+        onTextLayout = { if (it.isLineEllipsized(0)) short = true },
+    )
 }
 
 /** The filters that are on, each removable, with one tap to drop them all. Takes no space when there are none. */
@@ -699,12 +707,21 @@ internal fun FeedBody(
 ) {
     val pullState = rememberPullToRefreshState()
     var pulling by remember { mutableStateOf(false) }
+    // The state the pull started from, to tell the reload's failure from one already there.
+    var before by remember { mutableStateOf<LoadState?>(null) }
     // "Refreshing" for the spinner means the user pulled and the reload has not finished, not "any reload"
     // (typing a search also reloads, and must not look like a pull).
     LaunchedEffect(pulling) {
         if (pulling) {
             withTimeoutOrNull(PULL_TIMEOUT_MS) {
-                snapshotFlow { items.loadState.refresh }.dropWhile { it !is LoadState.Loading }.first { it !is LoadState.Loading }
+                var seenLoading = false
+                // A reload that fails fast, as with no network, can be over before it is seen loading. A new
+                // failure ends the pull too.
+                // ponytail: a success that fast would still wait out the limit; it takes a round trip, so it is not.
+                snapshotFlow { items.loadState.refresh }.first { now ->
+                    if (now is LoadState.Loading) seenLoading = true
+                    now !is LoadState.Loading && (seenLoading || (now is LoadState.Error && now != before))
+                }
             }
             pulling = false
         }
@@ -712,6 +729,7 @@ internal fun FeedBody(
     PullToRefreshBox(
         isRefreshing = pulling,
         onRefresh = {
+            before = items.loadState.refresh
             pulling = true
             items.refresh()
             onRetrySections()
@@ -1061,7 +1079,6 @@ private fun AppendError(
 
 private val HEADER_HEIGHT = 56.dp
 private val HEADER_BUTTON_ROOM = 48.dp
-private val HINT_MIN_SIZE = 10.sp
 private val MINI_SWEEP = 32.dp
 
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */

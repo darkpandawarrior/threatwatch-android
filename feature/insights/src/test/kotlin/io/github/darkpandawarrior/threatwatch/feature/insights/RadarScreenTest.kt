@@ -1,27 +1,23 @@
 package io.github.darkpandawarrior.threatwatch.feature.insights
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
-import org.junit.Assert.assertTrue
-import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
-import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -30,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Change
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Comparison
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Coverage
@@ -37,18 +34,22 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Standout
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.ValueCount
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureScreen
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
+import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.Duration
-import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -355,5 +356,14 @@ class RadarScreenTest {
     fun tabletKeepsRowsNarrow() {
         show()
         rule.captureScreen("radar_tablet_dark")
+    }
+
+    @Test
+    fun helpExplainsTheRadar() {
+        rule.setScreen { RadarScreen(RadarState(RadarWindow.Day, Instant.EPOCH, Instant.EPOCH), zone, RadarActions()) }
+
+        rule.onNodeWithContentDescription("Help").performClick()
+
+        rule.onNodeWithText("Only the period before").assertExists()
     }
 }

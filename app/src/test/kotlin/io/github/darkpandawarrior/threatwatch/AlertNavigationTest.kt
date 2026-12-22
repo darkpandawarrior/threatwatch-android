@@ -37,6 +37,8 @@ internal data object TestStory
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AlertNavigationTest {
+    @get:Rule(order = -2) val drain = DrainFrames()
+
     @get:Rule val rule = createEmptyComposeRule()
 
     private val repository = FakeSubscriptionRepository()

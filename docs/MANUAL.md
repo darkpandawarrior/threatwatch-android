@@ -4,7 +4,8 @@ What each part of the app does. The pictures come from the screenshot tests, wit
 
 The bottom bar has Feed, Radar, Subscriptions and, in fake builds and live debug builds, Debug. With the phone on its side the same items
 are on a rail at the left. The gear on the feed opens Settings. The
-story, subscriptions, subscription detail, editor and Debug screens have an information button that explains them.
+feed, radar, alert, story, subscriptions, subscription detail, editor and Debug screens have an information button that
+explains them; on the feed it is at the end of the search row.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="../core/designsystem/src/test/screenshots/nav_bar_dark.png"><img src="../core/designsystem/src/test/screenshots/nav_bar_light.png" width="393" align="top" alt="Bottom bar with Feed, Radar, Subscriptions selected, and Debug"></picture></p>
 

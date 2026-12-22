@@ -428,6 +428,39 @@ class FeedViewModelTest {
         }
 
     @Test
+    fun `when the next alert's time passes the one after it is shown`() =
+        runTest {
+            val first = time.plusSeconds(600)
+            val second = time.plusSeconds(1_800)
+            insights.subscriptions = { Outcome.Success(listOf(subscription("a", first), subscription("b", second))) }
+            viewModel().nextAlertAt.test {
+                var next = awaitItem()
+                if (next == null) next = awaitItem()
+                assertEquals(first, next)
+                time = first
+                assertEquals(second, awaitItem())
+            }
+        }
+
+    @Test
+    fun `a passed alert the server has not moved on yet is asked for again`() =
+        runTest {
+            val first = time.plusSeconds(600)
+            val following = first.plusSeconds(86_400)
+            var answer = first
+            insights.subscriptions = { Outcome.Success(listOf(subscription("daily", answer))) }
+            viewModel().nextAlertAt.test {
+                var next = awaitItem()
+                if (next == null) next = awaitItem()
+                assertEquals(first, next)
+                time = first
+                assertEquals(null, awaitItem())
+                answer = following
+                assertEquals(following, awaitItem())
+            }
+        }
+
+    @Test
     fun `the list says when it was loaded`() =
         runTest {
             val model = viewModel()
