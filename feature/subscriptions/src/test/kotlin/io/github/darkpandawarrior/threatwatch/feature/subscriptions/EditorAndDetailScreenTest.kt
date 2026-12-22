@@ -6,12 +6,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.paging.LoadState
 import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
+import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
@@ -102,6 +109,25 @@ class EditorAndDetailScreenTest {
         rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Empty)) }
         rule.waitForIdle()
         rule.onNodeWithText("Ransomware Activity").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFilterGroupStartsClosedOpensOnTapAndStaysOpenAcrossRecreation() {
+        val restore = StateRestorationTester(rule)
+        val wide = sub.copy(filters = sub.filters.with(FilterField.Actors, listOf("Qilin", "Akira", "Clop", "Play")))
+        // The test theme turns motion off, so the looping sketch cannot keep the clock busy.
+        restore.setContent { TestTheme(ThemeMode.Dark, 1f) { Detail(DetailState.Content(wide, MatchesLoad.Empty)) } }
+        val group = rule.onNodeWithText("Actors")
+        group.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        rule.onNodeWithText("Qilin, Akira, Clop and 1 more").assertIsDisplayed()
+        rule.onNodeWithText("Play").assertDoesNotExist()
+        group.performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Play").assertIsDisplayed()
+        restore.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+        group.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        rule.onNodeWithText("Play").assertIsDisplayed()
     }
 
     @Test

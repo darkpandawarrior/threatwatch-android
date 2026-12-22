@@ -2,6 +2,8 @@ package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -32,6 +34,9 @@ import androidx.compose.runtime.Composable
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.PencilUnderline
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -47,11 +52,12 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipCascade
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleSection
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TagChip
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.AnimatedCounter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
@@ -133,6 +139,7 @@ fun SubscriptionDetailScreen(
     categoryLabels: Map<String, String> = emptyMap(),
 ) {
     val listState = rememberLazyListState()
+    var openGroups by rememberSaveable { mutableStateOf(emptyList<FilterField>()) }
     // The name is the screen's heading; the top bar repeats it only once the header has scrolled away.
     val headerGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     Scaffold(
@@ -182,11 +189,22 @@ fun SubscriptionDetailScreen(
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(DesignTokens.Spacing.screen),
+                // No side padding: the filter groups reach the edges and bring their own, every other item adds it.
+                contentPadding = PaddingValues(vertical = DesignTokens.Spacing.screen),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
             ) {
-                item(key = "header") { SubscriptionHeader(content.subscription, pause, now, onPausedChange, categoryLabels) }
-                item(key = "matches-title") { MatchesTitle(matches.itemCount) }
+                item(key = "header") {
+                    SubscriptionHeader(
+                        content.subscription,
+                        pause,
+                        now,
+                        onPausedChange,
+                        categoryLabels,
+                        openGroups,
+                        onGroupOpen = { field, open -> openGroups = if (open) openGroups + field else openGroups - field },
+                    )
+                }
+                item(key = "matches-title") { MatchesTitle(matches.itemCount, gutter) }
                 matchesSection(content.matches, matches, now, onRetryMatches, onOpenStory, scopes)
             }
         }
@@ -206,7 +224,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
         items.itemCount > 0 ->
             items(count = items.itemCount, key = items.itemKey { it.activityKey }) { index ->
                 items[index]?.let { story ->
-                    MatchRow(story, now, onClick = { onOpen(story) }, modifier = Modifier.animateItem().staggeredEnter(index), scopes = scopes)
+                    MatchRow(story, now, onClick = { onOpen(story) }, modifier = gutter.animateItem().staggeredEnter(index), scopes = scopes)
                 }
             }
         load is MatchesLoad.Failed ->
@@ -214,6 +232,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
                 PartialErrorBanner(
                     message = stringResource(R.string.subs_matches_failed, load.error.userMessage()),
                     onRetry = onRetry,
+                    modifier = gutter,
                 )
             }
         load is MatchesLoad.Empty ->
@@ -223,12 +242,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.matchesSection(
                     body = stringResource(R.string.subs_matches_empty_body),
                     icon = Icons.Filled.Search,
                     illustration = { AllClearWave(Modifier.widthIn(max = SCENE_MAX_WIDTH)) },
-                    modifier = Modifier.height(EMPTY_HEIGHT),
+                    modifier = gutter.height(EMPTY_HEIGHT),
                 )
             }
         else ->
             items(count = SKELETON_ROWS, key = { "matches-skeleton-$it" }) {
-                SkeletonBlock(Modifier.fillMaxWidth().height(SKELETON_ROW_HEIGHT), DesignTokens.Shape.card)
+                SkeletonBlock(gutter.fillMaxWidth().height(SKELETON_ROW_HEIGHT), DesignTokens.Shape.card)
             }
     }
 }
@@ -240,34 +259,72 @@ private fun SubscriptionHeader(
     now: Instant,
     onPausedChange: (Boolean) -> Unit,
     categoryLabels: Map<String, String>,
+    openGroups: List<FilterField>,
+    onGroupOpen: (FilterField, Boolean) -> Unit,
 ) {
     val paused = pause?.desired ?: subscription.isPaused
-    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-        Text(subscription.name, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        Text(
-            CadenceFormatter.summary(subscription.cadence, subscription.timezone),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column {
+        Column(gutter, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+            Text(subscription.name, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(
-                RelativeTime.untilFire(now, subscription.nextFireAt, paused),
-                style = MaterialTheme.typography.titleMedium,
-                color = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
+                CadenceFormatter.summary(subscription.cadence, subscription.timezone),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PauseSwitch(paused = paused, syncing = pause?.syncing == true, name = subscription.name, onPausedChange = onPausedChange)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    RelativeTime.untilFire(now, subscription.nextFireAt, paused),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                PauseSwitch(paused = paused, syncing = pause?.syncing == true, name = subscription.name, onPausedChange = onPausedChange)
+            }
         }
         FilterField.entries.forEach { field ->
-            val values = subscription.filters[field]
-            ChipCascade(field.label(), if (field == FilterField.Categories) values.map { categoryLabels[it] ?: it } else values)
+            val values =
+                subscription.filters[field].let { raw ->
+                    if (field == FilterField.Categories) raw.map { categoryLabels[it] ?: it } else raw
+                }
+            if (values.isNotEmpty()) FilterGroup(field.label(), values, field in openGroups) { onGroupOpen(field, it) }
+        }
+    }
+}
+
+/** One filter's values: closed it names the first few, open it shows them all as chips. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilterGroup(
+    label: String,
+    values: List<String>,
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+) {
+    val first = values.take(SUMMARY_VALUES).joinToString(", ")
+    val rest = values.size - SUMMARY_VALUES
+    CollapsibleSection(
+        title = label,
+        expanded = open,
+        onExpandedChange = onOpenChange,
+        count = values.size,
+        summary = if (rest > 0) stringResource(R.string.subs_filter_values_more, first, rest) else first,
+    ) {
+        FlowRow(
+            gutter.padding(bottom = DesignTokens.Spacing.s),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+        ) {
+            values.forEachIndexed { index, value -> TagChip(value, Modifier.staggeredEnter(index)) }
         }
     }
 }
 
 @Composable
-private fun MatchesTitle(count: Int) {
-    Column(Modifier.padding(top = DesignTokens.Spacing.m).width(IntrinsicSize.Max)) {
+private fun MatchesTitle(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.padding(top = DesignTokens.Spacing.m).width(IntrinsicSize.Max)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(stringResource(R.string.subs_matches_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             if (count > 0) {
@@ -293,6 +350,8 @@ private fun DetailSkeleton() {
     }
 }
 
+private val gutter = Modifier.padding(horizontal = DesignTokens.Spacing.screen)
+private const val SUMMARY_VALUES = 3
 private val EMPTY_HEIGHT = 340.dp
 private val SCENE_MAX_WIDTH = 360.dp
 private val SKELETON_ROW_HEIGHT = 76.dp

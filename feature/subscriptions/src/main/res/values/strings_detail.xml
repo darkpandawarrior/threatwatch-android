@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="subs_edit">Edit subscription</string>
+    <string name="subs_filter_values_more">%1$s and %2$d more</string>
     <string name="subs_matches_title">Matching stories</string>
     <string name="subs_matches_failed">Couldn\'t load matching stories. %1$s</string>
     <string name="subs_matches_empty_title">No stories match yet</string>
