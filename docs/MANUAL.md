@@ -79,6 +79,7 @@ These are counts of published reports. They are not a risk score.
 
 - One form: name, filters, schedule and time zone. You need a name and at least one filter.
 - Schedules are realtime, hourly, daily, weekly, monthly or yearly; the fields change to match.
+- An hourly schedule follows the local clock: no run at a time the clocks skip, two at a time they repeat.
 - The form says when it would next fire and what the draft would have sent. Both are estimates; the server decides.
 - Saving an edit sends only what changed. What you typed survives rotation and the system closing the app, and leaving
   with unsaved changes asks first.
@@ -89,7 +90,7 @@ These are counts of published reports. They are not a risk score.
 
 ## Subscription detail
 
-The subscription and the stories it matches now load together. If only the matches fail, the subscription stays and
+The subscription and the stories it matches load together. If only the matches fail, the subscription stays and
 the matches section has its own retry. Matches look like the story rows of the feed, later pages load as you scroll,
 and "Active" is written beside the switch when it is on.
 
@@ -98,6 +99,7 @@ and "Active" is written beside the switch when it is on.
 A notification shows the text sent with the push, then up to five story titles a moment later. **Pause subscription**
 pauses it from the notification; a locked phone asks you to unlock first. A lock screen set to hide private content
 shows a generic line.
+At most 24 alerts show at once; a new one takes down the oldest.
 
 Tapping it opens the stories behind that alert, including when the app was closed. The screen shows the time range, how
 late it was sent, the reading time, a link to the subscription, and the stories grouped by category.
@@ -136,6 +138,11 @@ sweep or walking and the numbers still update.
   in, publish a new story now (fake build),
   push token and device id, fire or compose a push, copy diagnostics, test crash reporting, and switch off
   screenshot blocking for demos.
+- **Data size** (in Tools, fake build): the server holds 80, 1,000 or 10,000 stories and 3, 50 or 500 subscriptions. The
+  extra stories are older than the first 80. Pull down on the feed or the subscriptions to load the new size.
+- **Stress run** (in Tools, fake build): a random walk of 200 steps over reads, pause taps, creates, deletes, expired
+  tokens and new stories, with faults on. It passes when nothing threw or hung and every switch matches the server, then
+  deletes what it created and restores the pause states. The same seed makes the same choices, not the same timing.
 - **Requests:** the last 50 requests, secrets redacted, with copy as cURL. Share leaves out bodies and query strings.
 - **Motion:** the watch dial, radar sweep, bars, countdown, check pulse and guard on sample data, with smaller motion
   parts below. **Sketches:** the drawn scenes.

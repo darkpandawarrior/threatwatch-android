@@ -119,6 +119,18 @@ Room, filled by a Paging `RemoteMediator`. A cache under 15 minutes old is shown
 is cached. Rejected: caching searches, because a wrong cached result is worse than an honest error. A story's detail is
 read back only when there is no connection, so a 404 or 5xx is never hidden. A corrupt row is a miss.
 
+### The saved feed keeps the reader's place
+
+Room rewrites the table on every appended page, and Paging then reads the list again. Without placeholders, Paging counts
+the reader's place from the first row it holds and Room counts it from the top of the table, so the row being read left
+the screen. `KeepPlacePagingSource` adds the rows above. Each re-read takes three pages, because with one the rows on a
+tall screen did not all fit in the new window. Rejected: Room's refresh key as it is.
+
+### No limit on pages held
+
+The saved feed once dropped pages past 200 stories (`maxSize`). With pages dropped, the feed screen never settled, so the
+limit is gone. The cost: memory has no fixed cap. The list can grow to the whole saved copy when read offline or back up.
+
 ### Bad timestamps and the subscription cache
 
 A bad story time becomes the epoch so one row cannot blank the list; subscriptions are parsed strictly. There is no
@@ -139,6 +151,9 @@ pull to refresh only, under which the feed claimed to be live while never asking
 battery for a list nobody is reading; and a new endpoint, which the API does not have. Failures double the wait up to
 10 minutes and `Retry-After` is obeyed; a check asked for during that wait runs when it ends. LIVE shows only after an answer less than two intervals old, and never on a
 searched or filtered list, which the check does not read.
+
+No check the app starts on its own begins within 60 seconds of the one before, even one cut off by leaving the app. In a
+long outage the last answer stays old, and a network that dropped and came back used to mean a request on every return.
 
 ### Nothing moves under a reader
 
@@ -227,6 +242,7 @@ One `Mutex` drain per subscription on the app scope: the switch moves at once, t
 flight, and only server answers confirm it. Rejected: sending every tap, and disabling the switch while waiting. A
 failed call goes back to the last confirmed value, not `!enabled`, which is wrong under rapid taps. Spaced taps that end
 where they began can cost two PATCHes. Pause from an alert always sends, since the local copy may be old.
+When a write lands but its reply is lost, the switch can be wrong until the next refresh.
 
 ### PATCH sends only changes
 
@@ -238,6 +254,10 @@ cannot ride along.
 
 Invalid combinations cannot be built; the loose shape exists only in the form's `SubscriptionDraft`. The draft is kept
 as JSON in `SavedStateHandle` and wins over a late load. The next fire preview is a labelled `java.time` estimate.
+
+An hourly time follows the local clock: it runs when the clock shows its minute. A skipped time has no run and a repeated
+time has two, including where the offset changes by part of an hour. Rejected: adding an hour to the last run, which could
+give a time already past. The API does not say what its server does here.
 
 ### A save finishes, and Back waits for it
 
@@ -289,6 +309,11 @@ the service returns.
 The alert lists up to five titles even though the window response gives no marking for them, so a restricted headline
 cannot be held back. They are kept because they are what tells the analyst whether to open the alert. A lock screen set
 to hide private content shows a generic line. [SECURITY.md](SECURITY.md) states the limit.
+
+### At most 24 alerts
+
+Android drops a new notification once an app has 50 showing, which loses the newest. The app takes down its oldest alert
+so that at most 24 show. 24 is a fixed number well under that limit. The app keeps no list of past alerts.
 
 ### Listen only for CLEAR and GREEN
 
@@ -355,6 +380,10 @@ Pure JVM tests where possible; ViewModels use virtual time. `asSnapshot` with `c
 rule, so paging tests use `PagingCollector`. Data tests use in memory Room. UI tests run on Robolectric with Roborazzi
 screenshots, compared locally and not in CI. For the main guards, the guard was removed and the test seen to fail
 ([AI_USAGE.md](AI_USAGE.md#checks-that-can-fail)).
+
+The scale proofs are a separate task, `./gradlew scaleTest`: the classes named `*ScaleTest`, which every other test task
+leaves out. They are long and seeded, and would slow each normal run. CI does not run them. What they measured and do
+not prove is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
 
 ## Assumptions
 

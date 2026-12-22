@@ -77,7 +77,8 @@ console form, and a swipe from Recents by hand.
     `cadence` with the other five keys.
 22. **How `next_fire_at` moves for `realtime`, or while paused, is not stated.** Realtime reads "As it happens" with no
     countdown; paused wins over any value.
-23. **DST gaps and overlaps are not specified.** The preview uses `java.time` rules and is labelled an estimate.
+23. **DST gaps and overlaps are not specified.** The preview uses `java.time` rules and is labelled an estimate. An hourly time runs when the
+    local clock shows its minute, so a skipped time has none and a repeated time has two.
 24. **Day of month stops at 28**, so no monthly send on the 29th to 31st.
 25. **Timestamps have mixed precision.** A bad story time becomes the epoch; a bad subscription time is an error.
 

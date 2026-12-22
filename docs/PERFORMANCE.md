@@ -3,8 +3,7 @@
 ## On a real phone
 
 Galaxy S26 Ultra, Android 17, minified release builds, 22 December 2026. Each row is the build named. `14c9d21` is the
-first with the moving watch dial, radar and subscription screens. The final build is measured separately and its numbers
-are not here yet.
+first with the moving watch dial, radar and subscription screens. This build has not been run on a phone.
 
 | Build | Measure | Result |
 |---|---|---|
@@ -22,6 +21,36 @@ are not here yet.
 
 The last row is a fault: the screen never rested, because each new story woke it for 60 seconds. A story now wakes it
 for 6. That change has not been measured on a phone.
+
+## Scale proofs
+
+Long seeded tests, run with `./gradlew scaleTest`. These results are from commit `1d0bce8` on 22 December 2026, run on a
+Mac: plain JVM and Robolectric. They are not device timings. The third review's fixes were merged after that commit and
+the table has not been measured again.
+
+| Proof | What was done | Result | Seed |
+|---|---|---|---|
+| Paging, `PagingScaleTest` | 10,000 stories served, read down to the 2,000th, back up, again after a restart offline, then to the end, with 12 published while reading | 9,988 saved, 4,064 KB, at most 2,028 rows held, 0 jumps | 6006 |
+| Search, `SearchScaleTest` | 2,000 changing queries with slow replies | 0 stale answers shown | 7007 |
+| Token refresh, `TokenRefreshScaleTest` | 50 rounds of 100 parallel calls | one refresh in each round | 1001 |
+| Pause, `PauseScaleTest` | 1,000 taps with 18 restarts, 38 rejected writes and 125 lost replies | 0 switches wrong after a refresh, 10 wrong before one | 2002 |
+| Subscriptions, `SubscriptionsScaleTest` | 500 on the list screen | 5 rows built, one ticker | 8008 |
+| Cadence, `CadenceScaleTest` | 604 time zones, 175,480 cases | 0 differences between the preview and the fake server | 3003 |
+| Push, `PushScaleTest` | 200 pushes | at most 24 alerts shown | 4004 |
+| Live check, `LiveCheckScaleTest` | 10 days on virtual time | 399 to 802 requests a day, never under 60 s apart | 5005 |
+| Whole app, `GraphWalkScaleTest` | 250 screen steps beside a stress run | no crash | 9009 |
+
+`ScreensScaleTest` also puts 10,000 stories and 500 subscriptions through the real screens. It takes no seed.
+
+What they do not prove:
+
+- Nothing about speed, frames, memory use or battery on a phone. This build has not been run on a device.
+- Nothing about a real backend. The server is the fake one, written for this app, so the cadence result says that two
+  pieces of our own code agree.
+- A seed fixes the choices a walk makes. How replies interleave is real time, so two runs of one seed can differ.
+- The feed has no fixed cap on stories held in memory. It held 2,028 at most here, and can grow to the whole saved copy.
+- A switch can show the wrong state until the next refresh when the reply to a write is lost.
+- CI does not run them.
 
 ## Baseline profile and startup benchmark
 

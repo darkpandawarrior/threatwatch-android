@@ -81,7 +81,7 @@ The app lock gates the screen. **It does not encrypt anything.** The cached stor
 are stored exactly as they are with the lock off, and someone who can read the app's files does not meet it.
 
 It does not stop pushes: alerts are received and posted whatever its state. So the alert text, its Pause action, the
-home screen widget and the Quick Settings tile's count of active subscriptions are all reachable without passing it. If the phone's screen lock is removed, the app opens without
+home screen widget (which shows no titles while the lock is on) and the Quick Settings tile's count of active subscriptions are all reachable without passing it. If the phone's screen lock is removed, the app opens without
 asking, because there is nothing left to ask for.
 
 ## Certificate pinning: how and why it is off

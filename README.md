@@ -138,14 +138,16 @@ CI (`.github/workflows/ci.yml`) runs `assembleDebug`, these tests, `:app:lintFak
 ## Scale proofs
 
 ```
-./gradlew scaleTest                    # every proof, each under a minute
+./gradlew scaleTest                    # every proof
 ./gradlew scaleTest -Pscale.seed=1234  # the same proofs from another seed
 ```
 
 They are the test classes named `*ScaleTest`, and no other test task runs them. They cover token refresh, pause, search,
 paging through 10,000 stories, 500 subscriptions, cadence against the fake server, push, the live check and a random walk
-over the whole app. Each prints its seed and what it measured. CI does not run them. In a debug build of the fake flavor,
-Debug, Tools has "Data size" and "Stress run" to see the same without reading tests.
+over the whole app. Those that draw a seed print it with what they measured; a walk's seed fixes its choices, not its
+timing. CI does not run them. In a debug build of the fake flavor, Debug, Tools has "Data size" and "Stress run" to try
+large data and a random walk on a device.
+Results and limits are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
 
 ## Modules
 

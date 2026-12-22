@@ -35,6 +35,11 @@ AI tools wrote most of the code, tests and documents in this repository. I am re
    the last answered check.
 4. **A redesign that looked still.** I rejected it, and the dial, clock and radar motion followed.
 5. **The guard disappeared** from the feed in a header change and had to be brought back.
+6. **The feed jumped away from the row being read** as the saved list grew. The paging proof over 10,000 stories counted
+   the jumps.
+7. **Alerts and requests had no working ceiling.** Past 50 alerts Android would drop the newest, and a network that
+   dropped and returned during an outage could ask again on every return. The seeded push and live check proofs led to
+   both fixes.
 
 ## Where output was rejected or corrected
 
@@ -66,6 +71,8 @@ Each guard was broken on purpose, by an agent, to see a test fail.
 - Performance of the final build on a phone. The moving screens were measured on build `14c9d21`
   ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); the fix for their not resting was not measured.
 - The final build on a phone at all, including the widget, the dropped push after sign out and the sideways layout.
+- The scale proofs on a device. They ran on a Mac under the JVM and Robolectric
+  ([docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs)).
 - TalkBack walked by hand. Semantics are asserted in UI tests.
 - The undo bug (an undone delete deleting itself again) has no regression test; no Robolectric test could be made to
   fail on it. The fix was checked on an emulator.

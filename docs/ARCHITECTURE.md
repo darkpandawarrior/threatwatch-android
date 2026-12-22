@@ -99,11 +99,22 @@ screen can match them exhaustively. Of the network failures, only 5xx and serial
 The last two rows of the table include Android components that are not strictly UI or data.
 [DECISIONS.md](../DECISIONS.md#module-placement-that-is-not-ideal) says why they sit there.
 
+## The saved feed and its place
+
+The unfiltered, unsearched feed is read from Room, filled by `FeedRemoteMediator`. Each appended page rewrites the table,
+and the list is then read again around the reader, three pages at once. `KeepPlacePagingSource` wraps Room's source to
+count the reader's place from the top of the table, not from the first row held. No page is ever dropped, so the rows held
+have no fixed cap. Filtered and searched lists go to the network and do not use this.
+
+What is saved belongs to one backend, named by the configured base URL. The database has one file per backend and deletes
+any other; the push registration and the widget's titles count only for the backend they came from.
+
 ## The live check
 
 `LiveFeedCheck` (in `:core:data`) is one loop for the whole app, so two checks never run at once. It runs while the app
 is on screen, online and signed in. A check is due 60 seconds after the last answer. Failures double the wait up to 10
-minutes, and a `Retry-After` from the server is obeyed.
+minutes, and a `Retry-After` from the server is obeyed. No check the app starts on its own begins within 60 seconds of
+the one before.
 
 ```mermaid
 flowchart LR
@@ -257,6 +268,7 @@ Once the user has signed out, the service drops the message and the notifier pos
 
 The messaging service posts that alert and returns. `AlertTitlesWorker` then posts it again with the story titles, if it
 is still showing.
+At most 24 alerts show; posting one more takes down the oldest.
 
 The diagram shows the system tray case. Which cases were run on a real phone is in
 [API_NOTES.md](../API_NOTES.md#push-payloads).
@@ -271,7 +283,7 @@ The diagram shows the system tray case. Which cases were run on a real phone is 
 | Subscription creates with no answer | memory (`SubscriptionRepositoryImpl`) | process only |
 | Signed out flag | DataStore | restarts |
 | FCM token and device id | DataStore, sealed with `SecretBox` | restarts, not backup |
-| Feed, remote keys, story detail | Room | restarts |
+| Feed, remote keys, story detail | Room, one file per backend | restarts |
 | Search query, section, editor draft, radar picks | `SavedStateHandle` | rotation and process death |
 | Settings (theme, motion, app lock and so on) | DataStore | restarts |
 | Time of the last answer, waiting stories | `LiveCheck` | process only; the time is restored from the saved feed |
