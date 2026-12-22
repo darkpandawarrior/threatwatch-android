@@ -23,7 +23,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.activity.FullyDrawnReporter
 import androidx.activity.FullyDrawnReporterOwner
 import androidx.activity.compose.LocalFullyDrawnReporterOwner
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -208,6 +210,40 @@ class FeedLayoutTest {
     @Test
     @Config(qualifiers = "w832dp-h384dp-land-mdpi")
     fun inLandscapeAStoryShowsAndTheListScrolls() = aStoryShowsAndTheListScrolls()
+
+    /** A phone on its side with a story pane: the list has a narrow part of a wide, short window. */
+    @Test
+    @Config(qualifiers = "w915dp-h411dp-land-mdpi")
+    fun inANarrowPaneOfAShortWindowTheTitleAndTheSearchHintAreWhole() {
+        val host = rule.setScreen { Box(Modifier.width(345.dp)) { Feed() } }
+        val hint = ApplicationProvider.getApplicationContext<Application>().getString(R.string.feed_search_hint)
+        Variant.entries.forEach { variant ->
+            host.variant = variant
+            rule.waitForIdle()
+            fun laid(text: String) =
+                mutableListOf<TextLayoutResult>()
+                    .also { out -> rule.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(out) } }
+                    .single()
+            assertEquals(1, laid("Threat feed").lineCount, "the title is broken in $variant")
+            assertEquals(false, laid(hint).isLineEllipsized(0), "the search hint is cut in $variant")
+        }
+        rule.captureVariants(host, "feed_sideways_pane")
+    }
+
+    @Test
+    @Config(qualifiers = "w915dp-h411dp-land-mdpi")
+    fun inANarrowPaneOfAShortWindowAStoryShowsAndTheListScrolls() {
+        rule.setScreen { Box(Modifier.width(345.dp)) { Feed() } }.variant = Variant.DarkLarge
+        rule.waitForIdle()
+
+        list().performTouchInput { swipeUp() }
+        list().performTouchInput { swipeUp() }
+        rule.waitForIdle()
+
+        searchBox().assertIsNotDisplayed()
+        val cards = rule.onAllNodesWithTag("feed-story").fetchSemanticsNodes()
+        assertTrue(cards.any { it.boundsInRoot.height >= it.size.height }, "no whole story once the header is gone")
+    }
 
     @Test
     @Config(qualifiers = "w393dp-h400dp-mdpi")

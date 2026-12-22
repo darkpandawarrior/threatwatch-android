@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.NavigationRail
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.EnterTransition
@@ -42,6 +39,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.NavSection
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionsBar
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionsRail
 import io.github.darkpandawarrior.threatwatch.core.designsystem.onboarding.OnboardingDestination
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.StartScreen
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
@@ -58,11 +58,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -139,7 +135,9 @@ fun AppRoot(
     val showSections = destination?.hierarchy?.any { d -> topLevelDestinations.any { d.hasRoute(it.routeClass) } } == true
     // Sideways there is no height to spare for a bar, so the sections go down the side.
     val rail = rememberUsesRail()
-    fun isSelected(top: TopLevel) = destination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true
+    val sections = topLevelDestinations.map { NavSection(stringResource(it.labelRes), it.icon) }
+    fun isSelectedAt(i: Int) = destination?.hierarchy?.any { it.hasRoute(topLevelDestinations[i].routeClass) } == true
+    fun open(i: Int) = navController.navigateTopLevel(topLevelDestinations[i].route)
     val reduced = LocalReducedMotion.current
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatial = motionSpatialSpring<Float>(reduced)
@@ -199,17 +197,7 @@ fun AppRoot(
                     enter = if (reduced) EnterTransition.None else expandHorizontally(motionSpatialSpring(false)),
                     exit = if (reduced) ExitTransition.None else shrinkHorizontally(motionSpatialSpring(false)),
                 ) {
-                    NavigationRail(Modifier.testTag("nav-rail")) {
-                        topLevelDestinations.forEach { top ->
-                            NavigationRailItem(
-                                selected = isSelected(top),
-                                onClick = { navController.navigateTopLevel(top.route) },
-                                icon = { Icon(top.icon, contentDescription = null) },
-                                label = { Text(stringResource(top.labelRes)) },
-                                colors = NavigationRailItemDefaults.colors(selectedIconColor = selectedTeal(), selectedTextColor = selectedTeal()),
-                            )
-                        }
-                    }
+                    SectionsRail(sections, ::isSelectedAt, ::open, Modifier.testTag("nav-rail"))
                 }
                 Scaffold(
                     // The rail has already kept clear of the system bars on its side.
@@ -234,17 +222,7 @@ fun AppRoot(
                                 enter = if (reduced) EnterTransition.None else slideInVertically(motionSpatialSpring(false)) { it },
                                 exit = if (reduced) ExitTransition.None else slideOutVertically(motionSpatialSpring(false)) { it },
                             ) {
-                                NavigationBar(Modifier.testTag("nav-bar")) {
-                                    topLevelDestinations.forEach { top ->
-                                        NavigationBarItem(
-                                            selected = isSelected(top),
-                                            onClick = { navController.navigateTopLevel(top.route) },
-                                            icon = { Icon(top.icon, contentDescription = null) },
-                                            label = { Text(stringResource(top.labelRes)) },
-                                            colors = NavigationBarItemDefaults.colors(selectedIconColor = selectedTeal(), selectedTextColor = selectedTeal()),
-                                        )
-                                    }
-                                }
+                                SectionsBar(sections, ::isSelectedAt, ::open, Modifier.testTag("nav-bar"))
                             }
                         }
                     },
@@ -389,10 +367,6 @@ fun AppRoot(
 }
 
 private const val SPLASH_MAX_MS = 1_500L
-
-/** The section in view: its icon and its name in one colour, as selected is everywhere else. */
-@Composable
-private fun selectedTeal() = MaterialTheme.colorScheme.primary
 
 /** A window this short and this wide is a phone on its side. */
 private val RAIL_BELOW_HEIGHT = 480.dp

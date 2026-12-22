@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -126,6 +127,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
@@ -319,8 +321,16 @@ fun FeedScreen(
                                 textFieldState = textState,
                                 searchBarState = searchBarState,
                                 onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
-                                // One line even at large font sizes, so the box does not grow and push the list down.
-                                placeholder = { Text(stringResource(R.string.feed_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                // One line even at large font sizes, so the box does not grow and push the list down;
+                                // where the words do not fit, they are made smaller rather than cut.
+                                placeholder = {
+                                    Text(
+                                        stringResource(R.string.feed_search_hint),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        autoSize = TextAutoSize.StepBased(minFontSize = HINT_MIN_SIZE, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize),
+                                    )
+                                },
                                 leadingIcon = {
                                     if (searchBarState.currentValue == SearchBarValue.Expanded) {
                                         IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
@@ -371,16 +381,21 @@ fun FeedScreen(
                     }
                     if (short) {
                         CollapsingHeader(header) {
-                            if (isWideWindow()) {
-                                // Sideways there is width to spare and no height: the title and the search box share a row.
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.weight(1f)) { bar(null) }
-                                    searchRow(Modifier.weight(1f))
-                                    onOpenSettings?.let { SettingsButton(it) }
+                            // Sideways there is width to spare and no height, so the title and the search box share a
+                            // row. Judged by this pane, not the window: beside a story the list has only part of it.
+                            BoxWithConstraints {
+                                if (maxWidth >= SHARED_ROW_FROM) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.weight(1f)) { bar(null) }
+                                        searchRow(Modifier.weight(1f))
+                                        onOpenSettings?.let { SettingsButton(it) }
+                                    }
+                                } else {
+                                    Column {
+                                        bar(onOpenSettings)
+                                        searchRow(Modifier.fillMaxWidth())
+                                    }
                                 }
-                            } else {
-                                bar(onOpenSettings)
-                                searchRow(Modifier.fillMaxWidth())
                             }
                             narrowing()
                         }
@@ -1031,12 +1046,15 @@ private fun AppendError(
 
 private val HEADER_HEIGHT = 56.dp
 private val HEADER_BUTTON_ROOM = 48.dp
+private val HINT_MIN_SIZE = 10.sp
 private val MINI_SWEEP = 32.dp
 
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */
 private val SHORT_WINDOW = 600.dp
 private val STATE_MIN_HEIGHT = 240.dp
-private val WIDE_WINDOW = 600.dp
+
+/** A short list at least this wide puts the title and the search box on one row; narrower, each takes its own. */
+private val SHARED_ROW_FROM = 600.dp
 private const val CONTENT_DAY = "day"
 private const val CONTENT_STORY = "story"
 private const val RESTORE_TIMEOUT_MS = 10_000L
@@ -1057,9 +1075,6 @@ private const val SECONDS_PER_MINUTE = 60L
 private const val SECONDS_PER_HOUR = 3_600L
 
 /** Room for two things side by side: a phone on its side, not half a split screen. */
-@Composable
-private fun isWideWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= WIDE_WINDOW
-
 @Composable
 private fun isShortWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < SHORT_WINDOW
 

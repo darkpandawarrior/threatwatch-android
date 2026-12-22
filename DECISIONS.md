@@ -232,9 +232,12 @@ with AND and match almost nothing.
 
 ### A phone on its side gets a rail
 
-In a window under 480dp high and at least 600dp wide the bottom bar becomes a navigation rail, the title shares a row
-with the search box and the newest story is a plain row. With the portrait layout only the top edge of the first story
-showed.
+In a window under 480dp high and at least 600dp wide the bottom bar becomes a navigation rail and the newest story is a
+plain row. With the portrait layout only the top edge of the first story showed. The title shares a row with the search
+box only where the list itself is at least 600dp wide: beside a story it is not, and a shared row cut both.
+
+A section name that does not fit under its icon is made smaller instead of broken in two, so at large text
+"Subscriptions" stays small while the others grow. Rejected: a shorter name for the tab than for the screen.
 
 ## Subscriptions and editor
 
