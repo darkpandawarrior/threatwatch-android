@@ -2,8 +2,15 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import android.app.Application
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
 import androidx.activity.FullyDrawnReporter
 import androidx.activity.FullyDrawnReporterOwner
@@ -39,6 +46,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestThem
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataException
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.testing.card
 import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
@@ -46,6 +54,7 @@ import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.pagingItemsOf
 import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
 import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -83,6 +92,39 @@ class FeedLayoutTest {
     private var refresh by mutableStateOf<LoadState>(LoadState.NotLoading(true))
     private var stories by mutableStateOf(rows)
     private var savedAt by mutableStateOf<Instant?>(null)
+    private var section by mutableStateOf<String?>(null)
+    private var filters by mutableStateOf(FeedFilters())
+
+    /** The list the server answers with once the reader has asked for something else. */
+    private val other: List<FeedRow> =
+        listOf<FeedRow>(FeedRow.Day(day)) + List(12) { FeedRow.Story(card("n$it").copy(publishedAt = now.minusSeconds(3_600)), day) }
+
+    /** One paged list for the life of the screen, as the ViewModel gives it, with what it holds replaced. */
+    private val pages = MutableStateFlow(PagingData.from(rows))
+
+    @Composable
+    private fun NarrowableFeed() =
+        FeedScreen(
+            items = pages.collectAsLazyPagingItems(),
+            initialQuery = "",
+            total = 80,
+            offlineSince = null,
+            sections = sections,
+            selectedSection = section,
+            onQueryChange = {},
+            onSectionSelected = {
+                section = it
+                pages.value = PagingData.from(other)
+            },
+            filters = filters,
+            onFiltersChange = {
+                filters = it
+                pages.value = PagingData.from(other)
+            },
+            onRetrySections = {},
+            onOpenStory = {},
+            now = { now },
+        )
 
     @Composable
     private fun Feed() =
@@ -111,6 +153,8 @@ class FeedLayoutTest {
         }
 
     private fun list() = rule.onNode(hasScrollToIndexAction())
+
+    private fun stories() = rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("feed-story")))
 
     private fun title() = rule.onNodeWithText("Threat feed")
 
@@ -262,6 +306,51 @@ class FeedLayoutTest {
         rule.waitForIdle()
 
         rule.onNodeWithTag("watch-dial").assertIsNotDisplayed()
+        assertEquals(reading, onScreen())
+    }
+
+    @Test
+    fun aSectionChosenFromDownTheListStartsAtItsTop() {
+        rule.setScreen { NarrowableFeed() }
+        rule.waitForIdle()
+        stories().performScrollToIndex(15)
+        rule.waitForIdle()
+
+        rule.onNode(hasText("Ransomware Activity") and isSelectable()).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Title n0").assertIsDisplayed()
+        rule.onNodeWithText("Today").assertIsDisplayed()
+    }
+
+    @Test
+    fun filtersChangedFromDownTheListStartItsTop() {
+        filters = FeedFilters(ransomware = true)
+        rule.setScreen { NarrowableFeed() }
+        rule.waitForIdle()
+        stories().performScrollToIndex(15)
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Clear all").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Title n0").assertIsDisplayed()
+    }
+
+    /** Coming back from a story, a rotation or a death of the process is not a change: the place is kept. */
+    @Test
+    fun aNarrowedListComesBackWhereItWas() {
+        section = "ransomware_activity"
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent { TestTheme { NarrowableFeed() } }
+        rule.waitForIdle()
+        stories().performScrollToIndex(12)
+        rule.waitForIdle()
+        val reading = onScreen()
+
+        restoration.emulateSavedInstanceStateRestore()
+        rule.waitForIdle()
+
         assertEquals(reading, onScreen())
     }
 

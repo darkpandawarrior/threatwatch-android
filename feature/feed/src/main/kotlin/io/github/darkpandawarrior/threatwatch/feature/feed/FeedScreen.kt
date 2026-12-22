@@ -20,6 +20,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalRedu
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionEffectsSpring
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -252,6 +253,20 @@ fun FeedScreen(
     val short = isShortWindow()
     val header = rememberSaveable(saver = HeaderCollapse.Saver) { HeaderCollapse() }
 
+    // A list the reader asks for starts at its top. What the lists show is saved, so coming back to the same
+    // one (from a story, a rotation, a death of the process) is no change and keeps the place.
+    val searchListState = rememberLazyListState()
+    val wanted = "$selectedSection|${queryText.trim()}|${FeedFiltersCodec.encode(filters)}"
+    var shown by rememberSaveable { mutableStateOf(wanted) }
+    SideEffect {
+        if (shown != wanted) {
+            shown = wanted
+            listState.requestScrollToItem(0)
+            searchListState.requestScrollToItem(0)
+            header.fraction = 0f
+        }
+    }
+
     val refresh = items.loadState.refresh
     // A reload that failed is made good by a check that has answered since: the plain feed is current again.
     val successAtReload = remember(refresh) { live.lastSuccessAt }
@@ -367,7 +382,7 @@ fun FeedScreen(
                             filtered = !filters.isEmpty,
                             collapsedDays = collapsedDays,
                             offlineSince = offlineSince,
-                            listState = rememberLazyListState(),
+                            listState = searchListState,
                             onClearSearch = { textState.clearText() },
                             onClearFilters = { onFiltersChange(FeedFilters()) },
                             onToggleDay = onToggleDay,
@@ -900,7 +915,8 @@ private fun restoringScroll(
     var done by remember { mutableStateOf(target == 0) }
     if (done) return false
     val append = items.loadState.append
-    val restoring = items.itemCount in 1..target && append !is LoadState.Error && !append.endOfPaginationReached
+    // A list sent back to its top while this waits has no place left to restore.
+    val restoring = items.itemCount in 1..target && listState.firstVisibleItemIndex > 0 && append !is LoadState.Error && !append.endOfPaginationReached
     if (restoring) {
         LaunchedEffect(items.itemCount) { if (items.itemCount > 0) items[items.itemCount - 1] }
         // A page that never comes must not leave the screen loading for good.
