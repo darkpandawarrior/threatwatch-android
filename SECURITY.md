@@ -1,6 +1,6 @@
 # Security
 
-A short threat model for the app and what it does about each threat. The last column of the threat table names the
+A threat model for the app and what it does about each threat. The last column of the threat table names the
 test or check behind each control. Things the app does not do are under "Out of scope".
 
 ## Assets
@@ -32,12 +32,15 @@ test or check behind each control. Things the app does not do are under "Out of 
 | **Someone holding the unlocked phone** opens the app | optional app lock, off by default: biometrics or the screen lock on a new process and after a chosen time in the background, and the app's card in Recents is blanked (before Android 13 with `FLAG_SECURE`, which also blocks screenshots). See "What the app lock does not do". | `AppLockTest`, `MainActivityScreenTest`, `ScreenProtectionTest` |
 | **Advertising access** added by a library | the three advertising permissions Firebase Analytics brings are removed in the manifest and ad ID collection is off; every remaining permission is listed with its reason on the "Privacy and permissions" page | `ManifestPolicyTest` (merged release manifest) |
 | Intent hijack of notification taps | every `PendingIntent` must carry `FLAG_IMMUTABLE` | `ManifestPolicyTest` source scan; lint `UnspecifiedImmutableFlag` is an error |
-| **Log leakage** | HTTP console logging only when the APK is debuggable, headers only with `Authorization` redacted, so no body and no push token reaches logcat; the debug console's request log stays in memory, keeps headers and bodies only in a build that has the console, with tokens blanked, and sharing it sends status, timing, method, path and redacted headers, never a body; R8 deletes `Log.v/d/i` in release; a story cache that cannot be read or written is reported by endpoint and exception type only, never the decoder's message, which can quote the story; crash report custom keys are limited to `backend`, `screen`, `subscription_id`, `last_http_status`, `endpoint` and `error`, and the user id is an anonymous install id | `ManifestPolicyTest` (log stripping), `CrashReportKeysTest`, `AllowListedErrorReporterTest`, `DebugToolsTest` (shared log) |
-| **Reverse engineering** | R8 minify + obfuscate + shrink in release, full mode (AGP default; the opt-out property is banned by test), minimal keep rules | `ManifestPolicyTest` |
+| **Log leakage** | HTTP console logging only when the APK is debuggable, headers only with `Authorization` redacted, so no body and no push token reaches logcat; the debug console's request log stays in memory, keeps headers and bodies only in a build that has the console, with tokens blanked, and sharing it sends status, timing, method, path and redacted headers, never a body; R8 deletes `Log.v/d/i` in release; a story cache that cannot be read or written is reported by endpoint and exception type only, never the decoder's message, which can quote the story; crash report custom keys are limited to `backend`, `screen`, `subscription_id`, `last_http_status`, `endpoint` and `error`, and the user id is an anonymous install id | `ManifestPolicyTest` (log stripping), `CrashReportKeysTest`, `AllowListedErrorReporterTest`, `RequestLogTest` (console log), `DebugToolsTest` (shared log) |
+| **Reverse engineering** | R8 minify + obfuscate + shrink in release, full mode (AGP default; the opt-out property is banned by test), minimal keep rules. It slows reading the code and is not a security boundary | `ManifestPolicyTest` |
 | Dependency or build drift weakening any of the above | the policy tests read the real manifest, XML configs, proguard file and Gradle files; security-category lint checks are errors | `./gradlew :app:testFakeDebugUnitTest :app:lintFakeDebug` (both in CI) |
 
 Limits of the sign-out rows:
 
+- Sign-out is a button on the debug screen only, so a live release has none.
+- Sign-out does not delete the database. Cached feed rows and opened stories, TLP:RED included, stay until the app's
+  data is cleared (`SessionActions.kt`; `StoryDetailDao` has no delete).
 - If a registration is still in flight when the five seconds are up, the app revokes it after it lands, with the
   token of the ended session. That wait is held in memory. If the process dies first, the server keeps the device.
 - A sign-out while offline does not revoke, and nothing retries it later. The server keeps sending and the app drops
@@ -145,10 +148,11 @@ refuse a system-trusted but wrong certificate.
   `setUserAuthenticationRequired` would make the data unreadable without the user, but the access token and the
   push path have to work while the app is closed.
 - **Encrypting the local database.** The cached stories are server data that the user is already allowed to
-  read, and the app's sandbox plus no-backup rules protect them at rest. SQLCipher would add a dependency
+  read. The app's sandbox and no-backup rules keep them from other apps and backups, not from someone who can
+  read the app's files. SQLCipher would add a dependency
   and a key-management story for a modest gain. This includes restricted stories: any story
-  you open, TLP:RED included, is cached unencrypted. Skipping the cache for restricted markings, or encrypting it, is the
-  next step.
+  you open, TLP:RED included, is cached unencrypted and is not deleted at sign-out. Deleting the cache at sign-out,
+  and skipping or encrypting it for restricted markings, are the next steps.
 - **Gradle dependency verification.** There is no `verification-metadata.xml`, so library and plugin downloads are not
   checked against recorded checksums or signatures. Versions are fixed in `gradle/libs.versions.toml`, the Gradle
   distribution is checked by SHA-256 and CI pins its actions by commit. Recording the checksums is the next step.

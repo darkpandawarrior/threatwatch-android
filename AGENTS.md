@@ -17,7 +17,7 @@ All Gradle commands need JDK 17 and the Android SDK (compileSdk 37.1). No build 
 |---|---|---|
 | Build | `./gradlew assembleDebug` | nothing |
 | Run | `./gradlew installFakeDebug` | a device or emulator |
-| All tests | `./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test` | nothing |
+| Unit tests | `./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test` | nothing |
 | One test, Android module | `./gradlew :feature:feed:testDebugUnitTest --tests '*FeedViewModelTest'` | nothing |
 | One test, JVM module | `./gradlew :core:domain:test --tests '*DiffTest'` | nothing |
 | One test, app | `./gradlew :app:testFakeDebugUnitTest --tests '*ManifestPolicyTest'` | nothing |
@@ -57,16 +57,19 @@ Paths are under `src/main/kotlin/`; `...` stands for the package folders.
 - Paging: `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `KeepPlacePagingSource.kt`.
 - Live check: `core/data/.../live/LiveFeedCheck.kt`, `core/domain/.../LiveCheck.kt`.
 - Pause: `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt`.
-- Editor and PATCH: `SubscriptionEditorViewModel.kt`, `EditorDraft.kt`, `core/domain/.../SubscriptionDraft.kt`,
+- Editor and PATCH: `feature/subscriptions/.../SubscriptionEditorViewModel.kt`, `EditorDraft.kt`, `core/domain/.../SubscriptionDraft.kt`,
   `SubscriptionPatch.kt`, `core/data/.../subscription/SubscriptionWire.kt`.
-- Push, message to screen: `ThreatWatchMessagingService.kt`, `PushContent.kt`, `AlertNotifier.kt`,
-  `AlertTitlesWorker.kt`, `AlertLinks.kt`, `PushTarget.kt`, `AlertNavigation.kt`, `AlertsViewModel.kt`.
+- Push, message to screen, in order: `app/.../push/ThreatWatchMessagingService.kt`,
+  `core/data/.../push/PushContent.kt`, `AlertNotifier.kt`, `AlertTitlesWorker.kt`; on tap `app/.../MainActivity.kt`,
+  `core/data/.../push/AlertLinks.kt`, `core/security/.../PushTarget.kt`, `core/domain/.../AlertTarget.kt` (holds
+  `AlertLinkBus`), `app/.../ShellViewModel.kt`, `AppRoot.kt`, `AlertNavigation.kt`,
+  `feature/alerts/.../AlertsViewModel.kt`.
 - Fake backend: `core/network-fake/.../FakeBackend.kt`, `FakeDispatcher.kt`, `FakeStore.kt`, `FakeSeed.kt`,
   `FakeAuth.kt`; its controls are `core/network/.../BackendControls.kt`.
 - Crash reporting: `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt`,
-  `FirebaseCrashSink.kt`, `CrashContext.kt`.
+  `app/.../push/FirebaseCrashSink.kt`, `app/.../CrashContext.kt`.
 - App lock and TLP: `app/.../lock/AppLock.kt`, `core/security/.../SecurityPolicy.kt`, `SecureWindow.kt`,
-  `TlpSharing.kt`, `SensitiveStory.kt`, `WidgetStories.kt`.
+  `TlpSharing.kt`, `feature/story/.../SensitiveStory.kt`, `app/.../widget/WidgetStories.kt`.
 
 ## Invariants
 
@@ -74,16 +77,16 @@ Keep each rule. Run the named test after a change near it.
 
 | Rule | Guard |
 |---|---|
-| Parallel 401 responses cause one token refresh, and a request retries once | `TokenAuthenticatorConcurrencyTest` |
+| Parallel 401 responses cause one token refresh when the source issues a new token, and a request retries once | `TokenAuthenticatorConcurrencyTest` |
 | Results of an older search never replace results of a newer one | `FeedViewModelTest` |
-| After rapid pause taps, the switch and the server agree | `PauseCoordinatorTest` |
+| After rapid pause taps, the switch and the server agree; a lost reply can break this until a refresh | `PauseCoordinatorTest` |
 | A PATCH holds only changed fields, and the editor never sends `is_paused` | `DiffTest`, `SubscriptionWireTest` |
 | Features stay independent; `:core:model` and `:core:domain` import no Android | `ModuleBoundaryTest` |
 | Push and alert links accept canonical UUIDs only | `PushTargetTest`, `AlertLinksTest` |
 | Immutable `PendingIntent`, no `WebView`, only the listed exported components | `ManifestPolicyTest` |
 | Crash reports carry only allow-listed keys | `CrashReportKeysTest`, `AllowListedErrorReporterTest` |
 | AMBER, RED and unknown stories block screenshots and limit Share | `SecurityPolicyTest`, `StoryDetailSecureWindowTest`, `TlpSharingTest` |
-| The widget shows only CLEAR and GREEN stories | `WidgetStoriesTest`, `NewsRepositoryCacheTest` |
+| The widget shows only CLEAR and GREEN stories | `NewsRepositoryCacheTest` |
 | No alert shows after sign-out | `MessagingServiceTest`, `AlertNotifierTest` |
 | Fake builds have the debug menu; a live release does not | `DebugMenuTest` |
 | The `live` APK holds no fake server code | no test; compare `./gradlew :app:dependencies` for both flavors |
@@ -110,7 +113,10 @@ Keep each rule. Run the named test after a change near it.
 ## Known limits
 
 - Nothing has run against a real backend ([API_NOTES.md](API_NOTES.md)).
-- A live build cannot get a new access token ([README.md](README.md#fake-and-live-flavors)).
+- A live build cannot get a new access token ([README.md](README.md#fake-and-live-flavors)). Its token source
+  returns the same token, so queued 401s each call it again.
+- A live release has no sign-out button, because it has no debug screen.
+- Sign-out does not delete cached stories ([SECURITY.md](SECURITY.md#out-of-scope-and-why)).
 - TalkBack, some push cases and the newest builds have not run on a phone
   ([not verified](AI_USAGE.md#not-verified)).
 - CI has not run on GitHub yet, and it compares no pictures ([guide, row O6](docs/REVIEWER_GUIDE.md#optional)).

@@ -95,7 +95,8 @@ flowchart LR
 ```
 
 ViewModels expose `StateFlow`, and the lists are `PagingData` flows. Errors travel as `Outcome.Failure(DataError)`, not as exceptions, so the
-screen can match them exhaustively. Of the network failures, only 5xx and serialization errors go to `ErrorReporter`.
+screen can match them exhaustively. Of the network failures, the repositories send only 5xx and serialization errors to
+`ErrorReporter`; device registration also reports when it gives up, whatever the error.
 
 The last two rows of the table include Android components that are not strictly UI or data.
 [DECISIONS.md](../DECISIONS.md#module-placement-that-is-not-ideal) says why they sit there.
@@ -245,7 +246,7 @@ sequenceDiagram
     participant AS as :feature:alerts
     participant Srv as Server
 
-    FCM->>Sys: notification message (app in background, shown by the system)
+    FCM->>Sys: notification message (app in background, shown by the Firebase SDK)
     U->>Sys: tap
     Sys->>MA: launcher intent, data map as extras (onCreate, savedInstanceState null)
     MA->>AL: from(intent): data link first, then extras

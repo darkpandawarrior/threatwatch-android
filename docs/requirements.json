@@ -201,10 +201,11 @@
       ],
       "tests": [
         "FakeAuthAndControlsTest",
-        "DebugViewModelTest"
+        "DebugViewModelTest",
+        "DebugControlsTest"
       ],
       "commands": [
-        "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeAuthAndControlsTest' :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
+        "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeAuthAndControlsTest' :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest' --tests '*.DebugControlsTest'"
       ],
       "limits": [
         "The controls act on the fake backend only."
@@ -312,10 +313,11 @@
       ],
       "tests": [
         "StoryDetailViewModelTest",
-        "ExternalLinksTest"
+        "ExternalLinksTest",
+        "StoryDetailScreenTest"
       ],
       "commands": [
-        "./gradlew :feature:story:testDebugUnitTest --tests '*.StoryDetailViewModelTest' :core:security:testDebugUnitTest --tests '*.ExternalLinksTest'"
+        "./gradlew :feature:story:testDebugUnitTest --tests '*.StoryDetailViewModelTest' --tests '*.StoryDetailScreenTest' :core:security:testDebugUnitTest --tests '*.ExternalLinksTest'"
       ],
       "limits": [
         "Only https links with a real host open."
@@ -571,10 +573,11 @@
         "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/push/NotificationChannelManager.kt"
       ],
       "tests": [
-        "PushPolicyTest"
+        "MessagingServiceTest",
+        "AlertNotifierTest"
       ],
       "commands": [
-        "./gradlew :app:testFakeDebugUnitTest --tests '*.PushPolicyTest'"
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.MessagingServiceTest' :core:data:testDebugUnitTest --tests '*.AlertNotifierTest'"
       ],
       "limits": []
     },
@@ -592,10 +595,12 @@
         "AlertLinksTest",
         "AlertLinkBusTest",
         "MessagingServiceTest",
-        "PushScaleTest"
+        "PushScaleTest",
+        "MainActivityLaunchTest",
+        "AlertNavigationTest"
       ],
       "commands": [
-        "./gradlew :core:security:testDebugUnitTest --tests '*.PushTargetTest' :core:data:testDebugUnitTest --tests '*.AlertLinksTest' :core:domain:test --tests '*.AlertLinkBusTest' :app:testFakeDebugUnitTest --tests '*.MessagingServiceTest'",
+        "./gradlew :core:security:testDebugUnitTest --tests '*.PushTargetTest' :core:data:testDebugUnitTest --tests '*.AlertLinksTest' :core:domain:test --tests '*.AlertLinkBusTest' :app:testFakeDebugUnitTest --tests '*.MessagingServiceTest' --tests '*.MainActivityLaunchTest' --tests '*.AlertNavigationTest'",
         "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.PushScaleTest'"
       ],
       "limits": [
@@ -613,10 +618,11 @@
         "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/BackendControls.kt"
       ],
       "tests": [
-        "DebugViewModelTest"
+        "DebugViewModelTest",
+        "DebugControlsTest"
       ],
       "commands": [
-        "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
+        "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest' --tests '*.DebugControlsTest'"
       ],
       "limits": [
         "The debug controls of the release build have not run on a phone."
@@ -625,7 +631,7 @@
     {
       "id": "D2",
       "requirement": "The FCM token and device id are shown and can be copied",
-      "status": "Done",
+      "status": "Built",
       "code": [
         "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/ToolsSection.kt"
       ],
@@ -635,7 +641,9 @@
       "commands": [
         "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
       ],
-      "limits": []
+      "limits": [
+        "No test checks that either value is shown or copied."
+      ]
     },
     {
       "id": "D3",
@@ -713,7 +721,7 @@
       ],
       "tests": [],
       "commands": [
-        "grep -rn 'collectAsState' --include=*.kt app feature core"
+        "grep -rnw 'collectAsState' --include=*.kt app feature core"
       ],
       "limits": [
         "The home screen widget uses collectAsState, because it has no lifecycle.",
@@ -903,7 +911,7 @@
     {
       "id": "X2",
       "requirement": "Intro, help and manual",
-      "status": "Done",
+      "status": "Built",
       "code": [
         "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/onboarding/OnboardingScreen.kt",
         "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/component/HelpSheet.kt",
@@ -917,7 +925,8 @@
         "./gradlew :core:uitest:testDebugUnitTest --tests '*.OnboardingScreenTest' --tests '*.SettingsScreenTest'"
       ],
       "limits": [
-        "Help is on the story, subscription and debug screens only."
+        "Help is on the story, subscription and debug screens only.",
+        "No test opens a help sheet."
       ]
     },
     {

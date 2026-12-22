@@ -62,7 +62,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | F4 | Subscription changes live for the process | `core/network-fake/.../FakeStore.kt` | `FakeSubscriptionsTest` | Done |
 | F5 | Seeded push window with fixed ids, in README | `FakeSeed.kt` | README section ["Send a test push"](../README.md#send-a-test-push) | Done |
 | F6 | Configurable latency | `core/network/.../BackendControls.kt` (`BackendConfig.latencyMs`) | `FakeAuthAndControlsTest`, `DebugViewModelTest` | Done; the slider is on the debug console |
-| F7 | Trigger 401, 500, timeout from a debug screen | `BackendControls.kt` (`FailureMode`, `FailureScope`) | `FakeAuthAndControlsTest`, `DebugViewModelTest` | Done; the failure mode buttons are on the debug console |
+| F7 | Trigger 401, 500, timeout from a debug screen | `BackendControls.kt` (`FailureMode`, `FailureScope`) | `FakeAuthAndControlsTest`, `DebugViewModelTest`, `DebugControlsTest` | Done; the failure mode buttons are on the debug console |
 | F8 | Real backend by variant or config | `app/build.gradle.kts` (flavors), `app/src/live/.../LiveBackendModule.kt` | `:app:dependencies` for the live flavor lists no fake module | Done |
 
 ### Screens
@@ -73,9 +73,9 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | S2 | Filter by section | `FeedViewModel.kt` | `FeedViewModelTest` | Done |
 | S3 | Debounced search, older never replaces newer | `FeedViewModel.kt` | `FeedViewModelTest` (one request per burst, slow old query is dropped), `SearchScaleTest` | Done |
 | S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; `FeedLayoutTest` pulls an empty and a failed feed | Done; no test pulls a list that has stories |
-| S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest` | Done |
+| S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest`, `StoryDetailScreenTest` | Done |
 | S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest`, `DueRunCheckTest` (a passed next run is read again), `SubscriptionsScaleTest`, `CadenceScaleTest` | Done |
-| S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done |
+| S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done; after a lost reply the switch can be wrong until a refresh |
 | S8 | Delete with undo | `feature/subscriptions/.../SwipeDeleteBox.kt`, `SubscriptionsViewModel.kt` | `SubscriptionsViewModelTest` (virtual time), `UndoTimeoutTest` (accessibility timeout) | Done |
 | S9 | Create and edit: name, filters, cadence, timezone, categories from filter-options | `SubscriptionEditorViewModel.kt`, `SubscriptionEditorScreen.kt` | `SubscriptionEditorViewModelTest`, `EditorScreenTest` | Done |
 | S10 | Cadence fields follow the rules, only valid combinations | `core/model/.../Cadence.kt`, `core/domain/.../SubscriptionDraft.kt`, `CadenceEditor.kt` | `CadenceTest`, `SubscriptionDraftTest`, `EditorPureTest`, `CadenceScaleTest` | Done |
@@ -92,10 +92,10 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | P2 | Registration survives teardown | `DeviceWorkers.kt` (unique WorkManager work) | `DeviceRunnerTest` | Done; Hilt WorkManager is wired in the application class |
 | P3 | Token before sign in registers once signed in | `DeviceRegistrar.kt` | `DeviceRegistrarTest` | Done |
 | P4 | Android 13 permission, including denial | `core/designsystem/.../permission/NotificationPermissionState.kt`, `OnboardingScreen.kt` | `NotificationPermissionStateTest`, `OnboardingScreenTest` (allow, denied and granted paths) | Done; denial never blocks the intro |
-| P5 | Notification channels | `core/data/.../push/NotificationChannelManager.kt` | `PushPolicyTest` keeps the manifest default channel equal to the one created | Done |
-| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `PushScaleTest` (200 pushes) | Done; on a phone, a data message (`6892dd3`) and a notification message (`9f4880f`) sent to a closed app opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
-| D1 | Debug: latency, force 401, 500, timeout | `feature/debug/.../DebugScreen.kt`, `BackendControls.kt` | `DebugViewModelTest` | Done |
-| D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugViewModelTest` | Done |
+| P5 | Notification channels | `core/data/.../push/NotificationChannelManager.kt` | `MessagingServiceTest` (the channel is created), `AlertNotifierTest` (the declared channels) | Done |
+| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `MainActivityLaunchTest`, `AlertNavigationTest`, `PushScaleTest` (200 pushes) | Done; on a phone, a data message (`6892dd3`) and a notification message (`9f4880f`) sent to a closed app opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
+| D1 | Debug: latency, force 401, 500, timeout | `feature/debug/.../DebugScreen.kt`, `BackendControls.kt` | `DebugViewModelTest`, `DebugControlsTest` | Done |
+| D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugViewModelTest` | Built; no test checks that either value is shown or copied |
 | D3 | Debug: force test crash | `DebugViewModel.crashNow()`, asks for confirmation first | `DebugViewModelTest`; a fatal and a non-fatal arrived in the Crashlytics console | Done |
 | D4 | Debug, fake flavor: data size and a seeded stress run | `feature/debug/.../ScaleCards.kt`, `StressRun.kt` | `StressRunTest`, `DebugControlsTest` | Done; run on an [emulator](#on-an-emulator), not on a phone |
 
@@ -126,7 +126,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | # | Requirement | Where | Proof | Status |
 |---|---|---|---|---|
 | X1 | Motion, reduced motion respected | `core/designsystem/.../live/MotionClock.kt`, `WatchDial.kt`, `sketch/*` | `MotionClockTest`, `WatchGuardTest`, `PoseTest`; how it looks is checked by eye | Built |
-| X2 | Intro, help, manual | `onboarding/OnboardingScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest` | Done; help is on the story, subscription and debug screens |
+| X2 | Intro, help, manual | `onboarding/OnboardingScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest` | Built; no test opens a help sheet. Help is on the story, subscription and debug screens |
 | X3 | Feed checks for new stories and says how current it is | `core/data/.../live/LiveFeedCheck.kt`, `feature/feed/.../HeroStatus.kt` | `LiveFeedCheckTest`, `HeroStatusTest`, `FeedLiveTest`, `LiveCheckScaleTest` | Done |
 | X4 | Radar | `core/domain/.../insight/Standout.kt`, `feature/insights` | `StandoutTest`, `RadarViewModelTest` | Done |
 | X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; app lock, tile and Share ran on an [emulator](#on-an-emulator), not on a phone; Listen ran on a [phone](#on-a-phone) with the volume at 0, so the voice was not heard |

@@ -5,7 +5,8 @@ import io.github.darkpandawarrior.threatwatch.core.security.CrashReportKeys
 /**
  * Where non-fatal problems and crash context go. For API calls the repositories call [recordNonFatal] only on
  * a 5xx or a body that no longer matches the DTO ([ServerErrorException], [ContractBreakException]); a failed
- * story cache read or write is recorded too, as a [StoryCacheException]. Crashlytics lives in `:app`, and
+ * story cache read or write is recorded too, as a [StoryCacheException], and device registration records one when
+ * it gives up, whatever the error. Crashlytics lives in `:app`, and
  * [NoOpErrorReporter] serves tests.
  *
  * [setKey], [setUserId] and [log] describe the session a crash happened in. Keys are limited to the allow list

@@ -48,9 +48,8 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- The home-screen widget. A widget host must be able to send it APPWIDGET_UPDATE, so it is the app's second
-             exported component; it takes no data from the sender (it only re-reads the saved feed), and ManifestPolicyTest
-             pins it as the only other exported component. -->
+        <!-- The home-screen widget. A widget host must be able to send it APPWIDGET_UPDATE, so it is exported; it takes no data from the sender (it only re-reads the saved feed), and ManifestPolicyTest
+             pins the exported set. -->
         <receiver
             android:name=".widget.ThreatsWidgetReceiver"
             android:exported="true"
@@ -71,7 +70,7 @@
             </intent-filter>
         </service>
 
-        <!-- A notification-payload push is shown by the system while the app is in the background, without
+        <!-- A notification-payload push is shown by the Firebase SDK while the app is in the background, without
              running our code, so it needs a channel that already exists: ThreatWatchApp creates it on start. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
