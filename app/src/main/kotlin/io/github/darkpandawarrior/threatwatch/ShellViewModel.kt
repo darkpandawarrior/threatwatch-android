@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.darkpandawarrior.threatwatch.core.data.ErrorReporter
 import io.github.darkpandawarrior.threatwatch.core.data.push.NotificationPermissionPrefs
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertLinkBus
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
@@ -39,6 +40,7 @@ class ShellViewModel
         private val crashContext: CrashContext,
         private val settings: AppSettings,
         private val appLock: AppLock,
+        private val reporter: ErrorReporter,
         news: NewsRepository,
         session: SessionManager,
     ) : ViewModel() {
@@ -164,6 +166,9 @@ class ShellViewModel
         ) = crashContext.onDestination(route, args)
 
         fun onAlertOpened(target: AlertTarget) = alertLinks.consume(target)
+
+        /** A filtered list opened from a route it cannot read is a bug; the screen goes back and this records it. */
+        fun onUnreadableFilters() = reporter.recordNonFatal(IllegalStateException("Unreadable filtered feed route"))
 
         fun onNotificationPermissionRequested() {
             viewModelScope.launch { permissionPrefs.markRequested() }

@@ -270,7 +270,7 @@ fun AppRoot(
                                 onOpenSubscription = navController::openSubscription,
                             )
                         }
-                        filteredFeedGraph(navController)
+                        filteredFeedGraph(navController, shell::onUnreadableFilters)
                         composable<RadarRoute> {
                             RadarDestination(
                                 onOpenValue = navController::openFiltered,

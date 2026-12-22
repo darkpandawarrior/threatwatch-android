@@ -45,7 +45,10 @@ internal fun NavController.openSubscriptions() {
     navigate(SubscriptionsRoute) { popUpTo(graph.findStartDestination().id) }
 }
 
-internal fun NavGraphBuilder.filteredFeedGraph(navController: NavController) {
+internal fun NavGraphBuilder.filteredFeedGraph(
+    navController: NavController,
+    onUnreadableFilters: () -> Unit = {},
+) {
     composable<FilteredFeedRoute> {
         FilteredFeedDestination(
             onBack = { navController.navigateUp() },
@@ -53,6 +56,7 @@ internal fun NavGraphBuilder.filteredFeedGraph(navController: NavController) {
                 navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
             },
             onWatch = navController::openWatch,
+            onUnreadableFilters = onUnreadableFilters,
         )
     }
 }
