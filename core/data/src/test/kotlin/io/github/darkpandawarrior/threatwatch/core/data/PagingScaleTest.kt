@@ -10,6 +10,7 @@ import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlInterceptor
 import io.github.darkpandawarrior.threatwatch.core.network.FailureMode
 import io.github.darkpandawarrior.threatwatch.core.network.FailureScope
 import io.github.darkpandawarrior.threatwatch.core.network.NetworkFactory
+import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AuthInterceptor
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
@@ -78,7 +79,7 @@ class PagingScaleTest {
         app.deleteDatabase(DATABASE)
     }
 
-    private fun repository(database: ThreatWatchDatabase): NewsRepositoryImpl {
+    private fun api(): ThreatWatchApi {
         val session =
             SessionManager(
                 backend,
@@ -91,9 +92,21 @@ class PagingScaleTest {
             )
         val client =
             NetworkFactory.okHttpClient(BaseUrlInterceptor(backend), AuthInterceptor(session), TokenAuthenticator(session), logToConsole = false)
-        return NetworkFactory.api(client).let {
-            NewsRepositoryImpl(it, NoOpErrorReporter, database.feedDao(), database.storyDetailDao(), Clock.systemUTC())
-        }
+        return NetworkFactory.api(client)
+    }
+
+    private fun repository(database: ThreatWatchDatabase) =
+        NewsRepositoryImpl(api(), NoOpErrorReporter, database.feedDao(), database.storyDetailDao(), Clock.systemUTC())
+
+    /** Every key the server holds, newest first, asked for as any client would. */
+    private suspend fun serverOrder(): List<String> {
+        val api = api()
+        val keys = ArrayList<String>()
+        do {
+            val page = api.getFeed(limit = 50, offset = keys.size)
+            keys += page.items.map { it.activityKey }
+        } while (page.hasNext)
+        return keys
     }
 
     private fun database() = Room.databaseBuilder(app, ThreatWatchDatabase::class.java, DATABASE).build()
@@ -132,7 +145,7 @@ class PagingScaleTest {
             val seed = scaleSeed("paging", 6006)
             val random = Random(seed)
             // The server's list as it was before anything new was published.
-            val order = backend.store.stories.map { it.key }
+            val order = serverOrder()
             val place = order.withIndex().associate { (index, key) -> key to index }
             assertEquals(10_000, place.size)
             val everSeen = HashSet<String>()
