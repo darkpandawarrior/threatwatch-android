@@ -59,6 +59,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -72,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -97,6 +99,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryC
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressivePullToRefreshIndicator
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.MorphingFab
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.PulseDot
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
@@ -210,7 +213,7 @@ fun FeedScreen(
     }
     val ransomwareLabel = remember(sections) { (sections as? SectionsState.Loaded)?.sections?.firstOrNull { it.key == RANSOMWARE_SECTION }?.label }
 
-    Box(modifier.fillMaxSize().nestedScroll(hero.connection)) {
+    Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             FeedHero(hero, heroShownPx, total, reactKey, stage, onOpenSettings)
             val inputField =
@@ -249,7 +252,7 @@ fun FeedScreen(
                 StoryList(items, queryText, offlineSince, rememberLazyListState(), { textState.clearText() }, onOpenStory, null, ransomwareLabel, true, Modifier)
             }
             SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
-            FeedBody(items, queryText, offlineSince, listState, { textState.clearText() }, onOpenStory, scopes, ransomwareLabel, !searchExpanded, onRetrySections, { reactKey++ }, Modifier.weight(1f))
+            FeedBody(items, queryText, offlineSince, listState, { textState.clearText() }, onOpenStory, scopes, ransomwareLabel, !searchExpanded, onRetrySections, { reactKey++ }, hero.connection, Modifier.weight(1f))
         }
         MorphingFab(
             visible = showTop,
@@ -279,6 +282,10 @@ private fun FeedHero(
     onOpenSettings: (() -> Unit)?,
 ) {
     val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+    // Once it has faded out there is nothing to see, so the scene leaves and every clock under it stops.
+    val gone by remember(hero) { derivedStateOf { hero.fraction >= HERO_GONE } }
+    // The reduced-motion switch is what stops the heartbeat and the pencil rule, so it doubles as "off screen".
+    CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || gone)) {
     val beat = rememberHeartbeat()
     Box(
         Modifier
@@ -292,9 +299,9 @@ private fun FeedHero(
                     // Parallax: the content moves at half the speed of the scroll, so it seems to recede.
                     full.placeRelative(0, ((height - full.height) * 0.5f).roundToInt())
                 }
-            }.graphicsLayer { alpha = 1f - hero.fraction * 1.3f },
+            }.graphicsLayer { alpha = 1f - hero.fraction * HERO_FADE },
     ) {
-        if (stage) {
+        if (stage && !gone) {
             // The LIVE dot sits 16dp in plus its own 12dp radius, and half of a 48dp row below the status bar.
             SentinelHero(beat, DpOffset(DesignTokens.Spacing.screen + LIVE_DOT_RADIUS, statusTop + LIVE_ROW_HALF), Modifier.matchParentSize(), reactKey)
         }
@@ -355,6 +362,7 @@ private fun FeedHero(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -390,6 +398,7 @@ private fun FeedBody(
     showScenes: Boolean,
     onRetrySections: () -> Unit,
     onPulled: () -> Unit,
+    heroScroll: NestedScrollConnection,
     modifier: Modifier,
 ) {
     val pullState = rememberPullToRefreshState()
@@ -416,7 +425,10 @@ private fun FeedBody(
         state = pullState,
         indicator = { ExpressivePullToRefreshIndicator(pullState, pulling, Modifier.align(Alignment.TopCenter)) },
     ) {
-        StoryList(items, query, offlineSince, listState, onClearSearch, onOpenStory, scopes, ransomwareLabel, showScenes, Modifier)
+        // Inside the pull box on purpose: a drag at the top then reopens the masthead first and pulls only after that.
+        Box(Modifier.nestedScroll(heroScroll)) {
+            StoryList(items, query, offlineSince, listState, onClearSearch, onOpenStory, scopes, ransomwareLabel, showScenes, Modifier)
+        }
     }
 }
 
@@ -552,6 +564,10 @@ private val HERO_LARGE_TEXT_EXTRA = 70.dp
 private val LIVE_DOT_RADIUS = 12.dp
 private val LIVE_ROW_HALF = 24.dp
 private const val HERO_RESIZE_MS = 350
+
+/** How fast the masthead fades as it collapses, and the point where it has faded out. */
+private const val HERO_FADE = 1.3f
+private const val HERO_GONE = 1f / HERO_FADE
 
 /** The open height of the masthead: the stage's, or just the text's; both grow with the user's font size. */
 private fun heroHeight(
