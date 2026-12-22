@@ -12,6 +12,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
@@ -26,9 +27,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -80,6 +83,10 @@ sealed interface PickerEvent {
  * The stories are grouped by day. Collapsing a day only filters the pages already held, so it asks the
  * server for nothing new unless the list then runs short. The query, section, filters, collapsed days and
  * open picker all survive process death through [SavedStateHandle].
+ *
+ * Behind [FilteredFeedRoute] the same class holds one filtered list. The route's filters are only where the saved
+ * filters start, so an edit made on the screen wins after process death, and the list counts itself, so the main
+ * feed's total is left alone.
  */
 @HiltViewModel
 class FeedViewModel
@@ -95,7 +102,13 @@ class FeedViewModel
         private val _section = savedState.getMutableStateFlow<String?>(KEY_SECTION, null)
         val selectedSection: StateFlow<String?> = _section.asStateFlow()
 
-        private val _filters = savedState.getMutableStateFlow(KEY_FILTERS, FeedFilters())
+        private val routeFilters: String? = savedState[FilteredFeedRoute.Args.ENCODED_FILTERS]
+        private val startFilters: FeedFilters? = routeFilters?.let(FeedFiltersCodec::decode)
+
+        /** True when the filtered list's route cannot be read. Nothing is asked of the server then. */
+        val unreadableRoute: Boolean = routeFilters != null && startFilters == null
+
+        private val _filters = savedState.getMutableStateFlow(KEY_FILTERS, startFilters ?: FeedFilters())
         val filters: StateFlow<FeedFilters> = _filters.asStateFlow()
 
         private val _collapsedDays = savedState.getMutableStateFlow(KEY_COLLAPSED, emptySet<LocalDate>())
@@ -132,8 +145,10 @@ class FeedViewModel
         private val _sections = MutableStateFlow<SectionsState>(SectionsState.Loading)
         val sections: StateFlow<SectionsState> = _sections.asStateFlow()
 
+        private val ownTotal = MutableStateFlow<Int?>(null)
+
         /** How many stories the current query matches in total (null until the first page lands). */
-        val total: StateFlow<Int?> = repository.feedTotal
+        val total: StateFlow<Int?> = if (routeFilters == null) repository.feedTotal else ownTotal.asStateFlow()
 
         /**
          * When the saved copy on screen was fetched, or null while the feed is live. Only the plain feed is
@@ -153,7 +168,10 @@ class FeedViewModel
                 _filters,
             ) { text, section, filters -> FeedQuery(sectionKey = section, text = text, filters = filters) }
                 .distinctUntilChanged()
-                .flatMapLatest { query -> repository.feed(query).map { it.groupedByDay(ZoneId.systemDefault()) } }
+                // A filtered list with nothing left to filter by is on its way back; it must not fetch the whole feed.
+                .filterNot { routeFilters != null && it.filters.isEmpty }
+                .onEach { ownTotal.value = null }
+                .flatMapLatest { query -> pages(query).map { it.groupedByDay(ZoneId.systemDefault()) } }
                 .cachedIn(viewModelScope)
 
         val feed: Flow<PagingData<FeedRow>> =
@@ -162,6 +180,9 @@ class FeedViewModel
         init {
             loadSections()
         }
+
+        private fun pages(query: FeedQuery) =
+            if (routeFilters == null) repository.feed(query) else repository.feed(query, onTotal = { ownTotal.value = it })
 
         fun onQueryChange(text: String) {
             _query.value = text
