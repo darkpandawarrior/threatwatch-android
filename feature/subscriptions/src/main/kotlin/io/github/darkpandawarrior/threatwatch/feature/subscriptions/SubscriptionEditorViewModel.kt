@@ -492,13 +492,13 @@ class SubscriptionEditorViewModel
                     is DraftError.MissingCadenceField, is DraftError.CadenceFieldOutOfRange -> EditorField.Cadence
                 }
 
-            /** The API names the field in the 422; an unknown one has no place on this form. */
+            /** The API names the wire field in the 422; an unknown one has no place on this form. */
             internal fun fieldNamed(name: String): EditorField? =
-                when (name) {
-                    "name" -> EditorField.Name
-                    "filters" -> EditorField.Filters
-                    "cadence" -> EditorField.Cadence
-                    "timezone" -> EditorField.Timezone
+                when {
+                    name == "name" -> EditorField.Name
+                    name == "filters" || FilterField.fromWireName(name) != null -> EditorField.Filters
+                    name == "cadence" || name.startsWith("cadence_") -> EditorField.Cadence
+                    name == "timezone" -> EditorField.Timezone
                     else -> null
                 }
         }

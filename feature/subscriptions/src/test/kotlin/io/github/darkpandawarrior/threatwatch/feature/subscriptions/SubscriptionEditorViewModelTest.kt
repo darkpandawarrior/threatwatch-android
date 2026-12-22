@@ -398,4 +398,25 @@ class SubscriptionEditorViewModelTest {
             assertEquals(CadenceKind.Daily, sent.cadenceKind)
             assertEquals(LocalTime.of(9, 0), sent.time)
         }
+
+    @Test
+    fun `the server's words reach the part of the form that every wire field belongs to`() =
+        runTest {
+            val cadence = listOf("cadence", "cadence_minute", "cadence_time", "cadence_day_of_week", "cadence_day_of_month", "cadence_month")
+            val expected =
+                cadence.associateWith { EditorField.Cadence } +
+                    FilterField.entries.associate { it.wireName to EditorField.Filters } +
+                    mapOf("filters" to EditorField.Filters, "name" to EditorField.Name, "timezone" to EditorField.Timezone)
+            for ((wire, field) in expected) {
+                repo.createResult = { Outcome.Failure(DataError.Validation(wire, "server says no to $wire")) }
+                val vm = viewModel()
+                vm.fill()
+                state(vm)
+
+                vm.save()
+
+                assertEquals(FieldError.Server("server says no to $wire"), state(vm).errors[field], wire)
+            }
+        }
+
 }
