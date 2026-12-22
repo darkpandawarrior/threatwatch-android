@@ -90,6 +90,14 @@ class PermissionDismissTest {
     }
 
     @Test
+    fun `a second ask without an answer is recorded, so the banner can offer settings`() {
+        answer(denies = false, "Allow", banner)
+        rule.onNodeWithText("Allow").performClick()
+        rule.waitForIdle()
+        assertEquals(1, recorded)
+    }
+
+    @Test
     fun `denying from the banner is recorded`() {
         answer(denies = true, "Allow", banner)
         assertEquals(1, recorded)

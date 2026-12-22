@@ -311,9 +311,16 @@ The messaging service drops a message when the saved flag says signed out, and t
 would otherwise show some notification messages without running the app, so notification delegation is off.
 Rejected: relying on the revoke, which fails offline. Not tried on a phone ([SECURITY.md](SECURITY.md)).
 
+## Data belongs to one backend
+
+Both flavors share an application id, so an install can change from the fake backend to a real one. The push
+registration, the saved stories and the widget's titles are kept per configured base URL. Rejected: a second application
+id, which needs its own Firebase app, and the request address, because the fake's port changes on every start.
+
 ## Crash reporting
 
-From the network, only 5xx responses and unreadable bodies are reported, with no response body. A story cache that
+From the network, only 5xx responses and unreadable bodies are reported, with no response body. One exception: each time
+device registration gives up, that is reported by error kind and status, because it silently stops every alert. A story cache that
 cannot be read or written is reported by endpoint and exception type only: a decoder's message quotes the text it
 failed on, which may be a restricted story. Custom keys come from an allow list of six. R8 merged small exception classes, which a mapping file cannot undo, so `proguard-rules.pro` keeps the app's own
 `Throwable` subclasses. Rejected: turning off obfuscation.

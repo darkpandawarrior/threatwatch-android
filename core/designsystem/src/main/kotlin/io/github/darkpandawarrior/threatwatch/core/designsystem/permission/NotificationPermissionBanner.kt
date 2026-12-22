@@ -106,10 +106,12 @@ fun NotificationPermissionBanner(
     val state = rememberNotificationPermissionState(wasRequested, channelId, refresh)
     var dismissed by rememberSaveable { mutableStateOf(false) }
     var explaining by rememberSaveable { mutableStateOf(false) }
+    var unanswered by rememberSaveable { mutableIntStateOf(0) }
 
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (wasAnswered(context, granted)) onRequested()
+            unanswered = if (wasAnswered(context, granted)) 0 else unanswered + 1
+            if (unanswered == 0 || unanswered >= MAX_UNANSWERED) onRequested()
             refresh++
         }
     val reduced = LocalReducedMotion.current
@@ -175,6 +177,9 @@ fun NotificationPermissionBanner(
 }
 
 private val MIN_TARGET = 48.dp
+
+/** Android may refuse to show the dialog at all, which looks like closing it: after this many, offer settings. */
+private const val MAX_UNANSWERED = 2
 
 /**
  * Whether the dialog ended in a choice. Closing it (Back, or a tap outside) answers "not granted" as Deny does,

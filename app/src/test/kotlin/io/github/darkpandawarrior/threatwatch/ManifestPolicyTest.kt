@@ -107,6 +107,7 @@ class ManifestPolicyTest {
         assertEquals("false", base.getAttribute("cleartextTrafficPermitted"))
         assertEquals(listOf("system"), base.children("trust-anchors").single().children("certificates").map { it.getAttribute("src") })
         assertTrue(cfg.children("domain-config").isEmpty(), "main has no per-domain exceptions")
+        assertEquals(listOf("true"), base.children("certificateTransparency").map { it.getAttribute("enabled") })
         val debug = cfg.children("debug-overrides").single()
         assertTrue(debug.children("trust-anchors").single().children("certificates").any { it.getAttribute("src") == "user" })
     }

@@ -38,7 +38,8 @@ Apache License 2.0 text: https://www.apache.org/licenses/LICENSE-2.0
 
 The same list as the app's "Open source licences" page, taken from the release runtime classpath of both flavors.
 The Android Software Development Kit License is at https://developer.android.com/studio/terms.
-Versions are in `gradle/libs.versions.toml`.
+Versions are in `gradle/libs.versions.toml`. Code vendored inside Google's Play services and Firebase libraries is
+covered by the notices in those libraries and is not listed here.
 
 | Component | Licence |
 |---|---|
@@ -52,7 +53,7 @@ Versions are in `gradle/libs.versions.toml`.
 | rough.js and hachure-fill (Kotlin ports, below) | MIT |
 | Checker Framework qualifiers (`checker-qual`), Copyright 2004-present by the Checker Framework developers | MIT |
 | Protocol Buffers Lite (`protobuf-lite`), repackaged by AndroidX DataStore and Glance, Copyright 2008 Google Inc. | BSD-3-Clause |
-| [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat), bundled unmodified by OkHttp | Mozilla Public License 2.0 |
+| [Public Suffix List](https://publicsuffix.org/list/public_suffix_list.dat), compiled and bundled by OkHttp | Mozilla Public License 2.0 |
 
 protobuf-lite licence text:
 

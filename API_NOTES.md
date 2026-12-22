@@ -62,7 +62,7 @@ console form, and a swipe from Recents by hand.
     prefix. It reads a story's marking the same way, ignoring case and punctuation.
 14. **`read_time_minutes` and `at_a_glance` are never said to be guaranteed.** Both are optional.
 15. **A category filter option has `value` where a section has `key`.** Same string.
-16. **No `GET /news-subscriptions/{id}`.** The app reads its cache, else walks the list up to 20 pages.
+16. **No `GET /news-subscriptions/{id}`.** The app reads its cache, else walks the list, up to the API's last offset of 10000.
 17. **`filter-options` has `sort` but no sort key.** The app sends none and shows the order received.
 
 18. **Three feed parameters are not offered in the app.** `source`: `filter-options` gives no list of source values to
