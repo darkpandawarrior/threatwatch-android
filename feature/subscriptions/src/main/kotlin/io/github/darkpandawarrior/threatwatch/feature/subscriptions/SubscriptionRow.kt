@@ -95,12 +95,11 @@ fun SubscriptionRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                // Three values at most, and never cut: a line cap would drop the "+N" behind a long section name.
                 Text(
                     watchedLine(subscription.filters, categoryLabels),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 ScheduleLine(subscription, paused, now, transientMini)
             }

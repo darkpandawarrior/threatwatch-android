@@ -105,7 +105,7 @@ class EditorAndDetailScreenTest {
         onRetry = {},
         onRetryMatches = {},
         onOpenStory = {},
-        categoryLabels = mapOf("ransomware" to "Ransomware Activity"),
+        categoryLabels = SECTION_NAMES + ("ransomware" to "Ransomware Activity"),
         matchCount = matchCount,
         onOpenFiltered = onOpenFiltered,
         onOpenSubscriptions = onOpenSubscriptions,
@@ -176,9 +176,18 @@ class EditorAndDetailScreenTest {
 
     @Test
     fun matchesAreListedWhenPresent() {
-        val cards = listOf(StoryCard("k1", "Qilin hits a hospital network", "Glance", now.minusSeconds(3_600), "Ransomware", 4))
-        val host = rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Loaded), cards) }
+        val healthcare = seededSubscriptions().last().copy(isPaused = false)
+        val cards =
+            listOf(
+                StoryCard("k1", "Qilin hits a hospital network", "Glance", now.minusSeconds(3_600), "Ransomware Activity", 4),
+                StoryCard("k2", "Patient portal breach exposes bookings", "Glance", now.minusSeconds(7_200), "Incidents and Breaches", 3),
+            )
+        // A preview page: the server counts more than are listed.
+        val host = rule.setScreen { Detail(DetailState.Content(healthcare, MatchesLoad.Loaded), cards, matchCount = 14) }
         rule.waitForIdle()
+        rule.onNodeWithText("Categories").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("14").assertIsDisplayed()
         rule.onNodeWithText("Qilin hits a hospital network").assertIsDisplayed()
         rule.captureVariants(host, "subdetail_content")
     }

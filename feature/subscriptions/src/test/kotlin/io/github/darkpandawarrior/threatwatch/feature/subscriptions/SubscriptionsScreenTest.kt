@@ -46,12 +46,7 @@ class SubscriptionsScreenTest {
     @get:Rule val rule = createComposeRule()
 
     private val now = Instant.parse("2026-12-22T09:00:00Z")
-    private val subs =
-        listOf(
-            subscription("a", "Qilin watch", cadence = Cadence.Realtime),
-            subscription("b", "Healthcare weekly", cadence = Cadence.Realtime, isPaused = true),
-            subscription("c", "Zero-days", cadence = Cadence.Realtime),
-        )
+    private val subs = seededSubscriptions()
 
     @Composable
     private fun Screen(
@@ -61,7 +56,7 @@ class SubscriptionsScreenTest {
         onPausedChange: (String, Boolean) -> Unit = { _, _ -> },
         onDelete: (String) -> Unit = {},
         onCreate: () -> Unit = {},
-        categoryLabels: Map<String, String> = mapOf("ransomware" to "Ransomware Activity"),
+        categoryLabels: Map<String, String> = SECTION_NAMES + ("ransomware" to "Ransomware Activity"),
     ) = SubscriptionsScreen(
         items = items,
         pauseStates = pauseStates,
@@ -79,7 +74,7 @@ class SubscriptionsScreenTest {
     fun aListWithRowsShowsNoSceneAndTheCreateButton() {
         val host = rule.setScreen { Screen(pagingItemsOf(subs)) }
         rule.waitForIdle()
-        rule.onNodeWithText("Qilin watch").assertIsDisplayed()
+        rule.onNodeWithText("Incident alert").assertIsDisplayed()
         assertEquals(0, rule.sketchCount("sketch:full"), "no scene under a list that has rows")
         rule.onNodeWithContentDescription("Create subscription").assertIsDisplayed()
         assertEquals(0, rule.sketchCount("sketch:mini"))
@@ -92,7 +87,7 @@ class SubscriptionsScreenTest {
         val allPaused = subs.map { it.copy(isPaused = true) }
         val host = rule.setScreen { Screen(pagingItemsOf(allPaused)) }
         rule.waitForIdle()
-        rule.onAllNodes(hasText("As stories publish, Paused"), useUnmergedTree = true).assertCountEquals(3)
+        rule.onAllNodes(hasText(", Paused", substring = true), useUnmergedTree = true).assertCountEquals(3)
         rule.assertSketchBudget()
         rule.captureVariants(host, "subs_paused")
     }
@@ -133,7 +128,7 @@ class SubscriptionsScreenTest {
         val calls = mutableListOf<Pair<String, Boolean>>()
         rule.setScreen { Screen(pagingItemsOf(subs), onPausedChange = { id, paused -> calls += id to paused }) }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Alerts for Qilin watch").performClick()
+        rule.onNodeWithContentDescription("Alerts for Incident alert").performClick()
         rule.waitForIdle()
         assertEquals(listOf("a" to true), calls)
         assertEquals(1, rule.sketchCount("sketch:mini"), "the toggled row shows the sleeping guard")
@@ -181,6 +176,14 @@ class SubscriptionsScreenTest {
         rule.onNodeWithText("Weekly, Mondays 09:00, Asia/Kolkata, in 3h").assertIsDisplayed()
         rule.onNodeWithText("As stories publish").assertIsDisplayed()
         rule.onNodeWithText("Due now", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aRowNamesItsSectionsWholeAndCountsTheRest() {
+        val host = rule.setScreen { Screen(pagingItemsOf(subs)) }
+        rule.waitForIdle()
+
+        rule.assertNeverCut(host, "General Threat Activity, Geopolitical / Nation-State Watch, Incidents and Breaches +4")
     }
 
     @Test

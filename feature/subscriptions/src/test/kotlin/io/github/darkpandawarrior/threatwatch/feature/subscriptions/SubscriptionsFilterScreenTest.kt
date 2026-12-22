@@ -42,12 +42,7 @@ class SubscriptionsFilterScreenTest {
     @get:Rule val rule = createComposeRule()
 
     private val now = Instant.parse("2026-12-22T09:00:00Z")
-    private val subs =
-        listOf(
-            subscription("a", "Qilin watch"),
-            subscription("b", "Healthcare weekly", isPaused = true),
-            subscription("c", "Zero-days"),
-        )
+    private val subs = seededSubscriptions()
 
     private var controls by mutableStateOf(ListControls())
 
@@ -69,7 +64,7 @@ class SubscriptionsFilterScreenTest {
         controls = controls,
         onFilter = { controls = ListControls(it, controls.order) },
         onOrder = { controls = ListControls(controls.filter, it) },
-        categoryLabels = mapOf("ransomware" to "Ransomware Activity"),
+        categoryLabels = SECTION_NAMES,
     )
 
     @Test
@@ -80,8 +75,8 @@ class SubscriptionsFilterScreenTest {
         rule.onNodeWithText("Paused 1").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Paused 1").assertIsSelected()
-        rule.onNodeWithText("Healthcare weekly").assertIsDisplayed()
-        rule.onNodeWithText("Qilin watch").assertDoesNotExist()
+        rule.onNodeWithText("Healthcare ransomware").assertIsDisplayed()
+        rule.onNodeWithText("Incident alert").assertDoesNotExist()
         rule.captureVariants(host, "subs_filtered")
     }
 
@@ -97,9 +92,9 @@ class SubscriptionsFilterScreenTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Alerts for Qilin watch").performClick()
+        rule.onNodeWithContentDescription("Alerts for Incident alert").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Qilin watch").assertIsDisplayed()
+        rule.onNodeWithText("Incident alert").assertIsDisplayed()
         rule.onNodeWithText("Active 1").assertIsDisplayed()
         rule.onNodeWithText("Paused 2").assertExists()
     }
@@ -113,18 +108,19 @@ class SubscriptionsFilterScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("Sort: Name").assertIsDisplayed()
         val top = { name: String -> rule.onNodeWithText(name).fetchSemanticsNode().positionInRoot.y }
-        assert(top("Healthcare weekly") < top("Qilin watch"))
+        assert(top("Healthcare ransomware") < top("Incident alert"))
     }
 
     @Test
     fun anEmptyFilterSaysSoAndOffersTheWayBack() {
         controls = ListControls(SubscriptionFilter.DueSoon)
-        rule.setScreen { Screen(pagingItemsOf(subs)) }
+        // Without the hourly one, which is always due within the day.
+        rule.setScreen { Screen(pagingItemsOf(subs.filterNot { it.name == "All" })) }
         rule.waitForIdle()
         rule.onNodeWithText("Nothing is due in the next 24 hours").assertIsDisplayed()
         rule.onNodeWithText("Show all").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Qilin watch").assertIsDisplayed()
+        rule.onNodeWithText("Incident alert").assertIsDisplayed()
     }
 
     @Test
