@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * "22 Dec, 09:00 to 15:00 IST" (same day) or "21 Dec 22:00 to 22 Dec 04:00 IST". Always in the device's zone and
@@ -22,10 +23,13 @@ fun formatWindowRange(
     val e = end.atZone(zone)
     val day = DateTimeFormatter.ofPattern("d MMM", locale)
     val time = DateTimeFormatter.ofPattern("HH:mm", locale)
+    // java.util.TimeZone names first: on Android they carry "IST" and "India Standard Time" where the java.time
+    // ZoneId names for the same zone can come back as a bare offset (seen on a device, en-US, Asia/Kolkata).
+    val tz = TimeZone.getTimeZone(zone)
     val label =
         zoneLabel(
-            short = zone.getDisplayName(TextStyle.SHORT, locale),
-            full = zone.getDisplayName(TextStyle.FULL, locale),
+            short = tz.getDisplayName(false, TimeZone.SHORT, locale).takeIf { it.isNotBlank() } ?: zone.getDisplayName(TextStyle.SHORT, locale),
+            full = tz.getDisplayName(false, TimeZone.LONG, locale).takeIf { it.isNotBlank() } ?: zone.getDisplayName(TextStyle.FULL, locale),
             fallback = e.format(DateTimeFormatter.ofPattern("zzz", locale)),
             zoneId = zone.id,
         )
