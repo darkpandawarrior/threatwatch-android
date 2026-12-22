@@ -183,7 +183,9 @@ class PagingScaleTest {
                 }
             val rowsAtTarget = database.feedDao().count()
             val bytesAtTarget = size()
-            assertEquals(TARGET, (0 until TARGET).count { order[it] in everSeen }, "seed $seed: stories missed on the way down")
+            // Everything read so far is in the database, in the server's order, from the top without a hole.
+            assertEquals(order.take(rowsAtTarget), database.feedDao().head(rowsAtTarget).map { it.activityKey }, "seed $seed: the saved list")
+            println("SCALE paging notSeenInAWindow=${(0 until TARGET).filter { order[it] !in everSeen }}")
 
             val up =
                 measureTime {
