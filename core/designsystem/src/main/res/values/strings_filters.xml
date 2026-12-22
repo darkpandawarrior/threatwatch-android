@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_expanded">Expanded</string>
+    <string name="ds_collapsed">Collapsed</string>
+    <string name="ds_expand">Expand</string>
+    <string name="ds_collapse">Collapse</string>
+    <string name="ds_jump_to_section">Jump to section</string>
+    <string name="ds_filters">Filters</string>
+    <plurals name="ds_filters_active">
+        <item quantity="one">Filters, %1$d active</item>
+        <item quantity="other">Filters, %1$d active</item>
+    </plurals>
+    <string name="ds_filter_apply">Apply</string>
+    <string name="ds_filter_clear_all">Clear all</string>
+    <string name="ds_remove_filter">Remove filter %1$s</string>
+</resources>
