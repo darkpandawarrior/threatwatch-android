@@ -88,6 +88,47 @@ class LiveFeedCheckTest {
     }
 
     @Test
+    fun `asked to check, it checks at once and counts the minute from that answer`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.check
+        seconds(10)
+        rig.check.checkNow()
+        runCurrent()
+        assertEquals(listOf(10L), rig.head.checkedAt)
+        seconds(60)
+        assertEquals(listOf(10L, 70L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `asked to check while it is backing off, it does not wait the backoff out`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = { HeadCheck.Failed(retryAfter = null) }
+        rig.check
+        seconds(60)
+        seconds(5)
+        rig.head.answer = { HeadCheck.Answered(foundMore = true) }
+        rig.check.checkNow()
+        runCurrent()
+        assertEquals(listOf(60L, 65L), rig.head.checkedAt)
+        assertEquals(1, rig.check.state.value.revision)
+    }
+
+    @Test
+    fun `a check asked for while one is running follows it, never beside it`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.tookMs = 2_000
+        rig.check
+        seconds(60)
+        rig.check.checkNow()
+        seconds(4)
+        assertEquals(listOf(60L, 62L), rig.head.checkedAt)
+        assertEquals(1, rig.head.mostAtOnce)
+    }
+
+    @Test
     fun `it asks once a minute while active`() = runTest {
         val rig = Rig(this)
         rig.head.saved = start

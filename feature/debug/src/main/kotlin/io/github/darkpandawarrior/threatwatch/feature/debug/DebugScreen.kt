@@ -36,6 +36,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SketchGallery
+import java.time.Instant
+import java.time.ZoneId
 
 private enum class DebugSection(val labelRes: Int) {
     Tools(R.string.debug_section_tools),
@@ -66,6 +68,7 @@ fun DebugDestination(
                 setFailureMode = viewModel::setFailureMode,
                 setFailureScope = viewModel::setFailureScope,
                 expireToken = viewModel::expireTokenNow,
+                publishStory = viewModel::publishStory,
                 signIn = viewModel::signIn,
                 signOut = viewModel::signOut,
                 fireSeededPush = viewModel::fireSeededPush,
@@ -101,6 +104,9 @@ internal fun DebugScreen(
     onClearLog: () -> Unit,
     notificationPermissionRequested: Boolean,
     modifier: Modifier = Modifier,
+    // What the Motion page's dial and countdown call now; a screenshot holds it still.
+    now: () -> Instant = Instant::now,
+    zone: ZoneId = ZoneId.systemDefault(),
 ) {
     var sectionIndex by rememberSaveable { mutableIntStateOf(0) }
     val section = DebugSection.entries[sectionIndex]
@@ -152,7 +158,7 @@ internal fun DebugScreen(
             when (section) {
                 DebugSection.Tools -> ToolsSection(state, actions, notificationPermissionRequested, padding, Modifier.fillMaxSize())
                 DebugSection.Requests -> RequestLogSection(requestLog, onClearLog, padding, Modifier.fillMaxSize())
-                DebugSection.Motion -> MotionSection(padding, Modifier.fillMaxSize())
+                DebugSection.Motion -> MotionSection(padding, Modifier.fillMaxSize(), now, zone)
                 DebugSection.Sketches -> SketchGallery(Modifier.padding(bottom = TOOLBAR_CLEARANCE))
             }
         }
@@ -166,6 +172,7 @@ private fun DebugNotice.messageRes(): Int =
         DebugNotice.NonFatalRecorded -> R.string.debug_non_fatal_recorded
         DebugNotice.SignedIn -> R.string.debug_signed_in_notice
         DebugNotice.SignedOut -> R.string.debug_signed_out_notice
+        DebugNotice.StoryPublished -> R.string.debug_story_published
     }
 
 // The toolbar is 64dp tall and floats 8dp above the bottom edge; the rest is breathing room so the last card is never under it.

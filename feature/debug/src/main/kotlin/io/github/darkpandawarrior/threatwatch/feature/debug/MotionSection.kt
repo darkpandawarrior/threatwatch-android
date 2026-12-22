@@ -36,30 +36,60 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.CheckPulse
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.CountingNumber
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.DialDot
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.DrainBar
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.GrowBar
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.RadarBlip
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.RadarSweep
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.TickingText
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.TimeLeft
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.WatchDial
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardAsleep
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.AnimatedCounter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.MorphingFab
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.PulseDot
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.RadarPing
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.pressScale
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
 
-/** Every animated design-system primitive on one scroll, live, so a regression or a reduced-motion bug is visible at a glance. */
+/**
+ * The design system's moving parts on one scroll, live, so a regression or a reduced-motion bug is visible at a glance:
+ * first the ones the screens are built from, fed with sample data, then the smaller primitives.
+ */
 @Composable
 fun MotionSection(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    now: () -> Instant = Instant::now,
+    zone: ZoneId = ZoneId.systemDefault(),
 ) {
     val reduced = LocalReducedMotion.current
+    val opened = remember { now() }
     LazyColumn(modifier, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
         item(key = "reduced") {
             Text(
                 stringResource(R.string.debug_motion_reduced, stringResource(if (reduced) R.string.debug_on else R.string.debug_off)),
                 style = MaterialTheme.typography.labelLarge,
             )
+        }
+        item(key = "dial") { SectionCard(title = stringResource(R.string.debug_motion_dial)) { DialDemo(opened, now, zone) } }
+        item(key = "sweep") { SectionCard(title = stringResource(R.string.debug_motion_sweep)) { SweepDemo() } }
+        item(key = "bars") { SectionCard(title = stringResource(R.string.debug_motion_bars)) { BarsDemo(opened, now) } }
+        item(key = "countdown") { SectionCard(title = stringResource(R.string.debug_motion_countdown)) { CountdownDemo(opened, now) } }
+        item(key = "pulse") { SectionCard(title = stringResource(R.string.debug_motion_pulse)) { PulseDemo(opened, now) } }
+        item(key = "guard") {
+            SectionCard(title = stringResource(R.string.debug_motion_guard)) {
+                SentinelPatrol()
+                GuardAsleep(compact = true)
+            }
         }
         item(key = "press") { SectionCard(title = stringResource(R.string.debug_motion_press)) { PressDemo() } }
         item(key = "shimmer") {
@@ -69,14 +99,6 @@ fun MotionSection(
         }
         item(key = "stagger") { SectionCard(title = stringResource(R.string.debug_motion_stagger)) { StaggerDemo() } }
         item(key = "counter") { SectionCard(title = stringResource(R.string.debug_motion_counter)) { CounterDemo() } }
-        item(key = "live") {
-            SectionCard(title = stringResource(R.string.debug_motion_live)) {
-                Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-                    RadarPing(Modifier.fillMaxWidth().height(96.dp))
-                    PulseDot(size = 14.dp)
-                }
-            }
-        }
         item(key = "fab") { SectionCard(title = stringResource(R.string.debug_motion_fab)) { FabDemo() } }
         item(key = "loading") {
             SectionCard(title = stringResource(R.string.debug_motion_loading)) {
@@ -86,6 +108,79 @@ fun MotionSection(
         item(key = "group") { SectionCard(title = stringResource(R.string.debug_motion_group)) { GroupDemo() } }
     }
 }
+
+/** Hours before the page opened at which the sample stories came out. */
+private val SAMPLE_HOURS = listOf(1L, 3L, 4L, 9L, 15L, 22L)
+
+@Composable
+private fun DialDemo(
+    opened: Instant,
+    now: () -> Instant,
+    zone: ZoneId,
+) {
+    var added by remember { mutableStateOf(emptyList<Instant>()) }
+    val color = MaterialTheme.colorScheme.primary
+    val dots = (SAMPLE_HOURS.map { opened.minus(Duration.ofHours(it)) } + added).mapIndexed { i, at -> DialDot("demo-$i", at, color) }
+    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+        WatchDial(dots, now, zone, stringResource(R.string.debug_motion_dial_description, dots.size), Modifier.fillMaxWidth().height(231.dp))
+        OutlinedButton(onClick = { added = added + now() }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.debug_motion_dial_add))
+        }
+    }
+}
+
+@Composable
+private fun SweepDemo() {
+    val colors = MaterialTheme.colorScheme
+    val blips = listOf(RadarBlip(7, colors.primary, "Akira"), RadarBlip(4, colors.tertiary, "T1190"), RadarBlip(2, colors.secondary, "FortiOS"))
+    RadarSweep(blips, stringResource(R.string.debug_motion_sweep_description), Modifier.fillMaxWidth().height(200.dp))
+}
+
+@Composable
+private fun BarsDemo(
+    opened: Instant,
+    now: () -> Instant,
+) {
+    var level by rememberSaveable { mutableIntStateOf(2) }
+    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
+        GrowBar(level / BAR_STEPS.toFloat())
+        DrainBar({ 1f - (Duration.between(opened, now()).toMillis() % DRAIN_MS) / DRAIN_MS.toFloat() })
+        OutlinedButton(onClick = { level = level % BAR_STEPS + 1 }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.debug_motion_change))
+        }
+    }
+}
+
+@Composable
+private fun CountdownDemo(
+    opened: Instant,
+    now: () -> Instant,
+) {
+    val target = opened.plus(Duration.ofMinutes(COUNTDOWN_MINUTES))
+    TickingText(
+        sample = "00:00:00",
+        style = MaterialTheme.typography.headlineMedium,
+        description = stringResource(R.string.debug_motion_countdown_description),
+    ) { TimeLeft.until(now(), target).clock() }
+}
+
+@Composable
+private fun PulseDemo(
+    opened: Instant,
+    now: () -> Instant,
+) {
+    var checked by remember { mutableStateOf(opened) }
+    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+        CheckPulse(checked)
+        OutlinedButton(onClick = { checked = now() }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.debug_motion_pulse_check))
+        }
+    }
+}
+
+private const val BAR_STEPS = 5
+private const val DRAIN_MS = 20_000L
+private const val COUNTDOWN_MINUTES = 90L
 
 @Composable
 private fun PressDemo() {
@@ -132,6 +227,8 @@ private fun CounterDemo() {
             )
         }
         AnimatedCounter(count, style = MaterialTheme.typography.displaySmall)
+        // The same value, counting to it instead of rolling.
+        CountingNumber(count, style = MaterialTheme.typography.displaySmall)
         FilledTonalButton(onClick = { count++ }, modifier = Modifier.heightIn(min = 48.dp)) {
             androidx.compose.material3.Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.debug_motion_plus), modifier = Modifier.size(20.dp))
         }

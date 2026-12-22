@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.core.data.ErrorReporter
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.data.install.InstallIdSource
@@ -43,7 +44,7 @@ data class DebugUiState(
 )
 
 /** One-shot feedback the screen turns into a snackbar. */
-enum class DebugNotice { PushPosted, PushNotShown, NonFatalRecorded, SignedIn, SignedOut }
+enum class DebugNotice { PushPosted, PushNotShown, NonFatalRecorded, SignedIn, SignedOut, StoryPublished }
 
 /** Thrown on purpose by "Force crash", so a Crashlytics issue is recognisably a test. */
 class DebugCrashException : RuntimeException("Intentional test crash from the debug screen")
@@ -69,6 +70,7 @@ class DebugViewModel
         private val securityControls: SecurityPolicyControls,
         security: SecurityPolicy,
         val requestLog: RequestLog,
+        private val live: LiveCheck,
     ) : ViewModel() {
         private val installId = MutableStateFlow<String?>(null)
         private val _notice = MutableStateFlow<DebugNotice?>(null)
@@ -109,6 +111,13 @@ class DebugViewModel
         fun applyPreset(preset: ScenarioPreset) {
             backend.update(preset::applyTo)
             if (preset == ScenarioPreset.ExpiredToken) backend.expireTokenNow()
+        }
+
+        /** The fake server publishes its next story and the live check asks for it at once, so the feed reacts. */
+        fun publishStory() {
+            backend.publishNow()
+            live.checkNow()
+            _notice.value = DebugNotice.StoryPublished
         }
 
         fun signIn() {
