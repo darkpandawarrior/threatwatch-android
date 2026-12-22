@@ -98,6 +98,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.MatchResult
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.security.ExternalLinks
 import io.github.darkpandawarrior.threatwatch.core.security.SecureWindow
 import java.time.Instant
@@ -186,6 +187,8 @@ fun StoryDetailScreen(
     val title = loaded?.title ?: hintTitle.orEmpty()
     val section = loaded?.sectionLabel ?: hintSection.orEmpty()
     val sections = remember(loaded) { loaded?.sections().orEmpty() }
+    // Here and not in the list, so reading aloud goes on when the lead is scrolled away.
+    val narrator = rememberStoryNarrator(key)
     val density = LocalDensity.current
     // A section counts as reached, and a jump lands, just below the status bar and the back button.
     val clearance = WindowInsets.statusBars.getTop(density) + with(density) { TOP_BAR_HEIGHT.roundToPx() }
@@ -230,7 +233,7 @@ fun StoryDetailScreen(
                             )
                         }
                     is StoryDetailState.Loaded -> {
-                        item(key = "lead") { StoryLead(state.story, zone, why, onOpenSubscription) }
+                        item(key = "lead") { StoryLead(state.story, narrator, zone, why, onOpenSubscription) }
                         storySections(state.story, sections, collapsed, onCollapsedChange, onOpenFiltered, onOpenSource)
                     }
                 }
@@ -349,7 +352,7 @@ private fun DetailHeader(
                 title,
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.storySharedBounds(storyTitleKey(key), scopes).semantics { heading() },
+                modifier = Modifier.storySharedBounds(storyTitleKey(key), scopes).sensitiveStoryText(story?.tlp).semantics { heading() },
             )
         }
     }
@@ -357,11 +360,12 @@ private fun DetailHeader(
 
 /**
  * What is read first: when and where the story was published, why it is in the subscription it was opened from,
- * and the takeaway, as the opening paragraph.
+ * and the takeaway, as the opening paragraph. Listen and Share follow, so they do not push the takeaway down.
  */
 @Composable
 private fun StoryLead(
     story: Story,
+    narrator: StoryNarrator,
     zone: ZoneId,
     why: WhyMatched?,
     onOpenSubscription: (String) -> Unit,
@@ -371,10 +375,16 @@ private fun StoryLead(
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
     ) {
         MetaLine(story, zone)
-        if (why != null) WhyLine(why, onOpenSubscription)
+        if (why != null) WhyLine(why, story.tlp, onOpenSubscription)
         if (story.atAGlance.isNotBlank()) {
-            Text(story.atAGlance, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                story.atAGlance,
+                Modifier.sensitiveStoryText(story.tlp),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
+        StoryActionsBar(story, narrator)
     }
 }
 
@@ -410,6 +420,7 @@ private fun MetaLine(
 @Composable
 private fun WhyLine(
     why: WhyMatched,
+    tlp: Tlp,
     onOpenSubscription: (String) -> Unit,
 ) {
     val style = MaterialTheme.typography.bodyMedium
@@ -418,7 +429,8 @@ private fun WhyLine(
         when (why) {
             WhyMatched.Unavailable -> Text(stringResource(R.string.detail_why_gone), style = style, color = color)
             is WhyMatched.Checked -> {
-                Text(why.sentence(), style = style, color = color)
+                // The sentence quotes values of the report.
+                Text(why.sentence(), Modifier.sensitiveStoryText(tlp), style = style, color = color)
                 if (why.paused) Text(stringResource(R.string.detail_why_paused), style = style, color = color)
                 TextButton(
                     onClick = { onOpenSubscription(why.subscriptionId) },
@@ -497,6 +509,8 @@ private fun LazyListScope.storySections(
                             else -> null
                         },
                     summary = summary,
+                    // The folded header repeats names from the report.
+                    summaryModifier = Modifier.sensitiveStoryText(story.tlp),
                 ) {
                     val inset =
                         Modifier.padding(
@@ -505,13 +519,13 @@ private fun LazyListScope.storySections(
                             bottom = DesignTokens.Spacing.l,
                         )
                     when (section) {
-                        StorySection.Indicators -> NameChips(indicators, onOpenFiltered, inset)
+                        StorySection.Indicators -> NameChips(indicators, story.tlp, onOpenFiltered, inset)
                         StorySection.Entities ->
                             Column(inset, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
                                 groups.forEach { (label, names) ->
                                     Column {
                                         SectionLabel(stringResource(label))
-                                        NameChips(names, onOpenFiltered)
+                                        NameChips(names, story.tlp, onOpenFiltered)
                                     }
                                 }
                             }
@@ -519,7 +533,7 @@ private fun LazyListScope.storySections(
                         StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation ->
                             Text(
                                 story.prose(section).orEmpty(),
-                                inset,
+                                inset.sensitiveStoryText(story.tlp),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -534,12 +548,18 @@ private fun LazyListScope.storySections(
 @Composable
 private fun NameChips(
     names: List<Indicator>,
+    tlp: Tlp,
     onOpenFiltered: (FeedFilters) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
         names.forEach { name ->
-            PivotChip(name.text, onClick = { onOpenFiltered(name.filters()) }, monospace = name.isIdentifier)
+            PivotChip(
+                name.text,
+                onClick = { onOpenFiltered(name.filters()) },
+                labelModifier = Modifier.sensitiveStoryText(tlp),
+                monospace = name.isIdentifier,
+            )
         }
     }
 }

@@ -18,7 +18,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 
 /**
  * A name the reader can follow: tapping it lists the stories about it. [monospace] is for identifiers, where one
- * character matters (vulnerability and technique ids). A long name takes a second line.
+ * character matters (vulnerability and technique ids). A long name takes a second line. [labelModifier] is applied
+ * to the name itself, which semantics set on the chip do not cover.
  */
 @Composable
 fun PivotChip(
@@ -26,6 +27,7 @@ fun PivotChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     monospace: Boolean = false,
+    labelModifier: Modifier = Modifier,
 ) {
     val action = stringResource(R.string.ds_pivot_action, text)
     val style = MaterialTheme.typography.labelMedium
@@ -37,7 +39,7 @@ fun PivotChip(
                 style = if (monospace) style.copy(fontFamily = FontFamily.Monospace) else style,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(vertical = DesignTokens.Spacing.xs),
+                modifier = labelModifier.padding(vertical = DesignTokens.Spacing.xs),
             )
         },
         // Only the spoken action is set here; the chip's own click stays.

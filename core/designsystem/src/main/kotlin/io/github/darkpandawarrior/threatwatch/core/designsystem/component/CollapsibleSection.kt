@@ -50,6 +50,7 @@ fun CollapsibleHeader(
     modifier: Modifier = Modifier,
     count: Int? = null,
     summary: String? = null,
+    summaryModifier: Modifier = Modifier,
 ) {
     val state = stringResource(if (expanded) R.string.ds_expanded else R.string.ds_collapsed)
     val turn by animateFloatAsState(if (expanded) 180f else 0f, motionSpatialSpring(), label = "sectionChevron")
@@ -82,7 +83,7 @@ fun CollapsibleHeader(
                 }
             }
             if (!expanded && summary != null) {
-                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(summary, summaryModifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Icon(
@@ -106,10 +107,11 @@ fun CollapsibleSection(
     modifier: Modifier = Modifier,
     count: Int? = null,
     summary: String? = null,
+    summaryModifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier) {
-        CollapsibleHeader(title, expanded, onExpandedChange, count = count, summary = summary)
+        CollapsibleHeader(title, expanded, onExpandedChange, count = count, summary = summary, summaryModifier = summaryModifier)
         // The springs snap under reduced motion, so there is no separate still branch.
         AnimatedVisibility(
             visible = expanded,
