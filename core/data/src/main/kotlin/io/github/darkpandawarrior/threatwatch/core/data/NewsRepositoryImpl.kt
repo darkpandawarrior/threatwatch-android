@@ -107,19 +107,10 @@ class NewsRepositoryImpl
         ): Flow<PagingData<StoryCard>> =
             if (onTotal == null && query.isCacheable) cachedFeed() else networkFeed(query, onTotal ?: { total.value = it })
 
-        /** The saved feed can be read in both directions, so pages scrolled far past are let go and read again. */
-        private val cachedConfig =
-            PagingConfig(
-                pageSize = PAGE_SIZE,
-                initialLoadSize = PAGE_SIZE,
-                prefetchDistance = PREFETCH,
-                enablePlaceholders = false,
-            )
-
         @OptIn(ExperimentalPagingApi::class)
         private fun cachedFeed(): Flow<PagingData<StoryCard>> =
             Pager(
-                config = cachedConfig,
+                config = config,
                 remoteMediator =
                     FeedRemoteMediator(
                         api,
@@ -320,9 +311,6 @@ class NewsRepositoryImpl
         private companion object {
             const val PAGE_SIZE = 20
             const val PREFETCH = 8
-
-            /** The most saved stories held in memory at once. A network list cannot read backwards, so it has no such limit. */
-            const val MAX_HELD = 200
         }
     }
 

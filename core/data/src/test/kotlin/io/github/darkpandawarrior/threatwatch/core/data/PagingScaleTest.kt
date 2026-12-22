@@ -53,7 +53,7 @@ import kotlin.time.measureTime
  * 10,000 stories on the fake server, read through the app's repository, remote mediator and a database file:
  * down to the 2,000th story with new stories published on the way, back to the top, a restart with no network,
  * and on to the end. Every window of the list is a run of the server's order with nothing twice and nothing
- * skipped, only a few pages are held in memory, and the database size is measured.
+ * skipped, the list never jumps away from the row being read, and memory and database sizes are measured.
  */
 @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -240,7 +240,10 @@ class PagingScaleTest {
             screen.job.cancelAndJoin()
             database.close()
 
-            assertTrue(screen.mostHeld <= MOST_HELD, "seed $seed: ${screen.mostHeld} stories held in memory")
+            // No page limit: with one, the feed screen never settled once pages were dropped (see ScreensScaleTest).
+            // Each append starts the window again at the reader's place, so only a list read without the network,
+            // or back up, grows, and it can never hold more than the saved copy does.
+            assertTrue(screen.mostHeld <= rows, "seed $seed: ${screen.mostHeld} stories held in memory")
             assertTrue(rows <= ROW_LIMIT, "seed $seed: $rows rows in the database")
             scaleResult(
                 "paging",
@@ -256,7 +259,6 @@ class PagingScaleTest {
     private companion object {
         const val DATABASE = "scale.db"
         const val TARGET = 2_000
-        const val MOST_HELD = 200
         const val ROW_LIMIT = 10_100
     }
 }
