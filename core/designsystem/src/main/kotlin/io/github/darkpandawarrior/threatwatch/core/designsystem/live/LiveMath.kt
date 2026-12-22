@@ -5,7 +5,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
-import kotlin.math.roundToInt
 
 private const val SECONDS_PER_DAY = 86_400L
 private const val SECONDS_PER_HOUR = 3_600L
@@ -108,13 +107,6 @@ fun drainFraction(
     if (whole <= 0) return 0f
     return (Duration.between(now, next).toMillis() / whole.toFloat()).coerceIn(0f, 1f)
 }
-
-/** The number shown [progress] of the way from [from] to [to]. */
-fun countingValue(
-    from: Int,
-    to: Int,
-    progress: Float,
-): Int = (from + (to - from) * progress.coerceIn(0f, 1f)).roundToInt()
 
 /** Which stories of a list arrived while it was on screen: newer than the newest shown before. */
 class Arrivals {

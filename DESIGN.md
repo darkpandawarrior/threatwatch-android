@@ -99,7 +99,7 @@ touch targets. Tonal layers and borders more than shadows. Never put elevation o
 - `SectionIndexBar`: tabs that jump within one screen.
 - `ScreenStateContent`, `ErrorState`, `EmptyState`, `Skeleton`, `SectionChipRow`, `TlpBadge`, `SearchPickerSheet`,
   `HelpSheet`, `CollapsibleSection`.
-- `live/`: `WatchDial`, `RadarSweep`, the bars, `CountingNumber`, `CheckPulse`, `TickingText`, all on `MotionClock`.
+- `live/`: `WatchDial`, `RadarSweep`, the bars, `CheckPulse`, `TickingText`, all on `MotionClock`.
 - Tests: `TestTheme`, and `core/uitest` (`setScreen`, `captureVariants`, `assertSketchBudget`).
 
 ## Motion

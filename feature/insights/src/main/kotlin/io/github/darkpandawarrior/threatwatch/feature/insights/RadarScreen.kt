@@ -58,7 +58,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorS
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionLabel
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
-import io.github.darkpandawarrior.threatwatch.core.designsystem.live.CountingNumber
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.GrowBar
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.RadarBlip
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.RadarSweep
@@ -72,6 +71,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.ValueCount
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import java.text.NumberFormat
 import java.time.ZoneId
 
 /** How many rows a section shows before "Show all". */
@@ -243,10 +243,12 @@ private fun Scope(state: RadarState) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m), verticalAlignment = Alignment.CenterVertically) {
             if (total != null) {
-                CountingNumber(
-                    total,
-                    MaterialTheme.typography.displayMedium,
-                    description = pluralStringResource(R.plurals.radar_total, total, total),
+                val said = pluralStringResource(R.plurals.radar_total, total, total)
+                Text(
+                    NumberFormat.getIntegerInstance().format(total),
+                    style = MaterialTheme.typography.displayMedium,
+                    maxLines = 1,
+                    modifier = Modifier.semantics { contentDescription = said },
                 )
             }
             Column(Modifier.weight(1f)) {

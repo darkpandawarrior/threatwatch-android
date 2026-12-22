@@ -113,12 +113,4 @@ class LiveMathTest {
         assertEquals(0f, drainFraction(next.plusSeconds(5), previous, next))
         assertEquals(1f, drainFraction(previous.minusSeconds(5), previous, next))
     }
-
-    @Test
-    fun `a counting number ends on the new value in both directions`() {
-        assertEquals(10, countingValue(10, 20, 0f))
-        assertEquals(15, countingValue(10, 20, 0.5f))
-        assertEquals(20, countingValue(10, 20, 1f))
-        assertEquals(3, countingValue(8, 3, 2f))
-    }
 }

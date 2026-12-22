@@ -4,7 +4,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,12 +14,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
-import kotlin.math.roundToInt
 
 private const val GROW_MS = 900L
 
@@ -103,22 +99,4 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.bar(
     if (width <= 0f) return
     val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
     drawRoundRect(color, Offset(left, 0f), Size(width, size.height), round)
-}
-
-/** A number that counts to its new value when the data changes. TalkBack reads the value itself. */
-@Composable
-fun CountingNumber(
-    value: Int,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    color: Color = LocalContentColor.current,
-    description: String? = null,
-    clock: MotionClock = rememberMotionClock(),
-) {
-    val format = remember { NumberFormat.getIntegerInstance() }
-    val shown = rememberTravel(value.toFloat(), start = 0f, clock)
-    val text = format.format(value)
-    TickingText(sample = text, style = style, description = description ?: text, modifier = modifier, color = color, clock = clock) {
-        format.format(shown().roundToInt())
-    }
 }

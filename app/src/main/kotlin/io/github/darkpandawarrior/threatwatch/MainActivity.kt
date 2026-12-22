@@ -74,8 +74,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super: swaps the splash theme for Theme.ThreatWatch once the first frame is ready. It holds until
-        // the stored theme is known, so a Light user never sees a dark first frame.
-        installSplashScreen().setKeepOnScreenCondition { shell.prefs.value == null }
+        // the stored theme is known, so a Light user never sees a dark first frame, and on a cold start from an alert
+        // until the alert screen is there.
+        installSplashScreen().setKeepOnScreenCondition { shell.prefs.value == null || shell.openingAlert }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Only on a fresh start: after rotation or process restore `intent` is still the original launcher

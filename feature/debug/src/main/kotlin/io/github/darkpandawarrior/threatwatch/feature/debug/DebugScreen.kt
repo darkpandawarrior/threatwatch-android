@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -24,19 +24,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
@@ -53,7 +52,7 @@ private enum class DebugSection(val labelRes: Int) {
 }
 
 /**
- * The debug console. Sections are switched by a floating toolbar: [DebugSection.Tools] (fake-backend faults,
+ * The debug console. Sections are switched by a toolbar below the page: [DebugSection.Tools] (fake-backend faults,
  * session, push, security, crash reporting), [DebugSection.Requests] (the request log), [DebugSection.Motion]
  * (every design-system primitive live) and [DebugSection.Sketches] (the sketch scene gallery).
  *
@@ -120,10 +119,6 @@ internal fun DebugScreen(
     zone: ZoneId = ZoneId.systemDefault(),
     stress: StressState = StressState.Idle,
 ) {
-    // Two rows of pages are taller than the toolbar, so what scrolls under them asks how tall they are.
-    val density = LocalDensity.current
-    var switcherHeight by remember { mutableStateOf(64.dp) }
-    val clearance = switcherHeight + SWITCHER_GAP
     var sectionIndex by rememberSaveable { mutableIntStateOf(0) }
     val section = DebugSection.entries[sectionIndex]
     val snackbar = remember { SnackbarHostState() }
@@ -153,28 +148,23 @@ internal fun DebugScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = clearance)) },
+        snackbarHost = { SnackbarHost(snackbar) },
+        // Below the page, not floating over it, so no control is ever behind it. The shell has already kept clear of
+        // the navigation bar.
+        bottomBar = {
+            // Still read out before the page it switches.
+            Box(Modifier.fillMaxWidth().padding(8.dp).semantics { isTraversalGroup = true; traversalIndex = -1f }, contentAlignment = Alignment.Center) {
+                PageSwitcher(selected = section, onSelect = { sectionIndex = it.ordinal })
+            }
+        },
     ) { inner ->
         Box(Modifier.padding(inner).fillMaxSize()) {
-            // The switcher goes first in the tree so it takes focus before the content (it is drawn above it).
-            PageSwitcher(
-                selected = section,
-                onSelect = { sectionIndex = it.ordinal },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
-                        .zIndex(1f)
-                        .onSizeChanged { switcherHeight = with(density) { it.height.toDp() } },
-            )
-            // Content scrolls under the toolbar, so every list leaves room for it at the bottom.
-            val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = clearance)
+            val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
             when (section) {
                 DebugSection.Tools -> ToolsSection(state, actions, notificationPermissionRequested, padding, Modifier.fillMaxSize(), stress)
                 DebugSection.Requests -> RequestLogSection(requestLog, onClearLog, padding, Modifier.fillMaxSize())
                 DebugSection.Motion -> MotionSection(padding, Modifier.fillMaxSize(), now, zone)
-                DebugSection.Sketches -> SketchGallery(Modifier.padding(bottom = clearance))
+                DebugSection.Sketches -> SketchGallery()
             }
         }
     }
@@ -221,6 +211,3 @@ private fun DebugNotice.messageRes(): Int =
 
 // Past this text size the four names do not fit on one row of a phone.
 private const val LARGE_TEXT = 1.3f
-
-// The 8dp the switcher floats above the edge and room to breathe, so the last card is never under it.
-private val SWITCHER_GAP = 56.dp
