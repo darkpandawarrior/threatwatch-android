@@ -17,6 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import okhttp3.ConnectionPool
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -39,6 +40,10 @@ import kotlin.time.measureTime
 class TokenRefreshScaleTest {
     private val backend = FakeBackend(Clock.systemUTC(), refreshDelayMs = 0)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // One connection a caller, opened before the rounds: the in-process server's accept queue is 50 long, and
+    // 100 connects in the same instant overflow it, which is the test server's limit and not the app's.
+    private val connections = ConnectionPool(CALLS, 5, TimeUnit.MINUTES)
     private val refreshes = AtomicInteger()
     private val rejected = AtomicInteger()
 
@@ -78,10 +83,13 @@ class TokenRefreshScaleTest {
             TokenAuthenticator(session),
             logToConsole = false,
         ).newBuilder()
+            .connectionPool(connections)
             .addNetworkInterceptor(
                 Interceptor { chain -> chain.proceed(chain.request()).also { if (it.code == 401) rejected.incrementAndGet() } },
             )
             .build()
+
+    private fun request() = Request.Builder().url("http://api.invalid/cyber-news/sections").build()
 
     @After
     fun close() {
@@ -108,8 +116,7 @@ class TokenRefreshScaleTest {
                 (1..CALLS).map {
                     pool.submit<Int> {
                         barrier.await()
-                        client.newCall(Request.Builder().url("http://api.invalid/cyber-news/sections").build())
-                            .execute().use { response -> response.code }
+                        client.newCall(request()).execute().use { response -> response.code }
                     }
                 }.map { it.get(30, TimeUnit.SECONDS) }
             calls += results.size
@@ -120,6 +127,7 @@ class TokenRefreshScaleTest {
             measureTime {
                 // One call first, so there is a token to go stale.
                 runBlocking { session.refreshAfter(null) }
+                List(CALLS) { client.newCall(request()).execute() }.forEach { it.close() }
                 repeat(ROUNDS) { index ->
                     val restart = random.nextInt(8) == 0
                     failNext = !restart && random.nextInt(6) == 0
