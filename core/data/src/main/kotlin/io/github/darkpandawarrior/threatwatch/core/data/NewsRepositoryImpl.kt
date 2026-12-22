@@ -97,7 +97,7 @@ class NewsRepositoryImpl
         private var waitingPage: PageDto<StoryCardDto>? = null
         private val headLock = Mutex()
 
-        // initialLoadSize == pageSize keeps offset == position, which both feed sources rely on.
+        // For the network lists: initialLoadSize == pageSize keeps offset == position, which that source relies on.
         private val config = PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH, enablePlaceholders = false)
 
         // A list with its own total is never the saved feed: that one reports into [feedTotal].
