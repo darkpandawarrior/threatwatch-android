@@ -16,7 +16,7 @@ import javax.inject.Singleton
  * FATAL crash (which has no chance to collect anything) still carries it:
  *
  * - `backend`: the build flavor (fake or live), set once;
- * - `last_http_status`: the status of the latest response, from the request log, on EVERY response;
+ * - `last_http_status`: the status of the latest response, from the request log, updated as responses arrive;
  * - `screen` and `subscription_id`: from the navigation destination listener, cleared when not applicable;
  * - the user id: the anonymous install id, never the push token, device id or an account value.
  *

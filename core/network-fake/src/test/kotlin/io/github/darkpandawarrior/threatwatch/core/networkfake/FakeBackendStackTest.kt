@@ -56,7 +56,7 @@ class FakeBackendStackTest {
         backend.update { it.copy(latencyMs = 0) }
         session = SessionManager(backend, flag, scope)
         val client: OkHttpClient =
-            NetworkFactory.okHttpClient(BaseUrlInterceptor(backend), AuthInterceptor(session), TokenAuthenticator(session), logBodies = false)
+            NetworkFactory.okHttpClient(BaseUrlInterceptor(backend), AuthInterceptor(session), TokenAuthenticator(session), logToConsole = false)
                 .newBuilder().readTimeout(600, TimeUnit.MILLISECONDS).build()
         api = NetworkFactory.api(client)
     }

@@ -79,7 +79,7 @@ object NetworkModule {
             baseUrlInterceptor,
             authInterceptor,
             authenticator,
-            logBodies = debuggable,
+            logToConsole = debuggable,
             pins = pins.orElse(CertificatePins.NONE),
             allowCleartext = cleartext,
             requestLog = requestLog,

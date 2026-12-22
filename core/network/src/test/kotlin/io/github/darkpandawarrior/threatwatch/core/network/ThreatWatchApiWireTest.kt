@@ -45,7 +45,7 @@ class ThreatWatchApiWireTest {
                     BaseUrlInterceptor(provider),
                     AuthInterceptor(session),
                     TokenAuthenticator(session),
-                    logBodies = false,
+                    logToConsole = false,
                 ),
             )
     }

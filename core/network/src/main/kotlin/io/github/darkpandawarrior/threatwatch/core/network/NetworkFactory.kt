@@ -14,28 +14,32 @@ import java.util.concurrent.TimeUnit
 /**
  * The one place the HTTP stack is assembled, shared by the Hilt module and by tests so they exercise the
  * same wiring. Interceptor order matters: rewrite the URL first, then add the token, then log (so the
- * log shows the real URL; `Authorization` is redacted), then record the finished request in the [RequestLog].
+ * log shows the real URL), then record the finished request in the [RequestLog].
+ *
+ * The console log stops at headers, with `Authorization` redacted: bodies carry the push token, which must not
+ * reach logcat in any build. The debug console shows bodies with secrets blanked.
  */
 object NetworkFactory {
     fun okHttpClient(
         baseUrlInterceptor: BaseUrlInterceptor,
         authInterceptor: AuthInterceptor,
         authenticator: TokenAuthenticator,
-        logBodies: Boolean,
+        logToConsole: Boolean,
         pins: CertificatePins = CertificatePins.NONE,
         allowCleartext: Boolean = true,
         requestLog: RequestLog? = null,
+        logger: HttpLoggingInterceptor.Logger = HttpLoggingInterceptor.Logger.DEFAULT,
     ): OkHttpClient =
         hardenedBuilder(pins, allowCleartext)
             .addInterceptor(baseUrlInterceptor)
             .addInterceptor(authInterceptor)
             .authenticator(authenticator)
             .apply {
-                if (logBodies) {
+                if (logToConsole) {
                     addInterceptor(
-                        HttpLoggingInterceptor().apply {
+                        HttpLoggingInterceptor(logger).apply {
                             redactHeader("Authorization")
-                            level = HttpLoggingInterceptor.Level.BODY
+                            level = HttpLoggingInterceptor.Level.HEADERS
                         },
                     )
                 }

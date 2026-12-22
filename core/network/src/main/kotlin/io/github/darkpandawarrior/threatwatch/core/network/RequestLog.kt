@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import okhttp3.Interceptor
+import okhttp3.Request
 import okhttp3.Response
 import okio.Buffer
 import java.io.IOException
@@ -95,13 +96,15 @@ object RequestLogFormat {
 /**
  * Added LAST in the client so it sees the request exactly as it goes out (rewritten URL, bearer attached). A
  * failure with no response is recorded with the exception class only, never its message.
+ *
+ * Being an application interceptor it runs once per call, above OkHttp's own retries, so a 401 that the
+ * authenticator recovered from is read back from the final response's `priorResponse` chain (which has no bodies).
  */
 class RequestLogInterceptor(private val log: RequestLog) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val started = System.nanoTime()
         val detail = log.keepDetail
-        val headers = if (detail) request.headers.map { (n, v) -> n to RequestLogFormat.header(n, v) } else emptyList()
         val requestBody =
             if (detail) {
                 request.body?.takeIf { !it.isOneShot() && !it.isDuplex() }?.let { body ->
@@ -111,17 +114,31 @@ class RequestLogInterceptor(private val log: RequestLog) : Interceptor {
             } else {
                 null
             }
-        val id = log.nextId()
-        val url = RequestLogFormat.url(request.url.toString())
         val ms = { (System.nanoTime() - started) / 1_000_000 }
         try {
             val response = chain.proceed(request)
+            generateSequence(response.priorResponse) { it.priorResponse }.toList().asReversed().forEach { prior ->
+                record(prior.request, prior.code, prior.receivedResponseAtMillis - prior.sentRequestAtMillis, requestBody = requestBody)
+            }
             val responseBody = if (detail) runCatching { response.peekBody(RequestLogFormat.MAX_BODY.toLong()).string() }.getOrNull()?.let(RequestLogFormat::body) else null
-            log.record(LoggedRequest(id, request.method, url, response.code, ms(), null, headers, requestBody, responseBody))
+            record(request, response.code, ms(), requestBody = requestBody, responseBody = responseBody)
             return response
         } catch (e: IOException) {
-            log.record(LoggedRequest(id, request.method, url, null, ms(), e.javaClass.simpleName, headers, requestBody, null))
+            record(request, null, ms(), failure = e.javaClass.simpleName, requestBody = requestBody)
             throw e
         }
+    }
+
+    private fun record(
+        request: Request,
+        status: Int?,
+        durationMs: Long,
+        failure: String? = null,
+        requestBody: String? = null,
+        responseBody: String? = null,
+    ) {
+        val headers = if (log.keepDetail) request.headers.map { (n, v) -> n to RequestLogFormat.header(n, v) } else emptyList()
+        val url = RequestLogFormat.url(request.url.toString())
+        log.record(LoggedRequest(log.nextId(), request.method, url, status, durationMs, failure, headers, requestBody, responseBody))
     }
 }

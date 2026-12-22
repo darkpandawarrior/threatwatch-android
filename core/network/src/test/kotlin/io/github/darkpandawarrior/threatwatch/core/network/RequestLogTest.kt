@@ -14,7 +14,10 @@ import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.logging.HttpLoggingInterceptor
 import org.junit.After
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -33,7 +36,10 @@ class RequestLogTest {
         scope.cancel()
     }
 
-    private fun client(log: RequestLog): okhttp3.OkHttpClient {
+    private fun client(
+        log: RequestLog,
+        logger: HttpLoggingInterceptor.Logger? = null,
+    ): okhttp3.OkHttpClient {
         server.start()
         val base = server.url("/api/v1/")
         val provider = object : BaseUrlProvider { override suspend fun baseUrl(): HttpUrl = base }
@@ -43,8 +49,9 @@ class RequestLogTest {
             BaseUrlInterceptor(provider),
             AuthInterceptor(session),
             TokenAuthenticator(session),
-            logBodies = false,
+            logToConsole = logger != null,
             requestLog = log,
+            logger = logger ?: HttpLoggingInterceptor.Logger.DEFAULT,
         )
     }
 
@@ -89,6 +96,31 @@ class RequestLogTest {
         assertNull(newest.status)
         assertNotNull(newest.failure)
         assertEquals(204, log.lastStatus.value)
+    }
+
+    @Test
+    fun `a 401 the client recovered from is still in the log`() {
+        val log = RequestLog(keepDetail = true)
+        val c = client(log)
+        server.enqueue(MockResponse.Builder().code(401).body("""{"detail":"token expired"}""").build())
+        server.enqueue(MockResponse.Builder().code(200).body("{}").build())
+        assertEquals(200, get(c))
+        assertEquals(listOf(200, 401), log.entries.value.map { it.status }, "newest first")
+        assertEquals(200, log.lastStatus.value)
+        assertFalse(log.entries.value.toString().contains("s3cr3t-bearer"))
+    }
+
+    @Test
+    fun `the debug build's console log never carries the push token or the bearer`() {
+        val printed = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val c = client(RequestLog(), logger = { printed += it })
+        server.enqueue(MockResponse.Builder().code(201).body("""{"fcm_token":"push-token-123"}""").build())
+        val body = """{"fcm_token":"push-token-123"}""".toRequestBody("application/json".toMediaType())
+        c.newCall(Request.Builder().url("http://x.invalid/notification-devices").post(body).build()).execute().use { it.body.string() }
+        val text = printed.joinToString("\n")
+        assertTrue("/notification-devices" in text, "the request line is still logged")
+        assertFalse("push-token-123" in text, text)
+        assertFalse("s3cr3t-bearer" in text, text)
     }
 
     @Test
