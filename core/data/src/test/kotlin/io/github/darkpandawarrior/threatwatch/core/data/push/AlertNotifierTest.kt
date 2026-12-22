@@ -78,7 +78,7 @@ class AlertNotifierTest {
         runTest {
             allowNotifications()
             val api = WindowApi { windowPage(listOf("One", "Two", "Three", "Four", "Five"), count = 7) }
-            assertTrue(notifier(api).deliver(content(count = 7)))
+            assertTrue(notifier(api).postThenAddTitles(content(count = 7)))
             val alert = notificationManager.activeNotifications.single()
             assertEquals(AlertNotifier.idFor(content().target), alert.id)
             assertEquals(listOf("One", "Two", "Three", "Four", "Five"), alert.notification.lines())
@@ -98,7 +98,7 @@ class AlertNotifierTest {
                 showing = alerts().size
                 windowPage(listOf("One"))
             }
-            notifier(api).deliver(content())
+            notifier(api).postThenAddTitles(content())
             assertEquals(1, showing)
         }
 
@@ -116,7 +116,7 @@ class AlertNotifierTest {
                 )
             for (answer in answers) {
                 notificationManager.cancelAll()
-                assertTrue(notifier(WindowApi(answer)).deliver(content()))
+                assertTrue(notifier(WindowApi(answer)).postThenAddTitles(content()))
                 val alert = alerts().single()
                 assertNull(alert.lines())
                 assertEquals("Three new stories matched", alert.text(Notification.EXTRA_TEXT))
@@ -131,7 +131,7 @@ class AlertNotifierTest {
                 AlertNotifier(context, { error("no network stack") }).apply {
                     launchIntent = { Intent(Intent.ACTION_MAIN).setClassName(context.packageName, "x.Main") }
                 }
-            assertTrue(n.deliver(content()))
+            assertTrue(n.postThenAddTitles(content()))
             assertEquals(1, alerts().size)
         }
 
@@ -144,24 +144,80 @@ class AlertNotifierTest {
                 notificationManager.cancel(AlertNotifier.idFor(content().target))
                 windowPage(listOf("One"))
             }
-            notifier(api).deliver(content())
+            notifier(api).postThenAddTitles(content())
             assertEquals(0, alerts().size)
         }
 
     @Test
-    fun `no titles are asked for when the alert could not be shown`() =
+    fun `no titles are asked for when the alert could not be shown`() {
+        shadowOf(context).denyPermissions("android.permission.POST_NOTIFICATIONS")
+        val queued = mutableListOf<AlertTarget>()
+        val n = notifier().apply { queueTitles = { queued += it } }
+        assertFalse(n.deliver(content()))
+        assertEquals(emptyList(), queued)
+    }
+
+    @Test
+    fun `deliver posts the basic alert and queues the titles for that window without asking for them`() {
+        allowNotifications()
+        val api = WindowApi()
+        var showingWhenQueued = 0
+        val queued = mutableListOf<AlertTarget>()
+        val n =
+            notifier(api).apply {
+                queueTitles = {
+                    queued += it
+                    showingWhenQueued = alerts().size
+                }
+            }
+        assertTrue(n.deliver(content()))
+        assertEquals(listOf(content().target), queued)
+        assertEquals(1, showingWhenQueued)
+        assertEquals(0, api.asked.size)
+    }
+
+    @Test
+    fun `titles that cannot be queued still leave the alert`() {
+        allowNotifications()
+        val n = notifier().apply { queueTitles = { error("no WorkManager") } }
+        assertTrue(n.deliver(content()))
+        assertEquals(1, alerts().size)
+    }
+
+    @Test
+    fun `an alert dismissed before the titles step runs is not asked about and stays dismissed`() =
         runTest {
-            shadowOf(context).denyPermissions("android.permission.POST_NOTIFICATIONS")
+            allowNotifications()
             val api = WindowApi()
-            assertFalse(notifier(api).deliver(content()))
+            val n = notifier(api)
+            n.post(content())
+            notificationManager.cancel(AlertNotifier.idFor(content().target))
+            n.addTitles(content().target)
             assertEquals(0, api.asked.size)
+            assertEquals(0, alerts().size)
+        }
+
+    @Test
+    fun `a titles step in a new process keeps the text of the push and what the pause action reported`() =
+        runTest {
+            allowNotifications()
+            val first = notifier()
+            first.post(content())
+            first.showPauseStatus(content().target, PauseStatus.Paused)
+            notifier().addTitles(content().target)
+            val alert = alerts().single()
+            assertEquals("Ransomware", alert.text(Notification.EXTRA_TITLE))
+            assertEquals("Paused. Resume it from the Subscriptions tab.", alert.text(Notification.EXTRA_TEXT))
+            assertEquals(3, alert.number)
+            assertNull(alert.actions)
+            assertTrue("First story" in alert.text(Notification.EXTRA_BIG_TEXT).orEmpty())
         }
 
     @Test
     fun `the lock screen version names no story`() =
         runTest {
             allowNotifications()
-            notifier().deliver(content())
+            notifier().postThenAddTitles(content())
             val public = alerts().single().publicVersion
             assertNull(public.lines())
             val shown = public.extras.keySet().mapNotNull { public.extras.getCharSequence(it)?.toString() }
@@ -205,8 +261,8 @@ class AlertNotifierTest {
     fun `the oldest supported version gets the titles, the group and the action`() =
         runTest {
             val n = notifier()
-            n.deliver(content(W1))
-            n.deliver(content(W2))
+            n.postThenAddTitles(content(W1))
+            n.postThenAddTitles(content(W2))
             assertEquals(2, alerts().size)
             assertEquals(1, notificationManager.activeNotifications.count { it.tag == AlertNotifier.SUMMARY_TAG })
             assertEquals(listOf("First story", "Second story", "Third story"), alerts().first().lines())

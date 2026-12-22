@@ -230,6 +230,8 @@ rotation or process restore does not reopen the alert. A tap that arrives while 
 The app builds its own notification (`AlertNotifier`) for a data message in any app state, for a notification message
 received in the foreground, and for the debug button. Its `PendingIntent` carries
 `threatwatch://alerts/{subscription}/{window}`, and its request code and notification id are the window id's hash.
+The messaging service posts that alert and returns. `AlertTitlesWorker` then posts it again with the story titles, if it
+is still showing.
 
 The diagram shows the system-tray case. What I have run end to end is a data message sent through the FCM HTTP v1 API to
 an API 37 emulator with the app process killed: the notification posted and the tap opened the 3 seeded stories. A push on

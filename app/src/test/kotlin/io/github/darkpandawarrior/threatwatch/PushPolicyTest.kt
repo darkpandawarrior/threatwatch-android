@@ -39,12 +39,6 @@ class PushPolicyTest {
     }
 
     @Test
-    fun `the service hands a push to deliver, which adds the story titles`() {
-        val service = File("src/main/kotlin/io/github/darkpandawarrior/threatwatch/push/ThreatWatchMessagingService.kt").readText()
-        assertTrue(service.contains("runBlocking { notifier.deliver(content) }"))
-    }
-
-    @Test
     fun `WorkManager's default initializer is removed so the Hilt factory is used`() {
         val provider = application.all("provider").single { it.getAttributeNS(ns, "name") == "androidx.startup.InitializationProvider" }
         val removed = provider.all("meta-data").single { it.getAttributeNS(ns, "name") == "androidx.work.WorkManagerInitializer" }

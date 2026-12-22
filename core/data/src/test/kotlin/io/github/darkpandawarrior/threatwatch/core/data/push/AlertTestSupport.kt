@@ -66,7 +66,15 @@ internal class WindowApi(
 internal fun notifier(api: ThreatWatchApi = WindowApi()) =
     AlertNotifier(context, { AlertTitles(api, RecordingSink()) }).apply {
         launchIntent = { Intent(Intent.ACTION_MAIN).setClassName(context.packageName, "x.Main") }
+        queueTitles = {} // no WorkManager here: [postThenAddTitles] runs the step itself
     }
+
+/** What a push does in the app, with the queued titles step run straight away. */
+internal suspend fun AlertNotifier.postThenAddTitles(content: PushContent): Boolean {
+    if (!post(content)) return false
+    addTitles(content.target)
+    return true
+}
 
 /** The alerts showing, without the group summary. */
 internal fun alerts(): List<Notification> =

@@ -30,16 +30,17 @@ fun interface AlertPoster {
     /** True when a notification was handed to the system. */
     fun post(content: PushContent): Boolean
 
-    /** [post], then whatever more detail the alert can be given. The alert is out before anything slow starts. */
-    suspend fun deliver(content: PushContent): Boolean = post(content)
+    /** [post], then asks for whatever more detail the alert can be given. Nothing slow is waited for. */
+    fun deliver(content: PushContent): Boolean = post(content)
 
     /** Takes down every alert that is showing. */
     fun clear() = Unit
 }
 
 /**
- * Shows the notification for one push. The FCM service calls [deliver]: the basic alert goes out first, then the
- * same notification is posted again with the story titles if they can be read in time.
+ * Shows the notification for one push. The FCM service calls [deliver]: the basic alert goes out at once, and
+ * [AlertTitlesWorker] later posts the same notification again with the story titles. The service never waits for
+ * them, because FCM hands over one message at a time and the next alert would wait too.
  *
  * The tap opens the app's launcher activity with `threatwatch://alerts/{subscription}/{window}` as data, so
  * this module needs no `:app` class. The notification id AND the PendingIntent request code come from the
@@ -60,6 +61,9 @@ class AlertNotifier
         /** Where a tap goes. Overridable in tests, which have no launcher activity to resolve. */
         internal var launchIntent: () -> Intent? = { context.packageManager.getLaunchIntentForPackage(context.packageName) }
 
+        /** How the titles step is started. Overridable in tests, which call [addTitles] themselves. */
+        internal var queueTitles: (AlertTarget) -> Unit = { AlertTitlesWorker.enqueue(context, it) }
+
         private val manager get() = NotificationManagerCompat.from(context)
 
         /** Where each alert's Pause action got to, so adding the titles later cannot undo it. Also the post lock. */
@@ -78,16 +82,11 @@ class AlertNotifier
             return true
         }
 
-        override suspend fun deliver(content: PushContent): Boolean {
+        override fun deliver(content: PushContent): Boolean {
             if (!post(content)) return false
-            try {
-                addTitles(content)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // The alert is already out. The class only: the message can carry a URL with ids in it.
-                Log.w(TAG, "Could not add story titles (${e.javaClass.simpleName})")
-            }
+            // The alert is already out. The class only: the message can carry ids.
+            runCatching { queueTitles(content.target) }
+                .onFailure { Log.w(TAG, "Could not queue story titles (${it.javaClass.simpleName})") }
             return true
         }
 
@@ -108,28 +107,45 @@ class AlertNotifier
                 pauseStatuses[id] = status
                 val extras = active(id)?.extras ?: return
                 if (!permitted()) return
-                val content =
-                    PushContent(
-                        target = target,
-                        title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
-                        body = extras.getString(EXTRA_BODY),
-                        matchedCount = extras.getInt(EXTRA_COUNT),
-                    )
                 val listed = extras.getStringArray(EXTRA_LINES)?.let { WindowTitles(it.toList(), extras.getInt(EXTRA_TOTAL)) }
-                build(content, listed, status)?.let { show(id, it) }
+                build(extras.content(target), listed, status)?.let { show(id, it) }
             }
         }
 
-        private suspend fun addTitles(content: PushContent) {
-            val found = withTimeoutOrNull(TITLES_TIMEOUT) { titles.get().of(content.target) } ?: return
-            val id = idFor(content.target)
-            // notify() is asynchronous, so a very quick answer can arrive before the alert is listed.
+        /**
+         * Posts a showing alert again with its story titles. It may run long after the push, in another process,
+         * so everything but the titles is read back from the alert. One that is no longer showing was dismissed,
+         * opened or cleared by sign out: nothing is asked for it and it does not come back.
+         */
+        internal suspend fun addTitles(target: AlertTarget) {
+            val id = idFor(target)
+            // notify() is asynchronous, so a very quick start can get here before the alert is listed.
             if (active(id) == null) delay(SETTLE)
-            synchronized(pauseStatuses) {
-                // Not showing means the user dismissed or opened it, or signed out: do not bring it back.
-                if (active(id) != null && permitted()) build(content, found, pauseStatuses[id])?.let { show(id, it) }
+            if (active(id) == null) return
+            try {
+                val found = withTimeoutOrNull(TITLES_TIMEOUT) { titles.get().of(target) } ?: return
+                synchronized(pauseStatuses) {
+                    val extras = active(id)?.extras ?: return
+                    if (!permitted()) return
+                    val status = pauseStatuses[id] ?: PauseStatus.entries.firstOrNull { it.name == extras.getString(EXTRA_STATUS) }
+                    build(extras.content(target), found, status)?.let { show(id, it) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The alert is already out. The class only: the message can carry a URL with ids in it.
+                Log.w(TAG, "Could not add story titles (${e.javaClass.simpleName})")
             }
         }
+
+        /** What a showing alert was built from. */
+        private fun Bundle.content(target: AlertTarget) =
+            PushContent(
+                target = target,
+                title = getCharSequence(Notification.EXTRA_TITLE)?.toString(),
+                body = getString(EXTRA_BODY),
+                matchedCount = getInt(EXTRA_COUNT),
+            )
 
         private fun permitted(): Boolean =
             (
@@ -200,11 +216,12 @@ class AlertNotifier
                     .setContentTitle(context.getString(R.string.alert_public_title))
                     .setContentText(context.getString(R.string.alert_public_body))
                     .build()
-            // What showPauseStatus needs to rebuild this alert, in a new process too.
+            // What showPauseStatus and addTitles need to rebuild this alert, in a new process too.
             val kept =
                 Bundle().apply {
                     putString(EXTRA_BODY, content.body)
                     putInt(EXTRA_COUNT, content.matchedCount)
+                    status?.let { putString(EXTRA_STATUS, it.name) }
                     listed?.let {
                         putStringArray(EXTRA_LINES, it.lines.toTypedArray())
                         putInt(EXTRA_TOTAL, it.total)
@@ -274,8 +291,9 @@ class AlertNotifier
             private const val EXTRA_COUNT = "threatwatch.count"
             private const val EXTRA_LINES = "threatwatch.lines"
             private const val EXTRA_TOTAL = "threatwatch.total"
+            private const val EXTRA_STATUS = "threatwatch.status"
 
-            /** FCM allows a few seconds; the alert is already out, so a slow server only costs the titles. */
+            /** The alert is already out, so a server that does not answer only costs the titles. */
             private val TITLES_TIMEOUT = 4.seconds
             private val SETTLE = 500.milliseconds
 

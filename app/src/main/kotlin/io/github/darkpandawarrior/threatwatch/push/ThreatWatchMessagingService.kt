@@ -18,10 +18,10 @@ import javax.inject.Inject
  * [DeviceRegistrar.onNewToken] only writes the token to DataStore and enqueues unique work, so it is local and
  * fast. Durability comes from that DataStore write plus WorkManager, not from this process staying alive.
  *
- * [onMessageReceived] blocks too: the alert is posted at once, then the call waits a few seconds at most for the
- * story titles while FCM keeps the process alive. It runs for data messages in every app state, and for notification messages only while the
- * app is in the foreground; in the background the system shows those itself and the tap arrives as launcher
- * extras (see `MainActivity`).
+ * [onMessageReceived] posts the alert and returns: FCM delivers one message at a time, so anything waited for
+ * here would delay the next alert in a burst. The story titles are added by WorkManager afterwards. It runs for
+ * data messages in every app state, and for notification messages only while the app is in the foreground; in
+ * the background the system shows those itself and the tap arrives as launcher extras (see `MainActivity`).
  */
 @AndroidEntryPoint
 class ThreatWatchMessagingService : FirebaseMessagingService() {
@@ -47,7 +47,7 @@ class ThreatWatchMessagingService : FirebaseMessagingService() {
             Log.w(TAG, "Ignored a push without a valid subscription_id and window_id")
             return
         }
-        runBlocking { notifier.deliver(content) }
+        notifier.deliver(content)
     }
 
     private companion object {

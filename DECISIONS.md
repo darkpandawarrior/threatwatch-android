@@ -239,6 +239,15 @@ Our own notification carries a deep link, and a system-tray push delivers the da
 `PushTarget.parse` and then `:feature:alerts`. `matched_count` arrives as a string. The manifest's default channel is the
 one the app creates, and `PushPolicyTest` keeps them equal.
 
+### The push service posts and returns
+
+FCM delivers one message at a time, so a title request inside `onMessageReceived` held every later alert back: with a
+server that did not answer, five pushes took 20 seconds. The service now posts the basic alert and queues
+`AlertTitlesWorker`, which is what the Firebase docs advise for a fetch. A coroutine on the app scope was the other
+choice, but nothing keeps the process alive for it once the service returns. The work is expedited from Android 12 only,
+because below that expedited work runs as a foreground service. It tries once, stores only the alert's link, and does
+nothing for an alert that is no longer showing.
+
 ### Token registration
 
 `onNewToken` persists the pending token, then enqueues unique WorkManager work with a network constraint. It uses

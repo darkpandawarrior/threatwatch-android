@@ -151,5 +151,6 @@ dependencies {
     // Robolectric and the compose test rule, for the tests that drive MainActivity and the navigation host.
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(projects.core.testing)
 }

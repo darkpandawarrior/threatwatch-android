@@ -72,7 +72,7 @@ class DebugViewModelTest {
         val posted = mutableListOf<PushContent>()
         var delivered = 0
 
-        override suspend fun deliver(content: PushContent): Boolean {
+        override fun deliver(content: PushContent): Boolean {
             delivered++
             return post(content)
         }

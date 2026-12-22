@@ -84,7 +84,7 @@ class AlertActionReceiverTest {
     @Test
     fun `a tap pauses once, says so and drops the action`() =
         runTest {
-            notifier().deliver(content())
+            notifier().postThenAddTitles(content())
             tap(pauser())
             assertEquals(listOf(SUB to true), controls.pauseCalls)
             assertEquals("Pausing this subscription.", shownText())
@@ -179,7 +179,7 @@ class AlertActionReceiverTest {
                 runCurrent()
                 windowPage(listOf("Late story"))
             }
-            notifier.deliver(content())
+            notifier.postThenAddTitles(content())
             assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
             assertEquals("Paused. Resume it from the Subscriptions tab.\nLate story", alerts().single().text(Notification.EXTRA_BIG_TEXT))
             assertEquals(emptyList(), alerts().single().actionTitles())
