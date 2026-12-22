@@ -772,6 +772,12 @@ internal fun StoryList(
         }
     val newest = items.itemSnapshotList.firstOrNull { it is FeedRow.Story }?.key
     FollowTheTop(newest, listState)
+    // What the list looks like goes by the query its rows answer: the typed text runs ahead of them. Kept, because a
+    // reload in the middle of a long day has no heading for a moment, and that is not another query.
+    val known = remember { arrayOfNulls<FeedQuery>(1) }
+    items.answered()?.let { known[0] = it }
+    val answered = known[0]
+    val leads = answered?.let { it.sectionKey == null && it.text.isBlank() && it.filters.isEmpty } ?: lead
     // Stories that landed while this list was up slide in. Another query is another list, with nothing new in it.
     val arrivals = remember(asked, filtered, query) { Arrivals() }
     val played = remember(arrivals) { mutableStateMapOf<String, Unit>() }
@@ -802,83 +808,86 @@ internal fun StoryList(
             loading = { LoadingSkeleton(scenes && !restoring) },
             empty = { NoStories(query, filtered, scenes, onClearSearch, onClearFilters) },
         ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = listState,
-                // Nothing above the first row: a pinned day heading would let cards show through the gap.
-                contentPadding = PaddingValues(bottom = bottomSpace),
-            ) {
-                val rows = items.itemSnapshotList
-                // Reading through [items] is what tells Paging how far down the user is.
-                fun touch(index: Int) {
-                    if (index < items.itemCount) items[index]
-                }
-                var next = 0
+            // Another query is another list: its rows are placed afresh, not flown across from the old ones.
+            key(answered) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    // Nothing above the first row: a pinned day heading would let cards show through the gap.
+                    contentPadding = PaddingValues(bottom = bottomSpace),
+                ) {
+                    val rows = items.itemSnapshotList
+                    // Reading through [items] is what tells Paging how far down the user is.
+                    fun touch(index: Int) {
+                        if (index < items.itemCount) items[index]
+                    }
+                    var next = 0
 
-                fun storiesUpTo(end: Int) {
-                    val first = next
-                    if (end <= first) return
-                    items(count = end - first, key = { rows[first + it]!!.key }, contentType = { CONTENT_STORY }) { offset ->
-                        val index = first + offset
-                        touch(index)
-                        (rows[index] as? FeedRow.Story)?.card?.let { story ->
-                            val place =
-                                Modifier
-                                    .testTag("feed-story")
-                                    .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
-                                    .slideInOnArrival(story.activityKey in arrived && story.activityKey !in played) { played[story.activityKey] = Unit }
-                            // The newest story of the whole feed is the one under the first day heading.
-                            // A short window shows it as a row like the rest, so that a whole story fits.
-                            if (lead && index == 1 && !short) {
-                                LeadStory(
-                                    activityKey = story.activityKey,
-                                    title = story.title,
-                                    atAGlance = story.atAGlance,
-                                    sectionLabel = story.sectionLabel,
-                                    publishedLabel = RelativeTime.ago(at, story.publishedAt),
-                                    readTimeMinutes = story.readTimeMinutes,
-                                    onClick = { onOpenStory(story) },
-                                    scopes = scopes,
-                                    modifier =
-                                        place
-                                            .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.xs)
-                                            .staggeredEnter(index),
-                                )
-                            } else {
-                                StoryRow(
-                                    activityKey = story.activityKey,
-                                    title = story.title,
-                                    sectionLabel = story.sectionLabel,
-                                    publishedLabel = RelativeTime.ago(at, story.publishedAt),
-                                    onClick = { onOpenStory(story) },
-                                    scopes = scopes,
-                                    modifier = place.staggeredEnter(index),
-                                )
+                    fun storiesUpTo(end: Int) {
+                        val first = next
+                        if (end <= first) return
+                        items(count = end - first, key = { rows[first + it]!!.key }, contentType = { CONTENT_STORY }) { offset ->
+                            val index = first + offset
+                            touch(index)
+                            (rows[index] as? FeedRow.Story)?.card?.let { story ->
+                                val place =
+                                    Modifier
+                                        .testTag("feed-story")
+                                        .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
+                                        .slideInOnArrival(story.activityKey in arrived && story.activityKey !in played) { played[story.activityKey] = Unit }
+                                // The newest story of the whole feed is the one under the first day heading.
+                                // A short window shows it as a row like the rest, so that a whole story fits.
+                                if (leads && index == 1 && !short) {
+                                    LeadStory(
+                                        activityKey = story.activityKey,
+                                        title = story.title,
+                                        atAGlance = story.atAGlance,
+                                        sectionLabel = story.sectionLabel,
+                                        publishedLabel = RelativeTime.ago(at, story.publishedAt),
+                                        readTimeMinutes = story.readTimeMinutes,
+                                        onClick = { onOpenStory(story) },
+                                        scopes = scopes,
+                                        modifier =
+                                            place
+                                                .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.xs)
+                                                .staggeredEnter(index),
+                                    )
+                                } else {
+                                    StoryRow(
+                                        activityKey = story.activityKey,
+                                        title = story.title,
+                                        sectionLabel = story.sectionLabel,
+                                        publishedLabel = RelativeTime.ago(at, story.publishedAt),
+                                        onClick = { onOpenStory(story) },
+                                        scopes = scopes,
+                                        modifier = place.staggeredEnter(index),
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                for (index in rows.indices) {
-                    val row = rows[index] as? FeedRow.Day ?: continue
-                    storiesUpTo(index)
-                    stickyHeader(key = row.key, contentType = CONTENT_DAY) {
-                        // Only for a folded day, whose heading is all there is to read. A pinned heading is composed far
-                        // above the reader, and reading it there would reload the list around the heading.
-                        if (rows.getOrNull(index + 1) !is FeedRow.Story) touch(index)
-                        CollapsibleHeader(
-                            title = dayLabel(row.day, today),
-                            expanded = row.day !in collapsedDays,
-                            onExpandedChange = { onToggleDay(row.day) },
-                            modifier = Modifier.background(MaterialTheme.colorScheme.background),
-                        )
+                    for (index in rows.indices) {
+                        val row = rows[index] as? FeedRow.Day ?: continue
+                        storiesUpTo(index)
+                        stickyHeader(key = row.key, contentType = CONTENT_DAY) {
+                            // Only for a folded day, whose heading is all there is to read. A pinned heading is composed far
+                            // above the reader, and reading it there would reload the list around the heading.
+                            if (rows.getOrNull(index + 1) !is FeedRow.Story) touch(index)
+                            CollapsibleHeader(
+                                title = dayLabel(row.day, today),
+                                expanded = row.day !in collapsedDays,
+                                onExpandedChange = { onToggleDay(row.day) },
+                                modifier = Modifier.background(MaterialTheme.colorScheme.background),
+                            )
+                        }
+                        next = index + 1
                     }
-                    next = index + 1
-                }
-                storiesUpTo(rows.size)
-                when (val append = items.loadState.append) {
-                    LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
-                    is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
-                    else -> Unit
+                    storiesUpTo(rows.size)
+                    when (val append = items.loadState.append) {
+                        LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
+                        is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
+                        else -> Unit
+                    }
                 }
             }
         }
@@ -887,9 +896,12 @@ internal fun StoryList(
 
 /** True while the rows on screen still answer the query before [asked]. */
 internal fun LazyPagingItems<FeedRow>.answersAnother(asked: FeedQuery?): Boolean {
-    val shown = (itemSnapshotList.firstOrNull() as? FeedRow.Day)?.query
+    val shown = answered()
     return asked != null && shown != null && shown != asked
 }
+
+/** The query the rows on screen answer, carried by the first day heading. */
+private fun LazyPagingItems<FeedRow>.answered(): FeedQuery? = (itemSnapshotList.firstOrNull() as? FeedRow.Day)?.query
 
 /** A reader at the top stays at the top when a newer story, or a new day, lands above what was first. */
 @Composable
