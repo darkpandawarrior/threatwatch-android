@@ -245,7 +245,7 @@ class AlertNotifier
             val inbox = NotificationCompat.InboxStyle()
             listed.lines.forEach(inbox::addLine)
             val more = listed.total - listed.lines.size
-            if (more > 0) inbox.setSummaryText(context.getString(R.string.alert_more, more))
+            if (more > 0) inbox.setSummaryText(context.resources.getQuantityString(R.plurals.alert_more, more, more))
             return inbox
         }
 
