@@ -25,6 +25,7 @@ Licence text: https://www.apache.org/licenses/LICENSE-2.0
 | `core/designsystem/.../motion/ReducedMotion.kt` | kmp-toolkit `designsystem` (`ReducedMotion` + android actual) | Live `ANIMATOR_DURATION_SCALE` observer, expect/actual removed |
 | `core/designsystem/.../state/ScreenStateContent.kt` | Doori `ScreenStateContent` and kmp-toolkit `ScreenState` | Kind-keyed cross-fade, Android string resources, trimmed states |
 | `core/designsystem/.../motion/SharedBounds.kt`, `app/.../AppRoot.kt` (shared transition layout) | Mileway `WhatsNewSharedBounds`, `MilewayAppRoot` | Story keys, `SharedScopes` holder, reduced-motion no-op |
+| `core/uitest/.../BannerLiveRegionTest.kt` (`liveRegion` matcher) | kmp-toolkit `designsystem` (`StatusBannerUiTest`) | Matcher copied; the test renders this app's error state and banners with the JUnit 4 rule on Robolectric |
 | `core/testing/.../MainDispatcherRule.kt` | Doori `MainDispatcherRule` | Package renamed |
 | `core/designsystem/.../component/SearchPickerSheet.kt` | Doori `SearchablePickerSheet` (`PickerScaffold`) | Made public and stateless (the ViewModel owns the query), local-filter and async variants dropped, resource strings |
 | `feature/subscriptions/.../SubscriptionsViewModel.kt` (undo window) | HireSignal `PipelineViewModel` (`beginPendingTriage`) | The commit goes through `SubscriptionControls` so it survives the ViewModel; the snackbar is a function of the pending state; failure restores the row |
