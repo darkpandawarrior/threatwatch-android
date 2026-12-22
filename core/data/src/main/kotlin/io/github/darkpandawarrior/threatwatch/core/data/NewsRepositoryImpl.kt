@@ -114,6 +114,7 @@ class NewsRepositoryImpl
                 initialLoadSize = PAGE_SIZE,
                 prefetchDistance = PREFETCH,
                 enablePlaceholders = false,
+                maxSize = MAX_HELD,
             )
 
         @OptIn(ExperimentalPagingApi::class)
@@ -131,7 +132,7 @@ class NewsRepositoryImpl
                         onHeadSaved = ::headSaved,
                         headLock = headLock,
                     ),
-                pagingSourceFactory = feedDao::pagingSource,
+                pagingSourceFactory = { KeepPlacePagingSource(feedDao.pagingSource()) },
             ).flow
                 .map { data -> data.map { it.toModel() } }
                 .onStart { savedListReaders.incrementAndGet() }
