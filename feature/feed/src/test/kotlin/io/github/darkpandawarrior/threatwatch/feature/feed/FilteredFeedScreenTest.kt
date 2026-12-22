@@ -43,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.TimeZone
@@ -110,7 +111,16 @@ class FilteredFeedScreenTest {
         vararg values: String,
     ) = FeedFilters(entities = SubscriptionFilters().with(field, values.toList()))
 
-    private fun viewModel(encoded: String) = FeedViewModel(news, FakeFeedCacheStatus(), SavedStateHandle(mapOf("encodedFilters" to encoded)), FakeLiveCheck(), FakeInsightRepository())
+    // The bar says when the list was loaded, so the clock is fixed too, or the pictures would change with the hour.
+    private fun viewModel(encoded: String) =
+        FeedViewModel(
+            news,
+            FakeFeedCacheStatus(),
+            SavedStateHandle(mapOf("encodedFilters" to encoded)),
+            FakeLiveCheck(),
+            FakeInsightRepository(),
+            Clock.fixed(atOneMoment(), ZoneOffset.UTC),
+        )
 
     private fun open(filters: FeedFilters) = openEncoded(FeedFiltersCodec.encode(filters))
 
