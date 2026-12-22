@@ -133,7 +133,7 @@ class DebugToolsTest {
     ) = LoggedRequest(
         id = id,
         method = "GET",
-        url = "https://fake.local/api/v1/news-subscriptions?offset=$id",
+        url = "https://fake.local/api/v1/news-subscriptions/$id",
         status = status,
         durationMs = 12,
         failure = failure,
@@ -152,7 +152,19 @@ class DebugToolsTest {
         val many = exportText(List(50) { entry(it.toLong(), 200) }, maxChars = 1_000)
         assertTrue(many.length < 1_100, "${many.length}")
         assertTrue(many.endsWith("older requests left out)"))
-        assertTrue("offset=0'" in many)
+        assertTrue("/news-subscriptions/0\n" in many)
+    }
+
+    @Test
+    fun `export names the request and never carries a story, a request body or a query`() {
+        val story =
+            entry(1, 200).copy(
+                url = "https://fake.local/api/v1/news/k1?q=acme",
+                headers = listOf("Accept" to "application/json"),
+                requestBody = """{"name":"Watched actor"}""",
+                responseBody = """{"tlp":"AMBER","title":"Restricted headline","summary":"Restricted summary"}""",
+            )
+        assertEquals("200 in 12 ms\nGET /api/v1/news/k1\nAccept: application/json", exportText(listOf(story)))
     }
 
     @Test

@@ -148,7 +148,8 @@ The tab exists in debug builds. It has four pages: Tools, Requests, Motion and S
 - Tools: fake backend latency and failures (401, 500, timeout, offline), expire the token, sign out and in, copy the FCM
   token and device id, post the seeded push locally, turn screenshot protection off for demos, record a non-fatal and
   force a crash. A gremlin snipping a cable appears while a failure mode is on.
-- Requests: the last 50 requests with status and time, secrets redacted, with "copy as cURL".
+- Requests: the last 50 requests with status and time, secrets redacted, with "copy as cURL". "Share" sends status, time,
+  method, path and headers, without bodies or query strings.
 - Motion: the animated parts of the design system.
 - Sketches: every character, with a roughness slider and a switch for the line wobble.
 

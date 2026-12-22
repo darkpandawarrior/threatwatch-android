@@ -2,15 +2,16 @@ package io.github.darkpandawarrior.threatwatch.feature.debug
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import io.github.darkpandawarrior.threatwatch.core.network.LoggedRequest
-import io.github.darkpandawarrior.threatwatch.core.network.RequestLogFormat
 
 /** A share intent carries its text through Binder, which fails near 1 MB; this stays well under it. */
 private const val MAX_EXPORT_CHARS = 100_000
 
 /**
- * The log as text, newest first. Entries were redacted when they were recorded, and hold headers and bodies only
- * in debuggable builds. Whole requests are dropped from the old end to stay under [maxChars].
+ * The log as text to share, newest first: status, timing, method, path and the redacted headers (debuggable builds
+ * only). No body and no query: a response can be a restricted report, which does not leave the app this way.
+ * Whole requests are dropped from the old end to stay under [maxChars].
  */
 internal fun exportText(
     entries: List<LoggedRequest>,
@@ -21,8 +22,8 @@ internal fun exportText(
         val block =
             buildString {
                 appendLine("${entry.status ?: entry.failure ?: "failed"} in ${entry.durationMs} ms")
-                appendLine(RequestLogFormat.curl(entry))
-                entry.responseBody?.takeIf { it.isNotEmpty() }?.let { appendLine("response: $it") }
+                appendLine("${entry.method} ${Uri.parse(entry.url).encodedPath.orEmpty()}")
+                entry.headers.forEach { (name, value) -> appendLine("$name: $value") }
                 appendLine()
             }
         if (out.length + block.length > maxChars) {
