@@ -230,7 +230,7 @@ private fun Scope(state: RadarState) {
             val standing = state.rows.mapTo(HashSet()) { it.standout.name }
             val blips =
                 state.values.take(BLIPS).map {
-                    RadarBlip(it.stories, if (it.name in standing) ThreatColors.warning else MaterialTheme.colorScheme.primary)
+                    RadarBlip(it.stories, if (it.name in standing) ThreatColors.warning else MaterialTheme.colorScheme.primary, it.name)
                 }
             Row(verticalAlignment = Alignment.Bottom) {
                 RadarSweep(
@@ -335,11 +335,21 @@ private fun StandoutRow(
             Text(highlight(sentence, found.name), style = MaterialTheme.typography.bodyLarge)
             // Now over before. The sentence above has both numbers.
             GrowBar(found.now / most.coerceAtLeast(1).toFloat(), Modifier.padding(top = DesignTokens.Spacing.s).testTag("bar-now"))
-            GrowBar(
-                found.before / most.coerceAtLeast(1).toFloat(),
-                Modifier.padding(top = DesignTokens.Spacing.xs).testTag("bar-before"),
-                color = MaterialTheme.colorScheme.outline,
-            )
+            // Nothing before has no bar: an empty one reads as a fault.
+            if (found.before == 0) {
+                Text(
+                    stringResource(R.string.radar_new_tag),
+                    Modifier.padding(top = DesignTokens.Spacing.xs),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            } else {
+                GrowBar(
+                    found.before / most.coerceAtLeast(1).toFloat(),
+                    Modifier.padding(top = DesignTokens.Spacing.xs).testTag("bar-before"),
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
             if (found.alsoNamed.isNotEmpty()) {
                 Note(stringResource(R.string.radar_also, found.alsoNamed.joinToString { it.second }))
             }

@@ -16,6 +16,7 @@ import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
 import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -280,10 +281,12 @@ class RadarScreenTest {
     }
 
     @Test
-    fun rowsThatAreNewOrUpHaveTwoBarsOnOneScaleAndEveryNameOne() {
+    fun rowsThatAreUpHaveTwoBarsOnOneScaleNewOnesSaySoAndEveryNameHasOne() {
         show()
         assertEquals(3, count("bar-now"))
-        assertEquals(3, count("bar-before"))
+        // Two of the three had no stories before: an empty bar reads as a fault, so the word stands there.
+        assertEquals(1, count("bar-before"))
+        assertEquals(2, rule.onAllNodesWithText("new", useUnmergedTree = true).fetchSemanticsNodes().size)
         rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Scattered Spider"))
         assertTrue(count("bar-named") >= 1)
     }

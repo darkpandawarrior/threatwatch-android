@@ -34,6 +34,7 @@
         <item quantity="one">%1$s: %2$d story, up from %3$d in the %4$s before</item>
         <item quantity="other">%1$s: %2$d stories, up from %3$d in the %4$s before</item>
     </plurals>
+    <string name="radar_new_tag">new</string>
     <string name="radar_technique_named">Technique %1$s</string>
     <string name="radar_also">The same stories also name %1$s</string>
     <string name="radar_nothing_stands_out">Nothing stands out against the %1$s before.</string>
