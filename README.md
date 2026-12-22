@@ -141,6 +141,18 @@ and screenshot tests (Robolectric, Roborazzi) run with the module tests. `./grad
 the committed screenshots and `recordRoborazziDebug` re-records them. I run that comparison locally; CI does not. [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md)
 maps each requirement to its files and tests.
 
+## Scale proofs
+
+```
+./gradlew scaleTest                    # every proof, each under a minute
+./gradlew scaleTest -Pscale.seed=1234  # the same proofs from another seed
+```
+
+They are the test classes named `*ScaleTest`, and no other test task runs them. They cover token refresh, pause, search,
+paging through 10,000 stories, 500 subscriptions, cadence against the fake server, push, the live check and a random walk
+over the whole app. Each prints its seed and what it measured. CI does not run them. In a debug build of the fake flavor,
+Debug, Tools has "Data size" and "Stress run" to see the same without reading tests.
+
 ## Modules
 
 `:app`, `:core:{model, domain, network, network-fake, data, database, security, designsystem, testing, uitest}`,
