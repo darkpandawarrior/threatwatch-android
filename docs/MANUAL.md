@@ -2,7 +2,7 @@
 
 What each part of the app does.
 
-The bottom bar has Feed, Radar, Subscriptions and, in debug builds, Debug. With the phone on its side the same items
+The bottom bar has Feed, Radar, Subscriptions and, in fake builds and live debug builds, Debug. With the phone on its side the same items
 are on a rail at the left. The gear on the feed opens Settings. The
 story, subscriptions, subscription detail, editor and Debug screens have an information button that explains them.
 
@@ -132,7 +132,9 @@ The stick figures are drawn in code. Moving parts run at up to 30 frames a secon
 minute without a touch. With animations removed, reduced motion picked in Settings, or battery saver on, there is no
 sweep or walking and the numbers still update.
 
-## Debug screen (debug builds)
+## Debug screen
+
+Every fake build has it, release included. A live build has it only as a debug build.
 
 - **Tools:** latency and failures (401, 500, timeout, offline), ready made scenarios, expire the token, sign out and
   in, publish a new story now (fake build),

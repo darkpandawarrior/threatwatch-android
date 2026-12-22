@@ -43,7 +43,7 @@ A prebuilt debug APK and a screen recording will be available after publication,
 [v1.0.0 release](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0).
 
 The release build is minified with R8 and signed with the debug key, so it installs without any signing setup. It is
-not a store build.
+not a store build. The fake release has the same Debug tab as the debug build. The live release leaves it out.
 
 ## Fake and live flavors
 
@@ -112,7 +112,7 @@ push cases were tried on a real phone.
 
 ## Check Crashlytics
 
-In a debug build: Debug, Tools, "Record test non-fatal", or "Force crash" and open the app again. Reports carry
+In a fake build or a live debug build: Debug, Tools, "Record test non-fatal", or "Force crash" and open the app again. Reports carry
 `backend`, `screen`, `last_http_status` and, on subscription screens, `subscription_id`. The user id is the install id
 shown on the same card.
 
@@ -145,7 +145,7 @@ CI (`.github/workflows/ci.yml`) runs `assembleDebug`, these tests, `:app:lintFak
 They are the test classes named `*ScaleTest`, and no other test task runs them. They cover token refresh, pause, search,
 paging through 10,000 stories, 500 subscriptions, cadence against the fake server, push, the live check and a random walk
 over the whole app. Those that draw a seed print it with what they measured; a walk's seed fixes its choices, not its
-timing. CI does not run them. In a debug build of the fake flavor, Debug, Tools has "Data size" and "Stress run" to try
+timing. CI does not run them. In a fake build, Debug, Tools has "Data size" and "Stress run" to try
 large data and a random walk on a device.
 Results and limits are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
 

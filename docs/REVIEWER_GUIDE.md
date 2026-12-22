@@ -23,6 +23,13 @@ not done yet.
 5. **Minute 8 to 10, decisions.** Skim [../DECISIONS.md](../DECISIONS.md) and [../API_NOTES.md](../API_NOTES.md).
 
 Run the tests: `./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test`.
+The release variants' own unit tests are off by default. This shows the Debug tab present in the fake release and
+absent in the live one:
+
+```
+./gradlew :app:testFakeReleaseUnitTest --tests '*.DebugMenuTest' :app:testLiveReleaseUnitTest --tests '*.DebugMenuTest' \
+  -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false
+```
 
 Proofs named `*ScaleTest` are not in that command or in CI. Run them with `./gradlew scaleTest`
 ([results and limits](PERFORMANCE.md#scale-proofs)).
@@ -163,32 +170,24 @@ Still unproven:
 - Listen: the emulator image has no speech engine.
 - TalkBack: not run.
 - The R8 crash report steps below: not run.
+- The debug menu in a release build, on an emulator or a phone.
 - This build on a real phone.
 - An expired window arriving by push: the script for it cannot fail.
 
 ## An R8 crash report with readable names
 
-The "Force crash" button is only in debug builds, and debug builds are not minified. For a minified build that has the
-button, change the two `BuildConfig.DEBUG` conditions in `app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt`
-locally, then undo it afterwards.
+The fake release is minified and has the "Force crash" button, so no code needs changing.
 
-1. Open the tab and its route in release:
-
-   ```
-   sed -i.bak 's/if (BuildConfig.DEBUG)/if (true)/' app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt
-   ```
-
-2. Build, upload the mapping file and install (uninstall an earlier debug install first if adb refuses):
+1. Build, upload the mapping file and install (uninstall an earlier debug install first if adb refuses):
 
    ```
    ./gradlew :app:installFakeRelease -Pthreatwatch.uploadMapping=true
    ```
 
-3. Open the app, then Debug, Tools, "Force crash", "Crash". Open the app again so the report is sent.
-4. In the Firebase console, project `threatwatch-sp26`, open Crashlytics. The issue is a `DebugCrashException`,
+2. Open the app, then Debug, Tools, "Force crash", "Crash". Open the app again so the report is sent.
+3. In the Firebase console, project `threatwatch-sp26`, open Crashlytics. The issue is a `DebugCrashException`,
    "Intentional test crash from the debug screen". With the mapping applied the stack names `DebugViewModel` and
    `crashNow`. It can take a few minutes to appear.
-5. Restore the file: `mv app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt.bak app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt`
 
 Without the console, the same mapping is at `app/build/outputs/mapping/fakeRelease/mapping.txt`; R8's `retrace` tool
 applies it to a trace copied from `adb logcat`. These steps were written from the build files and have not been run in
@@ -197,8 +196,8 @@ can merge small classes and a mapping cannot undo that.
 
 ## Running the fake backend demos
 
-The controls sit behind an interface, `BackendControls`. In a debug build they are under Debug, Tools. "Applies to" picks
-"Next request" (fires once, then resets) or "Every request" (stays on until you change it).
+The controls sit behind an interface, `BackendControls`. In a fake build, debug or release, they are under Debug,
+Tools. "Applies to" picks "Next request" (fires once, then resets) or "Every request" (stays on until you change it).
 
 | Demo | Setting | What you should see |
 |---|---|---|
