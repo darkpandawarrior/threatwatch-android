@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.insights
 
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -47,6 +48,7 @@ class RadarDestinationTest {
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 SavedStateHandle(),
                 FakeLiveCheck(),
+                Dispatchers.Unconfined,
             )
         val opened = mutableListOf<FeedFilters>()
         val watched = mutableListOf<Watch>()

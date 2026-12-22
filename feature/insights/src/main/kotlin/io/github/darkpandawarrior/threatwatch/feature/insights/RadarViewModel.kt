@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.darkpandawarrior.threatwatch.core.domain.DefaultDispatcher
 import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
@@ -21,10 +22,12 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.topValues
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.asStateFlow
@@ -118,6 +121,7 @@ class RadarViewModel
         private val clock: Clock,
         saved: SavedStateHandle,
         private val live: LiveCheck,
+        @DefaultDispatcher private val compute: CoroutineDispatcher,
     ) : ViewModel() {
         private val window = saved.getMutableStateFlow(KEY_WINDOW, RadarWindow.Week)
         private val field = saved.getMutableStateFlow(KEY_FIELD, EntityField.Actor)
@@ -140,7 +144,10 @@ class RadarViewModel
 
         init {
             viewModelScope.launch {
-                combine(load, watchers, controls.pauseStates, combine(field, allRows, allValues, ::Picks), ::stateOf).collect { held.value = it }
+                // Comparing two windows of stories and matching them to subscriptions is too much for the main thread.
+                combine(load, watchers, controls.pauseStates, combine(field, allRows, allValues, ::Picks), ::stateOf)
+                    .flowOn(compute)
+                    .collect { held.value = it }
             }
             loadBoth()
             // Read again when the live check finds stories, but only for a radar somebody is looking at.

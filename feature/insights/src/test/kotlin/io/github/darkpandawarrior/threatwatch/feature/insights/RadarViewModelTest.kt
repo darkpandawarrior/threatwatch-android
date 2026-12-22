@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.insights
 
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import androidx.lifecycle.SavedStateHandle
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Comparison
@@ -22,6 +24,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import kotlinx.coroutines.launch
@@ -43,7 +46,7 @@ class RadarViewModelTest {
     /** With a fraction of a second, which a load must cut off. */
     private val clock = Clock.fixed(NOW.plusMillis(750), ZoneOffset.UTC)
 
-    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = RadarViewModel(insights, news, controls, clock, saved, live)
+    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = RadarViewModel(insights, news, controls, clock, saved, live, main.testDispatcher)
 
     private val week = Duration.ofDays(7)
     private val akira = listOf(named("a", actors = listOf("Akira")), named("b", actors = listOf("Akira")))
@@ -285,5 +288,21 @@ class RadarViewModelTest {
             assertEquals("while reading", before, viewModel.state.value)
             advanceUntilIdle()
             assertEquals("after it failed", before, viewModel.state.value)
+        }
+
+    @Test
+    fun `the comparison is worked out on the default dispatcher, not on the main thread`() =
+        runTest {
+            insights.window = ::answer
+            // Its own scheduler, so nothing sent to it runs until the test says so.
+            val compute = StandardTestDispatcher(TestCoroutineScheduler())
+            val vm = RadarViewModel(insights, news, controls, clock, SavedStateHandle(), live, compute)
+            advanceUntilIdle()
+            assertTrue("the main thread has nothing more to do, and no rows yet", vm.state.value.rows.isEmpty())
+
+            compute.scheduler.advanceUntilIdle()
+            advanceUntilIdle()
+
+            assertEquals(listOf("Akira"), vm.state.value.rows.map { it.standout.name })
         }
 }
