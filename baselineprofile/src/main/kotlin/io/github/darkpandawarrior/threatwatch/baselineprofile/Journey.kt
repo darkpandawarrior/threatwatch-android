@@ -8,7 +8,7 @@ import androidx.test.uiautomator.Until
 
 internal const val TARGET_PACKAGE = "io.github.darkpandawarrior.threatwatch"
 private const val WAIT_MS = 15_000L
-private const val PULL_REACTION_MS = 3_200L
+private const val PULL_REFRESH_MS = 3_200L
 
 /**
  * The path a reader takes in the first minute, shared by the profile generator and the benchmarks so they warm exactly
@@ -39,8 +39,8 @@ private fun MacrobenchmarkScope.withAnimations(block: () -> Unit) {
 private fun MacrobenchmarkScope.journey() {
     pressHome()
     startActivityAndWait()
-    // First run only: the intro offers Skip.
-    device.wait(Until.findObject(By.text("Skip")), 3_000L)?.click()
+    // First run only: the intro offers to go on without notifications.
+    device.wait(Until.findObject(By.text("Not now")), 3_000L)?.click()
     check(device.wait(Until.hasObject(By.text("Threat feed")), WAIT_MS)) { "the feed did not appear" }
 
     // Scroll the feed: a fling down the list and back up. The list is looked up again for every gesture because the
@@ -48,10 +48,10 @@ private fun MacrobenchmarkScope.journey() {
     device.wait(Until.hasObject(By.textContains("min read")), WAIT_MS)
     flingFeed(Direction.DOWN)
     flingFeed(Direction.UP)
-    // Pull to refresh at the top: the guard reacts, so that drawing is warmed too.
+    // Pull to refresh at the top, and give the reload time to finish.
     device.swipe(device.displayWidth / 2, device.displayHeight / 3, device.displayWidth / 2, device.displayHeight * 2 / 3, 24)
     device.waitForIdle()
-    Thread.sleep(PULL_REACTION_MS)
+    Thread.sleep(PULL_REFRESH_MS)
 
     // Open the first story, let it load, and go back.
     device.findObject(By.textContains("min read"))?.click()
