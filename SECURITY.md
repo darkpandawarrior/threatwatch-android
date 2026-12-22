@@ -131,6 +131,9 @@ refuse a system-trusted but wrong certificate.
   and a key-management story for a modest gain. This includes restricted stories: any story
   you open, TLP:RED included, is cached unencrypted. Skipping the cache for restricted markings, or encrypting it, is the
   next step.
+- **Gradle dependency verification.** There is no `verification-metadata.xml`, so library and plugin downloads are not
+  checked against recorded checksums or signatures. Versions are fixed in `gradle/libs.versions.toml`, the Gradle
+  distribution is checked by SHA-256 and CI pins its actions by commit. Recording the checksums is the next step.
 - **A compromised device or a debugger attached with root.** Code running as the app can call the Keystore.
   The sealing protects the file, not a live process.
 

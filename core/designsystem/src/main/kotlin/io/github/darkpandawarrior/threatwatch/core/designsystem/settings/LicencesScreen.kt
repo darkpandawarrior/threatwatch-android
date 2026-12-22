@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 
-/** The licences of what ships in the app. Add a line here when a library is added. */
+/** The licences of what ships in the app. Add a line here and in THIRD_PARTY_NOTICES.md when a library is added. */
 @Composable
 fun LicencesScreen(
     onBack: () -> Unit,
@@ -22,6 +22,9 @@ fun LicencesScreen(
     SettingsPage(title = stringResource(R.string.licences_title), onBack = onBack, modifier = modifier) {
         Licence(R.string.licences_apache, R.string.licences_apache_list, R.string.licences_apache_link)
         Licence(R.string.licences_android_sdk, R.string.licences_android_sdk_list, R.string.licences_android_sdk_link)
+        Licence(R.string.licences_mit, R.string.licences_mit_list, R.string.licences_mit_link)
+        Licence(R.string.licences_bsd, R.string.licences_bsd_list, R.string.licences_bsd_link)
+        Licence(R.string.licences_mpl, R.string.licences_mpl_list, R.string.licences_mpl_link)
     }
 }
 

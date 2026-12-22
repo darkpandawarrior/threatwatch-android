@@ -259,6 +259,7 @@ data after process death, and Save wrote the old values back.
 One undo window in the ViewModel, testable in virtual time: 5 seconds, or longer when the phone's accessibility "time to
 take action" setting asks for it. The commit goes through `SubscriptionControls`, so it survives the ViewModel. A
 failed delete brings the row back.
+A process killed during the undo window sends no delete, so the subscription is kept.
 
 ### Next runs are read again when they pass
 
