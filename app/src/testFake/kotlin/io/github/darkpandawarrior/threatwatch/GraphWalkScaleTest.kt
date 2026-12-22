@@ -28,6 +28,7 @@ import io.github.darkpandawarrior.threatwatch.feature.debug.StressReport
 import io.github.darkpandawarrior.threatwatch.scale.ScaleEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -55,6 +56,7 @@ import kotlin.time.measureTime
  * The seed fixes the choices; how replies and taps interleave is real time.
  */
 @RunWith(RobolectricTestRunner::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 @Config(sdk = [35], qualifiers = "w393dp-h1600dp-mdpi")
 class GraphWalkScaleTest {
     @get:Rule val rule = createEmptyComposeRule()
@@ -169,18 +171,10 @@ class GraphWalkScaleTest {
         idle()
     }
 
-    private fun serverList(): List<Subscription> {
-        var list: List<Subscription>? = null
-        val job =
-            CoroutineScope(Dispatchers.Main.immediate + Job()).async {
-                list = (entry.insights().allSubscriptions() as? Outcome.Success)?.value
-            }
-        rule.waitUntil("the server's list", TIMEOUT) {
-            shadowOf(Looper.getMainLooper()).idle()
-            job.isCompleted
+    private fun serverList(): List<Subscription> =
+        runBlocking(Dispatchers.Default) {
+            checkNotNull((entry.insights().allSubscriptions() as? Outcome.Success)?.value) { "the server could not be read with the faults off" }
         }
-        return checkNotNull(list) { "the server could not be read with the faults off" }
-    }
 
     @Test
     fun `a random walk over the app with faults on ends with no crash, no stuck screen and the server's state`() {
@@ -192,7 +186,8 @@ class GraphWalkScaleTest {
             measureTime {
                 launch()
                 await(hasText("Subscriptions"))
-                val stress = CoroutineScope(Dispatchers.Main.immediate + Job()).async { report = entry.stress().run(seed, STRESS_STEPS) }
+                // One thread of its own, so its delays and time limits run on real time beside the screens.
+                val stress = CoroutineScope(Dispatchers.Default.limitedParallelism(1) + Job()).async { report = entry.stress().run(seed, STRESS_STEPS) }
                 repeat(UI_STEPS) { step ->
                     try {
                         act(random, done)

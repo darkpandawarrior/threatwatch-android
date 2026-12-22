@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -79,11 +80,22 @@ class ScreensScaleTest {
         rule.waitForIdle()
     }
 
-    private fun await(matcher: SemanticsMatcher) =
-        rule.waitUntil("${matcher.description} on screen", TIMEOUT) {
-            shadowOf(Looper.getMainLooper()).idle()
-            rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    /** Waits on the wall clock; a wait that fails says what was on screen instead. */
+    private fun await(matcher: SemanticsMatcher) {
+        try {
+            rule.waitUntil("${matcher.description} on screen", TIMEOUT) {
+                shadowOf(Looper.getMainLooper()).idle()
+                rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: ComposeTimeoutException) {
+            val words =
+                rule.onAllNodes(SemanticsMatcher("anything") { true }, useUnmergedTree = true).fetchSemanticsNodes().flatMap { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+            throw AssertionError("${e.message}; on screen: $words", e)
         }
+    }
 
     private fun tap(matcher: SemanticsMatcher) {
         await(matcher)
