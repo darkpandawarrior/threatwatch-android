@@ -248,7 +248,8 @@ fun AppRoot(
                                     onOpenStory = { card ->
                                         navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
                                     },
-                                    scopes = SharedScopes(sharedTransition, this),
+                                    // Remembered: a new holder each time would recompose every card that takes it.
+                                    scopes = remember(sharedTransition, this) { SharedScopes(sharedTransition, this) },
                                 )
                             }
                         }
