@@ -40,9 +40,6 @@ interface PauseSender {
 internal const val WINDOW_STORY_CAP = 200
 private const val LIST_PAGE_SIZE = 20
 
-/** `get()` pages through the list when the cache misses; this bounds that walk to 1000 subscriptions. */
-private const val MAX_LOOKUP_PAGES = 20
-
 @Singleton
 class SubscriptionRepositoryImpl
     @Inject
@@ -95,20 +92,11 @@ class SubscriptionRepositoryImpl
         }
 
         /** No GET-one endpoint: walk the list (which fills the cache) until it turns up. */
-        private suspend fun fetch(id: String): Outcome<Subscription> {
-            var offset = 0
-            repeat(MAX_LOOKUP_PAGES) {
-                when (val page = listPage(MAX_PAGE_LIMIT, offset)) {
-                    is Outcome.Failure -> return page
-                    is Outcome.Success -> {
-                        page.value.items.firstOrNull { it.id == id }?.let { return Outcome.Success(it) }
-                        if (!page.value.hasNext || page.value.items.isEmpty()) return Outcome.Failure(DataError.NotFound)
-                        offset += page.value.items.size
-                    }
-                }
+        private suspend fun fetch(id: String): Outcome<Subscription> =
+            when (val walk = allSubscriptions(until = { it.id == id }, page = ::listPage)) {
+                is Outcome.Failure -> walk
+                is Outcome.Success -> walk.value.firstOrNull { it.id == id }?.let { Outcome.Success(it) } ?: Outcome.Failure(DataError.NotFound)
             }
-            return Outcome.Failure(DataError.NotFound)
-        }
 
         override suspend fun create(draft: SubscriptionDraft): Outcome<Subscription> {
             draft.validate().firstOrNull()?.let { return Outcome.Failure(it.toValidation()) }

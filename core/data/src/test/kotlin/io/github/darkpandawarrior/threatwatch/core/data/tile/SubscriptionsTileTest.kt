@@ -85,6 +85,13 @@ class SubscriptionsTileTest {
     }
 
     @Test
+    fun `a list that cannot be read to the end is not counted`() {
+        // More is promised but nothing comes.
+        api.pages = listOf(emptyList(), listOf(false))
+        assertEquals("Open to check", listen(service()).subtitle)
+    }
+
+    @Test
     fun `all paused is inactive`() {
         api.pages = listOf(listOf(true, true))
         val tile = listen(service())
