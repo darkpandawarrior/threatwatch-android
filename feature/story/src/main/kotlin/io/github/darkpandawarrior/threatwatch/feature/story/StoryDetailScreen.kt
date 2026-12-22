@@ -1,18 +1,17 @@
 package io.github.darkpandawarrior.threatwatch.feature.story
 
+import android.content.ContextWrapper
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextDecoration
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionLabel
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShushCamera
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,56 +24,76 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
-import android.content.ContextWrapper
-import androidx.activity.ComponentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.DEFAULT_ARGS_KEY
 import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.DEFAULT_ARGS_KEY
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipCascade
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleSection
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChip
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionIndexBar
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusPill
-import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TlpBadge
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storySectionKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storySharedBounds
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyTitleKey
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShushCamera
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
+import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.security.ExternalLinks
 import io.github.darkpandawarrior.threatwatch.core.security.SecureWindow
@@ -88,6 +107,7 @@ fun StoryDetailDestination(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val secure by viewModel.secureWindow.collectAsStateWithLifecycle()
+    val collapsed by viewModel.collapsed.collectAsStateWithLifecycle()
     SecureWindow(enabled = secure)
     val context = LocalContext.current
     val cannotOpen = stringResource(R.string.detail_open_source_failed)
@@ -96,6 +116,8 @@ fun StoryDetailDestination(
         hintTitle = viewModel.hintTitle,
         hintSection = viewModel.hintSection,
         state = state,
+        collapsed = collapsed,
+        onCollapsedChange = viewModel::setCollapsed,
         onBack = onBack,
         onRetry = viewModel::load,
         screenProtected = secure,
@@ -132,6 +154,8 @@ fun StoryDetailScreen(
     hintTitle: String?,
     hintSection: String?,
     state: StoryDetailState,
+    collapsed: Set<String>,
+    onCollapsedChange: (Set<String>) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenSource: (String) -> Unit,
@@ -143,49 +167,120 @@ fun StoryDetailScreen(
     val loaded = (state as? StoryDetailState.Loaded)?.story
     val title = loaded?.title ?: hintTitle.orEmpty()
     val section = loaded?.sectionLabel ?: hintSection.orEmpty()
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = DesignTokens.Spacing.huge),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
-        ) {
-            item(key = "header") { DetailHeader(key, title, section, loaded, listState, scopes, screenProtected && loaded != null) }
-            when (state) {
-                StoryDetailState.Loading -> item(key = "loading") { DetailSkeleton() }
-                is StoryDetailState.Failed ->
-                    item(key = "error") {
-                        ErrorState(
-                            message = state.error.userMessage(),
-                            modifier = Modifier.height(380.dp),
-                            onRetry = if (state.error == io.github.darkpandawarrior.threatwatch.core.model.DataError.NotFound) null else onRetry,
-                        )
-                    }
-                is StoryDetailState.Loaded -> {
-                    indicatorStrip(state.story)
-                    storyBody(state.story, onOpenSource)
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = DesignTokens.Spacing.xs),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            IconButton(
-                onClick = onBack,
-                colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
-            ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.detail_back)) }
-            HelpIconButton(
-                title = stringResource(R.string.detail_help_title),
-                items =
-                    listOf(
-                        HelpItem(stringResource(R.string.detail_help_sections_heading), stringResource(R.string.detail_help_sections_body)),
-                        HelpItem(stringResource(R.string.detail_help_chips_heading), stringResource(R.string.detail_help_chips_body)),
-                        HelpItem(stringResource(R.string.detail_help_tlp_heading), stringResource(R.string.detail_help_tlp_body)),
-                    ),
+    val sections = remember(loaded) { loaded?.sections().orEmpty() }
+    // Hoisted: a folded section leaves composition, and the strip should come back where it was.
+    val indicatorScroll = rememberScrollState()
+
+    val density = LocalDensity.current
+    // A section counts as reached, and a jump lands, just below the status bar and the back button.
+    val clearance = WindowInsets.statusBars.getTop(density) + with(density) { TOP_BAR_HEIGHT.roundToPx() }
+    var jumped by remember(key) { mutableStateOf<StorySection?>(null) }
+    var jump by remember(key) { mutableStateOf<Jump?>(null) }
+    val dragged by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) jumped = null }
+    val reducedMotion = LocalReducedMotion.current
+    LaunchedEffect(jump) {
+        jump?.let { listState.jumpTo(it, clearance, animate = !reducedMotion) }
+    }
+    val current by remember(key, listState, sections, clearance) {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            currentSection(
+                tops = info.visibleItemsInfo.mapNotNull { item -> sections.firstOrNull { it.name == item.key }?.let { it to item.offset } },
+                line = clearance + with(density) { LINE_SLACK.roundToPx() },
+                atStart = !listState.canScrollBackward,
+                atEnd = !listState.canScrollForward,
+                jumped = jumped,
             )
         }
     }
+
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(
+                Modifier.fillMaxSize().testTag(STORY_LIST_TAG),
+                state = listState,
+                contentPadding = PaddingValues(bottom = DesignTokens.Spacing.huge),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
+            ) {
+                item(key = "header") { DetailHeader(key, title, section, loaded, listState, scopes, screenProtected && loaded != null) }
+                when (state) {
+                    StoryDetailState.Loading -> item(key = "loading") { DetailSkeleton() }
+                    is StoryDetailState.Failed ->
+                        item(key = "error") {
+                            ErrorState(
+                                message = state.error.userMessage(),
+                                modifier = Modifier.height(380.dp),
+                                onRetry = if (state.error == io.github.darkpandawarrior.threatwatch.core.model.DataError.NotFound) null else onRetry,
+                            )
+                        }
+                    is StoryDetailState.Loaded ->
+                        storySections(state.story, sections, collapsed, onCollapsedChange, indicatorScroll, onOpenSource)
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = DesignTokens.Spacing.xs),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
+                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.detail_back)) }
+                HelpIconButton(
+                    title = stringResource(R.string.detail_help_title),
+                    items =
+                        listOf(
+                            HelpItem(stringResource(R.string.detail_help_sections_heading), stringResource(R.string.detail_help_sections_body)),
+                            HelpItem(stringResource(R.string.detail_help_chips_heading), stringResource(R.string.detail_help_chips_body)),
+                            HelpItem(stringResource(R.string.detail_help_tlp_heading), stringResource(R.string.detail_help_tlp_body)),
+                        ),
+                )
+            }
+        }
+        if (sections.isNotEmpty()) {
+            StoryIndexBar(
+                sections = sections,
+                current = current,
+                collapsed = collapsed,
+                onCollapsedChange = onCollapsedChange,
+                onJump = { target ->
+                    val folded = target.name in collapsed
+                    if (folded) onCollapsedChange(collapsed - target.name)
+                    jumped = target
+                    // The header is item 0, so the sections start at 1.
+                    jump = Jump(index = sections.indexOf(target) + 1, unfolding = folded)
+                },
+            )
+        }
+    }
+}
+
+/** One tap on the index bar. Not a data class: tapping the same chip again has to jump again. */
+private class Jump(
+    val index: Int,
+    val unfolding: Boolean,
+)
+
+/**
+ * Scrolls the item at [jump]'s index to [top] pixels below the top of the list. A list only scrolls as far as its
+ * content reaches, so a section that is unfolding is left to finish growing first.
+ */
+private suspend fun LazyListState.jumpTo(
+    jump: Jump,
+    top: Int,
+    animate: Boolean,
+) {
+    if (jump.unfolding) {
+        var size: Int? = null
+        var still = 0
+        while (still < SETTLED_FRAMES) {
+            withFrameNanos {}
+            val now = layoutInfo.visibleItemsInfo.firstOrNull { it.index == jump.index }?.size
+            still = if (now == size) still + 1 else 0
+            size = now
+        }
+    }
+    if (animate) animateScrollToItem(jump.index, -top) else scrollToItem(jump.index, -top)
 }
 
 /** Parallax masthead: the gradient and glow drift at half scroll speed while the title block scrolls normally. */
@@ -243,60 +338,139 @@ private fun DetailHeader(
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.storyBody(
+private fun LazyListScope.storySections(
     story: Story,
+    sections: List<StorySection>,
+    collapsed: Set<String>,
+    onCollapsedChange: (Set<String>) -> Unit,
+    indicatorScroll: ScrollState,
     onOpenSource: (String) -> Unit,
 ) {
-    var index = 0
-    fun textCard(
-        id: String,
-        titleRes: Int,
-        text: String?,
-    ) {
-        if (text.isNullOrBlank()) return
-        val i = index++
-        item(key = id) {
+    sections.forEachIndexed { index, section ->
+        item(key = section.name) {
+            val indicators = if (section == StorySection.Indicators) story.indicators() else emptyList()
+            val groups = if (section == StorySection.Entities) story.entityGroups() else emptyList()
+            val separator = stringResource(R.string.detail_list_separator)
+            val summary =
+                when (section) {
+                    StorySection.Indicators -> indicators.take(SUMMARY_INDICATORS).joinToString(separator) { it.text }
+                    StorySection.Entities -> groups.map { stringResource(it.first) }.joinToString(separator)
+                    StorySection.Source -> story.source.takeIf { it.isNotBlank() }
+                    StorySection.AtAGlance, StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation -> null
+                }
             SectionCard(
-                title = stringResource(titleRes),
-                modifier = Modifier.padding(horizontal = DesignTokens.Spacing.screen).staggeredEnter(i),
-            ) { Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
-        }
-    }
-    textCard("glance", R.string.detail_at_a_glance, story.atAGlance)
-    textCard("summary", R.string.detail_summary, story.summary)
-    textCard("how", R.string.detail_how_it_works, story.howTheAttackWorks)
-    textCard("observation", R.string.detail_analyst_observation, story.analystObservation)
-    val chipGroups =
-        listOf(
-            R.string.detail_actors to story.actorNames,
-            R.string.detail_malware to story.malware,
-            R.string.detail_tools to story.tools,
-            R.string.detail_techniques to story.techniques,
-            R.string.detail_cves to story.cves,
-            R.string.detail_vendors to story.vendors,
-            R.string.detail_products to story.products,
-            R.string.detail_sectors to story.targetSectors,
-            R.string.detail_countries to story.targetCountries,
-        )
-    chipGroups.filter { it.second.isNotEmpty() }.forEach { (labelRes, tags) ->
-        item(key = "chips-$labelRes") {
-            ChipCascade(stringResource(labelRes), tags, Modifier.padding(horizontal = DesignTokens.Spacing.screen))
-        }
-    }
-    item(key = "source") {
-        Column(
-            Modifier.padding(horizontal = DesignTokens.Spacing.screen).navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
-        ) {
-            if (story.source.isNotBlank()) {
-                Text(
-                    stringResource(R.string.detail_source_named, story.source),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                modifier = Modifier.padding(horizontal = DesignTokens.Spacing.screen).staggeredEnter(index),
+                contentPadding = 0.dp,
+            ) {
+                CollapsibleSection(
+                    title = stringResource(section.title),
+                    expanded = section.name !in collapsed,
+                    onExpandedChange = { open -> onCollapsedChange(if (open) collapsed - section.name else collapsed + section.name) },
+                    count =
+                        when (section) {
+                            StorySection.Indicators -> indicators.size
+                            StorySection.Entities -> groups.sumOf { it.second.size }
+                            else -> null
+                        },
+                    summary = summary,
+                ) {
+                    val inset =
+                        Modifier.padding(
+                            start = DesignTokens.Spacing.screen,
+                            end = DesignTokens.Spacing.screen,
+                            bottom = DesignTokens.Spacing.l,
+                        )
+                    when (section) {
+                        StorySection.Indicators ->
+                            Row(
+                                Modifier.horizontalScroll(indicatorScroll).then(inset),
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+                            ) { indicators.forEach { IndicatorChip(it) } }
+                        StorySection.Entities ->
+                            Column(inset, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
+                                groups.forEach { (label, tags) -> ChipCascade(stringResource(label), tags) }
+                            }
+                        StorySection.Source -> SourceLinks(story, onOpenSource, inset)
+                        StorySection.AtAGlance, StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation ->
+                            Text(
+                                story.prose(section).orEmpty(),
+                                inset,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                    }
+                }
             }
-            story.sourceUrl?.let { url ->
-                Button(onClick = { onOpenSource(url) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.detail_open_source)) }
+        }
+    }
+}
+
+@Composable
+private fun SourceLinks(
+    story: Story,
+    onOpenSource: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+        if (story.source.isNotBlank()) {
+            Text(
+                stringResource(R.string.detail_source_named, story.source),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        story.sourceUrl?.let { url ->
+            Button(onClick = { onOpenSource(url) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.detail_open_source)) }
+        }
+    }
+}
+
+/**
+ * Pinned under the story, within thumb reach: chips that jump to a section and mark the one being read, and a
+ * menu that folds or unfolds them all.
+ */
+@Composable
+private fun StoryIndexBar(
+    sections: List<StorySection>,
+    current: StorySection?,
+    collapsed: Set<String>,
+    onCollapsedChange: (Set<String>) -> Unit,
+    onJump: (StorySection) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val names = sections.map { it.name }.toSet()
+    Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+        HorizontalDivider()
+        Row(
+            Modifier.navigationBarsPadding().padding(vertical = DesignTokens.Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SectionIndexBar(
+                sections = sections.map { ChipOption(it.name, stringResource(it.title)) },
+                currentKey = current?.name,
+                onJump = { key -> sections.firstOrNull { it.name == key }?.let(onJump) },
+                modifier = Modifier.weight(1f),
+            )
+            Box {
+                IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.detail_section_options)) }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.detail_expand_all)) },
+                        enabled = names.any { it in collapsed },
+                        onClick = {
+                            menuOpen = false
+                            onCollapsedChange(emptySet())
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.detail_collapse_all)) },
+                        enabled = !collapsed.containsAll(names),
+                        onClick = {
+                            menuOpen = false
+                            onCollapsedChange(names)
+                        },
+                    )
+                }
             }
         }
     }
@@ -315,32 +489,6 @@ private fun CaptureBlockedChip() {
         Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
-
-/** One line of the things an analyst looks for first, right under the title: actors, malware, CVEs, techniques. */
-private fun androidx.compose.foundation.lazy.LazyListScope.indicatorStrip(story: Story) {
-    val chips =
-        story.actorNames.map { Indicator(it, IndicatorKind.Plain) } +
-            story.malware.map { Indicator(it, IndicatorKind.Plain) } +
-            story.cves.map { Indicator(it, IndicatorKind.Cve) } +
-            story.techniques.map { Indicator(it, IndicatorKind.Technique) }
-    if (chips.isEmpty()) return
-    item(key = "indicators") {
-        val label = stringResource(R.string.detail_indicators)
-        Column(Modifier.padding(horizontal = DesignTokens.Spacing.screen), verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
-            SectionLabel(label)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-                chips.forEach { IndicatorChip(it) }
-            }
-        }
-    }
-}
-
-private enum class IndicatorKind { Plain, Cve, Technique }
-
-private data class Indicator(
-    val text: String,
-    val kind: IndicatorKind,
-)
 
 /** CVE ids in monospace; techniques underlined (a non-colour cue that they name a reference, not plain tags). */
 @Composable
@@ -379,7 +527,20 @@ private fun DetailSkeleton() {
     }
 }
 
+/** Marks the scrolling body, which is not the only thing on screen that scrolls. */
+internal const val STORY_LIST_TAG = "story_list"
+
 private val HEADER_HEIGHT = 280.dp
 
 /** Room above the title block for the back and help buttons. */
 private val HEADER_TOP_CLEARANCE = 56.dp
+
+/** The back and help buttons, which sit over the list. */
+private val TOP_BAR_HEIGHT = 48.dp
+
+/** Rounding room, so a section that was just jumped to counts as reached. */
+private val LINE_SLACK = 2.dp
+
+/** A section has finished unfolding once its height has held still for this many frames. */
+private const val SETTLED_FRAMES = 6
+private const val SUMMARY_INDICATORS = 3
