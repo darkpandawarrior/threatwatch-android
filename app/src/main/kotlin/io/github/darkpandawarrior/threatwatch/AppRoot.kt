@@ -281,7 +281,7 @@ fun AppRoot(
                     // Navigation would handle intent.data too and navigate twice). After the NavHost so the graph exists.
                     LaunchedEffect(alertToOpen) {
                         alertToOpen?.let { target ->
-                            navController.navigate(AlertsRoute(target.subscriptionId, target.windowId)) { launchSingleTop = true }
+                            navController.openAlert(target)
                             shell.onAlertOpened(target)
                         }
                     }

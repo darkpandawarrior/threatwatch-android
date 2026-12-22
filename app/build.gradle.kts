@@ -17,6 +17,9 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    // Robolectric needs the merged resources and manifest on the unit-test classpath.
+    testOptions { unitTests { isIncludeAndroidResources = true } }
+
     lint {
         // Security-category checks that are warnings by default become build failures here.
         error +=
@@ -123,4 +126,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Robolectric and the compose test rule, for the tests that drive MainActivity and the navigation host.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(projects.core.testing)
 }
