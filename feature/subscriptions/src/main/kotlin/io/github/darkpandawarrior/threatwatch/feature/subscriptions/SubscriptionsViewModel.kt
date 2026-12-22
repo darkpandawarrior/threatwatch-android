@@ -78,6 +78,7 @@ class SubscriptionsViewModel
     constructor(
         repository: SubscriptionRepository,
         private val controls: SubscriptionControls,
+        private val labels: CategoryLabels,
         ticker: MinuteTicker,
         savedState: SavedStateHandle,
     ) : ViewModel() {
@@ -121,7 +122,13 @@ class SubscriptionsViewModel
                 hidden,
             ) { data, ids -> if (ids.isEmpty()) data else data.filter { it.id !in ids } }
 
+        private val _categoryLabels = MutableStateFlow<Map<String, String>>(emptyMap())
+
+        /** The names behind category ids, so a row reads as words. */
+        val categoryLabels: StateFlow<Map<String, String>> = _categoryLabels.asStateFlow()
+
         init {
+            viewModelScope.launch { _categoryLabels.value = labels.get() }
             viewModelScope.launch {
                 controls.pauseEvents.collect { event ->
                     when (event) {

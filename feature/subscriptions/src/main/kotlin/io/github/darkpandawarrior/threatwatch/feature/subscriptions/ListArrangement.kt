@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.model.Cadence
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import java.time.Duration
 import java.time.Instant
@@ -34,7 +35,8 @@ private fun Subscription.matches(
         SubscriptionFilter.All -> true
         SubscriptionFilter.Active -> !paused
         SubscriptionFilter.Paused -> paused
-        SubscriptionFilter.DueSoon -> !paused && nextFireAt?.isAfter(now.plus(DUE_SOON_WINDOW)) == false
+        // Realtime follows no schedule, so it is never due, whatever time the server holds for it.
+        SubscriptionFilter.DueSoon -> !paused && cadence != Cadence.Realtime && nextFireAt?.isAfter(now.plus(DUE_SOON_WINDOW)) == false
     }
 
 /** The switch position: the last tap if there was one, else what the list was loaded with. */

@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,7 +16,9 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.model.Cadence
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
 import io.github.darkpandawarrior.threatwatch.core.uitest.assertSketchBudget
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
@@ -29,7 +32,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.IOException
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
@@ -54,6 +60,7 @@ class SubscriptionsScreenTest {
         onPausedChange: (String, Boolean) -> Unit = { _, _ -> },
         onDelete: (String) -> Unit = {},
         onCreate: () -> Unit = {},
+        categoryLabels: Map<String, String> = mapOf("ransomware" to "Ransomware Activity"),
     ) = SubscriptionsScreen(
         items = items,
         pauseStates = pauseStates,
@@ -64,25 +71,27 @@ class SubscriptionsScreenTest {
         onCreate = onCreate,
         onPausedChange = onPausedChange,
         onDelete = onDelete,
+        categoryLabels = categoryLabels,
     )
 
     @Test
-    fun aMixedListShowsRowsAndAPatrolFooterAsTheOneFullScene() {
+    fun aListWithRowsShowsNoSceneAndTheCreateButton() {
         val host = rule.setScreen { Screen(pagingItemsOf(subs)) }
         rule.waitForIdle()
         rule.onNodeWithText("Qilin watch").assertIsDisplayed()
-        assertEquals(1, rule.sketchCount("sketch:full"), "the patrol footer")
+        assertEquals(0, rule.sketchCount("sketch:full"), "no scene under a list that has rows")
+        rule.onNodeWithContentDescription("Create subscription").assertIsDisplayed()
         assertEquals(0, rule.sketchCount("sketch:mini"))
         rule.assertSketchBudget()
         rule.captureVariants(host, "subs_content")
     }
 
     @Test
-    fun whenEverySubscriptionIsPausedTheFooterGuardSleeps() {
+    fun pausedRowsSayPausedInWords() {
         val allPaused = subs.map { it.copy(isPaused = true) }
         val host = rule.setScreen { Screen(pagingItemsOf(allPaused)) }
         rule.waitForIdle()
-        assertEquals(1, rule.sketchCount("sketch:full"))
+        rule.onAllNodes(hasText("As stories publish, Paused"), useUnmergedTree = true).assertCountEquals(3)
         rule.assertSketchBudget()
         rule.captureVariants(host, "subs_paused")
     }
@@ -95,7 +104,8 @@ class SubscriptionsScreenTest {
         rule.onNodeWithText("No subscriptions yet").assertIsDisplayed()
         assertEquals(1, rule.sketchCount("sketch:full"))
         rule.assertSketchBudget()
-        rule.onAllNodes(hasText("Create subscription", ignoreCase = true).or(hasText("New subscription", ignoreCase = true))).fetchSemanticsNodes()
+        rule.onNodeWithText("Create subscription").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Create subscription").assertDoesNotExist()
         rule.captureVariants(host, "subs_empty")
     }
 
@@ -144,5 +154,37 @@ class SubscriptionsScreenTest {
         rule.onNodeWithText("Undo").performClick()
         rule.waitForIdle()
         assertEquals(SnackbarResult.ActionPerformed, result)
+    }
+
+    @Test
+    fun eachRowSaysWhatItWatchesAndWhenItSendsWithItsZone() {
+        val weekly =
+            subscription(
+                "w",
+                "Weekly one",
+                cadence = Cadence.Weekly(LocalTime.of(9, 0), DayOfWeek.MONDAY),
+                timezone = ZoneId.of("Asia/Kolkata"),
+                nextFireAt = now.plusSeconds(3 * 3_600L),
+                filters =
+                    SubscriptionFilters()
+                        .with(FilterField.TargetCountries, listOf("India"))
+                        .with(FilterField.Categories, listOf("ransomware"))
+                        .with(FilterField.TargetSectors, listOf("Healthcare", "Finance", "Energy")),
+            )
+        // The server can hold a time for a realtime one; it is still never "due".
+        val live = subscription("r", "Live one", nextFireAt = now.minusSeconds(60))
+        rule.setScreen { Screen(pagingItemsOf(listOf(weekly, live))) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Ransomware Activity, Healthcare, Finance +2").assertIsDisplayed()
+        rule.onNodeWithText("Weekly, Mondays 09:00, Asia/Kolkata, in 3h").assertIsDisplayed()
+        rule.onNodeWithText("As stories publish").assertIsDisplayed()
+        rule.onNodeWithText("Due now", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCategoryWithNoKnownNameShowsItsId() {
+        rule.setScreen { Screen(pagingItemsOf(listOf(subscription("a", "Qilin watch"))), categoryLabels = emptyMap()) }
+        rule.waitForIdle()
+        rule.onNodeWithText("ransomware").assertIsDisplayed()
     }
 }

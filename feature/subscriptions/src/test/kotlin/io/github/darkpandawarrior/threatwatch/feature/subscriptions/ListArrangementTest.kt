@@ -1,10 +1,12 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.model.Cadence
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalTime
 import kotlin.test.assertEquals
 
 class ListArrangementTest {
@@ -12,13 +14,15 @@ class ListArrangementTest {
 
     private fun at(hours: Long) = now.plus(Duration.ofHours(hours))
 
+    private val daily = Cadence.Daily(LocalTime.of(9, 0))
+
     private val subs =
         listOf(
-            subscription("soon", "beta", nextFireAt = at(2)),
-            subscription("later", "Alpha", nextFireAt = at(48)),
-            subscription("paused", "gamma", isPaused = true, nextFireAt = at(1)),
+            subscription("soon", "beta", cadence = daily, nextFireAt = at(2)),
+            subscription("later", "Alpha", cadence = daily, nextFireAt = at(48)),
+            subscription("paused", "gamma", cadence = daily, isPaused = true, nextFireAt = at(1)),
             subscription("demand", "delta"),
-            subscription("overdue", "Epsilon", nextFireAt = at(-1)),
+            subscription("overdue", "Epsilon", cadence = daily, nextFireAt = at(-1)),
         )
 
     private fun ids(
@@ -60,5 +64,12 @@ class ListArrangementTest {
         assertEquals(listOf("overdue", "soon", "later", "demand", "paused"), ids(order = SubscriptionOrder.NextFire, pauses = pauses, held = held))
         // The counts stay truthful about the switch even though the row has not left.
         assertEquals(3, filterCounts(subs, pauses, now)[SubscriptionFilter.Active])
+    }
+
+    @Test
+    fun `a realtime row is never due soon, even with a time from the server`() {
+        val realtime = listOf(subscription("live", "live", nextFireAt = at(-1)))
+        assertEquals(emptyList(), arrange(realtime, ListControls(SubscriptionFilter.DueSoon), emptyMap(), now))
+        assertEquals(0, filterCounts(realtime, emptyMap(), now)[SubscriptionFilter.DueSoon])
     }
 }

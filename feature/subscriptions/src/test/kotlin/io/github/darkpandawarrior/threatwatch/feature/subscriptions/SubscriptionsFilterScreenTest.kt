@@ -69,6 +69,7 @@ class SubscriptionsFilterScreenTest {
         controls = controls,
         onFilter = { controls = ListControls(it, controls.order) },
         onOrder = { controls = ListControls(controls.filter, it) },
+        categoryLabels = mapOf("ransomware" to "Ransomware Activity"),
     )
 
     @Test

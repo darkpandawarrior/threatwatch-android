@@ -19,6 +19,9 @@
     <string name="subs_switch_label">Alerts for %1$s</string>
     <string name="subs_state_active">Active</string>
     <string name="subs_state_paused">Paused</string>
+    <string name="subs_as_published">As stories publish</string>
+    <string name="subs_values_more">%1$s +%2$d</string>
+    <string name="subs_schedule_status">%1$s, %2$s</string>
     <string name="subs_state_syncing">Syncing, %1$s</string>
     <string name="subs_help_title">Subscriptions</string>
     <string name="subs_help_what_heading">What this is</string>
@@ -41,7 +44,7 @@
     <string name="subs_none_due_soon">Nothing is due in the next 24 hours</string>
     <string name="subs_show_all">Show all</string>
     <string name="subs_help_filter_heading">Filtering and sorting</string>
-    <string name="subs_help_filter_body">Due soon means active and firing within 24 hours. A row you pause or resume stays where it is until you choose a filter or order again, or pull to refresh.</string>
+    <string name="subs_help_filter_body">Due soon means active and scheduled to send within 24 hours. A row you pause or resume stays where it is until you choose a filter or order again, or pull to refresh.</string>
     <string name="subs_field_categories">Categories</string>
     <string name="subs_field_actors">Actors</string>
     <string name="subs_field_ransomware">Ransomware</string>

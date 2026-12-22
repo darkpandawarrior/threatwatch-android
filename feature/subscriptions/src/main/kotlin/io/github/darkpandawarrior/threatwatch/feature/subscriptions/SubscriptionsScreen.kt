@@ -67,11 +67,9 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalRedu
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.containerBounds
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardAsleep
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OnboardSubscribe
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SweepToBin
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStateContent
@@ -104,6 +102,7 @@ fun SubscriptionsDestination(
     val pauseStates by viewModel.pauseStates.collectAsStateWithLifecycle()
     val listControls by viewModel.listControls.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
+    val categoryLabels by viewModel.categoryLabels.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -159,6 +158,7 @@ fun SubscriptionsDestination(
         onFilter = viewModel::onFilter,
         onOrder = viewModel::onOrder,
         onRefresh = viewModel::onRefresh,
+        categoryLabels = categoryLabels,
     )
 }
 
@@ -180,6 +180,7 @@ fun SubscriptionsScreen(
     onFilter: (SubscriptionFilter) -> Unit = {},
     onOrder: (SubscriptionOrder) -> Unit = {},
     onRefresh: () -> Unit = {},
+    categoryLabels: Map<String, String> = emptyMap(),
 ) {
     LoadEveryPage(items)
     Scaffold(
@@ -203,11 +204,14 @@ fun SubscriptionsScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onCreate,
-                modifier = Modifier.containerBounds(EDITOR_CONTAINER_KEY, scopes),
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.subs_create))
+            // Without rows the empty state holds the one button, and an error holds its retry.
+            if (items.itemCount > 0) {
+                FloatingActionButton(
+                    onClick = onCreate,
+                    modifier = Modifier.containerBounds(EDITOR_CONTAINER_KEY, scopes),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.subs_create))
+                }
             }
         },
         snackbarHost = { SubscriptionsSnackbarHost(snackbar) },
@@ -225,6 +229,7 @@ fun SubscriptionsScreen(
             onFilter = onFilter,
             onOrder = onOrder,
             onRefresh = onRefresh,
+            categoryLabels = categoryLabels,
             modifier = Modifier.padding(inner),
         )
     }
@@ -246,6 +251,7 @@ private fun SubscriptionsBody(
     onFilter: (SubscriptionFilter) -> Unit,
     onOrder: (SubscriptionOrder) -> Unit,
     onRefresh: () -> Unit,
+    categoryLabels: Map<String, String>,
     modifier: Modifier,
 ) {
     val pullState = rememberPullToRefreshState()
@@ -361,6 +367,7 @@ private fun SubscriptionsBody(
                                 },
                                 onDelete = { onDelete(sub.id) },
                                 transientMini = transient?.takeIf { it.id == sub.id && miniFree },
+                                categoryLabels = categoryLabels,
                             )
                         }
                     }
@@ -369,7 +376,7 @@ private fun SubscriptionsBody(
                     when (append) {
                         LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
                         is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
-                        else -> if (scenes && rows.isNotEmpty()) item(key = "footer") { SentinelFooter(allPaused = allPaused(items, pauseStates)) }
+                        else -> Unit
                     }
                 }
             }
@@ -387,23 +394,6 @@ private fun LoadEveryPage(items: LazyPagingItems<Subscription>) {
     val append = items.loadState.append
     LaunchedEffect(count, append) {
         if (count > 0 && append is LoadState.NotLoading && !append.endOfPaginationReached) items[count - 1]
-    }
-}
-
-/** True when there is at least one loaded subscription and every one of them is paused (counting taps still in flight). */
-private fun allPaused(
-    items: LazyPagingItems<Subscription>,
-    pauseStates: Map<String, PauseUiState>,
-): Boolean {
-    val loaded = items.itemSnapshotList.items
-    return loaded.isNotEmpty() && loaded.all { pauseStates[it.id]?.desired ?: it.isPaused }
-}
-
-/** Fills the dead space under a short list: the patrol guard, or the dozing guard when nothing is active. */
-@Composable
-private fun SentinelFooter(allPaused: Boolean) {
-    Box(Modifier.fillMaxWidth().padding(top = DesignTokens.Spacing.l), contentAlignment = Alignment.Center) {
-        if (allPaused) GuardAsleep(Modifier.widthIn(max = SCENE_MAX_WIDTH)) else SentinelPatrol(Modifier.widthIn(max = SCENE_MAX_WIDTH))
     }
 }
 

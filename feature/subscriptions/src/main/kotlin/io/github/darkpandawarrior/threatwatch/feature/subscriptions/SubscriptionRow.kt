@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,24 +25,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TagChip
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.PulseDot
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.pressScale
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.shake
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardAsleep
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardWakes
-import io.github.darkpandawarrior.threatwatch.core.domain.CadenceFormatter
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
-import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.model.Cadence
-import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import java.time.Instant
 
 /**
- * One subscription: name, cadence in words, a one-line strip of filter counts and the live countdown, and the
- * pause switch. Realtime rows carry a pulsing dot that freezes while paused. Dense on purpose.
+ * One subscription: name, what it watches, when it sends with the live countdown, and the pause switch.
+ * Realtime rows carry a pulsing dot that freezes while paused. Dense on purpose.
  * TalkBack gets "Delete" and "Pause/Resume" as custom actions, since it cannot swipe.
  */
 @Composable
@@ -57,6 +52,7 @@ fun SubscriptionRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     transientMini: TransientMini? = null,
+    categoryLabels: Map<String, String> = emptyMap(),
 ) {
     val paused = pause?.desired ?: subscription.isPaused
     val interaction = remember { MutableInteractionSource() }
@@ -100,13 +96,13 @@ fun SubscriptionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    CadenceFormatter.summary(subscription.cadence, subscription.timezone),
-                    style = MaterialTheme.typography.bodySmall,
+                    watchedLine(subscription.filters, categoryLabels),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                MetaLine(subscription, paused, now, transientMini)
+                ScheduleLine(subscription, paused, now, transientMini)
             }
             Spacer(Modifier.width(DesignTokens.Spacing.xs))
             PauseSwitch(
@@ -119,50 +115,39 @@ fun SubscriptionRow(
     }
 }
 
-/** Filter-count chips (at most two, then "+n") and the countdown, all on one line. */
+/** The schedule, its zone and the countdown. Never cut short: at large text it takes more lines. */
 @Composable
-private fun MetaLine(
+private fun ScheduleLine(
     subscription: Subscription,
     paused: Boolean,
     now: Instant,
     transientMini: TransientMini?,
 ) {
-    val used = remember(subscription.filters) { FilterField.entries.filter { subscription.filters[it].isNotEmpty() } }
-    // A flow, so at 200% font the status drops under the chips instead of being cut to "Fir". The row keeps the mini's
-    // height whether or not it shows, so the toggle never makes the list jump.
-    FlowRow(
-        Modifier.heightIn(min = MINI_SLOT),
-        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        used.take(MAX_CHIPS).forEach { field -> TagChip("${field.label()} ${subscription.filters[field].size}") }
-        if (used.size > MAX_CHIPS) TagChip("+${used.size - MAX_CHIPS}")
-        Spacer(Modifier.weight(1f))
-        if (transientMini != null) {
-            // The toggled row shows the guard dozing or waking in the status slot for a moment; the list allows one at a time.
-            if (transientMini.paused) GuardAsleep(compact = true, description = null) else GuardWakes(compact = true, description = null)
-            return@FlowRow
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (subscription.cadence is Cadence.Realtime) {
-                // The live dot sits with the status text, so every row's title starts at the same x. A paused one stops pulsing.
-                CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || paused)) {
-                    PulseDot(color = if (paused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary)
-                }
+    val cadence = cadenceText(subscription.cadence, subscription.timezone)
+    val status = fireStatus(subscription, paused, now)
+    // The row keeps the mini's height whether or not it shows, so the toggle never makes the list jump.
+    Row(Modifier.heightIn(min = MINI_SLOT), verticalAlignment = Alignment.CenterVertically) {
+        if (subscription.cadence is Cadence.Realtime) {
+            // A paused one stops pulsing.
+            CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || paused)) {
+                PulseDot(color = if (paused) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary)
             }
-            Text(
-                RelativeTime.untilFire(now, subscription.nextFireAt, paused),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                modifier = Modifier.padding(start = DesignTokens.Spacing.xs),
-            )
+            Spacer(Modifier.width(DesignTokens.Spacing.xs))
+        }
+        // The toggled row shows the guard dozing or waking in place of the status for a moment; the list allows one at a time.
+        Text(
+            if (status == null || transientMini != null) cadence else stringResource(R.string.subs_schedule_status, cadence, status),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (transientMini != null) {
+            Spacer(Modifier.width(DesignTokens.Spacing.s))
+            if (transientMini.paused) GuardAsleep(compact = true, description = null) else GuardWakes(compact = true, description = null)
         }
     }
 }
 
-private const val MAX_CHIPS = 2
 private val MINI_SLOT = 32.dp
 
 /** The one row that briefly shows a pause or resume sketch: which direction the toggle went. */

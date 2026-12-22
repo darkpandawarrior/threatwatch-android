@@ -8,6 +8,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
@@ -33,7 +34,7 @@ class SubscriptionsViewModelTest {
     private val controls = FakeSubscriptionControls()
     private val ticker = FakeMinuteTicker()
 
-    private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) = SubscriptionsViewModel(repo, controls, ticker, savedState)
+    private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) = SubscriptionsViewModel(repo, controls, CategoryLabels(FakeNewsRepository()), ticker, savedState)
 
     /** Puts the list on a pretend screen; the rows pass through the ViewModel on their way, which is how it learns their names. */
     private fun TestScope.show(vm: SubscriptionsViewModel): PagingCollector<Subscription> =
