@@ -32,6 +32,11 @@ class AlertNotifierTest {
         }
 
     @Test
+    fun `every channel the app declares is one it posts to`() {
+        assertEquals(listOf(ThreatWatchChannels.ALERTS), NotificationChannelManager.specs(context).map { it.id })
+    }
+
+    @Test
     fun `two windows get two notifications with two different pending intents`() {
         shadowOf(context).grantPermissions("android.permission.POST_NOTIFICATIONS")
         val n = notifier()

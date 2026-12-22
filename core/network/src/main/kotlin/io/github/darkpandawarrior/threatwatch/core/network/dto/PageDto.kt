@@ -39,7 +39,7 @@ data class WindowDto(
     val id: String,
     @SerialName("window_start_at") val windowStartAt: String,
     @SerialName("window_end_at") val windowEndAt: String,
-    /** A number here, but a string in the push payload (see [PushDataDto]). */
+    /** A number here, but a string in the push payload, where every FCM data value is a string. */
     @SerialName("matched_count") val matchedCount: Int,
     @SerialName("sent_at") val sentAt: String,
 )

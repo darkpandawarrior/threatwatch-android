@@ -12,7 +12,6 @@ import javax.inject.Singleton
 object ThreatWatchChannels {
     /** Subscription alerts. Also the manifest's FCM default channel, so a push the system tray shows uses it. */
     const val ALERTS = "alerts"
-    const val GENERAL = "general"
 }
 
 /**
@@ -49,11 +48,6 @@ class NotificationChannelManager
                         description = context.getString(R.string.channel_alerts_description),
                         importance = NotificationManager.IMPORTANCE_HIGH,
                         vibrate = true,
-                    ),
-                    NotificationChannelSpec(
-                        id = ThreatWatchChannels.GENERAL,
-                        name = context.getString(R.string.channel_general_name),
-                        description = context.getString(R.string.channel_general_description),
                     ),
                 )
 

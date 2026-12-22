@@ -29,13 +29,4 @@ sealed interface NetworkResult<out T> {
     data class Failure(val error: NetworkError) : NetworkResult<Nothing>
 }
 
-/** A [NetworkError] as an exception, for callers that prefer `try` over [NetworkResult]. */
-class NetworkException(val error: NetworkError) : Exception(error.toString())
-
 fun <T> NetworkResult<T>.getOrNull(): T? = (this as? NetworkResult.Success)?.value
-
-fun <T> NetworkResult<T>.getOrThrow(): T =
-    when (this) {
-        is NetworkResult.Success -> value
-        is NetworkResult.Failure -> throw NetworkException(error)
-    }

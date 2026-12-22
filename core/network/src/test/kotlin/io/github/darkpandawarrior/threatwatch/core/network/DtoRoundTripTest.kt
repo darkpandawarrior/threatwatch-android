@@ -4,7 +4,6 @@ import io.github.darkpandawarrior.threatwatch.core.network.dto.CreateSubscriptio
 import io.github.darkpandawarrior.threatwatch.core.network.dto.FilterOptionsDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.NotificationDeviceDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.PageDto
-import io.github.darkpandawarrior.threatwatch.core.network.dto.PushPayloadDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.RegisterDeviceRequest
 import io.github.darkpandawarrior.threatwatch.core.network.dto.RevokeDeviceResponse
 import io.github.darkpandawarrior.threatwatch.core.network.dto.SectionsDto
@@ -147,16 +146,6 @@ class DtoRoundTripTest {
             )
         assertEquals(1, result.window.matchedCount)
         assertEquals("k:1", result.items.single().activityKey)
-    }
-
-    @Test
-    fun `push payload keeps matched_count as a string`() {
-        val push =
-            json.decodeFromString<PushPayloadDto>(
-                """{"title":"Incident alert","body":"Headline and 2 more","data":{"window_id":"w","subscription_id":"s","matched_count":"3"}}""",
-            )
-        assertEquals("3", push.data.matchedCount)
-        assertEquals("w", push.data.windowId)
     }
 
     @Test
