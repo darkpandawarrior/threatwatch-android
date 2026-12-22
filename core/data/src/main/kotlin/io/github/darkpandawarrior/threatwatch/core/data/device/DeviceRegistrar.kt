@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -43,6 +45,14 @@ class DeviceRegistrar
         }
     }
 
+/** Held by a registration while it is in flight and by sign-out, so neither runs in the middle of the other. */
+@Singleton
+class RegistrationLock
+    @Inject
+    constructor() {
+        val mutex = Mutex()
+    }
+
 /** What one run of the background job concluded. */
 enum class DeviceRun { Done, SkippedSignedOut, Retry, GaveUp }
 
@@ -54,8 +64,11 @@ class DeviceRegistrationRunner
         private val session: SessionManager,
         private val store: PushTokenStore,
         private val devices: DeviceRepositoryImpl,
+        private val registrations: RegistrationLock,
     ) {
-        suspend fun register(): DeviceRun {
+        suspend fun register(): DeviceRun = registrations.mutex.withLock { registerNow() }
+
+        private suspend fun registerNow(): DeviceRun {
             // Signed out: finish. Retrying would spin against a 401; SessionObserver re-enqueues on sign-in.
             if (session.state.value !is SessionState.SignedIn) return DeviceRun.SkippedSignedOut
             val state = store.snapshot()
@@ -64,7 +77,11 @@ class DeviceRegistrationRunner
             return when (val result = devices.register(token)) {
                 is Outcome.Success -> {
                     // The server has it: record that even if this run is being cancelled by a newer token.
-                    withContext(NonCancellable) { store.markRegistered(token, result.value.id) }
+                    withContext(NonCancellable) {
+                        store.markRegistered(token, result.value.id)
+                        // Sign-out stopped waiting for this request: the phone must not stay marked as registered.
+                        if (session.state.value !is SessionState.SignedIn) store.clearRegistration()
+                    }
                     DeviceRun.Done
                 }
                 is Outcome.Failure -> result.error.toRun()

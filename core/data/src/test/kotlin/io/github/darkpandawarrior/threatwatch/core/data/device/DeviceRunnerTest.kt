@@ -27,7 +27,7 @@ class DeviceRunnerTest {
     private fun TestScope.runner(signedOut: Boolean = false): DeviceRegistrationRunner {
         val session = SessionManager(FixedTokenSource(), FlagStore(signedOut), appScope())
         advanceUntilIdle() // let the persisted sign-out flag apply
-        return DeviceRegistrationRunner(session, store, DeviceRepositoryImpl(http.api, store, { "Acme Phone 1" }, sink))
+        return DeviceRegistrationRunner(session, store, DeviceRepositoryImpl(http.api, store, { "Acme Phone 1" }, sink), RegistrationLock())
     }
 
     private val deviceJson =
@@ -68,7 +68,7 @@ class DeviceRunnerTest {
         runTest {
             val empty = InMemoryPushTokenStore()
             val session = SessionManager(FixedTokenSource(), FlagStore(false), appScope())
-            val r = DeviceRegistrationRunner(session, empty, DeviceRepositoryImpl(http.api, empty, { "x" }, sink))
+            val r = DeviceRegistrationRunner(session, empty, DeviceRepositoryImpl(http.api, empty, { "x" }, sink), RegistrationLock())
             assertEquals(DeviceRun.Done, r.register())
         }
 

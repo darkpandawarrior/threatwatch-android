@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.feature.debug
 import io.github.darkpandawarrior.threatwatch.core.data.ErrorReporter
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
+import io.github.darkpandawarrior.threatwatch.core.data.device.RegistrationLock
 import io.github.darkpandawarrior.threatwatch.core.data.install.InstallIdSource
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
 import io.github.darkpandawarrior.threatwatch.core.data.push.PushContent
@@ -107,7 +108,7 @@ class DebugViewModelTest {
         }
         val store = MemoryStore()
         return DebugViewModel(
-            controls, session, SessionActions(devices, store, session), store, poster, reporter,
+            controls, session, SessionActions(devices, store, session, poster, RegistrationLock()), store, poster, reporter,
             InstallIdSource { "install-1" }, policy, policy, RequestLog(),
         )
     }
