@@ -144,6 +144,8 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     "baselineProfile"(projects.baselineprofile)
     implementation(libs.androidx.hilt.work)
+    // Makes the assisted factory of each @HiltWorker here; the Hilt convention plugin adds Dagger's compiler only.
+    "ksp"(libs.androidx.hilt.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)
