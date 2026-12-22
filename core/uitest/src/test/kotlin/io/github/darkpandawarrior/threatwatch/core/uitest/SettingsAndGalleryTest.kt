@@ -81,7 +81,7 @@ class SettingsAndGalleryTest {
         val host =
             rule.setScreen {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StoryCard("k1", "Qilin affiliates pivot to ESXi with a signed driver", "Hits healthcare organisations in India.", "Ransomware Activity", "2h ago", 3, {}, ransomware = true)
+                    StoryCard("k1", "Qilin affiliates pivot to ESXi with a signed driver", "Hits healthcare organisations in India.", "Ransomware Activity", "2h ago", 3, {})
                     StoryCard("k2", "Edge VPN zero-day exploited against government networks", "Hits government organisations.", "Notable Vulnerabilities", "5h ago", 5, {})
                     SectionChipRow(listOf(ChipOption(null, "All"), ChipOption("a", "Ransomware"), ChipOption("b", "Vulnerabilities")), "a", {})
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

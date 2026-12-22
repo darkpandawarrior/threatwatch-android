@@ -89,6 +89,14 @@ class PaletteContrastTest {
     }
 
     @Test
+    fun `the section chip and the card's age and read time clear AA on their own fills`() {
+        listOf(ThreatDarkColors, ThreatLightColors).forEach { scheme ->
+            assertTrue("chip", contrast(scheme.onSurfaceVariant, scheme.surfaceContainerHighest) >= 4.5)
+            assertTrue("card meta", contrast(scheme.onSurfaceVariant, scheme.surfaceContainerLow) >= 4.5)
+        }
+    }
+
+    @Test
     fun `dark card borders and outlines are visible against the surface (non-text 3 to 1)`() {
         assertTrue(contrast(ThreatDarkColors.outlineVariant, ThreatDarkColors.surface) >= 3.0)
         assertTrue(contrast(ThreatDarkColors.outlineVariant, ThreatDarkColors.surfaceContainerLow) >= 3.0)

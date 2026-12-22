@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
@@ -34,7 +33,6 @@ import androidx.compose.foundation.background
 /**
  * `TLP:AMBER`-style marking in the protocol's own colours on black (the convention analysts read at a
  * glance, identical in both themes). [glow] adds a soft halo that breathes (still under reduced motion).
- * `AMBER+STRICT` is also underlined so it is distinguishable from AMBER without relying on colour alone.
  */
 @Composable
 fun TlpBadge(
@@ -70,12 +68,7 @@ fun TlpBadge(
             .padding(horizontal = 10.dp, vertical = 4.dp)
             .clearAndSetSemantics { contentDescription = description },
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = color,
-            textDecoration = if (tlp == Tlp.AmberStrict) TextDecoration.Underline else null,
-        )
+        Text(label, style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 

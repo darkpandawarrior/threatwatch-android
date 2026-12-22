@@ -244,7 +244,6 @@ fun FeedScreen(
         if (shouldReactToTotal(lastTotal, total, lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))) reactKey++
         lastTotal = total
     }
-    val ransomwareLabel = remember(sections) { (sections as? SectionsState.Loaded)?.sections?.firstOrNull { it.key == RANSOMWARE_SECTION }?.label }
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -297,7 +296,6 @@ fun FeedScreen(
                     onToggleDay = onToggleDay,
                     onOpenStory = onOpenStory,
                     scopes = null,
-                    ransomwareLabel = ransomwareLabel,
                     showScenes = true,
                     now = now,
                 )
@@ -322,7 +320,6 @@ fun FeedScreen(
                     onToggleDay = onToggleDay,
                     onOpenStory = onOpenStory,
                     scopes = scopes,
-                    ransomwareLabel = ransomwareLabel,
                     showScenes = !searchExpanded,
                     now = now,
                 )
@@ -597,7 +594,6 @@ private fun StoryList(
     onToggleDay: (LocalDate) -> Unit,
     onOpenStory: (StoryCardModel) -> Unit,
     scopes: SharedScopes?,
-    ransomwareLabel: String?,
     showScenes: Boolean,
     now: () -> Instant,
 ) {
@@ -664,7 +660,6 @@ private fun StoryList(
                                 readTimeMinutes = story.readTimeMinutes,
                                 onClick = { onOpenStory(story) },
                                 scopes = scopes,
-                                ransomware = ransomwareLabel != null && story.sectionLabel == ransomwareLabel,
                                 modifier =
                                     Modifier
                                         .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
@@ -815,7 +810,6 @@ private val SCENE_MAX_WIDTH = 360.dp
 private const val SHOW_TOP_AFTER = 4
 private const val SKELETON_COUNT = 4
 private const val SKELETON_WITH_SCENE = 2
-private const val RANSOMWARE_SECTION = "ransomware_activity"
 private const val PULL_TIMEOUT_MS = 20_000L
 
 /** "14:05" in the user's locale and zone: when the saved copy was fetched. */
