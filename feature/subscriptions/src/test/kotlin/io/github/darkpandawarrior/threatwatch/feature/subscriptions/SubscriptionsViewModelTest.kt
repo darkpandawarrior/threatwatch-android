@@ -217,6 +217,19 @@ class SubscriptionsViewModelTest {
         }
 
     @Test
+    fun `the undo window is as long as the system asks`() =
+        runTest {
+            val vm = viewModel()
+            vm.onDelete("a", 30_000L)
+            advanceTimeBy(29_999L)
+            runCurrent()
+            assertTrue(controls.deleteCalls.isEmpty(), "still inside the longer window")
+            advanceTimeBy(2)
+            runCurrent()
+            assertEquals(listOf("a"), controls.deleteCalls)
+        }
+
+    @Test
     fun `a second delete commits the first one at once`() =
         runTest {
             val vm = viewModel()
