@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ProvideReducedMotion
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.systemReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.DarkSemanticColors
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LightSemanticColors
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LocalSemanticColors
@@ -34,15 +35,16 @@ private val ThreatShapes =
  *
  * [dynamicColor] is off by default so the app shows its own palette; turn it on for wallpaper
  * colours on Android 12+. Threat-semantic colours (TLP, ransomware) are brand-fixed and unaffected.
- * Reduced motion follows the OS "Remove animations" switch.
+ * Reduced motion follows the OS "Remove animations" switch, and [reduceMotion] turns it on whatever the OS says.
  */
 @Composable
 fun ThreatWatchTheme(
     themeMode: ThemeMode = ThemeMode.Default,
     dynamicColor: Boolean = false,
+    reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    ThreatWatchTheme(themeMode.resolveDark(), dynamicColor, content)
+    ThreatWatchTheme(themeMode.resolveDark(), dynamicColor, reduceMotion, content)
 }
 
 /** The same theme with the dark/light decision already made (previews, and the shell once it has resolved the mode). */
@@ -50,6 +52,7 @@ fun ThreatWatchTheme(
 fun ThreatWatchTheme(
     darkTheme: Boolean,
     dynamicColor: Boolean = false,
+    reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -68,7 +71,7 @@ fun ThreatWatchTheme(
             shapes = ThreatShapes,
             typography = ThreatTypography,
         ) {
-            ProvideReducedMotion(content = content)
+            ProvideReducedMotion(reduced = reduceMotion || systemReducedMotion(), content = content)
         }
     }
 }

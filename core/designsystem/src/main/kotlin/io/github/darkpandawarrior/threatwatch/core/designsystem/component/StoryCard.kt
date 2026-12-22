@@ -29,6 +29,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.pressScal
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storySectionKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storySharedBounds
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyTitleKey
+import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.LocalCompactCards
 
 /**
  * One story in a list: ONE metadata row (section chip, age, read time), the serif headline, and a two-line "at a
@@ -51,6 +52,7 @@ fun StoryCard(
     showSection: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val compact = LocalCompactCards.current
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().pressScale(interaction),
@@ -60,7 +62,7 @@ fun StoryCard(
         interactionSource = interaction,
     ) {
         Column(
-            Modifier.padding(horizontal = DesignTokens.Spacing.l, vertical = DesignTokens.Spacing.m),
+            Modifier.padding(horizontal = DesignTokens.Spacing.l, vertical = if (compact) DesignTokens.Spacing.s else DesignTokens.Spacing.m),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
             // One line normally, with the section name giving way (ellipsis). At large font sizes a flow: the age and
@@ -86,11 +88,11 @@ fun StoryCard(
                 title,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = CARD_TITLE_SIZE, lineHeight = CARD_TITLE_LINE),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 3,
+                maxLines = if (compact) 2 else 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.storySharedBounds(storyTitleKey(activityKey), scopes),
             )
-            if (atAGlance.isNotBlank()) {
+            if (atAGlance.isNotBlank() && !compact) {
                 Text(
                     atAGlance,
                     style = MaterialTheme.typography.bodyMedium,
