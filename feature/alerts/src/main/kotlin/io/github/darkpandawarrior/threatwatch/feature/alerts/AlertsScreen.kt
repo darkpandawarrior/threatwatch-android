@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,10 +47,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleHeader
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LeadStory
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.AnimatedCounter
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryRow
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.CountingNumber
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AlarmBell
@@ -214,18 +216,34 @@ private fun AlertsContent(
             if (open) {
                 val first = position
                 itemsIndexed(inGroup, key = { _, story -> story.activityKey }) { index, story ->
-                    StoryCard(
-                        activityKey = story.activityKey,
-                        title = story.title,
-                        atAGlance = story.atAGlance,
-                        sectionLabel = story.sectionLabel,
-                        publishedLabel = RelativeTime.ago(loaded.now, story.publishedAt, zone),
-                        readTimeMinutes = story.readTimeMinutes,
-                        onClick = { onOpenStory(story) },
-                        modifier = gutter.staggeredEnter(first + index),
-                        scopes = scopes,
-                        showSection = !grouped,
-                    )
+                    val published = RelativeTime.ago(loaded.now, story.publishedAt, zone)
+                    // One after another, slow enough to see them arrive.
+                    val arriving = Modifier.staggeredEnter(first + index, ARRIVAL_STEP_MS)
+                    if (first + index == 0) {
+                        LeadStory(
+                            activityKey = story.activityKey,
+                            title = story.title,
+                            atAGlance = story.atAGlance,
+                            sectionLabel = story.sectionLabel,
+                            publishedLabel = published,
+                            readTimeMinutes = story.readTimeMinutes,
+                            onClick = { onOpenStory(story) },
+                            modifier = arriving.then(gutter),
+                            scopes = scopes,
+                            showSection = !grouped,
+                        )
+                    } else {
+                        StoryRow(
+                            activityKey = story.activityKey,
+                            title = story.title,
+                            sectionLabel = story.sectionLabel,
+                            publishedLabel = published,
+                            onClick = { onOpenStory(story) },
+                            modifier = arriving,
+                            scopes = scopes,
+                            showSection = !grouped,
+                        )
+                    }
                 }
                 position += inGroup.size
             }
@@ -251,9 +269,14 @@ private fun AlertHeader(
     val range = formatWindowRange(window.start, window.end, zone)
     val timing = alertTiming(window.end, window.sentAt, loaded.now)
     val reading = readingTime(loaded.matches.stories.map { it.readTimeMinutes }, loaded.total)
+    // The bell ringer gives way to large text and a short window, before any words are cut.
+    val tall = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= SHORT_WINDOW
+    val ringer = tall && LocalDensity.current.fontScale < HIDE_FONT_SCALE
     Column(modifier.fillMaxWidth().testTag(HEADER_TAG)) {
         val bell: @Composable () -> Unit = {
-            AlarmBell(Modifier.width(BELL_WIDTH).height(BELL_HEIGHT), description = stringResource(R.string.alerts_scene_description))
+            if (ringer) {
+                AlarmBell(Modifier.width(BELL_WIDTH).height(BELL_HEIGHT), description = stringResource(R.string.alerts_scene_description), close = true)
+            }
         }
         if (LocalDensity.current.fontScale > STACK_FONT_SCALE) {
             bell()
@@ -292,12 +315,12 @@ private fun AlertHeader(
 private fun AlertCount(loaded: AlertsState.Loaded) {
     Column {
         Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-            AnimatedCounter(loaded.total, modifier = Modifier.alignByBaseline(), style = MaterialTheme.typography.displaySmall)
+            CountingNumber(loaded.total, MaterialTheme.typography.displayMedium, modifier = Modifier.align(Alignment.Bottom))
             Text(
                 pluralStringResource(R.plurals.alerts_new_stories, loaded.total),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.alignByBaseline(),
+                modifier = Modifier.align(Alignment.Bottom).padding(bottom = DesignTokens.Spacing.s),
             )
         }
         if (loaded.isPartial) {
@@ -323,6 +346,9 @@ private val gutter = Modifier.padding(horizontal = DesignTokens.Spacing.screen)
 
 /** Above this font scale the bell and the count stack. */
 private const val STACK_FONT_SCALE = 1.3f
-private val BELL_WIDTH = 160.dp
-private val BELL_HEIGHT = 56.dp
+private val BELL_WIDTH = 154.dp
+private val BELL_HEIGHT = 88.dp
+private val SHORT_WINDOW = 600.dp
+private const val HIDE_FONT_SCALE = 2f
+private const val ARRIVAL_STEP_MS = 220L
 internal const val HEADER_TAG = "alert-header"

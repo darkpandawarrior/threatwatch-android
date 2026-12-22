@@ -81,14 +81,17 @@ fun Modifier.shimmer(highlight: Color = Color.White.copy(alpha = 0.10f)): Modifi
  * item that has played does not replay when scrolled out and back (state survives in `rememberSaveable`).
  */
 @Composable
-fun Modifier.staggeredEnter(index: Int): Modifier {
+fun Modifier.staggeredEnter(
+    index: Int,
+    stepMs: Long = STAGGER_STEP_MS,
+): Modifier {
     val reduced = LocalReducedMotion.current
     var played by rememberSaveable { mutableStateOf(false) }
     val skip = reduced || played || index >= MAX_STAGGERED
     val progress = remember { Animatable(if (skip) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!skip) {
-            delay(index * STAGGER_STEP_MS)
+            delay(index * stepMs)
             progress.animateTo(1f, spring(MotionTokens.Spring.SPATIAL_DEFAULT_DAMPING, MotionTokens.Spring.SPATIAL_DEFAULT_STIFFNESS))
         }
         played = true

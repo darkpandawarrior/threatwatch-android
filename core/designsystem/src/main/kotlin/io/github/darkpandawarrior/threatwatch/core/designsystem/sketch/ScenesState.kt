@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.rememberMotionClock
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -107,6 +108,8 @@ fun WireFixer(
 // ---- AlarmBell ----
 
 private const val BELL_PERIOD = 520L
+private const val CLOSE_LEFT = 104f
+private const val CLOSE_WIDTH = 204f
 private val bellPose = poseTrack(3120) { clip(0, 3120, Poses.RingBell) }
 
 /** A figure heaves a bell rope; the bell swings, sound marks flash and a radar ping rolls out behind: the alerts header. */
@@ -115,9 +118,23 @@ fun AlarmBell(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
     description: String? = stringResource(R.string.sketch_alarm_bell),
+    close: Boolean = false,
 ) {
     val actor = remember { Actor() }
-    SketchStage(modifier.fillMaxWidth().height(116.dp), 360f, 116f, description, playing, staticAtMs = 300L, designTop = 26f) { f ->
+    val motion = rememberMotionClock(playing)
+    // [close] crops to the guard and the bell, so he is large where there is little room.
+    SketchStage(
+        modifier.fillMaxWidth().height(116.dp),
+        if (close) CLOSE_WIDTH else 360f,
+        116f,
+        description,
+        playing,
+        staticAtMs = 300L,
+        designLeft = if (close) CLOSE_LEFT else 0f,
+        designTop = 26f,
+        motion = motion,
+        restMs = SKETCH_PLAY_MS,
+    ) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)

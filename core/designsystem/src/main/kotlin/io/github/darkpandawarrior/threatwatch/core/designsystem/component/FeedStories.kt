@@ -42,6 +42,7 @@ fun LeadStory(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    showSection: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Surface(
@@ -53,7 +54,7 @@ fun LeadStory(
     ) {
         Column(Modifier.padding(DesignTokens.Spacing.l), verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
             val read = if (readTimeMinutes > 0) stringResource(R.string.ds_story_read_time, readTimeMinutes) else null
-            StoryMeta(activityKey, sectionLabel, listOfNotNull(publishedLabel, read), scopes)
+            StoryMeta(activityKey, sectionLabel.takeIf { showSection }, listOfNotNull(publishedLabel, read), scopes)
             Text(
                 title,
                 style = MaterialTheme.typography.headlineSmall,
@@ -76,6 +77,7 @@ fun StoryRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    showSection: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     Column(modifier.fillMaxWidth()) {
@@ -86,7 +88,7 @@ fun StoryRow(
                 .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.m),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
-            StoryMeta(activityKey, sectionLabel, listOf(publishedLabel), scopes)
+            StoryMeta(activityKey, sectionLabel.takeIf { showSection }, listOf(publishedLabel), scopes)
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
@@ -101,18 +103,20 @@ fun StoryRow(
 @Composable
 private fun StoryMeta(
     activityKey: String,
-    sectionLabel: String,
+    sectionLabel: String?,
     rest: List<String>,
     scopes: SharedScopes?,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-        Text(
-            sectionLabel,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
-            color = sectionColorOrNeutral(sectionLabel),
-            modifier = Modifier.storySharedBounds(storySectionKey(activityKey), scopes),
-        )
+        if (sectionLabel != null) {
+            Text(
+                sectionLabel,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = sectionColorOrNeutral(sectionLabel),
+                modifier = Modifier.storySharedBounds(storySectionKey(activityKey), scopes),
+            )
+        }
         rest.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }

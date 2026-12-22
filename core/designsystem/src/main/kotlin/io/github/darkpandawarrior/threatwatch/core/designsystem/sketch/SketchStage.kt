@@ -5,10 +5,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -18,10 +20,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.testTag
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.MotionClock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LocalSemanticColors
 import kotlin.math.min
@@ -159,6 +161,7 @@ fun SketchStage(
     designTop: Float = 0f,
     kind: SketchKind = SketchKind.Full,
     motion: MotionClock? = null,
+    restMs: Long = Long.MAX_VALUE,
     content: DrawScope.(SceneFrame) -> Unit,
 ) {
     val style = LocalSketchStyle.current
@@ -167,6 +170,12 @@ fun SketchStage(
     var onScreen by remember { mutableStateOf(true) }
     // A scene on the screen's motion clock has no clock of its own and does not come to rest after a while.
     val clock = rememberSketchClock(playing && onScreen && motion == null, style.boil)
+    // How long this scene has played on the motion clock. It stops changing, and so redrawing, once it rests.
+    val played =
+        remember(motion, restMs) {
+            val since = Snapshot.withoutReadObservation { motion?.playMs ?: 0L }
+            derivedStateOf { ((motion?.playMs ?: 0L) - since).coerceAtMost(restMs) }
+        }
     val pen = remember { RoughPen() }
     val frame = remember { SceneFrame() }
     val a11y =
@@ -188,9 +197,8 @@ fun SketchStage(
         pen.roughness = style.roughness
         pen.strokeWidth = penWidthUnits(style.strokeDp, strokeScale, density, s)
         pen.hachureGap = 5f
-        motion?.frame
         val still = motion?.still ?: clock.reduced
-        val playMs = motion?.playMs ?: clock.timeMs
+        val playMs = if (motion != null) played.value else clock.timeMs
         val boil = if (motion != null) (playMs * BOIL_FPS / 1_000L % BOIL_VARIANTS).toInt() else clock.boil
         pen.variant = if (style.boil) boil else 0
         frame.pen = pen

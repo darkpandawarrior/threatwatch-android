@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.alerts
 
+import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -154,6 +155,31 @@ class AlertsScreenTest {
         assertTrue(headerHeight() < 200.dp, "header is ${headerHeight()}")
         val firstTop = rule.onNodeWithText("Qilin hits a hospital network").getUnclippedBoundsInRoot().top
         assertTrue(firstTop < 426.dp, "first story starts at $firstTop")
+    }
+
+    @Test
+    fun theGuardAtTheBellIsBigEnoughToSeeAndTheCountReadsAsItsValue() {
+        rule.setScreen { Screen() }
+        rule.waitForIdle()
+        val bell = rule.onNodeWithTag("sketch:full", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue(bell.bottom - bell.top >= 88.dp, "the bell scene is ${bell.bottom - bell.top}")
+        rule.onNodeWithContentDescription("3").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-mdpi")
+    fun aShortWindowHasTheCountAndNoBell() {
+        rule.setScreen { Screen() }
+        rule.waitForIdle()
+        assertEquals(0, rule.sketchCount("sketch:full"))
+        rule.onNodeWithContentDescription("3").assertExists()
+    }
+
+    @Test
+    fun theFirstStoryLeadsAndTheRestAreRows() {
+        rule.setScreen { Screen() }
+        rule.waitForIdle()
+        assertEquals(1, rule.onAllNodesWithText("What happened, in a sentence.", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test
