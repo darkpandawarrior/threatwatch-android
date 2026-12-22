@@ -4,7 +4,6 @@
     <string name="actions_share">Share</string>
     <string name="actions_cancel">Cancel</string>
     <string name="actions_loading">Listen and Share are available once the story has loaded.</string>
-    <string name="actions_listen_restricted">Listen is off: only CLEAR and GREEN reports are read aloud.</string>
     <string name="actions_share_blocked">Sharing is off: this report is marked %1$s.</string>
     <string name="actions_share_confirm_title">Share a %1$s report?</string>
     <string name="actions_audience_clients">Pass it on only within your organisation and to its clients, to people who need to know.</string>

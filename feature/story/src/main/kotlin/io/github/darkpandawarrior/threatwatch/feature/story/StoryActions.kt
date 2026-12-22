@@ -96,7 +96,7 @@ fun StoryActionsBar(
                 enabled = sharing != TlpSharing.Blocked,
                 modifier = Modifier.heightIn(min = TOUCH_TARGET),
             ) { ButtonLabel(Icons.Filled.Share, R.string.actions_share) }
-            // Gone for a report that may not be read aloud; the line below says why. Shown, off, while loading.
+            // Gone for a report that may not be read aloud, with nothing said about it. Shown, off, while loading.
             if (phase == NarrationPhase.Idle && (story == null || canListen)) {
                 TextButton(
                     onClick = { story?.let(narrator::play) },
@@ -112,7 +112,6 @@ fun StoryActionsBar(
             Reason(stringResource(R.string.actions_loading))
         } else {
             val marking = TlpColors.label(story.tlp)
-            if (!canListen) Reason(stringResource(R.string.actions_listen_restricted))
             if (sharing == TlpSharing.Blocked) ShareBlocked(stringResource(R.string.actions_share_blocked, marking))
         }
         narrator.problem?.let { Reason(stringResource(it.message()), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }

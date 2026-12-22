@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.FieldMatch
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.MatchResult
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
@@ -73,7 +74,8 @@ class StoryDetailScreenTest {
         why: WhyMatched? = null,
         onOpenFiltered: (FeedFilters) -> Unit = {},
         onOpenSubscription: (String) -> Unit = {},
-    ) = rule.setScreen { Screen(state, protected, onRetry, folded, onOpenSource, why, onOpenFiltered, onOpenSubscription) }
+        onWatch: ((Watch) -> Unit)? = {},
+    ) = rule.setScreen { Screen(state, protected, onRetry, folded, onOpenSource, why, onOpenFiltered, onOpenSubscription, onWatch) }
 
     @Composable
     private fun Screen(
@@ -85,6 +87,7 @@ class StoryDetailScreenTest {
         why: WhyMatched? = null,
         onOpenFiltered: (FeedFilters) -> Unit = {},
         onOpenSubscription: (String) -> Unit = {},
+        onWatch: ((Watch) -> Unit)? = {},
     ) {
         var collapsed by remember { mutableStateOf(folded) }
         StoryDetailScreen(
@@ -101,6 +104,7 @@ class StoryDetailScreenTest {
             why = why,
             onOpenFiltered = onOpenFiltered,
             onOpenSubscription = onOpenSubscription,
+            onWatch = onWatch,
             // Fixed, so the dates do not depend on the machine.
             zone = ZoneId.of("Asia/Kolkata"),
             clockNow = { now },
@@ -160,21 +164,31 @@ class StoryDetailScreenTest {
         // In two parts: the space before PM differs between Java versions.
         rule.onNode(hasText("Dec 20, 2026, 3:30", substring = true) and hasText("PM · 3 min read · Example Source", substring = true)).assertIsDisplayed()
         rule.onNodeWithText(inventedStory().atAGlance).assertIsDisplayed()
-        header("Threat profile").assertIsDisplayed()
-        chip("Threat profile").assertIsSelected()
+        rule.onNodeWithText("Watch").assertIsDisplayed()
+        chip("Summary").assertIsSelected()
+        rule.onNodeWithText("Actor").assertIsDisplayed()
         rule.onNodeWithText("CVE-2026-0001").assertIsDisplayed()
         rule.onNodeWithText("T1486").assertIsDisplayed()
+        rule.onAllNodes(hasText("Threat profile")).assertCountEquals(0)
         rule.assertSketchBudget()
         rule.captureVariants(host, "story_loaded")
+    }
+
+    /** Tall enough for the labelled rows under large text, which no phone-height picture reaches. */
+    @Test
+    @Config(qualifiers = "w393dp-h2000dp-mdpi")
+    fun aWholeStory() {
+        val host = show(StoryDetailState.Loaded(inventedStory()))
+        rule.waitForIdle()
+        rule.captureVariants(host, "story_whole")
     }
 
     @Test
     fun theProfileSaysWhichNameIsWhat() {
         show(StoryDetailState.Loaded(inventedStory()))
         rule.onNodeWithText("Indicator", substring = true, ignoreCase = true).assertDoesNotExist()
-        listOf("Actors", "Malware", "CVEs").forEach {
-            scrollTo(hasText("Threat profile") and isHeading())
-            rule.onNodeWithText(it, ignoreCase = true).assertExists()
+        listOf("Actor", "Malware", "Exploits", "Technique", "Sector", "Country").forEach {
+            rule.onNodeWithText(it).assertExists()
         }
     }
 
@@ -239,7 +253,7 @@ class StoryDetailScreenTest {
         show(StoryDetailState.Loaded(bare))
         rule.waitForIdle()
         chip("Summary").assertExists()
-        listOf("At a glance", "Threat profile", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
+        listOf("At a glance", "Actor", "Exploits", "Technique", "How the attack works", "Analyst observation", "Tools and products", "Source").forEach {
             rule.onAllNodes(hasText(it)).assertCountEquals(0)
         }
     }
@@ -266,19 +280,17 @@ class StoryDetailScreenTest {
         // Folded, the headings stand with their summaries; the takeaway is not one of them and stays.
         rule.onNodeWithTag(STORY_LIST_TAG).performScrollToKey("lead")
         rule.onNodeWithText(inventedStory().atAGlance).assertIsDisplayed()
-        listOf("Threat profile", "Summary", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
+        listOf("Summary", "How the attack works", "Analyst observation", "Tools and products", "Source").forEach {
             scrollTo(hasText(it) and isHeading())
             header(it).assert(hasStateDescription("Collapsed"))
         }
-        scrollTo(hasText("Threat profile") and isHeading())
-        header("Threat profile").assert(hasText("Qilin, Qilin.B, CVE-2026-0001"))
-        scrollTo(hasText("Tools and targets") and isHeading())
-        header("Tools and targets").assert(hasText("Tools, Vendors, Products, Target sectors, Target countries"))
+        scrollTo(hasText("Tools and products") and isHeading())
+        header("Tools and products").assert(hasText("Tools, Vendors, Products"))
         rule.onNodeWithText("Observation").assertDoesNotExist()
         rule.onNodeWithText("Open source").assertDoesNotExist()
 
         menu("Expand all")
-        listOf("Threat profile", "Summary", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
+        listOf("Summary", "How the attack works", "Analyst observation", "Tools and products", "Source").forEach {
             scrollTo(hasText(it) and isHeading())
             header(it).assert(hasStateDescription("Expanded"))
         }
@@ -322,14 +334,14 @@ class StoryDetailScreenTest {
     fun theIndexFollowsTheScrollPosition() {
         show(StoryDetailState.Loaded(longStory))
         rule.waitForIdle()
-        chip("Threat profile").assertIsSelected()
+        chip("Summary").assertIsSelected()
         rule.onNodeWithTag(STORY_LIST_TAG).performScrollToKey(StorySection.HowItWorks.name)
         rule.waitForIdle()
         chip("How the attack works").assertIsSelected()
-        chip("Threat profile").assertIsNotSelected()
+        chip("Summary").assertIsNotSelected()
         rule.onNodeWithTag(STORY_LIST_TAG).performScrollToKey("header")
         rule.waitForIdle()
-        chip("Threat profile").assertIsSelected()
+        chip("Summary").assertIsSelected()
     }
 
     @Test

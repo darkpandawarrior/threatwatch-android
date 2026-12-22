@@ -20,11 +20,23 @@ class StorySectionsTest {
     }
 
     @Test
-    fun `actors, malware, CVEs and techniques are only under the indicators`() {
+    fun `the labelled rows name actors, malware, exploits, techniques, sector and country, and nothing is named twice`() {
         val story = inventedStory()
-        assertEquals(listOf("Qilin", "Qilin.B", "CVE-2026-0001", "T1486", "T1078"), story.indicators().map { it.text })
+        assertEquals(
+            listOf("Qilin", "Qilin.B", "CVE-2026-0001", "T1486", "T1078", "Transportation", "India", "Germany"),
+            story.nameRows().flatMap { it.second }.map { it.text },
+        )
         val grouped = story.entityGroups().flatMap { it.second }.map { it.text }
-        assertEquals(listOf("Rclone", "Northwind Systems") + story.products + listOf("Transportation", "India", "Germany"), grouped)
+        assertEquals(listOf("Rclone", "Northwind Systems") + story.products, grouped)
+    }
+
+    @Test
+    fun `a row is there only for the kinds the story has`() {
+        val story = inventedStory().copy(cves = emptyList(), malware = emptyList(), targetSectors = emptyList())
+        assertEquals(
+            listOf(R.string.detail_row_actor, R.string.detail_row_technique, R.string.detail_row_country),
+            story.nameRows().map { it.first },
+        )
     }
 
     @Test
@@ -52,7 +64,7 @@ class StorySectionsTest {
     fun `at the end the last section wins, unless the reader jumped to another one still on screen`() {
         assertEquals(StorySection.Source, current(atEnd = true))
         assertEquals(StorySection.HowItWorks, current(atEnd = true, jumped = StorySection.HowItWorks))
-        assertEquals(StorySection.Source, current(atEnd = true, jumped = StorySection.Indicators))
+        assertEquals(StorySection.Source, current(atEnd = true, jumped = StorySection.Entities))
     }
 
     @Test

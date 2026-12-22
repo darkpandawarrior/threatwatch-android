@@ -14,7 +14,6 @@ import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 internal enum class StorySection(
     @StringRes val title: Int,
 ) {
-    Indicators(R.string.detail_indicators),
     Summary(R.string.detail_summary),
     HowItWorks(R.string.detail_how_it_works),
     AnalystObservation(R.string.detail_analyst_observation),
@@ -41,26 +40,23 @@ private fun Story.named(field: EntityField): List<Indicator> = valuesOf(field).m
 private fun Story.grouped(vararg fields: Pair<Int, EntityField>): List<Pair<Int, List<Indicator>>> =
     fields.map { (label, field) -> label to named(field) }.filter { it.second.isNotEmpty() }
 
-/** The things an analyst looks for first, each group with its label: actors, malware, CVEs, techniques. */
-internal fun Story.profileGroups(): List<Pair<Int, List<Indicator>>> =
+/** The names read first, one labelled row for each kind the story has. */
+internal fun Story.nameRows(): List<Pair<Int, List<Indicator>>> =
     grouped(
-        R.string.detail_actors to EntityField.Actor,
-        R.string.detail_malware to EntityField.Malware,
-        R.string.detail_cves to EntityField.Cve,
-        R.string.detail_techniques to EntityField.Technique,
+        R.string.detail_row_actor to EntityField.Actor,
+        R.string.detail_row_malware to EntityField.Malware,
+        R.string.detail_row_exploits to EntityField.Cve,
+        R.string.detail_row_technique to EntityField.Technique,
+        R.string.detail_row_sector to EntityField.Sector,
+        R.string.detail_row_country to EntityField.Country,
     )
 
-/** The same names in one list, in the same order. */
-internal fun Story.indicators(): List<Indicator> = profileGroups().flatMap { it.second }
-
-/** The other names, grouped. No name here is also in the threat profile. */
+/** The other names, grouped. No name here is also in [nameRows]. */
 internal fun Story.entityGroups(): List<Pair<Int, List<Indicator>>> =
     grouped(
         R.string.detail_tools to EntityField.Tool,
         R.string.detail_vendors to EntityField.Vendor,
         R.string.detail_products to EntityField.Product,
-        R.string.detail_sectors to EntityField.Sector,
-        R.string.detail_countries to EntityField.Country,
     )
 
 /** The prose of a text section, or null when [section] is not one or the report left it out. */
@@ -69,14 +65,13 @@ internal fun Story.prose(section: StorySection): String? =
         StorySection.Summary -> summary
         StorySection.HowItWorks -> howTheAttackWorks
         StorySection.AnalystObservation -> analystObservation
-        StorySection.Indicators, StorySection.Entities, StorySection.Source -> null
+        StorySection.Entities, StorySection.Source -> null
     }?.takeIf { it.isNotBlank() }
 
 /** The sections this story has something to show in. */
 internal fun Story.sections(): List<StorySection> =
     StorySection.entries.filter { section ->
         when (section) {
-            StorySection.Indicators -> indicators().isNotEmpty()
             StorySection.Entities -> entityGroups().isNotEmpty()
             StorySection.Source -> source.isNotBlank() || sourceUrl != null
             StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation -> prose(section) != null

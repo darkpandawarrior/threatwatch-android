@@ -9,6 +9,9 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -241,7 +244,7 @@ fun StoryDetailScreen(
                             )
                         }
                     is StoryDetailState.Loaded -> {
-                        item(key = "lead") { StoryLead(state.story, narrator, zone, clockNow, why, onOpenSubscription, onWatch) }
+                        item(key = "lead") { StoryLead(state.story, narrator, zone, clockNow, why, onOpenSubscription, onWatch, onOpenFiltered) }
                         storySections(state.story, sections, collapsed, onCollapsedChange, onOpenFiltered, onOpenSource)
                     }
                 }
@@ -355,7 +358,8 @@ private fun DetailHeader(
 
 /**
  * What is read first: when and where the story was published, why it is in the subscription it was opened from,
- * and the takeaway, as the opening paragraph. Listen and Share follow, so they do not push the takeaway down.
+ * and the takeaway, as the opening paragraph. Watch, Share and Listen follow, so they do not push the takeaway down,
+ * and then the names, each kind in its own row.
  */
 @Composable
 private fun StoryLead(
@@ -366,6 +370,7 @@ private fun StoryLead(
     why: WhyMatched?,
     onOpenSubscription: (String) -> Unit,
     onWatch: ((Watch) -> Unit)?,
+    onOpenFiltered: (FeedFilters) -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = DesignTokens.Spacing.screen),
@@ -383,6 +388,12 @@ private fun StoryLead(
             )
         }
         StoryActionsBar(story, narrator, onWatch = onWatch)
+        val rows = story.nameRows()
+        if (rows.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                rows.forEach { (label, names) -> NameRow(label, names, story.tlp, onOpenFiltered) }
+            }
+        }
     }
 }
 
@@ -515,17 +526,10 @@ private fun LazyListScope.storySections(
 ) {
     sections.forEachIndexed { index, section ->
         item(key = section.name) {
-            val indicators = if (section == StorySection.Indicators) story.indicators() else emptyList()
-            val groups =
-                when (section) {
-                    StorySection.Indicators -> story.profileGroups()
-                    StorySection.Entities -> story.entityGroups()
-                    else -> emptyList()
-                }
+            val groups = if (section == StorySection.Entities) story.entityGroups() else emptyList()
             val separator = stringResource(R.string.detail_list_separator)
             val summary =
                 when (section) {
-                    StorySection.Indicators -> indicators.take(SUMMARY_INDICATORS).joinToString(separator) { it.text }
                     StorySection.Entities -> groups.map { stringResource(it.first) }.joinToString(separator)
                     StorySection.Source -> story.source.takeIf { it.isNotBlank() }
                     StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation -> null
@@ -538,12 +542,7 @@ private fun LazyListScope.storySections(
                     title = stringResource(section.title),
                     expanded = section.name !in collapsed,
                     onExpandedChange = { open -> onCollapsedChange(if (open) collapsed - section.name else collapsed + section.name) },
-                    count =
-                        when (section) {
-                            StorySection.Indicators -> indicators.size
-                            StorySection.Entities -> groups.sumOf { it.second.size }
-                            else -> null
-                        },
+                    count = if (section == StorySection.Entities) groups.sumOf { it.second.size } else null,
                     summary = summary,
                     // The folded header repeats names from the report.
                     summaryModifier = Modifier.sensitiveStoryText(story.tlp),
@@ -555,11 +554,6 @@ private fun LazyListScope.storySections(
                             bottom = DesignTokens.Spacing.l,
                         )
                     when (section) {
-                        // Side by side where they fit, so the labelled names stay on screen with the takeaway.
-                        StorySection.Indicators ->
-                            FlowRow(inset, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.l)) {
-                                groups.forEach { (label, names) -> NameGroup(label, names, story.tlp, onOpenFiltered) }
-                            }
                         StorySection.Entities ->
                             Column(inset, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
                                 groups.forEach { (label, names) -> NameGroup(label, names, story.tlp, onOpenFiltered) }
@@ -575,6 +569,32 @@ private fun LazyListScope.storySections(
                     }
                 }
             }
+        }
+    }
+}
+
+/** A kind of name and the names of that kind beside it; above them once large text leaves no room beside. */
+@Composable
+private fun NameRow(
+    @StringRes label: Int,
+    names: List<Indicator>,
+    tlp: Tlp,
+    onOpenFiltered: (FeedFilters) -> Unit,
+) {
+    val scale = LocalDensity.current.fontScale
+    val text: @Composable (Modifier) -> Unit = { place ->
+        Text(stringResource(label), place, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (scale >= STACKED_NAMES_SCALE) {
+        Column {
+            text(Modifier)
+            NameChips(names, tlp, onOpenFiltered)
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+            // As high as a chip, so the label sits level with the first one.
+            text(Modifier.width(NAME_LABEL_WIDTH * scale).heightIn(min = 48.dp).wrapContentHeight())
+            Box(Modifier.weight(1f)) { NameChips(names, tlp, onOpenFiltered) }
         }
     }
 }
@@ -732,5 +752,6 @@ private val LINE_SLACK = 2.dp
 private const val SETTLED_FRAMES = 6
 
 /** The header and the lead come first in the list. */
+private val NAME_LABEL_WIDTH = 80.dp
+private const val STACKED_NAMES_SCALE = 1.5f
 private const val ITEMS_BEFORE_SECTIONS = 2
-private const val SUMMARY_INDICATORS = 3

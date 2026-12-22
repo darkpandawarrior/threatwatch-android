@@ -84,7 +84,8 @@ class StoryActionsBarTest {
     fun anAmberStoryNamesTheAudienceBeforeSharingAndIsNotReadAloud() {
         val host = show(story())
         rule.onNodeWithText("Listen").assertDoesNotExist()
-        rule.onNodeWithText("Listen is off: only CLEAR and GREEN reports are read aloud.").assertIsDisplayed()
+        // Nothing is said about a button that is not there.
+        rule.onNodeWithText("Listen is off", substring = true).assertDoesNotExist()
         rule.captureVariants(host, "story_actions_amber")
 
         rule.onNodeWithText("Share").performClick()
