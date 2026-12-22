@@ -11,6 +11,8 @@
     <string name="onb_subscribe_body">A subscription watches for the actors, malware, products or sectors you pick and checks on the schedule you set.</string>
     <string name="onb_notify_title">Hear about it first</string>
     <string name="onb_notify_body">When a subscription finds new stories, a notification tells you. You can turn this on now or any time later.</string>
+    <string name="onb_notify_allow">Allow notifications</string>
+    <string name="onb_not_now">Not now</string>
     <string name="onb_notify_on">Notifications are on.</string>
     <string name="onb_notify_denied">Notifications are off. You can change that in system settings whenever you like.</string>
 

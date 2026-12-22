@@ -4,12 +4,14 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -60,7 +62,7 @@ const val ONBOARDING_PAGES = 3
 /**
  * The first-run intro: a pager of three pencil scenes (watch, subscribe, notify). The illustration drifts at half
  * the pager's speed and the words at full speed, so the pages feel layered. The last page holds the real
- * notification step; it never blocks [onFinish]. Stateless: [notification] and the two callbacks come from
+ * notification step: asking is the main action until the user has answered, and "Not now" always finishes. Stateless: [notification] and the two callbacks come from
  * [OnboardingDestination] (or a test).
  */
 @Composable
@@ -75,6 +77,7 @@ fun OnboardingScreen(
     val pager = rememberPagerState(initialPage = initialPage, pageCount = { ONBOARDING_PAGES })
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == ONBOARDING_PAGES - 1
+    val asking = last && notification == NotificationPermissionState.CanAsk
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = DesignTokens.Spacing.xxl)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -94,9 +97,27 @@ fun OnboardingScreen(
                 PageIndicator(pager.currentPage, ONBOARDING_PAGES)
                 Spacer(Modifier.height(DesignTokens.Spacing.l))
                 Button(
-                    onClick = { if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text(stringResource(if (last) R.string.onb_done else R.string.onb_next)) }
+                    onClick = {
+                        when {
+                            asking -> onAllowNotifications()
+                            last -> onFinish()
+                            else -> scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    val label =
+                        when {
+                            asking -> R.string.onb_notify_allow
+                            last -> R.string.onb_done
+                            else -> R.string.onb_next
+                        }
+                    Text(stringResource(label), textAlign = TextAlign.Center)
+                }
+                // Keeps its space on every page so the button above does not move.
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                    if (asking) TextButton(onClick = onFinish) { Text(stringResource(R.string.onb_not_now)) }
+                }
             }
         }
     }
@@ -151,8 +172,10 @@ private fun NotificationStep(
                 Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.onb_notify_on), style = MaterialTheme.typography.bodyMedium)
             }
-        NotificationPermissionState.CanAsk, NotificationPermissionState.ShowRationale ->
-            Button(onClick = onAllow) { Text(stringResource(R.string.ds_notif_allow)) }
+        // Not yet answered: the button at the foot of the screen asks.
+        NotificationPermissionState.CanAsk -> Unit
+        NotificationPermissionState.ShowRationale ->
+            OutlinedButton(onClick = onAllow) { Text(stringResource(R.string.onb_notify_allow)) }
         NotificationPermissionState.PermanentlyDenied ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
                 Text(

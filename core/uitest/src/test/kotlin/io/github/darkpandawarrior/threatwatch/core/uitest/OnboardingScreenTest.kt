@@ -55,8 +55,10 @@ class OnboardingScreenTest {
         rule.onNodeWithText("Next").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Hear about it first").assertIsDisplayed()
-        rule.onNodeWithText("Get started").performClick()
+        rule.onNodeWithText("Get started").assertDoesNotExist()
+        rule.onNodeWithText("Not now").performClick()
         assertEquals(1, finished)
+        assertEquals(0, allowed)
     }
 
     @Test
@@ -73,8 +75,19 @@ class OnboardingScreenTest {
         rule.assertSketchBudget()
         // Capture before the click: a pressed button mid ripple made this picture differ from run to run.
         rule.captureVariants(host, "onboarding_p3")
-        rule.onNodeWithText("Allow").performClick()
+        rule.onNodeWithText("Allow notifications").performClick()
         assertEquals(1, allowed)
+        assertEquals(0, finished)
+    }
+
+    @Test
+    fun onceAnsweredGetStartedIsTheMainActionAndAskingAgainIsStillThere() {
+        show(NotificationPermissionState.ShowRationale, initialPage = 2)
+        rule.onNodeWithText("Not now").assertDoesNotExist()
+        rule.onNodeWithText("Allow notifications").performClick()
+        assertEquals(1, allowed)
+        rule.onNodeWithText("Get started").performClick()
+        assertEquals(1, finished)
     }
 
     @Test
