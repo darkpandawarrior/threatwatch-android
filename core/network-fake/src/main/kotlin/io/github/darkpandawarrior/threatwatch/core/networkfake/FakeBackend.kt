@@ -67,7 +67,10 @@ class FakeBackend internal constructor(
             matchedCount = 3,
         )
 
-    override fun update(transform: (BackendConfig) -> BackendConfig) = _config.update(transform)
+    override fun update(transform: (BackendConfig) -> BackendConfig) {
+        _config.update(transform)
+        store.resize(_config.value.storyCount, _config.value.subscriptionCount)
+    }
 
     override fun expireTokenNow() = auth.revokeAll()
 

@@ -25,6 +25,8 @@ import java.time.Instant
  *
  *  - A check is due one interval after the last answer, wherever that answer came from, so coming back to the app
  *    asks at once only when the last one is old.
+ *  - No check the app makes on its own starts within an interval of the one before, not even one that was cut off
+ *    by leaving the app, so a network that drops and returns cannot turn into a request on every return.
  *  - Failures double the wait, up to [MAX_WAIT]. Coming back to the app, or back online, keeps that wait, so a
  *    network that comes and goes still backs off; it is dropped when the last answer is older than the wait. The
  *    server's `Retry-After` is never dropped.
@@ -49,6 +51,9 @@ internal class LiveFeedCheck(
 
     /** Set after a failure only; an answer sets the next time by itself. */
     private var retryAt: Instant? = null
+
+    /** When the last request was made. */
+    private var askedAt = Instant.MIN
 
     /** How long the wait that ends at [retryAt] is. */
     private var backoff = Duration.ZERO
@@ -84,7 +89,9 @@ internal class LiveFeedCheck(
             val answeredBefore = head.answeredAt.value
             // An answer "from the future" means the clock was set back; waiting for it could take hours.
             val last = answeredBefore?.takeUnless { it.isAfter(clock.instant()) }
-            val due = maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore)
+            // A request "from the future" also means the clock was set back.
+            val spaced = askedAt.takeUnless { it.isAfter(clock.instant()) }?.plus(LiveCheck.INTERVAL) ?: Instant.MIN
+            val due = maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore, spaced)
             val wait = Duration.between(clock.instant(), due).toMillis()
             if (wait > 0) {
                 val wanted = withTimeoutOrNull(wait) { asked.receive() } != null
@@ -108,6 +115,7 @@ internal class LiveFeedCheck(
     /** One check, and when to try again if it fails. */
     private suspend fun check() {
         checking.value = true
+        askedAt = clock.instant()
         try {
             val result =
                 try {

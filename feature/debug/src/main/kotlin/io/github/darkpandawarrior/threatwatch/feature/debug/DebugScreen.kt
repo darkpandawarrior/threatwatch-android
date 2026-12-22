@@ -1,6 +1,8 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
@@ -14,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -21,11 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,11 +64,13 @@ fun DebugDestination(
     notificationPermissionRequested: Boolean,
     modifier: Modifier = Modifier,
     viewModel: DebugViewModel = hiltViewModel(),
+    stressViewModel: StressViewModel = hiltViewModel(),
 ) {
+    val stress by stressViewModel.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val actions =
-        remember(viewModel) {
+        remember(viewModel, stressViewModel) {
             DebugActions(
                 setLatency = viewModel::setLatency,
                 setFailureMode = viewModel::setFailureMode,
@@ -79,6 +87,8 @@ fun DebugDestination(
                 fireExpiredWindowPush = viewModel::fireExpiredWindowPush,
                 sendPush = viewModel::sendPush,
                 lastStatus = { viewModel.requestLog.lastStatus.value },
+                setDataSize = viewModel::setDataSize,
+                runStress = stressViewModel::run,
             )
         }
     DebugScreen(
@@ -90,6 +100,7 @@ fun DebugDestination(
         onClearLog = viewModel::clearRequestLog,
         notificationPermissionRequested = notificationPermissionRequested,
         modifier = modifier,
+        stress = stress,
     )
 }
 
@@ -107,7 +118,12 @@ internal fun DebugScreen(
     // What the Motion page's dial and countdown call now; a screenshot holds it still.
     now: () -> Instant = Instant::now,
     zone: ZoneId = ZoneId.systemDefault(),
+    stress: StressState = StressState.Idle,
 ) {
+    // Two rows of pages are taller than the toolbar, so what scrolls under them asks how tall they are.
+    val density = LocalDensity.current
+    var switcherHeight by remember { mutableStateOf(64.dp) }
+    val clearance = switcherHeight + SWITCHER_GAP
     var sectionIndex by rememberSaveable { mutableIntStateOf(0) }
     val section = DebugSection.entries[sectionIndex]
     val snackbar = remember { SnackbarHostState() }
@@ -137,31 +153,59 @@ internal fun DebugScreen(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = TOOLBAR_CLEARANCE)) },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = clearance)) },
     ) { inner ->
         Box(Modifier.padding(inner).fillMaxSize()) {
-            // The toolbar goes first in the tree so it takes focus before the content (it is drawn above it).
-            HorizontalFloatingToolbar(
-                expanded = true,
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp).zIndex(1f),
-            ) {
-                DebugSection.entries.forEachIndexed { index, s ->
-                    if (index == sectionIndex) {
-                        FilledTonalButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(s.labelRes), maxLines = 1) }
-                    } else {
-                        TextButton(onClick = { sectionIndex = index }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(s.labelRes), maxLines = 1) }
-                    }
-                }
-            }
+            // The switcher goes first in the tree so it takes focus before the content (it is drawn above it).
+            PageSwitcher(
+                selected = section,
+                onSelect = { sectionIndex = it.ordinal },
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                        .zIndex(1f)
+                        .onSizeChanged { switcherHeight = with(density) { it.height.toDp() } },
+            )
             // Content scrolls under the toolbar, so every list leaves room for it at the bottom.
-            val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = TOOLBAR_CLEARANCE)
+            val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = clearance)
             when (section) {
-                DebugSection.Tools -> ToolsSection(state, actions, notificationPermissionRequested, padding, Modifier.fillMaxSize())
+                DebugSection.Tools -> ToolsSection(state, actions, notificationPermissionRequested, padding, Modifier.fillMaxSize(), stress)
                 DebugSection.Requests -> RequestLogSection(requestLog, onClearLog, padding, Modifier.fillMaxSize())
                 DebugSection.Motion -> MotionSection(padding, Modifier.fillMaxSize(), now, zone)
-                DebugSection.Sketches -> SketchGallery(Modifier.padding(bottom = TOOLBAR_CLEARANCE))
+                DebugSection.Sketches -> SketchGallery(Modifier.padding(bottom = clearance))
             }
         }
+    }
+}
+
+/**
+ * The floating toolbar, or at large text a panel that wraps: the toolbar is one row and cut the last page's name off.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PageSwitcher(
+    selected: DebugSection,
+    onSelect: (DebugSection) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pages: @Composable () -> Unit = {
+        DebugSection.entries.forEach { page ->
+            val name = stringResource(page.labelRes)
+            if (page == selected) {
+                FilledTonalButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) { Text(name, maxLines = 1) }
+            } else {
+                TextButton(onClick = { onSelect(page) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(name, maxLines = 1) }
+            }
+        }
+    }
+    if (LocalDensity.current.fontScale > LARGE_TEXT) {
+        Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            FlowRow(Modifier.padding(8.dp), horizontalArrangement = Arrangement.Center) { pages() }
+        }
+    } else {
+        HorizontalFloatingToolbar(expanded = true, modifier = modifier) { pages() }
     }
 }
 
@@ -175,5 +219,8 @@ private fun DebugNotice.messageRes(): Int =
         DebugNotice.StoryPublished -> R.string.debug_story_published
     }
 
-// The toolbar is 64dp tall and floats 8dp above the bottom edge; the rest is breathing room so the last card is never under it.
-private val TOOLBAR_CLEARANCE = 120.dp
+// Past this text size the four names do not fit on one row of a phone.
+private const val LARGE_TEXT = 1.3f
+
+// The 8dp the switcher floats above the edge and room to breathe, so the last card is never under it.
+private val SWITCHER_GAP = 56.dp

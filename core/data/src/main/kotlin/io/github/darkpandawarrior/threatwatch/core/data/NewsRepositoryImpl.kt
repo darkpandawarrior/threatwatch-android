@@ -97,7 +97,7 @@ class NewsRepositoryImpl
         private var waitingPage: PageDto<StoryCardDto>? = null
         private val headLock = Mutex()
 
-        // initialLoadSize == pageSize keeps offset == position, which both feed sources rely on.
+        // For the network lists: initialLoadSize == pageSize keeps offset == position, which that source relies on.
         private val config = PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH, enablePlaceholders = false)
 
         // A list with its own total is never the saved feed: that one reports into [feedTotal].
@@ -107,10 +107,22 @@ class NewsRepositoryImpl
         ): Flow<PagingData<StoryCard>> =
             if (onTotal == null && query.isCacheable) cachedFeed() else networkFeed(query, onTotal ?: { total.value = it })
 
+        /**
+         * The saved feed is read again around the reader every time a page is added. Three pages at once, so the
+         * rows on a tall screen are all in the new window and the list does not move under them.
+         */
+        private val cachedConfig =
+            PagingConfig(
+                pageSize = PAGE_SIZE,
+                initialLoadSize = PAGE_SIZE * 3,
+                prefetchDistance = PREFETCH,
+                enablePlaceholders = false,
+            )
+
         @OptIn(ExperimentalPagingApi::class)
         private fun cachedFeed(): Flow<PagingData<StoryCard>> =
             Pager(
-                config = config,
+                config = cachedConfig,
                 remoteMediator =
                     FeedRemoteMediator(
                         api,
@@ -122,7 +134,7 @@ class NewsRepositoryImpl
                         onHeadSaved = ::headSaved,
                         headLock = headLock,
                     ),
-                pagingSourceFactory = feedDao::pagingSource,
+                pagingSourceFactory = { KeepPlacePagingSource(feedDao.pagingSource()) },
             ).flow
                 .map { data -> data.map { it.toModel() } }
                 .onStart { savedListReaders.incrementAndGet() }

@@ -26,10 +26,7 @@ object NextFirePreview {
         val today = local.toLocalDate()
         return when (cadence) {
             Cadence.Realtime -> null
-            is Cadence.Hourly -> {
-                val thisHour = local.truncatedTo(ChronoUnit.HOURS).withMinute(cadence.minute)
-                (if (thisHour.isAfter(local)) thisHour else thisHour.plusHours(1)).toInstant()
-            }
+            is Cadence.Hourly -> hourly(local, cadence.minute)
             is Cadence.Daily ->
                 firstAfter(local, cadence.time, generateSequence(today) { it.plusDays(1) })
             is Cadence.Weekly ->
@@ -53,6 +50,22 @@ object NextFirePreview {
                         .map { LocalDate.of(it, cadence.month, cadence.dayOfMonth) },
                 )
         }
+    }
+
+    /**
+     * Found by the local clock, hour by hour, reading a repeated hour both ways. Adding an hour to an instant is
+     * not enough where an offset change is not a whole hour (Chatham, Lord Howe): it could give a time already past.
+     */
+    private fun hourly(
+        local: ZonedDateTime,
+        minute: Int,
+    ): Instant {
+        val hour = local.toLocalDateTime().truncatedTo(ChronoUnit.HOURS).withMinute(minute)
+        return (-1L..3L)
+            // A skipped time has no offset and so no run: an hourly one waits for the clock to show its minute.
+            .flatMap { step -> hour.plusHours(step).let { at -> local.zone.rules.getValidOffsets(at).map(at::toInstant) } }
+            .filter { it.isAfter(local.toInstant()) }
+            .min()
     }
 
     private fun firstAfter(

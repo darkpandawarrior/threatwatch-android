@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.feature.debug
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -54,6 +55,8 @@ class DebugControlsTest {
             fireExpiredWindowPush = { pressed += "expired push" },
             sendPush = { pressed += "send" },
             lastStatus = { null },
+            setDataSize = { stories, subscriptions -> pressed += "size $stories/$subscriptions" },
+            runStress = { pressed += "stress $it" },
         )
 
     private fun screen(log: RequestLog = RequestLog(keepDetail = true)) {
@@ -77,9 +80,16 @@ class DebugControlsTest {
         screen()
         press("Publish a new story now")
         rule.onNodeWithContentDescription("Latency: 300 ms").performSemanticsAction(SemanticsActions.SetProgress) { it(1_200f) }
-        listOf("401", "500", "Timeout").forEach(::press)
+        // "500" is also a data size, so the failure modes are told apart by their neighbour.
+        press("401")
+        rule.onNode(hasText("500") and hasAnySibling(hasText("401"))).performSemanticsAction(SemanticsActions.OnClick)
+        press("Timeout")
         press("Every request")
         press("Expire token now")
+        press("10,000")
+        press("50")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Seed (empty for a new one)"))
+        rule.onNode(hasText("Stress run") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         press("Sign out")
         press("Fire seeded push locally")
         press("Fire push for an expired window")
@@ -99,6 +109,9 @@ class DebugControlsTest {
                 "mode Timeout",
                 "scope Always",
                 "expire",
+                "size 10000/3",
+                "size 80/50",
+                "stress null",
                 "sign out",
                 "push",
                 "expired push",

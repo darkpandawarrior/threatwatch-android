@@ -82,7 +82,9 @@ class AlertNotifier
                 // races it is either refused here or taken down there.
                 if (runBlocking { session.signedOut.first() }) return false
                 pauseStatuses.remove(id)
-                show(id, build(content) ?: return false)
+                val notification = build(content) ?: return false
+                makeRoom(id)
+                show(id, notification)
                 // Grouping is cosmetic: it must never cost the alert.
                 runCatching { updateSummary(id) }
             }
@@ -115,7 +117,7 @@ class AlertNotifier
                 val extras = active(id)?.extras ?: return
                 if (!permitted()) return
                 val listed = extras.getStringArray(EXTRA_LINES)?.let { WindowTitles(it.toList(), extras.getInt(EXTRA_TOTAL)) }
-                build(extras.content(target), listed, status)?.let { show(id, it) }
+                build(extras.content(target), listed, status, arrivedAt(id))?.let { show(id, it) }
             }
         }
 
@@ -135,7 +137,7 @@ class AlertNotifier
                     val extras = active(id)?.extras ?: return
                     if (!permitted()) return
                     val status = pauseStatuses[id] ?: PauseStatus.entries.firstOrNull { it.name == extras.getString(EXTRA_STATUS) }
-                    build(extras.content(target), found, status)?.let { show(id, it) }
+                    build(extras.content(target), found, status, arrivedAt(id))?.let { show(id, it) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -171,6 +173,20 @@ class AlertNotifier
 
         private fun active(id: Int): Notification? = alerts().firstOrNull { it.id == id }?.notification
 
+        /** When a showing alert's push arrived, which a rewrite of it keeps. */
+        private fun arrivedAt(id: Int): Long = active(id)?.`when` ?: System.currentTimeMillis()
+
+        /**
+         * Takes down the oldest alerts, so that the one about to be shown is at most the [MAX_ALERTS]th. Android
+         * drops a new notification once an app has 50 showing, so without this the newest alert is the one lost.
+         */
+        private fun makeRoom(newId: Int) {
+            alerts().filter { it.id != newId }.sortedBy { it.notification.`when` }.dropLast(MAX_ALERTS - 1).forEach {
+                pauseStatuses.remove(it.id)
+                manager.cancel(it.id)
+            }
+        }
+
         private fun updateSummary(newId: Int) {
             // The alert just posted may not be listed yet, so its id is added by hand.
             if ((alerts().map { it.id } + newId).distinct().size < 2) {
@@ -199,6 +215,7 @@ class AlertNotifier
             content: PushContent,
             listed: WindowTitles? = null,
             status: PauseStatus? = null,
+            arrived: Long = System.currentTimeMillis(),
         ): Notification? {
             val launch = launchIntent() ?: return null
             val target = content.target
@@ -248,6 +265,8 @@ class AlertNotifier
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
+                .setWhen(arrived)
+                .setShowWhen(true)
                 .setGroup(GROUP)
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
                 .addExtras(kept)
@@ -303,6 +322,9 @@ class AlertNotifier
             /** The alert is already out, so a server that does not answer only costs the titles. */
             private val TITLES_TIMEOUT = 4.seconds
             private val SETTLE = 500.milliseconds
+
+            /** ponytail: a fixed number, well under Android's 50 an app; the rest are in the subscriptions' history. */
+            const val MAX_ALERTS = 24
 
             /** One id per window: notification id and PendingIntent request code. */
             fun idFor(target: AlertTarget): Int = target.windowId.hashCode()

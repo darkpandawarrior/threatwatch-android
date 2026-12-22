@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +64,11 @@ fun <T> ConnectedChoice(
                         options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
-                modifier = (if (large) Modifier else Modifier.weight(1f)).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                // A short label such as "3" must still be wide enough to hit.
+                modifier =
+                    (if (large) Modifier.widthIn(min = 48.dp) else Modifier.weight(1f))
+                        .heightIn(min = 48.dp)
+                        .semantics { role = Role.RadioButton },
                 // The default 24dp side padding leaves "Timeout" and "Offline" no room in a four-way row.
                 contentPadding = PaddingValues(horizontal = 4.dp),
             ) {

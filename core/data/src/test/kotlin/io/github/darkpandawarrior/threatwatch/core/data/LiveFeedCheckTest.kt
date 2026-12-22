@@ -290,6 +290,23 @@ class LiveFeedCheckTest {
     }
 
     @Test
+    fun `in a long outage a network that keeps returning asks no more than once a minute`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start.minusSeconds(3_600)
+        rig.head.answer = { HeadCheck.Failed(retryAfter = null) }
+        rig.check
+        runCurrent()
+        repeat(20) {
+            seconds(5)
+            rig.active.value = false
+            seconds(1)
+            rig.active.value = true
+            runCurrent()
+        }
+        assertEquals(listOf(0L, 60L, 120L), rig.head.checkedAt)
+    }
+
+    @Test
     fun `coming back when the last answer is older than the wait asks at once`() = runTest {
         val rig = Rig(this)
         rig.head.saved = start

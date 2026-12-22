@@ -180,4 +180,21 @@ class NextFirePreviewTest {
             next(Cadence.Monthly(nine, 5), "2027-03-05T12:00:00Z", london),
         )
     }
+
+    // Chatham's offset is +13:45 and then +12:45, so the repeated hour does not start on a whole one.
+    @Test
+    fun hourlyNeverGivesAPassedTimeInARepeatedQuarterHour() {
+        assertEquals(
+            at("2026-04-04T15:05:00Z"),
+            next(Cadence.Hourly(50), "2026-04-04T14:14:18Z", java.time.ZoneId.of("Pacific/Chatham")),
+        )
+    }
+
+    // Lord Howe moves by half an hour: 02:00 becomes 02:30 in spring, and minute 15 is next shown at 03:15.
+    @Test
+    fun hourlyWaitsForTheClockToShowItsMinuteAfterAHalfHourJump() {
+        val lordHowe = java.time.ZoneId.of("Australia/Lord_Howe")
+        val next = next(Cadence.Hourly(15), "2026-10-03T14:50:00Z", lordHowe)!!
+        assertEquals(15, next.atZone(lordHowe).minute)
+    }
 }
