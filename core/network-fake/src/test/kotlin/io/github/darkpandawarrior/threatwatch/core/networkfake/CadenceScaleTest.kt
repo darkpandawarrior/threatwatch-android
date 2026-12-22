@@ -17,7 +17,7 @@ import java.time.Month
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.random.Random
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 import kotlin.time.measureTime
 
 /**
@@ -87,6 +87,7 @@ class CadenceScaleTest {
         var cases = 0
         var zones = 0
         var changes = 0
+        var differences = 0
         val wrong = mutableListOf<String>()
         val clock = MutableClock()
         val took =
@@ -113,16 +114,16 @@ class CadenceScaleTest {
                                 val server = Instant.parse(store.createSubscription(body(cadence, zone)).nextFireAt.toString())
                                 val preview = NextFirePreview.next(cadence, zone, now)!!
                                 cases++
-                                if (server != preview && wrong.size < 20) {
-                                    wrong += "$id $cadence now=$now (${now.atZone(zone)}) preview=$preview server=$server"
+                                if (server != preview || !preview.isAfter(now)) {
+                                    differences++
+                                    if (wrong.size < 20) wrong += "$id $cadence now=$now (${now.atZone(zone)}) preview=$preview server=$server"
                                 }
-                                assertTrue(preview.isAfter(now), "seed $seed: $id $cadence at $now is not in the future: $preview")
                             }
                         }
                     }
                 }
             }
-        assertTrue(wrong.isEmpty(), "seed $seed, first differences:\n${wrong.joinToString("\n")}")
+        assertEquals(0, differences, "seed $seed, first of $differences differences:\n${wrong.joinToString("\n")}")
         scaleResult("cadence", "zones=$zones clockChanges=$changes cases=$cases differences=0 wall=$took")
     }
 }
