@@ -2,8 +2,10 @@
 
 ## On a real phone
 
-Galaxy S26 Ultra, Android 17, minified release builds, 22 December 2026. Each row is the build named. `14c9d21` is the
-first with the moving watch dial, radar and subscription screens. This build has not been run on a phone.
+Galaxy S26 Ultra, Android 17, minified release builds, 22 and 23 December 2026. Each row is the build named. `14c9d21`
+is the first with the moving watch dial, radar and subscription screens. The `6892dd3` rows are the fake flavor, on
+23 December at about 02:20 to 02:30 IST. `5d6155a` (the debug menu in the fake release) and `8b32c21` (the date on an
+old saved copy) came after it and have not been run on a phone.
 
 | Build | Measure | Result |
 |---|---|---|
@@ -18,9 +20,15 @@ first with the moving watch dial, radar and subscription screens. This build has
 | `14c9d21` | app start | 160 ms |
 | `14c9d21` | 30 scroll cycles, 5,969 frames | 0 freezes, 1.76% janky, p50 5 ms, p99 10 ms |
 | `14c9d21` | frames drawn in 10 s with nobody touching, two readings | 293, 300 |
+| `6892dd3` | cold start, `am start -W` TotalTime after a force stop, one reading | 248 ms |
+| `6892dd3` | frames drawn in 10 s while the screen was moving | 300 |
+| `6892dd3` | frames drawn in 10 s after a minute untouched, a new story arriving in between | 60 |
+| `6892dd3` | 30 scroll cycles, 5,695 frames | 0 freezes, 0.25% janky, p50 5 ms, p95 5 ms, p99 10 ms |
 
-The last row is a fault: the screen never rested, because each new story woke it for 60 seconds. A story now wakes it
-for 6. That change has not been measured on a phone.
+The `14c9d21` frame count with nobody touching is a fault: the screen never rested, because each new story woke it for
+60 seconds. A story now wakes it for 6. On `6892dd3` the screen did rest: 60 frames in the 10 s, during which the feed
+went from 80 to 81 stories. A 10 s with no new story was not caught on the phone; the emulator drew 21 frames after a
+minute untouched (`505c1f8`, below).
 
 ## On an emulator
 
@@ -59,7 +67,8 @@ the table has not been measured again.
 
 What they do not prove:
 
-- Nothing about speed, frames, memory use or battery on a phone. This build has not been run on a phone.
+- Nothing about speed, frames, memory use or battery on a phone. The phone figures [above](#on-a-real-phone) come from
+  other runs, and none of them measured memory or battery or used this much data.
 - Nothing about a real backend. The server is the fake one, written for this app, so the cadence result says that two
   pieces of our own code agree.
 - A seed fixes the choices a walk makes. How replies interleave is real time, so two runs of one seed can differ.

@@ -92,7 +92,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | P3 | Token before sign in registers once signed in | `DeviceRegistrar.kt` | `DeviceRegistrarTest` | Done |
 | P4 | Android 13 permission, including denial | `core/designsystem/.../permission/NotificationPermissionState.kt`, `OnboardingScreen.kt` | `NotificationPermissionStateTest`, `OnboardingScreenTest` (allow, denied and granted paths) | Done; denial never blocks the intro |
 | P5 | Notification channels | `core/data/.../push/NotificationChannelManager.kt` | `PushPolicyTest` keeps the manifest default channel equal to the one created | Done |
-| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `PushScaleTest` (200 pushes) | Done; data and notification messages sent to a closed app on a phone opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
+| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `PushScaleTest` (200 pushes) | Done; on a phone, a data message (`6892dd3`) and a notification message (`9f4880f`) sent to a closed app opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
 | D1 | Debug: latency, force 401, 500, timeout | `feature/debug/.../DebugScreen.kt`, `BackendControls.kt` | `DebugViewModelTest` | Done |
 | D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugViewModelTest` | Done |
 | D3 | Debug: force test crash | `DebugViewModel.crashNow()`, asks for confirmation first | `DebugViewModelTest`; a fatal and a non-fatal arrived in the Crashlytics console | Done |
@@ -107,7 +107,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | E3 | Coroutines and Flow, lifecycle aware collection | feature screens | `collectAsStateWithLifecycle` is used in 16 source files; the one `collectAsState` call is in the home screen widget, which has no lifecycle | Done |
 | E4 | Crashlytics beyond default | `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt` | `CrashReportKeysTest`, `AllowListedErrorReporterTest`; `FirebaseCrashSink` is in `app/`, mapping upload in `AndroidApplicationFirebaseConventionPlugin.kt` | Done; see [the R8 steps](#an-r8-crash-report-with-readable-names) |
 | E5 | Unit tests for ViewModels and data incl. refresh, search, pause | see S and A rows | the test names above, `GraphWalkScaleTest` (random walk over the app) | Done |
-| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 December 2026, the latest of them `14c9d21` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; this build has run on an [emulator](#on-an-emulator), not on a phone |
+| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 and 23 December 2026, the latest of them `6892dd3` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; `5d6155a` and `8b32c21` came later and have not run on a [phone](#on-a-phone) |
 
 ### Optional
 
@@ -128,19 +128,36 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | X2 | Intro, help, manual | `onboarding/OnboardingScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest` | Done; help is on the story, subscription and debug screens |
 | X3 | Feed checks for new stories and says how current it is | `core/data/.../live/LiveFeedCheck.kt`, `feature/feed/.../HeroStatus.kt` | `LiveFeedCheckTest`, `HeroStatusTest`, `FeedLiveTest`, `LiveCheckScaleTest` | Done |
 | X4 | Radar | `core/domain/.../insight/Standout.kt`, `feature/insights` | `StandoutTest`, `RadarViewModelTest` | Done |
-| X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; app lock, tile and Share ran on an [emulator](#on-an-emulator), Listen has not run anywhere; none tried on a phone |
+| X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; app lock, tile and Share ran on an [emulator](#on-an-emulator), not on a phone; Listen ran on a [phone](#on-a-phone) with the volume at 0, so the voice was not heard |
 | X6 | Widget keeps restricted headlines off the home screen | `app/.../widget/WidgetStories.kt`, `WidgetRows.kt`, `NewsRepositoryImpl.widgetHead` | `NewsRepositoryCacheTest`, `WidgetStoriesTest`, `WidgetRowsTest`, `WidgetSignOutTest`, `HiltWorkerTest` | Done; run on an [emulator](#on-an-emulator), not on a phone |
-| X7 | Usable with the phone on its side | `app/.../AppRoot.kt` (navigation rail) | `ShortWindowTest`, `NavSectionsTest`, `FeedLayoutTest` | Done; checked on an [emulator](#on-an-emulator), not on a phone |
+| X7 | Usable with the phone on its side | `app/.../AppRoot.kt` (navigation rail) | `ShortWindowTest`, `NavSectionsTest`, `FeedLayoutTest` | Done; checked on an [emulator](#on-an-emulator); on a [phone](#on-a-phone) the rail and the list showed |
 | Sub1 | Public repo with full history | repo | `git log` | TODO until published |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
 | Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | TODO until published |
 | Sub4 | Recording of a push with the app not running | the release | the recording | TODO until published |
 
+## On a phone
+
+Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, build `6892dd3`, 23 December 2026, about 02:20
+to 02:30 IST.
+
+| What ran | Result |
+|---|---|
+| Cold start, one reading; 30 scroll cycles ([figures](PERFORMANCE.md#on-a-real-phone)) | 248 ms; 0 freezes, 0.25% janky |
+| Frames in 10 s: moving, then after a minute untouched with a new story arriving | 300, then 60 |
+| Data push through FCM with no app process, then a tap, again with no process | shown within 3.3 s including sending, titles 6 s later; the 3 right stories opened |
+| Listen with the Samsung speech engine, volume at 0 | moved from "Sentence 1 of 5" to "2 of 5"; the voice was not listened to |
+| Phone on its side | rail and list shown |
+
+Not run on the phone: the widget, offline use, app lock, the tile, a push with the app in the foreground or background,
+TalkBack and the debug controls of the release build. `5d6155a` and `8b32c21` came after `6892dd3` and have not run
+there at all.
+
 ## On an emulator
 
 Emulator, Android 17 (API 37, `google_apis`), fake flavor. These are scripted checks against the running app. The
-scripts are not in the repository. None of this is a phone result; the phone results are in
-[PERFORMANCE.md](PERFORMANCE.md) and [API_NOTES.md](../API_NOTES.md#push-payloads).
+scripts are not in the repository. None of this is a phone result; the phone results are [above](#on-a-phone), in
+[PERFORMANCE.md](PERFORMANCE.md) and in [API_NOTES.md](../API_NOTES.md#push-payloads).
 
 | What ran | Result | Build and date |
 |---|---|---|
@@ -166,11 +183,11 @@ Seen and not changed:
 
 Still unproven:
 
-- Listen: the emulator image has no speech engine.
+- Listen by ear: the emulator image has no speech engine, and the phone run was at volume 0.
 - TalkBack: not run.
 - The R8 crash report steps below: not run.
 - The debug menu in a release build, on an emulator or a phone.
-- This build on a real phone.
+- The builds after `6892dd3` on a real phone.
 - An expired window arriving by push: the script for it cannot fail.
 
 ## An R8 crash report with readable names

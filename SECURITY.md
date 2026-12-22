@@ -54,6 +54,10 @@ Run on an emulator (Android 17, 23 December 2026, build `6892dd3`), none of it o
   back when the lock went off and after signing in. The three shown were each marked CLEAR or GREEN. Only that
   emulator's launcher was tried.
 
+The release build `6892dd3` also ran on a Galaxy S26 Ultra on 23 December 2026. Neither of the two checks above was
+run there, nor was app lock. The debug controls of the release build, added later in `5d6155a`, have not been tried on
+a phone.
+
 The release build type is signed with the debug key so that it installs without signing setup. A real release needs
 its own key.
 

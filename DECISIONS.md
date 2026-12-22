@@ -175,8 +175,9 @@ Limits: not everything is on it. Some drawn scenes have their own clock (20 a se
 loading skeletons and Material transitions animate at the display rate.
 
 A new story moves things for 6 seconds, a touch keeps them moving for 60. Stories arrive about once a minute, so a full
-minute for each meant a phone never rested: about 300 frames in 10 seconds with nobody touching. The fix has not been
-measured on a phone yet ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)).
+minute for each meant a phone never rested: about 300 frames in 10 seconds with nobody touching. On a phone with the fix
+(build `6892dd3`) 10 seconds after a minute untouched drew 60 frames, with a new story arriving in between. A fully
+quiet 10 seconds was not caught there ([docs/PERFORMANCE.md](docs/PERFORMANCE.md#on-a-real-phone)).
 
 ### The guard's place
 

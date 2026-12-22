@@ -83,18 +83,22 @@ Each guard was broken on purpose, by an agent, to see a test fail.
 ## Not verified
 
 What did run on an emulator, and on which build, is in the
-[reviewer guide](docs/REVIEWER_GUIDE.md#on-an-emulator). An emulator is not a phone.
+[reviewer guide](docs/REVIEWER_GUIDE.md#on-an-emulator). An emulator is not a phone. What did run on a phone, on build
+`6892dd3`, is [there too](docs/REVIEWER_GUIDE.md#on-a-phone).
 
-- This build on a real phone, at all.
-- Listen. It has not been played: the emulator image has no speech engine.
+- `5d6155a` (the debug menu in the fake release) and `8b32c21` (the date on an old saved copy) on a real phone. Both
+  came after `6892dd3`, the last build run there.
+- The debug controls in the release build, on a phone.
+- The voice of Listen. On the phone (`6892dd3`, volume at 0) it moved from sentence 1 to sentence 2 of 5, and nobody
+  listened. The emulator image has no speech engine.
 - TalkBack. It has not been run. UI tests assert semantics, and a script looked for unlabelled controls on the emulator.
 - The [R8 crash report steps](docs/REVIEWER_GUIDE.md#an-r8-crash-report-with-readable-names), as written.
 - Certificate pinning against a real host, anything else against a real backend, and the `live` flavour on a device.
 - A real push with the app in the foreground or background on a phone, or from the Firebase console form.
-- Pause from the notification, app lock, the tile, Share, offline use, the widget, the dropped push after sign out and
-  the sideways layout on a phone.
-- Performance of this build on a phone. The moving screens were measured on build `14c9d21`
-  ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); the fix for their not resting has emulator figures only.
+- Pause from the notification, app lock, the tile, Share, offline use, the widget and the dropped push after sign out
+  on a phone.
+- A fully quiet 10 seconds on a phone, to count the frames of a resting screen. Cold start on `6892dd3` is one reading,
+  248 ms ([docs/PERFORMANCE.md](docs/PERFORMANCE.md#on-a-real-phone)).
 - The scale proofs on a phone. They ran on a Mac under the JVM and Robolectric
   ([docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs)).
 - The undo bug (an undone delete deleting itself again) has no regression test; no Robolectric test could be made to
