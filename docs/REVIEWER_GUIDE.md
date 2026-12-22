@@ -119,7 +119,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; a registration that outlasts sign out is revoked after it lands, unless the process dies first. The sign out button is on the debug console |
 | O4 | Multi module | `settings.gradle.kts`, `build-logic/` | the graph | Done |
 | O5 | Compose UI tests | `feature/*/src/test`, `core/uitest` | Robolectric semantics tests and Roborazzi screenshots (light, dark, dark at 2x font) | Done |
-| O6 | CI workflow | `.github/workflows/ci.yml` | runs `assembleDebug`, the unit tests, `:app:lintFakeDebug` and `:app:assembleFakeRelease`, and uploads the debug APK; no screenshot check | Built; it has not run on GitHub yet |
+| O6 | CI workflow | `.github/workflows/ci.yml` | runs `scripts/check-docs.py`, `assembleDebug`, the unit tests, `:app:lintFakeDebug` and `:app:assembleFakeRelease`, and uploads the debug APK; no screenshot check | Built; it has not run on GitHub yet |
 
 ### Experience and submission
 
