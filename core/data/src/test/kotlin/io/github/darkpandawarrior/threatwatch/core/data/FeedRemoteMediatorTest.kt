@@ -8,6 +8,7 @@ import androidx.paging.PagingState
 import androidx.paging.RemoteMediator.InitializeAction
 import androidx.paging.RemoteMediator.MediatorResult
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
+import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
 import io.github.darkpandawarrior.threatwatch.core.database.StoryCardEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
@@ -122,6 +123,16 @@ class FeedRemoteMediatorTest {
         val keys = db.feedDao().remoteKeys(FEED_KEY)!!
         assertEquals(40, keys.nextOffset)
         assertEquals("freshness is the last REFRESH, not the last append", T0, keys.lastRefreshedAt)
+    }
+
+    @Test
+    fun `the saved feed stops before an offset the server refuses`() = runTest {
+        api.stories = (1..10_100).map { cardDto(it) }
+        db.feedDao().replaceAll(emptyList(), RemoteKeysEntity(FEED_KEY, nextOffset = 9_990, total = 10_100, lastRefreshedAt = T0))
+
+        assertEquals(true, ended(mediator().load(LoadType.APPEND, state)))
+
+        assertNull(db.feedDao().remoteKeys(FEED_KEY)!!.nextOffset)
     }
 
     @Test

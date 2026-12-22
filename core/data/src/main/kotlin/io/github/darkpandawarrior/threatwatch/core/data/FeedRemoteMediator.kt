@@ -76,7 +76,7 @@ internal class FeedRemoteMediator(
             is NetworkResult.Success -> {
                 val page = result.value
                 val stamp = now()
-                val next = if (page.hasNext && page.items.isNotEmpty()) offset + page.items.size else null
+                val next = nextOffset(offset, page.items.size, page.hasNext)
                 val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = offset + i, cachedAt = stamp) }
                 headLock.withLock {
                     if (loadType == LoadType.REFRESH) {

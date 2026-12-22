@@ -17,6 +17,17 @@ import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
+/** The largest offset the server takes. A page past it would fail for good, so the list ends there. */
+private const val MAX_OFFSET = 10_000
+
+/** Where the page after [count] items at [offset] starts, or null when there is none to ask for. */
+internal fun nextOffset(
+    offset: Int,
+    count: Int,
+    hasNext: Boolean,
+    // An empty page with has_next=true would loop forever; treat it as the end.
+): Int? = (offset + count).takeIf { hasNext && count > 0 && it <= MAX_OFFSET }
+
 /**
  * The feed as pages of an offset/limit API. The key is the offset of the first item to load; `has_next`
  * decides whether another page exists. There is no prepend: the list only ever grows downward, and a
@@ -47,12 +58,10 @@ internal class FeedPagingSource(
             is NetworkResult.Success -> {
                 val page = result.value
                 onTotal(page.count)
-                val loaded = offset + page.items.size
                 LoadResult.Page(
                     data = page.items.filter { seen.add(it.activityKey) }.map { it.toModel() },
                     prevKey = null,
-                    // An empty page with has_next=true would loop forever; treat it as the end.
-                    nextKey = if (page.hasNext && page.items.isNotEmpty()) loaded else null,
+                    nextKey = nextOffset(offset, page.items.size, page.hasNext),
                 )
             }
         }

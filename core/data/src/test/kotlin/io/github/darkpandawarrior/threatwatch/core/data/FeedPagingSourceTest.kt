@@ -73,6 +73,13 @@ class FeedPagingSourceTest {
     }
 
     @Test
+    fun `paging ends before an offset the server refuses`() = runTest {
+        api.stories = (1..10_100).map { cardDto(it) }
+        assertEquals("10000 itself may be asked", 10_000, (source().load(append(9_980)) as LoadResult.Page).nextKey)
+        assertNull((source().load(append(9_990)) as LoadResult.Page).nextKey)
+    }
+
+    @Test
     fun `the server's total count is reported with each page`() = runTest {
         source().load(refresh())
         assertEquals(45, total)
