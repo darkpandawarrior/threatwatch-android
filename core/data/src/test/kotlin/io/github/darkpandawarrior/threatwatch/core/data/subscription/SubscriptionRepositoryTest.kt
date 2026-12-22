@@ -2,6 +2,7 @@ package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
 import androidx.paging.PagingSource.LoadParams
 import androidx.paging.PagingSource.LoadResult
+import io.github.darkpandawarrior.threatwatch.core.data.RecordingErrorReporter
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionPatch
 import io.github.darkpandawarrior.threatwatch.core.model.Cadence
@@ -351,6 +352,29 @@ class SubscriptionRepositoryTest {
             http.enqueue(pageJson(listOf(cardJson("k1"), cardJson("k2"), cardJson("k3")), hasNext = false, extra = window))
             assertEquals(3, (repo.windowMatches("a", "w1") as Outcome.Success).value.stories.size)
             assertEquals(1, http.server.requestCount)
+        }
+
+    @Test
+    fun `a window whose page count disagrees with matched_count is recorded once`() =
+        runTest {
+            val reporter = RecordingErrorReporter()
+            val repo = SubscriptionRepositoryImpl(http.api, cache, sink, reporter)
+
+            suspend fun load(
+                matched: Int,
+                count: Int,
+            ): Int {
+                val window = """"window":{"id":"w1","window_start_at":"2026-10-23T00:00:00Z","window_end_at":"2026-10-23T01:00:00Z","matched_count":$matched,"sent_at":"2026-10-23T01:00:05Z"},"""
+                val page = pageJson(listOf(cardJson("k1"), cardJson("k2")), hasNext = false, extra = window).replace("\"count\":2", "\"count\":$count")
+                http.enqueue(page)
+                reporter.recorded.clear()
+                repo.windowMatches("a", "w1")
+                return reporter.recorded.size
+            }
+
+            assertEquals(0, load(matched = 2, count = 2))
+            assertEquals(1, load(matched = 3, count = 2))
+            assertEquals(0, load(matched = 250, count = 2), "over the server's cap the two always differ")
         }
 
     @Test

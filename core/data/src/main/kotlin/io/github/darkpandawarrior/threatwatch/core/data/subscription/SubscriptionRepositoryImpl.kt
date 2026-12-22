@@ -4,6 +4,8 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import io.github.darkpandawarrior.threatwatch.core.data.ErrorReporter
+import io.github.darkpandawarrior.threatwatch.core.data.NoOpErrorReporter
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionPatch
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
@@ -48,6 +50,7 @@ class SubscriptionRepositoryImpl
         private val api: ThreatWatchApi,
         private val cache: SubscriptionCache,
         private val errors: SubscriptionErrorSink,
+        private val reporter: ErrorReporter = NoOpErrorReporter,
     ) : SubscriptionRepository, PauseSender {
         /** Live list sources, so a create or delete can invalidate them and the pager refetches. */
         private val liveSources: MutableSet<OffsetPagingSource<Subscription>> = ConcurrentHashMap.newKeySet()
@@ -194,6 +197,10 @@ class SubscriptionRepositoryImpl
                 val stories = mutableListOf<StoryCard>()
                 var window = api.getWindowMatches(subscriptionId, windowId, MAX_PAGE_LIMIT, 0)
                 val head = window.window.toModel()
+                // The count line already tells the user what is shown, so a disagreement is only logged.
+                if (head.matchedCount <= WINDOW_STORY_CAP && window.count != head.matchedCount) {
+                    reporter.recordNonFatal(IllegalStateException("window page count differs from matched_count"))
+                }
                 while (true) {
                     stories += window.items.map { it.toMatchCard() }
                     if (!window.hasNext || window.items.isEmpty() || stories.size >= WINDOW_STORY_CAP) break
