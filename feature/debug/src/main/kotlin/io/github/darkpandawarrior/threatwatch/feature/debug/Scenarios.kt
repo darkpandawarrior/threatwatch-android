@@ -17,7 +17,13 @@ enum class ScenarioPreset {
 
     /** The backend as this preset leaves it. Latency, mode and scope are all set, so no earlier choice lingers. */
     fun applyTo(config: BackendConfig): BackendConfig {
-        val normal = BackendConfig(tokenTtlSeconds = config.tokenTtlSeconds)
+        // How much data there is belongs to no scenario, so it stays.
+        val normal =
+            BackendConfig(
+                tokenTtlSeconds = config.tokenTtlSeconds,
+                storyCount = config.storyCount,
+                subscriptionCount = config.subscriptionCount,
+            )
         return when (this) {
             Normal, ExpiredToken -> normal
             Offline -> normal.copy(failureMode = FailureMode.Offline, failureScope = FailureScope.Always)

@@ -19,7 +19,17 @@ data class BackendConfig(
     val failureMode: FailureMode = FailureMode.None,
     val failureScope: FailureScope = FailureScope.Once,
     val tokenTtlSeconds: Int = 120,
-)
+    /** How many seeded stories and subscriptions the fake server holds: the "Data size" control. */
+    val storyCount: Int = SEEDED_STORIES,
+    val subscriptionCount: Int = SEEDED_SUBSCRIPTIONS,
+) {
+    companion object {
+        const val SEEDED_STORIES = 80
+        const val SEEDED_SUBSCRIPTIONS = 3
+        val STORY_COUNTS = listOf(SEEDED_STORIES, 1_000, 10_000)
+        val SUBSCRIPTION_COUNTS = listOf(SEEDED_SUBSCRIPTIONS, 50, 500)
+    }
+}
 
 /**
  * The push the fake server "would have sent" for its seeded subscription and window, so the debug screen can

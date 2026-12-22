@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.networkfake
 
+import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -112,7 +113,8 @@ private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss")
  */
 internal class FakeStore(private val clock: Clock, private val publishedLog: File? = null) {
     private val lock = Any()
-    private val seeded: List<FakeStory> = seedStories(clock.instant())
+    private val seededAt = clock.instant()
+    private val seeded: List<FakeStory> = seedStories(seededAt)
     private val toPublish by lazy { storiesToPublish(seeded) }
 
     /** When each story went out, oldest first. Its place here says which story it was. */
@@ -121,15 +123,44 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
     private var nextDue: Instant? = null
     private var all: List<FakeStory>? = null
 
+    /** Older stories added by [resize], and the subscriptions it added. */
+    private var older: List<FakeStory> = emptyList()
+    private val added = mutableListOf<String>()
+
     /** Newest first: everything published so far and the seed. */
     val stories: List<FakeStory>
         get() =
             synchronized(lock) {
                 publishDue()
-                all ?: (publishedAt.mapIndexed(::published) + seeded)
+                all ?: (publishedAt.mapIndexed(::published) + seeded + older)
                     .sortedWith(compareByDescending<FakeStory> { it.publishedAt }.thenBy { it.key })
                     .also { all = it }
             }
+
+    /**
+     * Grows or shrinks the data to [storyCount] stories and [subscriptionCount] subscriptions, never below what is
+     * seeded. The extra stories are older than the seed, so the newest page stays as it was. Subscriptions made in
+     * the app are kept and are not counted.
+     */
+    fun resize(
+        storyCount: Int,
+        subscriptionCount: Int,
+    ) {
+        synchronized(lock) {
+            val extra = (storyCount - seeded.size).coerceAtLeast(0)
+            if (extra != older.size) {
+                older = olderStories(seededAt, extra)
+                all = null
+            }
+            val wanted = (subscriptionCount - BackendConfig.SEEDED_SUBSCRIPTIONS).coerceAtLeast(0)
+            while (added.size > wanted) subscriptions.remove(added.removeAt(added.lastIndex))
+            while (added.size < wanted) {
+                val subscription = generatedSubscription(added.size, clock.instant())
+                subscriptions[subscription.id] = subscription
+                added += subscription.id
+            }
+        }
+    }
 
     /** Publishes the next story now, for the debug screen; the timer counts from here. */
     fun publishNow() {
