@@ -318,6 +318,11 @@ private fun SubscriptionHeader(
                 }
                 PauseSwitch(paused = paused, syncing = pause?.syncing == true, name = subscription.name, onPausedChange = onPausedChange)
             }
+            // The switch has snapped back by now; without this it would look like the tap did nothing.
+            if (pause?.lastError != null) {
+                val message = if (paused) R.string.subs_resume_failed else R.string.subs_pause_failed
+                PartialErrorBanner(stringResource(message, subscription.name), onRetry = { onPausedChange(!paused) })
+            }
         }
         FilterField.entries.forEach { field ->
             // What is filtered on (a category's key) beside what it is called.

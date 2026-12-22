@@ -27,6 +27,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
@@ -91,14 +92,16 @@ class EditorAndDetailScreenTest {
         onEdit: () -> Unit = {},
         onOpenFiltered: (FeedFilters) -> Unit = {},
         onOpenSubscriptions: () -> Unit = {},
+        pause: PauseUiState? = null,
+        onPausedChange: (Boolean) -> Unit = {},
     ) = SubscriptionDetailScreen(
         state = state,
-        pause = null,
+        pause = pause,
         now = now,
         matches = pagingItemsOf(matches, refresh),
         onBack = {},
         onEdit = onEdit,
-        onPausedChange = {},
+        onPausedChange = onPausedChange,
         onRetry = {},
         onRetryMatches = {},
         onOpenStory = {},
@@ -212,6 +215,26 @@ class EditorAndDetailScreenTest {
             ),
             opened,
         )
+    }
+
+    @Test
+    fun aRejectedPauseSaysSoHereAndCanBeAskedAgain() {
+        val asked = mutableListOf<Boolean>()
+        var pause by mutableStateOf(PauseUiState(desired = false, confirmed = false, syncing = false, lastError = DataError.Network.Timeout))
+        rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Empty), pause = pause, onPausedChange = { asked += it }) }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Couldn't pause Qilin watch").assertIsDisplayed()
+        rule.onNodeWithText("Try again").performClick()
+        assertEquals(listOf(true), asked)
+
+        pause = PauseUiState(desired = true, confirmed = true, syncing = false, lastError = DataError.Network.Timeout)
+        rule.waitForIdle()
+        rule.onNodeWithText("Couldn't resume Qilin watch").assertIsDisplayed()
+
+        pause = PauseUiState(desired = false, confirmed = true, syncing = true)
+        rule.waitForIdle()
+        rule.onNodeWithText("Couldn't", substring = true).assertDoesNotExist()
     }
 
     @Test
