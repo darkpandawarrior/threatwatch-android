@@ -273,6 +273,9 @@ class EditorAndDetailScreenTest {
         rule.onNodeWithText("Paused").assertIsDisplayed()
     }
 
+    private fun hasClickLabel(label: String) =
+        SemanticsMatcher("click label is $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
+
     @Test
     fun noMatchesOffersToEditTheFilters() {
         var edits = 0

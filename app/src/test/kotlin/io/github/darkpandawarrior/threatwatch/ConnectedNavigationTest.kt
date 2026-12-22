@@ -112,7 +112,7 @@ class ConnectedNavigationTest {
 
     @Test
     fun `a double tap on Watch opens one editor`() {
-        twice { openWatch(Watch(WatchSeed(filters = akira.entities), emptyList())) }
+        twice { openWatch(Watch(WatchSeed("Akira", mapOf("actors" to listOf("Akira"))), emptyList())) }
 
         assertEquals(1, depth())
     }

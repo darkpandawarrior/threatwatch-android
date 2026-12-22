@@ -96,7 +96,7 @@ class SubscriptionsViewModel
 
         // Judged as it is handed to the screen, not as it arrived: the list may not be in front then, and by the time it
         // is, the detail may have told the user or a retry may have worked.
-        val events: Flow<SubscriptionsEvent> = _events.receiveAsFlow().filter(::tell)
+        val events: Flow<SubscriptionsEvent> = _events.receiveAsFlow().filter { tell(it) }
 
         /** Ids whose row is hidden: the one in its undo window and any delete being committed. */
         private val hidden = MutableStateFlow<Set<String>>(emptySet())
