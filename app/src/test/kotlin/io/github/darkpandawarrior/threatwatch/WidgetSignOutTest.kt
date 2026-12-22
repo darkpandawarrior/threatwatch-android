@@ -4,8 +4,8 @@ import io.github.darkpandawarrior.threatwatch.core.database.BackendId
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.widget.WidgetStories
-import io.github.darkpandawarrior.threatwatch.widget.dropWidgetStoriesOnSignOut
 import io.github.darkpandawarrior.threatwatch.widget.fetchWidgetStories
+import io.github.darkpandawarrior.threatwatch.widget.followSessionInWidget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -38,7 +38,7 @@ class WidgetSignOutTest {
     fun `signing out empties the widget's copy and redraws it`() = runTest {
         stories.save(listOf(story))
         var redrawn = 0
-        backgroundScope.launch { dropWidgetStoriesOnSignOut(signedOut, stories) { redrawn++ } }
+        backgroundScope.launch { followSessionInWidget(signedOut, stories, redraw = { redrawn++ }, refresh = {}) }
         runCurrent()
         assertEquals(listOf(story), stories.read())
         assertEquals(0, redrawn)
@@ -48,6 +48,23 @@ class WidgetSignOutTest {
 
         assertNull(stories.read())
         assertEquals(1, redrawn)
+    }
+
+    @Test
+    fun `signing in again redraws the widget and asks for headlines`() = runTest {
+        var redrawn = 0
+        var refreshed = 0
+        backgroundScope.launch { followSessionInWidget(signedOut, stories, redraw = { redrawn++ }, refresh = { refreshed++ }) }
+        runCurrent()
+        assertEquals(0, refreshed, "a process that starts signed in has nothing to catch up on")
+
+        signedOut.value = true
+        runCurrent()
+        signedOut.value = false
+        runCurrent()
+
+        assertEquals(2, redrawn)
+        assertEquals(1, refreshed)
     }
 
     @Test

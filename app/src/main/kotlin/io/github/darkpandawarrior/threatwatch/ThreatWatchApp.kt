@@ -2,7 +2,8 @@ package io.github.darkpandawarrior.threatwatch
 
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import io.github.darkpandawarrior.threatwatch.widget.WidgetStories
-import io.github.darkpandawarrior.threatwatch.widget.dropWidgetStoriesOnSignOut
+import io.github.darkpandawarrior.threatwatch.widget.WidgetRefresh
+import io.github.darkpandawarrior.threatwatch.widget.followSessionInWidget
 import android.app.Application
 import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
@@ -60,7 +61,12 @@ class ThreatWatchApp : Application(), Configuration.Provider {
             settings.prefs.map { it.appLock }.distinctUntilChanged().collect { ThreatsWidget().updateAll(this@ThreatWatchApp) }
         }
         appScope.launch {
-            dropWidgetStoriesOnSignOut(sessionFlag.signedOut, widgetStories) { ThreatsWidget().updateAll(this@ThreatWatchApp) }
+            followSessionInWidget(
+                sessionFlag.signedOut,
+                widgetStories,
+                redraw = { ThreatsWidget().updateAll(this@ThreatWatchApp) },
+                refresh = { WidgetRefresh.startIfPlaced(this@ThreatWatchApp) },
+            )
         }
     }
 }

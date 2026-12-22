@@ -2,9 +2,9 @@ package io.github.darkpandawarrior.threatwatch.widget
 
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import android.content.Context
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
@@ -67,15 +67,23 @@ internal suspend fun fetchWidgetStories(
     return true
 }
 
-/** Empties the widget's copy each time the session ends, and when a process starts signed out. Never returns. */
-internal suspend fun dropWidgetStoriesOnSignOut(
+/**
+ * Keeps the widget in step with the session: its copy is emptied each time the session ends, and when a process starts
+ * signed out; signing in again redraws it and asks for headlines, which would otherwise wait for the hourly refresh.
+ * Never returns.
+ */
+internal suspend fun followSessionInWidget(
     signedOut: Flow<Boolean>,
     stories: WidgetStories,
     redraw: suspend () -> Unit,
+    refresh: suspend () -> Unit,
 ) {
-    signedOut.distinctUntilChanged().filter { it }.collect {
-        stories.clear()
-        redraw()
+    var wasSignedOut = false
+    signedOut.distinctUntilChanged().collect { out ->
+        if (out) stories.clear()
+        if (out || wasSignedOut) redraw()
+        if (!out && wasSignedOut) refresh()
+        wasSignedOut = out
     }
 }
 
@@ -93,6 +101,11 @@ internal object WidgetRefresh {
             PeriodicWorkRequestBuilder<WidgetRefreshWorker>(1, TimeUnit.HOURS).setConstraints(online).build(),
         )
         work.enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<WidgetRefreshWorker>().setConstraints(online).build())
+    }
+
+    /** [start] again when a widget is on a home screen; without one there is nothing to fetch for. */
+    suspend fun startIfPlaced(context: Context) {
+        if (GlanceAppWidgetManager(context).getGlanceIds(ThreatsWidget::class.java).isNotEmpty()) start(context)
     }
 
     fun stop(context: Context) {
