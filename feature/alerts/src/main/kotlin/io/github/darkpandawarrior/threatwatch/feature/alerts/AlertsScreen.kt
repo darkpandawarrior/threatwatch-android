@@ -48,9 +48,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleHeader
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
@@ -84,6 +87,8 @@ fun AlertsDestination(
     viewModel: AlertsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val category by viewModel.category.collectAsStateWithLifecycle()
+    val collapsed by viewModel.collapsed.collectAsStateWithLifecycle()
     AlertsScreen(
         state = state,
         windowId = viewModel.windowId,
@@ -92,6 +97,10 @@ fun AlertsDestination(
         onOpenStory = { onOpenStory(viewModel.subscriptionId, it) },
         modifier = modifier,
         scopes = scopes,
+        category = category,
+        collapsed = collapsed,
+        onCategory = viewModel::onCategory,
+        onExpandedChange = viewModel::onExpandedChange,
     )
 }
 
@@ -107,6 +116,10 @@ fun AlertsScreen(
     scopes: SharedScopes? = null,
     zone: ZoneId = ZoneId.systemDefault(),
     now: Instant = remember { Instant.now() },
+    category: String? = null,
+    collapsed: List<String> = emptyList(),
+    onCategory: (String?) -> Unit = {},
+    onExpandedChange: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     Scaffold(
         modifier = modifier,
@@ -153,7 +166,7 @@ fun AlertsScreen(
                 )
             },
         ) { loaded ->
-            AlertsContent(loaded, windowId, now, zone, onOpenStory, scopes)
+            AlertsContent(loaded, windowId, now, zone, onOpenStory, scopes, category, collapsed, onCategory, onExpandedChange)
         }
     }
 }
@@ -166,6 +179,10 @@ private fun AlertsContent(
     zone: ZoneId,
     onOpenStory: (StoryCard) -> Unit,
     scopes: SharedScopes?,
+    category: String?,
+    collapsed: List<String>,
+    onCategory: (String?) -> Unit,
+    onExpandedChange: (String, Boolean) -> Unit,
 ) {
     // One light tap when the alert opens, once per window: not again on rotation or when coming back to the list.
     val haptics = LocalHapticFeedback.current
@@ -177,35 +194,67 @@ private fun AlertsContent(
         }
     }
     val stories = loaded.matches.stories
+    // In the order the server first names each category.
+    val groups = stories.groupBy { it.sectionLabel }
+    // A saved category that a reload no longer has falls back to showing everything.
+    val selected = category?.takeIf { it in groups }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(DesignTokens.Spacing.screen),
+        // No side padding: the chips and section headers bring their own, every other item adds it.
+        contentPadding = PaddingValues(vertical = DesignTokens.Spacing.screen),
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
     ) {
-        item(key = "header") { AlertHeader(loaded, zone) }
+        item(key = "header") { AlertHeader(loaded, zone, gutter) }
         if (stories.isEmpty()) {
             item(key = "empty") {
-                Column(Modifier.fillMaxWidth().padding(DesignTokens.Spacing.xxl), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(gutter.fillMaxWidth().padding(DesignTokens.Spacing.xxl), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.alerts_empty_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.alerts_empty_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        itemsIndexed(stories, key = { _, story -> story.activityKey }) { index, story ->
-            StoryCard(
-                activityKey = story.activityKey,
-                title = story.title,
-                atAGlance = story.atAGlance,
-                sectionLabel = story.sectionLabel,
-                publishedLabel = RelativeTime.ago(now, story.publishedAt, zone),
-                readTimeMinutes = story.readTimeMinutes,
-                onClick = { onOpenStory(story) },
-                modifier = Modifier.staggeredEnter(index),
-                scopes = scopes,
-            )
+        // One category needs no filter.
+        if (groups.size > 1) {
+            item(key = "categories") {
+                SectionChipRow(
+                    options =
+                        listOf(ChipOption(null, stringResource(R.string.alerts_chip, stringResource(R.string.alerts_category_all), stories.size))) +
+                            groups.map { (label, inGroup) -> ChipOption(label, stringResource(R.string.alerts_chip, categoryName(label), inGroup.size)) },
+                    selectedKey = selected,
+                    onSelect = onCategory,
+                )
+            }
+        }
+        var position = 0
+        groups.forEach { (label, inGroup) ->
+            if (selected != null && label != selected) return@forEach
+            val open = label !in collapsed
+            item(key = "section:$label") {
+                CollapsibleHeader(categoryName(label), open, { onExpandedChange(label, it) }, count = inGroup.size)
+            }
+            if (open) {
+                val first = position
+                itemsIndexed(inGroup, key = { _, story -> story.activityKey }) { index, story ->
+                    StoryCard(
+                        activityKey = story.activityKey,
+                        title = story.title,
+                        atAGlance = story.atAGlance,
+                        sectionLabel = story.sectionLabel,
+                        publishedLabel = RelativeTime.ago(now, story.publishedAt, zone),
+                        readTimeMinutes = story.readTimeMinutes,
+                        onClick = { onOpenStory(story) },
+                        modifier = gutter.staggeredEnter(first + index),
+                        scopes = scopes,
+                    )
+                }
+                position += inGroup.size
+            }
         }
     }
 }
+
+@Composable
+private fun categoryName(label: String): String = label.ifBlank { stringResource(R.string.alerts_category_other) }
 
 /**
  * The alarm-bell scene with the count in front of a radar ping, then the window as text and as a timeline that
@@ -216,9 +265,10 @@ private fun AlertsContent(
 private fun AlertHeader(
     loaded: AlertsState.Loaded,
     zone: ZoneId,
+    modifier: Modifier = Modifier,
 ) {
     val window = loaded.matches.window
-    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
         AlarmBell(description = stringResource(R.string.alerts_scene_description))
         Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
             RadarPing(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.error)
@@ -293,3 +343,5 @@ private fun AlertsSkeleton() {
         repeat(3) { StoryCardSkeleton() }
     }
 }
+
+private val gutter = Modifier.padding(horizontal = DesignTokens.Spacing.screen)

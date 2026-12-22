@@ -18,6 +18,7 @@ import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AlertsViewModelTest {
@@ -30,11 +31,32 @@ class AlertsViewModelTest {
 
     private fun cards(n: Int) = List(n) { StoryCard("k$it", "Story $it", "glance", at.plusSeconds(it * 60L), "Ransomware", 3) }
 
-    private fun viewModel() =
-        AlertsViewModel(
-            repo,
-            SavedStateHandle(mapOf(AlertsRoute.Args.SUBSCRIPTION_ID to "s1", AlertsRoute.Args.WINDOW_ID to "w1")),
-        )
+    private fun route() = SavedStateHandle(mapOf(AlertsRoute.Args.SUBSCRIPTION_ID to "s1", AlertsRoute.Args.WINDOW_ID to "w1"))
+
+    private fun viewModel(savedState: SavedStateHandle = route()) = AlertsViewModel(repo, savedState)
+
+    @Test
+    fun `every story shows by default and every section starts open`() =
+        runTest {
+            val vm = viewModel()
+            assertNull(vm.category.value)
+            assertTrue(vm.collapsed.value.isEmpty())
+        }
+
+    @Test
+    fun `the category and the collapsed sections survive process death`() =
+        runTest {
+            val saved = route()
+            val first = viewModel(saved)
+            first.onExpandedChange("Ransomware", expanded = false)
+            first.onExpandedChange("Vulnerabilities", expanded = false)
+            first.onCategory("Ransomware")
+
+            val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) }))
+            assertEquals("Ransomware", restored.category.value)
+            // Picking a category opens its own section and leaves the others as they were.
+            assertEquals(listOf("Vulnerabilities"), restored.collapsed.value)
+        }
 
     @Test
     fun `loading becomes the window with its stories`() =

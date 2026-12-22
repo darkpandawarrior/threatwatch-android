@@ -50,8 +50,31 @@ class AlertsViewModel
         private val _state = MutableStateFlow<AlertsState>(AlertsState.Loading)
         val state: StateFlow<AlertsState> = _state.asStateFlow()
 
+        private val selected = savedState.getMutableStateFlow<String?>(KEY_CATEGORY, null)
+
+        /** The category the chips narrow to; null, the default, shows every story behind the push. */
+        val category: StateFlow<String?> = selected.asStateFlow()
+
+        private val closed = savedState.getMutableStateFlow(KEY_CLOSED, arrayListOf<String>())
+
+        /** Categories whose section is collapsed. All start open. */
+        val collapsed: StateFlow<List<String>> = closed.asStateFlow()
+
         init {
             load()
+        }
+
+        fun onCategory(value: String?) {
+            selected.value = value
+            // Narrowing to a collapsed section would show a header and nothing else.
+            if (value != null) onExpandedChange(value, expanded = true)
+        }
+
+        fun onExpandedChange(
+            section: String,
+            expanded: Boolean,
+        ) {
+            closed.value = ArrayList(if (expanded) closed.value - section else (closed.value - section) + section)
         }
 
         fun retry() {
@@ -68,5 +91,10 @@ class AlertsViewModel
                         is Outcome.Failure -> AlertsState.Failed(result.error)
                     }
             }
+        }
+
+        private companion object {
+            const val KEY_CATEGORY = "category"
+            const val KEY_CLOSED = "collapsed_sections"
         }
     }
