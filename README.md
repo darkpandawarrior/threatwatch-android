@@ -5,31 +5,34 @@
   <img alt="ThreatWatch: a shield with a guard in it" src="docs/images/banner-light.svg">
 </picture>
 
-An Android app for security analysts. It shows a feed of cyber threat news, lets you save filters as subscriptions that
-send a push on a schedule, and opens the stories behind a notification when you tap it. Kotlin, Jetpack Compose and
-Material 3. It runs against a fake backend inside the app by default; another build variant points it at a real one.
+An Android app for security analysts. It shows cyber threat news and saves filters as subscriptions, which send a push
+on a schedule. Tapping the push opens the stories behind it. Kotlin, Jetpack Compose and Material 3.
+
+```
+./gradlew installFakeDebug   # runs with no server: the backend is inside the app
+```
+
+- **Evidence:** [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), with a ten minute tour.
+- **Limits:** [what has not been done or checked](#known-limits).
+- **AI tools:** start at [AGENTS.md](AGENTS.md).
+
+## Known limits
+
+- Nothing has run against a real backend, and a live build cannot get a new access token.
+- TalkBack has not been run. Some push cases and the newest builds have not run on a phone
+  ([not verified](AI_USAGE.md#not-verified)).
+- The debug APK and the recording are not published yet. CI has not run on GitHub yet.
+- Restricted stories are cached unencrypted, and alert titles carry no TLP marking ([SECURITY.md](SECURITY.md)).
 
 ## What it does
 
-- **Feed.** Paged, searchable and filterable. A 24 hour watch dial shows the last day's stories at their hour and the
-  time to the next alert, with a drawn guard on its rim. While the app is on screen it asks for new stories every
-  60 seconds and says when it last got an answer. The plain feed is saved on the phone, so it opens offline.
-- **Story.** The takeaway first, then every name involved. A name opens the stories about it. Watch turns a name into a
-  subscription. Share and Listen follow the story's TLP marking.
-- **Subscriptions.** Save filters, pick a schedule, pause, edit, delete with undo. A scheduled row counts down to its
-  next alert. The editor estimates what a draft would have sent.
-- **Alerts.** Tapping a push opens the stories behind it. The notification lists up to five story titles and has a
-  Pause button.
-- **Radar.** Names that are new or up against the window before, the most reported names, and what no subscription
-  watches. The phone computes it from the stories in the window.
-- **Around the app.** Optional app lock, a Quick Settings tile, a home screen widget that shows only CLEAR and GREEN
-  stories, three launcher shortcuts, a navigation rail when the phone is on its side, a two pane layout from 840dp.
-
-[docs/MANUAL.md](docs/MANUAL.md) explains each screen. [DESIGN.md](DESIGN.md) holds the design rules.
+A paged, searchable feed that also opens offline, story detail, subscriptions with pause and delete with undo, push
+alerts, and a radar of new and rising names. Around them: app lock, a tile, a widget and shortcuts.
+[docs/MANUAL.md](docs/MANUAL.md) explains each screen.
 
 ## Build and run
 
-JDK 17 (or a current Android Studio) and the Android SDK with platform 37. `minSdk` is 26, `targetSdk` is 37.
+JDK 17 (or a current Android Studio) and the Android SDK with platform 37.1. `minSdk` is 26, `targetSdk` is 37.
 
 ```
 ./gradlew assembleDebug      # both flavors
@@ -120,52 +123,28 @@ shown on the same card.
 To see an R8 crash report with readable names, follow
 [the steps in the reviewer guide](docs/REVIEWER_GUIDE.md#an-r8-crash-report-with-readable-names).
 
-## Permissions
-
-The app's own manifest asks for internet and notifications. Libraries add the rest (biometrics for the app lock,
-network state, wake lock, run after restart, foreground service, push receipt, install referrer). The three advertising
-permissions that come with Firebase Analytics are removed. Settings, "Privacy and permissions" lists each one with its
-reason, and a test keeps that list equal to the release manifest.
-
 ## Tests
 
 ```
 ./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test
+./gradlew scaleTest           # long seeded proofs; add -Pscale.seed=1234 for another seed
+./gradlew verifyRoborazziDebug   # compare screenshots
 ```
 
-CI (`.github/workflows/ci.yml`) runs `assembleDebug`, these tests, `:app:lintFakeDebug` and the R8 build
-`:app:assembleFakeRelease`. It does not compare screenshots; `./gradlew verifyRoborazziDebug` does that locally.
-
-## Scale proofs
-
-```
-./gradlew scaleTest                    # every proof
-./gradlew scaleTest -Pscale.seed=1234  # the same proofs from another seed
-```
-
-They are the test classes named `*ScaleTest`, and no other test task runs them. They cover token refresh, pause, search,
-paging through 10,000 stories, 500 subscriptions, cadence against the fake server, push, the live check and a random walk
-over the whole app. Those that draw a seed print it with what they measured; a walk's seed fixes its choices, not its
-timing. CI does not run them. In a fake build, Debug, Tools has "Data size" and "Stress run" to try
-large data and a random walk on a device.
-Results and limits are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
-
-## Modules
-
-`:app`, `:core:{model, domain, network, network-fake, data, database, security, designsystem, testing, uitest}`,
-`:feature:{feed, story, subscriptions, alerts, insights, debug}` and `:baselineprofile`. `insights` is the radar. The
-graph is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+CI (`.github/workflows/ci.yml`) checks the documents (`python3 scripts/check-docs.py`), then runs `assembleDebug`, the
+first command, `:app:lintFakeDebug` and `:app:assembleFakeRelease`. It does not run the other two. What the scale proofs
+showed and do not show is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
 
 ## Documents
 
 | File | What it is |
 |---|---|
+| [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md) | ten minute tour, requirement to file and test |
 | [DECISIONS.md](DECISIONS.md) | each significant decision, the option rejected and why |
 | [API_NOTES.md](API_NOTES.md) | gaps in the API description, and push behaviour |
 | [AI_USAGE.md](AI_USAGE.md) | how AI tools were used and what they got wrong |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | modules, layers, sequences |
 | [SECURITY.md](SECURITY.md) | threat model, controls, analytics |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | module graph, layers, sequences |
-| [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md) | ten minute tour, requirement to file and test |
 | [docs/MANUAL.md](docs/MANUAL.md) | each screen |
 | [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | measured numbers and the baseline profile |
 | [DESIGN.md](DESIGN.md) | design rules, motion, the drawn guard |
