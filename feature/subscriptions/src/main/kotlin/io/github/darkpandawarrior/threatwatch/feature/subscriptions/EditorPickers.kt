@@ -95,7 +95,10 @@ private fun PopIn(content: @Composable () -> Unit) {
     ) { content() }
 }
 
-/** Categories are few, so they are shown as chips right in the form instead of behind a search. */
+/**
+ * Categories are few, so they are shown as chips right in the form instead of behind a search. A chosen value is
+ * drawn, and can be removed, while the options load, when they fail and when they leave it out.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CategoryChips(
@@ -104,23 +107,28 @@ fun CategoryChips(
     onToggle: (FilterOption) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    labelOf: (String) -> String = { it },
 ) {
     val state by options.collectAsStateWithLifecycle()
-    when (val s = state) {
-        OptionsState.Loading -> Box(modifier.fillMaxWidth().padding(DesignTokens.Spacing.m), contentAlignment = Alignment.Center) { ExpressiveLoadingIndicator() }
-        is OptionsState.Failed -> InlineRetry(s.error.userMessage(), onRetry, modifier)
-        is OptionsState.Ready ->
-            FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-                s.options.forEach { option ->
-                    val isSelected = option.value in selected
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { onToggle(option) },
-                        label = { Text(option.label) },
-                        leadingIcon = if (isSelected) ({ Icon(Icons.Filled.Check, null, Modifier.size(DesignTokens.Size.iconInline)) }) else null,
-                    )
-                }
+    val offered = (state as? OptionsState.Ready)?.options.orEmpty()
+    val unlisted = selected.filter { value -> offered.none { it.value == value } }.map { FilterOption(it, labelOf(it)) }
+    Column(modifier) {
+        when (val s = state) {
+            OptionsState.Loading -> Box(Modifier.fillMaxWidth().padding(DesignTokens.Spacing.m), contentAlignment = Alignment.Center) { ExpressiveLoadingIndicator() }
+            is OptionsState.Failed -> InlineRetry(s.error.userMessage(), onRetry)
+            is OptionsState.Ready -> Unit
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+            (offered + unlisted).forEach { option ->
+                val isSelected = option.value in selected
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onToggle(option) },
+                    label = { Text(option.label) },
+                    leadingIcon = if (isSelected) ({ Icon(Icons.Filled.Check, null, Modifier.size(DesignTokens.Size.iconInline)) }) else null,
+                )
             }
+        }
     }
 }
 

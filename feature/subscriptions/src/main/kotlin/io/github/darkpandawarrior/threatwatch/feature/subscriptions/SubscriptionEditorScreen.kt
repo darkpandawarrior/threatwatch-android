@@ -382,6 +382,7 @@ private fun EditorForm(
                 onToggle = { onToggleOption(FilterField.Categories, it) },
                 onRetry = { onRetryOptions(FilterField.Categories) },
                 modifier = Modifier.padding(top = DesignTokens.Spacing.s),
+                labelOf = { draft.labelOf(FilterField.Categories, it) },
             )
             FilterField.entries.filter { it != FilterField.Categories }.forEach { field ->
                 // An empty field is one line ("Sectors   + Add"); only a field with chips needs the room.
