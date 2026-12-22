@@ -28,11 +28,33 @@ A threat intelligence feed for people who read a lot of it: serif headlines, mon
 surface, and a drawn guard on watch. The words and numbers are the product; the guard is the character. Dark is the
 default, light is complete.
 
+<p>
+<img src="feature/feed/src/test/screenshots/feed_content_dark.png" width="260" alt="The feed in the dark theme: watch dial, search, section chips and a serif lead headline">
+<img src="feature/feed/src/test/screenshots/feed_content_light.png" width="260" alt="The same feed in the light theme">
+</p>
+
+The pictures on this page are the screenshot tests' own, taken with reduced motion on.
+
 ## Mark
 
 A sketched shield with the guard's cap and face, on a 24 unit grid with a 2 unit round stroke. `ic_stat_alert`, both
 launcher layers and the README banner use the same paths. `IconRenderTest` draws every icon to
 `app/build/icon-renders/`.
+
+## The watch dial
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_content_dark.png"><img src="feature/feed/src/test/screenshots/feed_content_light.png" width="260" align="top" alt="The watch dial at noon with two story dots, the day arc and the guard on the rim holding his lantern"></picture></p>
+
+| Element | Why |
+|---|---|
+| 24 hour face, midnight at the top | a story sits at the hour it was published |
+| One dot per story of the last day, in its section colour | motion and marks carry data; nothing is invented |
+| Arc from midnight to now | the part of today already watched |
+| Time and day or night watch in the middle | both shrink together when large text would not fit |
+| Mark outside the rim, with a countdown under the dial | the next alert (the picture has none scheduled) |
+| Guard on the top half of the rim | the dial needs no space under it for him; a large scene behind the title pushed the first story down |
+| No sweep and a still guard when offline | nothing moves as if answers were still coming |
+| TalkBack hears one description | it is not told about ticks |
 
 ## Colour
 
@@ -44,11 +66,31 @@ Hand tuned. Wallpaper colours are a setting and off by default. Threat meaning c
 - Never colour alone.
 - `PaletteContrastTest` pins contrast (4.5:1 text, 3:1 components).
 
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="core/uitest/src/test/screenshots/gallery_components_dark.png"><img src="core/uitest/src/test/screenshots/gallery_components_light.png" width="260" align="top" alt="Lead story, compact row, section chips, the TLP badges on black, and Active and Paused states"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_offline_dark.png"><img src="feature/feed/src/test/screenshots/feed_offline_light.png" width="260" align="top" alt="Offline feed: SAVED and the time in amber, with a banner above the saved stories"></picture></p>
+
+| Meaning | Dark | Light | Why |
+|---|---|---|---|
+| Act on it, or selected (`primary`) | `#5CE1E6` | `#006874` | one colour answers "what can I tap" and "what is on" |
+| Not current (warning) | `#FFB454` | `#8A5100` | a saved copy must not pass for a live one, so selection never uses amber |
+| Failure (`error`) | `#FF6B6B` | `#BA1A1A` | kept for things that went wrong |
+| TLP badge | on black | on black | the protocol defines its colours for a black background |
+
 ## Type, layout, shape
 
 System serif for headlines, default sans for reading, monospace for data. No font files. 4dp scale, 16dp gutter, 48dp
 touch targets. Tonal layers and borders more than shadows. Never put elevation on a shape that is not convex
 ([DECISIONS.md](DECISIONS.md#a-shadow-that-froze-a-real-phone)).
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="feature/story/src/test/screenshots/story_loaded_dark.png"><img src="feature/story/src/test/screenshots/story_loaded_light.png" width="260" align="top" alt="A story: serif headline, sans body text, monospace date line and CVE chips"></picture>
+<img src="feature/story/src/test/screenshots/story_loaded_dark_2x.png" width="260" alt="The same story at twice the font size, with the headline and body wrapping and the section bar scrolling"></p>
+
+| Choice | Why |
+|---|---|
+| System serif for headlines | a newspaper masthead look |
+| Monospace for TLP labels, CVE ids and counters | they are data |
+| No font files | the APK ships none, and text renders the same offline |
+| No elevation on a shape that is not convex | its shadow hung the render thread on a real phone |
 
 ## Components
 
@@ -95,6 +137,26 @@ input or delays content.
 
 The widget has a static drawn guard.
 
+<table>
+<tr>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_loading_dark.png"><img src="feature/feed/src/test/screenshots/feed_loading_light.png" width="240" align="top" alt="A figure hunting a bug above placeholder cards"></picture><br>First load: a bug hunt.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_empty_search_dark.png"><img src="feature/feed/src/test/screenshots/feed_empty_search_light.png" width="240" align="top" alt="The guard as a detective with question marks"></picture><br>No results: a detective.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_error_dark.png"><img src="feature/feed/src/test/screenshots/feed_error_light.png" width="240" align="top" alt="A figure repairing a broken cable above a Try again button"></picture><br>A failure: a cable repairer.</td>
+</tr>
+<tr>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="core/uitest/src/test/screenshots/onboarding_dark.png"><img src="core/uitest/src/test/screenshots/onboarding_light.png" width="240" align="top" alt="A figure with a paper plane on the first run page"></picture><br>Intro: a paper plane landing.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/story/src/test/screenshots/story_restricted_dark.png"><img src="feature/story/src/test/screenshots/story_restricted_light.png" width="240" align="top" alt="A figure holding a shield beside the note that sharing is off"></picture><br>Sharing off: a shield.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/insights/src/test/screenshots/radar_content_dark.png"><img src="feature/insights/src/test/screenshots/radar_content_light.png" width="240" align="top" alt="The guard standing beside the radar"></picture><br>Radar: the guard watching.</td>
+</tr>
+<tr>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/subs_paused_dark.png"><img src="feature/subscriptions/src/test/screenshots/subs_paused_light.png" width="240" align="top" alt="The guard asleep on a bench in a paused subscription row"></picture><br>Paused: asleep.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/subs_empty_dark.png"><img src="feature/subscriptions/src/test/screenshots/subs_empty_light.png" width="240" align="top" alt="A figure pinning a note to a board"></picture><br>No subscriptions: pinning a note.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/subdetail_no_matches_dark.png"><img src="feature/subscriptions/src/test/screenshots/subdetail_no_matches_light.png" width="240" align="top" alt="A figure beside a radar with a tick"></picture><br>No matches: an all clear wave.</td>
+</tr>
+</table>
+
+A scene sits where there is nothing to read, or beside the words that carry the message.
+
 ## Rules
 
 - Keep sketch ink on surface colours; it vanishes on `inverseSurface`.
@@ -107,6 +169,14 @@ The widget has a static drawn guard.
 Phones first. A window under 480dp high and at least 600dp wide (a phone on its side) puts the sections on a
 navigation rail. From 840dp the feed list and story sit side by side; before a pick the right pane says "Pick a story". No
 `AnimatedPane`, which drew garbage inside the shared transition host on an emulator.
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/layouts-dark.svg"><img src="docs/images/layouts-light.svg" width="760" alt="Upright phone: one list and a bottom bar. Sideways phone under 480dp high: a rail and one list. From 840dp wide: list and story side by side."></picture></p>
+
+| Layout | Why |
+|---|---|
+| Rail under 480dp high | with the portrait layout only the top edge of the first story showed; the newest story is also a plain row there |
+| Title beside search only where the list is 600dp wide or more | beside a story it is not, and a shared row cut both |
+| Plain panes, no `AnimatedPane` | it drew garbage inside the shared transition host |
 
 ## Working on the UI
 
