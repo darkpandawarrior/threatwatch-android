@@ -17,6 +17,9 @@ internal sealed interface WidgetBody {
     /** The app lock is on, so no headline goes on the home screen. */
     data object Locked : WidgetBody
 
+    /** Nothing is kept for a reader who has signed out. */
+    data object SignedOut : WidgetBody
+
     /** No refresh has reached the server yet. */
     data object NotLoaded : WidgetBody
 
@@ -33,8 +36,10 @@ internal fun widgetBody(
     locked: Boolean,
     stories: List<StoryCard>?,
     now: Instant,
+    signedOut: Boolean = false,
 ): WidgetBody =
     when {
+        signedOut -> WidgetBody.SignedOut
         locked -> WidgetBody.Locked
         stories == null -> WidgetBody.NotLoaded
         stories.isEmpty() -> WidgetBody.NoneAllowed

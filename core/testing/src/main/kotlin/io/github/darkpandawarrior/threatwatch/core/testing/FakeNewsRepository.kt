@@ -54,7 +54,13 @@ class FakeNewsRepository : NewsRepository {
 
     var widgetStories: List<StoryCard>? = emptyList()
 
-    override suspend fun widgetHead(limit: Int): List<StoryCard>? = widgetStories?.take(limit)
+    /** Runs while the widget's request is being answered. */
+    var onWidgetHead: () -> Unit = {}
+
+    override suspend fun widgetHead(limit: Int): List<StoryCard>? {
+        onWidgetHead()
+        return widgetStories?.take(limit)
+    }
 
     override suspend fun story(key: String): Outcome<Story> {
         storyCalls++

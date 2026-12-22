@@ -19,6 +19,7 @@
     <string name="widget_empty">No headlines yet. They arrive with the next refresh, once the phone is online.</string>
     <string name="widget_marking">TLP CLEAR and GREEN only</string>
     <string name="widget_locked">Headlines are hidden while app lock is on.</string>
+    <string name="widget_signed_out">Headlines are hidden while you are signed out.</string>
     <string name="widget_none_allowed">The newest stories are restricted. Open ThreatWatch to read them.</string>
     <string name="widget_story_meta">%1$s \u00b7 %2$s</string>
     <string name="pane_pick_title">Pick a story</string>

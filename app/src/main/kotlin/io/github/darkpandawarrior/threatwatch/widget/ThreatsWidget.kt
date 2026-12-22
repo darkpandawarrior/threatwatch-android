@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.widget
 
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -52,6 +53,8 @@ internal interface WidgetEntryPoint {
     fun stories(): WidgetStories
 
     fun settings(): AppSettings
+
+    fun session(): SessionFlagStore
 }
 
 /**
@@ -66,12 +69,12 @@ class ThreatsWidget : GlanceAppWidget() {
         id: GlanceId,
     ) {
         val app = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
-        val state = combine(app.settings().prefs.map { it.appLock }, app.stories().stories, ::Pair)
+        val state = combine(app.settings().prefs.map { it.appLock }, app.stories().stories, app.session().signedOut, ::Triple)
         val first = state.first()
         // Collected inside the composition: an update of a widget that is still live does not run this function again.
         provideContent {
-            val (locked, stories) = state.collectAsState(first).value
-            WidgetContent(context, widgetBody(locked, stories, Instant.now()))
+            val (locked, stories, signedOut) = state.collectAsState(first).value
+            WidgetContent(context, widgetBody(locked, stories, Instant.now(), signedOut))
         }
     }
 }
@@ -100,13 +103,14 @@ private fun WidgetContent(
             Text(context.getString(R.string.widget_title), style = TextStyle(color = Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold))
         }
         // Says why this list can differ from the feed.
-        if (body != WidgetBody.Locked) Text(context.getString(R.string.widget_marking), style = TextStyle(color = Quiet, fontSize = 11.sp))
+        if (body != WidgetBody.Locked && body != WidgetBody.SignedOut) Text(context.getString(R.string.widget_marking), style = TextStyle(color = Quiet, fontSize = 11.sp))
         Spacer(GlanceModifier.size(6.dp))
         if (body is WidgetBody.Stories) {
             body.rows.forEach { row -> StoryRow(context, row) }
         } else {
             val why =
                 when (body) {
+                    WidgetBody.SignedOut -> R.string.widget_signed_out
                     WidgetBody.Locked -> R.string.widget_locked
                     WidgetBody.NoneAllowed -> R.string.widget_none_allowed
                     else -> R.string.widget_empty

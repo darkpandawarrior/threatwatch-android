@@ -39,6 +39,8 @@ class WidgetStories
             prefs.edit().putString(KEY, Json.encodeToString(saved)).apply()
         }
 
+        fun clear() = prefs.edit().remove(KEY).apply()
+
         /** Null until the first [save]. An unreadable copy counts as none; the next refresh writes over it. */
         fun read(): List<StoryCard>? {
             val json = prefs.getString(KEY, null) ?: return null

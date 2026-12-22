@@ -39,4 +39,10 @@ class WidgetRowsTest {
         assertEquals(WidgetBody.NotLoaded, widgetBody(locked = false, null, now))
         assertEquals(WidgetBody.NoneAllowed, widgetBody(locked = false, emptyList(), now))
     }
+
+    @Test
+    fun `a signed-out reader sees no headline and is not told one is coming`() {
+        assertEquals(WidgetBody.SignedOut, widgetBody(locked = false, null, now, signedOut = true))
+        assertEquals(WidgetBody.SignedOut, widgetBody(locked = false, (1..5).map(::card), now, signedOut = true))
+    }
 }

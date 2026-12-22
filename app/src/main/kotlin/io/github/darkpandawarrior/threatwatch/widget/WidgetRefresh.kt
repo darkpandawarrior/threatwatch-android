@@ -1,5 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.widget
 
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorker
@@ -15,6 +19,7 @@ import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
+import kotlinx.coroutines.flow.Flow
 import java.util.concurrent.TimeUnit
 
 /**
@@ -30,18 +35,49 @@ class WidgetRefreshWorker
         @Assisted params: WorkerParameters,
         private val news: NewsRepository,
         private val stories: WidgetStories,
+        private val session: SessionFlagStore,
     ) : CoroutineWorker(appContext, params) {
         override suspend fun doWork(): Result {
-            val fetched = news.widgetHead(WIDGET_ROWS)
-            fetched?.let(stories::save)
+            val reached = fetchWidgetStories(news, stories, session.signedOut)
             ThreatsWidget().updateAll(applicationContext)
-            return if (fetched != null || runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
+            return if (reached || runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
         }
 
         private companion object {
             const val MAX_ATTEMPTS = 3
         }
     }
+
+/**
+ * Fetches what the widget may show and keeps it, for a signed-in reader only: the widget is read without opening the
+ * app. False when the server could not be reached.
+ */
+internal suspend fun fetchWidgetStories(
+    news: NewsRepository,
+    stories: WidgetStories,
+    signedOut: Flow<Boolean>,
+): Boolean {
+    if (signedOut.first()) {
+        stories.clear()
+        return true
+    }
+    val fetched = news.widgetHead(WIDGET_ROWS) ?: return false
+    // The session may have ended while the server was answering.
+    if (signedOut.first()) stories.clear() else stories.save(fetched)
+    return true
+}
+
+/** Empties the widget's copy each time the session ends, and when a process starts signed out. Never returns. */
+internal suspend fun dropWidgetStoriesOnSignOut(
+    signedOut: Flow<Boolean>,
+    stories: WidgetStories,
+    redraw: suspend () -> Unit,
+) {
+    signedOut.distinctUntilChanged().filter { it }.collect {
+        stories.clear()
+        redraw()
+    }
+}
 
 internal object WidgetRefresh {
     private const val PERIODIC = "widget-refresh"

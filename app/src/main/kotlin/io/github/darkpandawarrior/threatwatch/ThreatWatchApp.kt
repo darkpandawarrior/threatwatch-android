@@ -1,5 +1,8 @@
 package io.github.darkpandawarrior.threatwatch
 
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
+import io.github.darkpandawarrior.threatwatch.widget.WidgetStories
+import io.github.darkpandawarrior.threatwatch.widget.dropWidgetStoriesOnSignOut
 import android.app.Application
 import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
@@ -35,6 +38,10 @@ class ThreatWatchApp : Application(), Configuration.Provider {
 
     @Inject lateinit var settings: AppSettings
 
+    @Inject lateinit var sessionFlag: SessionFlagStore
+
+    @Inject lateinit var widgetStories: WidgetStories
+
     @Inject
     @field:ApplicationScope
     lateinit var appScope: CoroutineScope
@@ -51,6 +58,9 @@ class ThreatWatchApp : Application(), Configuration.Provider {
         // Turning the app lock on must take the headlines off the home screen now, not at the widget's next refresh.
         appScope.launch {
             settings.prefs.map { it.appLock }.distinctUntilChanged().collect { ThreatsWidget().updateAll(this@ThreatWatchApp) }
+        }
+        appScope.launch {
+            dropWidgetStoriesOnSignOut(sessionFlag.signedOut, widgetStories) { ThreatsWidget().updateAll(this@ThreatWatchApp) }
         }
     }
 }
