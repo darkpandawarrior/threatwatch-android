@@ -25,6 +25,7 @@ import java.time.LocalDate
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -926,19 +927,24 @@ private fun NoStories(
         EmptyState(stringResource(R.string.feed_empty_title), body = stringResource(R.string.feed_empty_body), icon = Icons.Filled.Search)
         return
     }
-    EmptyState(
-        title =
-            if (query.isBlank()) {
-                stringResource(R.string.feed_filtered_empty_title)
-            } else {
-                stringResource(R.string.feed_empty_search_title, query.trim())
-            },
-        body = stringResource(if (filtered) R.string.feed_filtered_empty_body else R.string.feed_empty_search_body),
-        icon = Icons.Filled.Search,
-        ctaLabel = stringResource(if (filtered) R.string.feed_filtered_empty_cta else R.string.feed_empty_search_cta),
-        onCta = if (filtered) onClearFilters else onClearSearch,
-        illustration = if (scenes) ({ DetectiveSearch(Modifier.widthIn(max = SCENE_MAX_WIDTH)) }) else null,
-    )
+    // The message and its button can be taller than the room under the header (large text, a long search).
+    // Then it scrolls, which also collapses the header; otherwise it sits in the middle of the room.
+    BoxWithConstraints {
+        EmptyState(
+            modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+            title =
+                if (query.isBlank()) {
+                    stringResource(R.string.feed_filtered_empty_title)
+                } else {
+                    stringResource(R.string.feed_empty_search_title, query.trim())
+                },
+            body = stringResource(if (filtered) R.string.feed_filtered_empty_body else R.string.feed_empty_search_body),
+            icon = Icons.Filled.Search,
+            ctaLabel = stringResource(if (filtered) R.string.feed_filtered_empty_cta else R.string.feed_empty_search_cta),
+            onCta = if (filtered) onClearFilters else onClearSearch,
+            illustration = if (scenes && LocalDensity.current.fontScale <= SCENE_FONT_SCALE) ({ DetectiveSearch(Modifier.widthIn(max = SCENE_MAX_WIDTH)) }) else null,
+        )
+    }
 }
 
 @Composable
@@ -992,6 +998,9 @@ private const val CONTENT_STORY = "story"
 private const val RESTORE_TIMEOUT_MS = 10_000L
 
 private val SCENE_MAX_WIDTH = 360.dp
+
+/** Above this text size an empty list draws no scene, so its message and button have the room. */
+private const val SCENE_FONT_SCALE = 1.5f
 private const val SKELETON_COUNT = 4
 private const val SKELETON_WITH_SCENE = 2
 private const val PULL_TIMEOUT_MS = 20_000L

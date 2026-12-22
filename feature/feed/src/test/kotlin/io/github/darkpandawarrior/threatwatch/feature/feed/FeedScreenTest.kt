@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -10,7 +11,11 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.test.espresso.Espresso
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.FilterSheetContent
@@ -172,6 +177,30 @@ class FeedScreenTest {
         assertEquals(1, rule.sketchCount("sketch:full"))
         rule.assertSketchBudget()
         rule.captureVariants(host, "feed_loading")
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun atTwiceTheTextSizeTheClearButtonIsWhollyOnScreenWithoutScrolling() {
+        rule.setScreen { Screen(pagingItemsOf(emptyList<FeedRow>()), query = "zzz") }
+        rule.waitForIdle()
+        // Squeezed into what was left it was a sliver: a whole button is at least 40dp high.
+        val button = rule.onNodeWithText("Clear search").getUnclippedBoundsInRoot()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot().bottom
+        assertTrue(button.height >= 40.dp, "the button is ${button.height} high")
+        assertTrue(button.bottom <= screen, "the button ends at ${button.bottom}, the screen at $screen")
+    }
+
+    /** A long search makes a long title: whatever does not fit can still be scrolled to. */
+    @Test
+    @Config(fontScale = 2f)
+    fun atTwiceTheTextSizeAMessageThatDoesNotFitScrolls() {
+        rule.setScreen { Screen(pagingItemsOf(emptyList<FeedRow>()), query = "a ransomware crew with a very long name that fills several lines of the title ".repeat(3)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Clear search").performScrollTo()
+        val bottom = rule.onNodeWithText("Clear search").getUnclippedBoundsInRoot().bottom
+        val screen = rule.onRoot().getUnclippedBoundsInRoot().bottom
+        assertTrue(bottom <= screen, "the button ends at $bottom, the screen at $screen")
     }
 
     @Test
