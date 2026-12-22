@@ -124,6 +124,24 @@ With no connection, the feed shows the stories saved on the device under a banne
 time they were fetched. A story you opened before also opens offline. Search and filters need a connection and show an
 error with a retry. The banner carries a small figure under an umbrella while broken messages fall.
 
+## Launcher shortcuts
+
+Long press the ThreatWatch icon on the home screen. Three shortcuts show: Search threats (opens the feed with the search
+open), New subscription (opens the subscription editor) and Manage alerts (opens the subscriptions list, where each
+subscription's alerts live). On Android 13 and later the icon follows your wallpaper colours when themed icons are on.
+
+## Latest threats widget
+
+Add it from the home screen: long press, Widgets, ThreatWatch, Latest threats. It lists the three newest stories saved on
+the phone, with their category and age. Tap a row to open that story. It updates about once an hour when the phone has a
+connection, and shows "Open ThreatWatch once to load the latest threats." until the app has saved some. It shows story titles on the home
+screen, so remove it if others can see your screen.
+
+## Tablets and large windows
+
+From 840dp wide the feed is on the left and the story on the right. Until you pick a story the right side says "Pick a
+story". Back closes the story and leaves the list in place. On a phone nothing changes.
+
 ## Debug screen
 
 ![Debug](images/debug.gif)

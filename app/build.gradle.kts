@@ -68,7 +68,8 @@ android {
 baselineProfile {
     mergeIntoMain = true
     // Our code and the libraries that ship no profile of their own. Compose, the lifecycle and the other AndroidX UI
-    // libraries carry theirs, and listing them again would only grow this file (4.4 MB unfiltered, 0.96 MB here).
+    // libraries carry theirs, and listing them again would only grow this file. In my runs the plugin did not apply this
+    // filter to the merged file, so `baselineprofile/trim-profile.py` applies the same list after generating.
     filter {
         include("io.github.darkpandawarrior.threatwatch.**")
         include("androidx.paging.**")

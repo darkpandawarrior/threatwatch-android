@@ -230,8 +230,43 @@ Full threat model in [SECURITY.md](SECURITY.md). The choices:
   content. `sketch:full` and `sketch:mini` test tags make the rule a test, not a habit.
 - **Minis.** Six scenes have a compact form that crops the same drawing (guard asleep and waking, shield deflect, offline
   umbrella, sweep to bin, shush camera), and the patrol has a 40dp strip that looks up when new stories arrive. When two
-  want the slot, the order is the offline banner umbrella, then the refreshing shield, then the patrol strip.
+  want the slot, the order is the offline banner umbrella, then the refreshing shield (the patrol strip is gone; see "Feed masthead").
 - **Descriptions** are string resources (`strings_sketch.xml`), so a translator sees them.
+
+## Feed masthead, shortcuts, widget, tablet, profile
+
+- **The masthead is the feed's one full scene.** The old 56dp patrol strip was too small to read as a character doing
+  something. The stage is about 230dp, drawn in dp across the whole masthead behind the title, so the guard is one size
+  on every screen. When the list has its own full scene (first load, empty search, failure) the stage steps aside and the
+  masthead shrinks to its text, which keeps the one-full-plus-one-mini rule. Rejected: keeping the strip and adding a
+  bigger scene, which broke the rule on the happy path.
+- **The patrol clock stops during a reaction.** A reaction takes 3 s and the patrol resumes from where it stopped, so the
+  guard never teleports. `PatrolClock` is plain code with a unit test. A second trigger inside a reaction restarts it.
+- **The LIVE dot and the ping rings share one heartbeat.** `rememberHeartbeat()` returns one phase; both read it. Two
+  separate animations drifted apart within a minute.
+- **Pencil underlines and accent bars are ornaments.** They get a `sketch:ornament` tag and are outside the scene budget,
+  because they are drawn strokes and not characters. The boil is one shared 8 fps tick, not a clock per card.
+- **Launcher shortcuts reuse the app's own screens, through one parser.** Each shortcut fires an explicit intent at
+  `MainActivity` with a `threatwatch://open/...` link, parsed by `LaunchLinks` against a whitelist (four names, story key
+  limited to `A-Za-z0-9._:~-`, 128 long). Nothing else opens anything. It is separate from the push path
+  (`PushTarget`, which wants UUIDs) because a story is addressed by its key, not a UUID. "Manage alerts" opens the
+  subscriptions list, because an alerts screen needs a subscription id and a window id that a static shortcut cannot know.
+- **The widget is a second exported component.** Android needs the receiver exported. It accepts only
+  `APPWIDGET_UPDATE` and `ManifestPolicyTest` pins that. Tapping a row sends the same validated story link.
+- **The widget reads Room and never draws animation.** `NewsRepository.cachedHead(3)` reads the saved copy;
+  `refreshHead()` fetches page 1 only if the saved copy is over 15 minutes old. An hourly WorkManager job (network
+  required) calls it and then updates the widget. The header glyph is a static vector. It shows saved headlines on the
+  home screen, so anyone who can see the screen can read them; the cards carry no TLP, so there is nothing to filter on.
+- **Per-app language declares English only.** `locales_config.xml` lists `en`, which turns on the system language picker
+  entry without promising translations I did not write.
+- **Tablet layout is a thin wrapper.** `AdaptiveListDetail` wraps `NavigableListDetailPaneScaffold` and switches at
+  840dp. Below that the phone flow is unchanged, with its card-to-story shared transition. The panes are plain because
+  `AnimatedPane` inside the shared-transition host drew garbage on an emulator tablet window. The story pane builds
+  its ViewModel from the activity's factory with the story key as an argument, since the Hilt helper for that is internal.
+- **Baseline profile is committed, filtered.** The raw profile was 4.4 MB per file. A filter keeps the app, Paging, Room,
+  WorkManager, DataStore, Glance, OkHttp, Okio, Retrofit, Dagger and serialization (about 1 MB), because Compose and
+  lifecycle ship their own. The journey turns animations on for its run (the emulator ships with them off, which this app
+  treats as reduced motion) and puts the settings back. See docs/PERFORMANCE.md for what I measured.
 
 ## Testing
 

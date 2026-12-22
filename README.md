@@ -10,6 +10,21 @@ point at a real backend by switching a build variant.
 Short recordings of each flow are in [docs/MANUAL.md](docs/MANUAL.md) (`docs/images/`). The design rules and where each
 pencil character appears are in [DESIGN.md](DESIGN.md).
 
+## What it does
+
+- **Feed.** Paged, searchable, filterable by category, cached in Room so it works offline. The masthead is a small pencil
+  stage: a guard walks the width with a lantern, stops to look through a spyglass, and startles and points at the list
+  when new stories arrive or you pull to refresh. Under reduced motion it holds one pose.
+- **Subscriptions.** Save filters, pick a schedule, pause, edit, delete with undo. Each one can send a push.
+- **Alerts.** A push opens exactly the stories behind it (ids are checked as canonical UUIDs before anything opens).
+- **Launcher shortcuts.** Long press the icon: Search threats, New subscription, Manage alerts. They open the same
+  screens as the in-app buttons.
+- **Home-screen widget.** "Latest threats" lists the three newest saved stories; a tap opens the story. It refreshes
+  hourly in the background.
+- **Tablets and unfolded foldables.** From 840dp wide the feed and the story sit side by side.
+- **Also:** themed (monochrome) launcher icon, predictive back, per-app language declaration (English only), a baseline
+  profile and a startup benchmark in `:baselineprofile` (see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)).
+
 ## Build and run
 
 Requirements: the latest stable Android Studio, or JDK 17 on the command line, and the Android SDK with platform 37.
@@ -112,8 +127,8 @@ in [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
 
 ## Modules
 
-`:app`, `:core:{model, domain, network, network-fake, data, database, security, designsystem, testing}` and
-`:feature:{feed, story, subscriptions, alerts, debug}`. The diagram and the reasons are in
+`:app`, `:core:{model, domain, network, network-fake, data, database, security, designsystem, testing, uitest}`,
+`:feature:{feed, story, subscriptions, alerts, debug}` and `:baselineprofile`. The diagram and the reasons are in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Documents
@@ -127,6 +142,8 @@ in [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | module graph, layers, sequence diagrams |
 | [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md) | ten minute tour, requirement to file and test |
 | [docs/MANUAL.md](docs/MANUAL.md) | user guide per flow |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | how to generate the baseline profile and run the benchmark, with the numbers I got |
+| [DESIGN.md](DESIGN.md) | design rules, the pencil characters, the feed masthead choreography |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | adapted code and libraries, with licences |
 
 ## Status
