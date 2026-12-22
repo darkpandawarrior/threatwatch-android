@@ -257,6 +257,17 @@ class MainActivityScreenTest {
         rule.onNode(hasText("Subscriptions") and isSelectable()).assertIsSelected()
     }
 
+    @Test
+    fun `the settings page offers the Quick Settings tile with the alert settings`() {
+        runBlocking { settings.setAppLock(false) }
+        launch()
+        awaitText("Subscriptions")
+        passSplash()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        click("Notifications")
+        awaitText("Add Quick Settings tile")
+    }
+
     private fun click(text: String) {
         awaitText(text)
         rule.onNodeWithText(text).performScrollTo().performClick()

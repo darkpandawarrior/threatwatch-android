@@ -50,6 +50,7 @@ fun SettingsScreen(
     onAction: (SettingsAction) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    quickSettings: @Composable () -> Unit = {},
 ) {
     var open by rememberSaveable { mutableStateOf(listOf(Group.Appearance)) }
 
@@ -131,6 +132,7 @@ fun SettingsScreen(
             Text(alerts, Modifier.padding(horizontal = DesignTokens.Spacing.screen), style = MaterialTheme.typography.bodyLarge)
             PageButton(R.string.settings_notification_settings) { onAction(SettingsAction.NotificationSettings) }
             PageButton(R.string.settings_channel_settings) { onAction(SettingsAction.ChannelSettings) }
+            quickSettings()
         }
         group(Group.Security, R.string.settings_group_security, stringResource(if (lockOn) R.string.settings_lock_on else R.string.settings_lock_off)) {
             SwitchRow(

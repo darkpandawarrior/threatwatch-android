@@ -5,13 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.darkpandawarrior.threatwatch.core.data.push.ThreatWatchChannels
+import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.LicencesScreen
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.LockAfter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.PrivacyScreen
@@ -22,6 +25,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.StartSc
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.notificationStatus
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.rememberOnResume
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
+import io.github.darkpandawarrior.threatwatch.tile.AddTileButton
 
 /** Settings and the two pages under it: the screens are stateless, and this hands them the platform. */
 internal fun NavGraphBuilder.settingsGraph(
@@ -68,6 +72,7 @@ internal fun NavGraphBuilder.settingsGraph(
                 }
             },
             onBack = { navController.navigateUp() },
+            quickSettings = { AddTileButton(Modifier.padding(horizontal = DesignTokens.Spacing.screen)) },
         )
     }
     composable<PrivacyRoute> {

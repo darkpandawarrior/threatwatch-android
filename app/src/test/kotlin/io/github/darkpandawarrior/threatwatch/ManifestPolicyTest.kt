@@ -41,7 +41,7 @@ class ManifestPolicyTest {
     }
 
     @Test
-    fun `the shipped app exports only our two components and five guarded library ones`() {
+    fun `the shipped app exports only our three components and five guarded library ones`() {
         val nodes = shipped.children("application").single().childNodes
         val exported = (0 until nodes.length).map { nodes.item(it) }.filterIsInstance<Element>().filter { it.getAttributeNS(ns, "exported") == "true" }
         val unguarded = exported.filter { it.getAttributeNS(ns, "permission").isEmpty() }
@@ -50,9 +50,12 @@ class ManifestPolicyTest {
             unguarded.map { it.getAttributeNS(ns, "name").substringAfterLast('.') }.sorted(),
         )
         assertEquals(
-            listOf("DiagnosticsReceiver", "FirebaseInstanceIdReceiver", "GlanceRemoteViewsService", "ProfileInstallReceiver", "SystemJobService"),
+            listOf("DiagnosticsReceiver", "FirebaseInstanceIdReceiver", "GlanceRemoteViewsService", "ProfileInstallReceiver", "SubscriptionsTileService", "SystemJobService"),
             exported.minus(unguarded.toSet()).map { it.getAttributeNS(ns, "name").substringAfterLast('.') }.sorted(),
         )
+        // Only the system may bind the tile.
+        val tile = exported.single { it.getAttributeNS(ns, "name").endsWith(".SubscriptionsTileService") }
+        assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", tile.getAttributeNS(ns, "permission"))
     }
 
     @Test
