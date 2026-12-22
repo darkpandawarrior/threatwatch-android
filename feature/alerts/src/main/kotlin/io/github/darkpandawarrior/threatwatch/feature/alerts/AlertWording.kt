@@ -37,6 +37,8 @@ private fun readingDuration(total: Int): String {
 internal fun readingSentence(reading: ReadingTime): String {
     val duration = readingDuration(reading.minutes)
     return when {
+        reading.shown < reading.total && reading.timed < reading.shown ->
+            pluralStringResource(R.plurals.alerts_reading_shown_some, reading.shown, duration, reading.timed, reading.shown)
         reading.shown < reading.total -> pluralStringResource(R.plurals.alerts_reading_shown, reading.shown, duration, reading.shown)
         reading.timed < reading.shown -> pluralStringResource(R.plurals.alerts_reading_some, reading.shown, duration, reading.timed, reading.shown)
         else -> pluralStringResource(R.plurals.alerts_reading_all, reading.shown, duration, reading.shown)

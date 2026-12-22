@@ -26,6 +26,7 @@
     <string name="feed_watch">Watch</string>
     <string name="feed_watch_no_cve">CVEs cannot be watched. Subscriptions have no CVE filter.</string>
     <string name="feed_search_hint">Search stories</string>
+    <string name="feed_search_hint_short">Search</string>
     <string name="feed_search_back">Close search</string>
     <string name="feed_search_clear">Clear search text</string>
     <string name="feed_section_all">All</string>
@@ -93,7 +94,7 @@
     <string name="feed_field_sectors">Target sectors</string>
     <string name="feed_field_countries">Target countries</string>
     <string name="feed_help_live_heading">LIVE and Checked</string>
-    <string name="feed_help_live_body">LIVE means the server answered a check less than two minutes ago. Checked says how long ago the last answer came. The app checks every 60 seconds while it is on screen. A searched or filtered list says when it was loaded instead.</string>
+    <string name="feed_help_live_body">LIVE means the server answered a check less than two minutes ago. Checked says how long ago the last answer came. The app checks every 60 seconds while it is on screen, there is a connection and you are signed in. After a check fails it waits longer each time, up to ten minutes, or for as long as the server asks. A searched or filtered list says when it was loaded instead.</string>
     <string name="feed_help_dial_heading">The watch dial</string>
     <string name="feed_help_dial_body">24 hours round, midnight at the top. Each dot is a story loaded in the list from the last 24 hours, at the hour it was published, in its section\'s colour. When a subscription that is on has an alert coming, the time left is shown, and its hour is marked if it is within a day. A short screen has no dial, and scrolling folds it away.</string>
     <string name="feed_help_new_heading">New stories</string>

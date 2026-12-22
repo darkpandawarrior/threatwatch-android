@@ -320,16 +320,7 @@ fun FeedScreen(
                                 textFieldState = textState,
                                 searchBarState = searchBarState,
                                 onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
-                                // One line even at large font sizes, so the box does not grow and push the list down;
-                                // where the words do not fit, they are made smaller rather than cut.
-                                placeholder = {
-                                    Text(
-                                        stringResource(R.string.feed_search_hint),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        autoSize = TextAutoSize.StepBased(minFontSize = HINT_MIN_SIZE, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize),
-                                    )
-                                },
+                                placeholder = { SearchHint() },
                                 leadingIcon = {
                                     if (searchBarState.currentValue == SearchBarValue.Expanded) {
                                         IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
@@ -489,6 +480,23 @@ fun FeedScreen(
             onDismiss = { showFilters = false },
         )
     }
+}
+
+/**
+ * One line even at large font sizes, so the box does not grow and push the list down. Words that do not fit are made
+ * smaller, but never smaller than the chips under the box: then fewer words are shown instead.
+ */
+@Composable
+private fun SearchHint() {
+    // Tried again when the window or the text size changes.
+    var short by remember(LocalWindowInfo.current.containerSize, LocalDensity.current) { mutableStateOf(false) }
+    Text(
+        stringResource(if (short) R.string.feed_search_hint_short else R.string.feed_search_hint),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelLarge.fontSize, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize),
+        onTextLayout = { if (it.isLineEllipsized(0)) short = true },
+    )
 }
 
 /** The filters that are on, each removable, with one tap to drop them all. Takes no space when there are none. */
@@ -1056,7 +1064,6 @@ private fun AppendError(
 
 private val HEADER_HEIGHT = 56.dp
 private val HEADER_BUTTON_ROOM = 48.dp
-private val HINT_MIN_SIZE = 8.sp
 private val MINI_SWEEP = 32.dp
 
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */

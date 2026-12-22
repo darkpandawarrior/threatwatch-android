@@ -173,7 +173,8 @@ class FeedLayoutTest {
 
     private fun title() = rule.onNodeWithText("Threat feed")
 
-    private fun searchBox() = rule.onNodeWithText("Search stories")
+    /** The box by either of its hints: a narrow one at large text has the short one. */
+    private fun searchBox() = rule.onNode(hasText("Search stories") or hasText("Search"))
 
     /** Every story card composed, with where it sits. */
     private fun onScreen() =
@@ -196,13 +197,18 @@ class FeedLayoutTest {
     @Config(qualifiers = "w384dp-h832dp-mdpi")
     fun theSearchHintIsNeverCut() {
         val host = rule.setScreen { Feed() }
-        val hint = ApplicationProvider.getApplicationContext<Application>().getString(R.string.feed_search_hint)
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val long = context.getString(R.string.feed_search_hint)
+        val short = context.getString(R.string.feed_search_hint_short)
         Variant.entries.forEach { variant ->
             host.variant = variant
             rule.waitForIdle()
+            // At large text a phone has no room for the long hint without making it smaller than the chips.
+            val shown = if (variant == Variant.DarkLarge) short else long
             val laid = mutableListOf<TextLayoutResult>()
-            rule.onNodeWithText(hint, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
+            rule.onNodeWithText(shown, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
             assertEquals(false, laid.single().isLineEllipsized(0), "cut in $variant")
+            assertTrue(laid.single().layoutInput.style.fontSize.value >= CHIP_TEXT_SP, "the search hint is smaller than the chips in $variant")
         }
     }
 
@@ -224,7 +230,10 @@ class FeedLayoutTest {
                     .also { out -> rule.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(out) } }
                     .single()
             assertEquals(1, laid("Threat feed").lineCount, "the title is broken in $variant")
-            assertEquals(false, laid(hint).isLineEllipsized(0), "the search hint is cut in $variant")
+            // At large text the long hint does not fit here: a shorter one, not a size under the chips'.
+            val shown = if (variant == Variant.DarkLarge) "Search" else hint
+            assertEquals(false, laid(shown).isLineEllipsized(0), "the search hint is cut in $variant")
+            assertTrue(laid(shown).layoutInput.style.fontSize.value >= CHIP_TEXT_SP, "the search hint is smaller than the chips in $variant")
         }
         rule.captureVariants(host, "feed_sideways_pane")
     }
@@ -480,5 +489,10 @@ class FeedLayoutTest {
         refresh = LoadState.NotLoading(true)
         rule.waitForIdle()
         assertEquals(1, reports)
+    }
+
+    private companion object {
+        /** The label size the section chips use. */
+        const val CHIP_TEXT_SP = 14f
     }
 }

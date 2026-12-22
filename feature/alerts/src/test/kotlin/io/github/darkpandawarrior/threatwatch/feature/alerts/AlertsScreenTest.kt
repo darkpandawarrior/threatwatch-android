@@ -216,6 +216,14 @@ class AlertsScreenTest {
     }
 
     @Test
+    fun aStoryWithNoReadingTimeIsSaidWhenOnlySomeAreShownToo() {
+        val cards = List(200) { card("m$it", "Story $it", "Ransomware Activity").copy(readTimeMinutes = if (it < 20) 0 else 3) }
+        rule.setScreen { Screen(cards, matched = 250) }
+        rule.waitForIdle()
+        rule.onNodeWithText("About 9 h for 180 of the 200 stories shown; the rest have no reading time").assertIsDisplayed()
+    }
+
+    @Test
     fun aWholeHourReadsAsHoursAndOneStoryNeedsNoTotal() {
         var shown by mutableStateOf(timed(30, 30))
         rule.setScreen { Screen(shown) }
