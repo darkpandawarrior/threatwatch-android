@@ -4,10 +4,10 @@ import androidx.paging.AsyncPagingDataDiffer
 import androidx.paging.PagingData
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListUpdateCallback
-import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -22,10 +22,10 @@ class PagingCollector(
     private val differ =
         AsyncPagingDataDiffer(
             diffCallback =
-                object : DiffUtil.ItemCallback<StoryCard>() {
-                    override fun areItemsTheSame(a: StoryCard, b: StoryCard) = a.activityKey == b.activityKey
+                object : DiffUtil.ItemCallback<FeedRow>() {
+                    override fun areItemsTheSame(a: FeedRow, b: FeedRow) = a.key == b.key
 
-                    override fun areContentsTheSame(a: StoryCard, b: StoryCard) = a == b
+                    override fun areContentsTheSame(a: FeedRow, b: FeedRow) = a == b
                 },
             updateCallback =
                 object : ListUpdateCallback {
@@ -41,10 +41,25 @@ class PagingCollector(
             workerDispatcher = dispatcher,
         )
 
-    fun collect(flow: Flow<PagingData<StoryCard>>) {
+    fun collect(flow: Flow<PagingData<FeedRow>>) {
         scope.launch { flow.collectLatest { differ.submitData(it) } }
     }
 
+    /** Reads the last row until no further page arrives, as a user scrolling to the bottom would. */
+    fun readToEnd() {
+        scope.launch {
+            var seen = 0
+            while (differ.itemCount > seen) {
+                seen = differ.itemCount
+                differ.getItem(seen - 1)
+                delay(1)
+            }
+        }
+    }
+
+    /** Every row on screen, day headings included. */
+    val rows: List<FeedRow> get() = differ.snapshot().items
+
     /** The activity keys currently on screen. */
-    val keys: List<String> get() = differ.snapshot().items.map { it.activityKey }
+    val keys: List<String> get() = rows.filterIsInstance<FeedRow.Story>().map { it.key }
 }

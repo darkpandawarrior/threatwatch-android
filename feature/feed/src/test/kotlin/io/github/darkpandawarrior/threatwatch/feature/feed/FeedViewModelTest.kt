@@ -3,24 +3,34 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 import androidx.lifecycle.SavedStateHandle
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.model.Confidence
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
+import io.github.darkpandawarrior.threatwatch.core.testing.card
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.TimeZone
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FeedViewModelTest {
@@ -29,6 +39,23 @@ class FeedViewModelTest {
     private val cache = FakeFeedCacheStatus()
 
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = FeedViewModel(repo, cache, saved)
+
+    private val zone = TimeZone.getDefault()
+
+    @After
+    fun restoreZone() = TimeZone.setDefault(zone)
+
+    private fun at(
+        key: String,
+        time: String,
+    ) = card(key).copy(publishedAt = Instant.parse(time))
+
+    /** Two stories late on the 21st UTC and one on the 19th. */
+    private val threeStories = listOf(at("a", "2026-12-21T20:00:00Z"), at("b", "2026-12-21T10:00:00Z"), at("c", "2026-12-19T10:00:00Z"))
+
+    private val day21 = LocalDate.of(2026, 12, 21)
+    private val day22 = LocalDate.of(2026, 12, 22)
+    private val day19 = LocalDate.of(2026, 12, 19)
 
     @Test
     fun `keystrokes inside the debounce window make exactly one request`() = runTest {
@@ -179,5 +206,142 @@ class FeedViewModelTest {
         vm.onQueryChange("qilin")
         runCurrent()
         assertNull(vm.offlineSince.value)
+    }
+
+    private fun rowKeys(screen: PagingCollector) = screen.rows.map { it.key }
+
+    @Test
+    fun `stories are headed by the day they were published in the user's time zone`() = runTest {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata")) // 20:00 UTC is already the 22nd there
+        repo.feedStories = { threeStories }
+        val screen = PagingCollector(backgroundScope, main.testDispatcher)
+        screen.collect(viewModel().feed)
+        runCurrent()
+
+        assertEquals(listOf("day:2026-12-22", "a", "day:2026-12-21", "b", "day:2026-12-19", "c"), rowKeys(screen))
+        assertEquals(listOf(day22, day22, day21, day21, day19, day19), screen.rows.map { it.day })
+    }
+
+    @Test
+    fun `a day that comes round again gets a second heading with a key of its own`() = runTest {
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC))
+        // The API promises no order, and a lazy list fails on a repeated key.
+        repo.feedStories = { listOf(threeStories[1], threeStories[2], threeStories[0]) }
+        val screen = PagingCollector(backgroundScope, main.testDispatcher)
+        screen.collect(viewModel().feed)
+        runCurrent()
+
+        assertEquals(listOf("day:2026-12-21", "b", "day:2026-12-19", "c", "day:2026-12-21:a", "a"), rowKeys(screen))
+    }
+
+    @Test
+    fun `collapsing a day hides its stories, keeps its heading and asks the server nothing`() = runTest {
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC))
+        repo.feedStories = { threeStories }
+        val vm = viewModel()
+        val screen = PagingCollector(backgroundScope, main.testDispatcher)
+        screen.collect(vm.feed)
+        runCurrent()
+
+        vm.onToggleDay(day21)
+        runCurrent()
+        assertEquals(listOf("day:2026-12-21", "day:2026-12-19", "c"), rowKeys(screen))
+        assertEquals(1, repo.feedCalls.size, "folding a day is not a new query")
+
+        vm.onToggleDay(day21)
+        runCurrent()
+        assertEquals(listOf("a", "b", "c"), screen.keys)
+    }
+
+    @Test
+    fun `filters join the search and section in one query and apply at once`() = runTest {
+        val vm = viewModel()
+        val screen = PagingCollector(backgroundScope, main.testDispatcher)
+        screen.collect(vm.feed)
+        vm.onSectionSelected("ransomware")
+        vm.onQueryChange("qilin")
+        advanceTimeBy(310)
+        runCurrent()
+
+        val filters = FeedFilters(ransomware = true, confidence = setOf(Confidence.High))
+        vm.onFiltersChange(filters)
+        runCurrent() // no virtual time passes: a tap is not debounced
+        assertEquals(FeedQuery("ransomware", "qilin", filters), repo.feedCalls.last())
+
+        vm.onFiltersChange(FeedFilters())
+        runCurrent()
+        assertEquals(FeedQuery("ransomware", "qilin"), repo.feedCalls.last())
+    }
+
+    @Test
+    fun `a slow answer for old filters never replaces the newer one`() = runTest {
+        repo.feedDelayMs = { if (it.filters.ransomware == true) 1_000 else 10 }
+        repo.feedStories = { listOf(card(it.filters.ransomware.toString())) }
+        val vm = viewModel()
+        val screen = PagingCollector(backgroundScope, main.testDispatcher)
+        screen.collect(vm.feed)
+        advanceTimeBy(20)
+
+        vm.onFiltersChange(FeedFilters(ransomware = true))
+        advanceTimeBy(100)
+        vm.onFiltersChange(FeedFilters(ransomware = false))
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertEquals(listOf("false"), screen.keys)
+        assertTrue(repo.feedCompleted.none { it.filters.ransomware == true }, "the slow query was cancelled")
+    }
+
+    @Test
+    fun `the banner hides for a filtered list`() = runTest {
+        val vm = viewModel()
+        vm.offlineSince.onEach { }.launchIn(backgroundScope)
+        cache.state.value = FeedFreshness.Offline(Instant.parse("2026-12-22T14:05:00Z"))
+        runCurrent()
+
+        vm.onFiltersChange(FeedFilters(ransomware = true))
+        runCurrent()
+        assertNull(vm.offlineSince.value)
+
+        vm.onFiltersChange(FeedFilters())
+        runCurrent()
+        assertEquals(Instant.parse("2026-12-22T14:05:00Z"), vm.offlineSince.value)
+    }
+
+    @Test
+    fun `the picker debounces typing, drops a slow old answer and retries a failure`() = runTest {
+        repo.filterDelayMs = { _, text -> if (text == "a") 1_000 else 10 }
+        repo.filterResult = { _, text -> Outcome.Success(listOf(FilterOption(text, text))) }
+        val vm = viewModel()
+        vm.pickerOptions.onEach { }.launchIn(backgroundScope)
+        runCurrent()
+        assertTrue(repo.filterCalls.isEmpty(), "a closed picker looks nothing up")
+
+        vm.onPicker(PickerEvent.Open(FilterField.Actors))
+        advanceTimeBy(20)
+        assertEquals(listOf(FilterField.Actors to ""), repo.filterCalls)
+
+        vm.onPicker(PickerEvent.Query("a"))
+        advanceTimeBy(310)
+        vm.onPicker(PickerEvent.Query("ab"))
+        advanceTimeBy(5_000)
+        assertEquals(PickerState.Ready(FilterField.Actors, listOf(FilterOption("ab", "ab"))), vm.pickerOptions.value)
+        assertTrue((FilterField.Actors to "a") !in repo.filterCompleted, "the slow lookup was cancelled")
+
+        // The next field starts from an empty box, never with the last one's text.
+        vm.onPicker(PickerEvent.Close)
+        vm.onPicker(PickerEvent.Open(FilterField.Tools))
+        advanceTimeBy(500)
+        assertEquals(FilterField.Tools to "", repo.filterCalls.last())
+        assertEquals("", vm.pickerQuery.value)
+
+        repo.filterResult = { _, _ -> Outcome.Failure(DataError.Network.NoConnection) }
+        vm.onPicker(PickerEvent.Query("x"))
+        advanceTimeBy(500)
+        assertEquals(PickerState.Failed(DataError.Network.NoConnection), vm.pickerOptions.value)
+        repo.filterResult = { _, _ -> Outcome.Success(emptyList()) }
+        vm.onPicker(PickerEvent.Retry)
+        advanceTimeBy(500)
+        assertEquals(PickerState.Ready(FilterField.Tools, emptyList()), vm.pickerOptions.value)
     }
 }

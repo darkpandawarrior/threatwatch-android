@@ -1,6 +1,22 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalConfiguration
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ActiveFilterRow
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleHeader
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.FilterButton
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionIndexBar
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionEffectsSpring
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import kotlinx.coroutines.delay
+import java.time.LocalDate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -36,7 +52,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -50,7 +65,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
@@ -59,7 +73,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberSearchBarState
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -82,13 +95,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
@@ -99,7 +112,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryC
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressivePullToRefreshIndicator
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.MorphingFab
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.PulseDot
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
@@ -137,6 +149,12 @@ fun FeedDestination(
     val sections by viewModel.sections.collectAsStateWithLifecycle()
     val total by viewModel.total.collectAsStateWithLifecycle()
     val offlineSince by viewModel.offlineSince.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val collapsedDays by viewModel.collapsedDays.collectAsStateWithLifecycle()
+    val pickerField by viewModel.pickerField.collectAsStateWithLifecycle()
+    val pickerQuery by viewModel.pickerQuery.collectAsStateWithLifecycle()
+    // Only an open picker subscribes, so a closed one looks nothing up.
+    val pickerOptions = if (pickerField != null) viewModel.pickerOptions.collectAsStateWithLifecycle().value else PickerState.Loading
     val items = viewModel.feed.collectAsLazyPagingItems()
     FeedScreen(
         items = items,
@@ -154,13 +172,19 @@ fun FeedDestination(
         onOpenSettings = onOpenSettings,
         searchRequested = searchRequested,
         onSearchRequestHandled = onSearchRequestHandled,
+        filters = filters,
+        onFiltersChange = viewModel::onFiltersChange,
+        collapsedDays = collapsedDays,
+        onToggleDay = viewModel::onToggleDay,
+        picker = PickerUi(pickerField, pickerQuery, pickerOptions),
+        onPicker = viewModel::onPicker,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(
-    items: LazyPagingItems<StoryCardModel>,
+    items: LazyPagingItems<FeedRow>,
     initialQuery: String,
     total: Int?,
     offlineSince: Instant?,
@@ -175,7 +199,16 @@ fun FeedScreen(
     onOpenSettings: (() -> Unit)? = null,
     searchRequested: Boolean = false,
     onSearchRequestHandled: () -> Unit = {},
+    filters: FeedFilters = FeedFilters(),
+    onFiltersChange: (FeedFilters) -> Unit = {},
+    collapsedDays: Set<LocalDate> = emptySet(),
+    onToggleDay: (LocalDate) -> Unit = {},
+    picker: PickerUi = PickerUi(),
+    onPicker: (PickerEvent) -> Unit = {},
+    now: () -> Instant = Instant::now,
 ) {
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    val reduced = LocalReducedMotion.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -222,7 +255,8 @@ fun FeedScreen(
                         textFieldState = textState,
                         searchBarState = searchBarState,
                         onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
-                        placeholder = { Text(stringResource(R.string.feed_search_hint)) },
+                        // One line even at large font sizes, so the box does not grow and push the list down.
+                        placeholder = { Text(stringResource(R.string.feed_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingIcon = {
                             if (searchBarState.currentValue == SearchBarValue.Expanded) {
                                 IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
@@ -241,29 +275,154 @@ fun FeedScreen(
                         },
                     )
                 }
-            SearchBar(
-                state = searchBarState,
-                inputField = inputField,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = DesignTokens.Spacing.screen),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
+                FilterButton(filters.activeCount, onClick = { showFilters = true })
+            }
             ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
                 // The same paged results, so they update as you type. No shared scopes here: the card in
                 // the list behind owns the shared keys, and two owners of one key is an error.
-                StoryList(items, queryText, offlineSince, rememberLazyListState(), { textState.clearText() }, onOpenStory, null, ransomwareLabel, true, Modifier)
+                StoryList(
+                    items = items,
+                    query = queryText,
+                    filtered = !filters.isEmpty,
+                    collapsedDays = collapsedDays,
+                    offlineSince = offlineSince,
+                    listState = rememberLazyListState(),
+                    onClearSearch = { textState.clearText() },
+                    onClearFilters = { onFiltersChange(FeedFilters()) },
+                    onToggleDay = onToggleDay,
+                    onOpenStory = onOpenStory,
+                    scopes = null,
+                    ransomwareLabel = ransomwareLabel,
+                    showScenes = true,
+                    now = now,
+                )
             }
             SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
-            FeedBody(items, queryText, offlineSince, listState, { textState.clearText() }, onOpenStory, scopes, ransomwareLabel, !searchExpanded, onRetrySections, { reactKey++ }, hero.connection, Modifier.weight(1f))
+            ActiveFilters(filters, onFiltersChange)
+            DayIndex(items, listState, now) { index ->
+                // Jumping down the list folds the masthead away, as scrolling there by hand would.
+                hero.offsetPx = if (index == 0) 0f else -hero.maxPx
+                scope.launch { if (reduced) listState.scrollToItem(index) else listState.animateScrollToItem(index) }
+            }
+            FeedBody(items, hero.connection, onPulled = { reactKey++ }, onRetrySections = onRetrySections, modifier = Modifier.weight(1f)) {
+                StoryList(
+                    items = items,
+                    query = queryText,
+                    filtered = !filters.isEmpty,
+                    collapsedDays = collapsedDays,
+                    offlineSince = offlineSince,
+                    listState = listState,
+                    onClearSearch = { textState.clearText() },
+                    onClearFilters = { onFiltersChange(FeedFilters()) },
+                    onToggleDay = onToggleDay,
+                    onOpenStory = onOpenStory,
+                    scopes = scopes,
+                    ransomwareLabel = ransomwareLabel,
+                    showScenes = !searchExpanded,
+                    now = now,
+                )
+            }
         }
         MorphingFab(
             visible = showTop,
             onClick = {
                 hero.offsetPx = 0f
-                scope.launch { listState.animateScrollToItem(0) }
+                scope.launch { if (reduced) listState.scrollToItem(0) else listState.animateScrollToItem(0) }
             },
             icon = Icons.Filled.KeyboardArrowUp,
             contentDescription = stringResource(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_scroll_top),
             modifier = Modifier.align(Alignment.BottomEnd).padding(DesignTokens.Spacing.l),
         )
+    }
+    if (showFilters) {
+        FeedFilterSheet(
+            filters = filters,
+            // Only a filtered list is sure to have counted itself, and only once it has finished loading.
+            matches = total.takeIf { !filters.isEmpty && items.loadState.refresh is LoadState.NotLoading },
+            onFiltersChange = onFiltersChange,
+            picker = picker,
+            onPicker = onPicker,
+            onDismiss = { showFilters = false },
+        )
+    }
+}
+
+/** The filters that are on, each removable, with one tap to drop them all. Takes no space when there are none. */
+@Composable
+private fun ActiveFilters(
+    filters: FeedFilters,
+    onFiltersChange: (FeedFilters) -> Unit,
+) {
+    val active = activeFilters(filters)
+    if (active.isEmpty()) return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ActiveFilterRow(
+            active.map { it.first },
+            onRemove = { removed -> active.firstOrNull { it.first.id == removed.id }?.let { onFiltersChange(it.second) } },
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = { onFiltersChange(FeedFilters()) }) {
+            Text(stringResource(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_filter_clear_all))
+        }
+    }
+}
+
+/**
+ * A chip per day that has been loaded; a tap scrolls to its heading. Days not fetched yet are not offered.
+ * Shown once there are two days to move between.
+ */
+@Composable
+private fun DayIndex(
+    items: LazyPagingItems<FeedRow>,
+    listState: LazyListState,
+    now: () -> Instant,
+    onJump: (Int) -> Unit,
+) {
+    // Derived, so scrolling recomposes this row only when the day at the top changes.
+    val days by remember(items) { derivedStateOf { items.itemSnapshotList.items.filterIsInstance<FeedRow.Day>() } }
+    if (days.size < 2) return
+    val current by remember(items, listState) {
+        derivedStateOf {
+            val rows = items.itemSnapshotList
+            (minOf(listState.firstVisibleItemIndex, rows.lastIndex) downTo 0).firstNotNullOfOrNull { rows[it] as? FeedRow.Day }?.key
+        }
+    }
+    val today = remember(days) { now().atZone(ZoneId.systemDefault()).toLocalDate() }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            Icons.Filled.DateRange,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = DesignTokens.Spacing.screen),
+        )
+        SectionIndexBar(
+            sections = days.map { ChipOption(it.key, dayLabel(it.day, today)) },
+            currentKey = current,
+            onJump = { key ->
+                val index = items.itemSnapshotList.indexOfFirst { it?.key == key }
+                if (index >= 0) onJump(index)
+            },
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** "Today", "Yesterday", then the date in the user's locale. */
+@Composable
+private fun dayLabel(
+    day: LocalDate,
+    today: LocalDate,
+): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return when (day) {
+        today -> stringResource(R.string.feed_day_today)
+        today.minusDays(1) -> stringResource(R.string.feed_day_yesterday)
+        else -> remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(day) }
     }
 }
 
@@ -328,6 +487,7 @@ private fun FeedHero(
                             HelpItem(stringResource(R.string.feed_help_feed_heading), stringResource(R.string.feed_help_feed_body)),
                             HelpItem(stringResource(R.string.feed_help_search_heading), stringResource(R.string.feed_help_search_body)),
                             HelpItem(stringResource(R.string.feed_help_sections_heading), stringResource(R.string.feed_help_sections_body)),
+                            HelpItem(stringResource(R.string.feed_help_filters_heading), stringResource(R.string.feed_help_filters_body)),
                             HelpItem(stringResource(R.string.feed_help_tlp_heading), stringResource(R.string.feed_help_tlp_body)),
                         ),
                 )
@@ -387,19 +547,12 @@ private fun SectionsRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeedBody(
-    items: LazyPagingItems<StoryCardModel>,
-    query: String,
-    offlineSince: Instant?,
-    listState: LazyListState,
-    onClearSearch: () -> Unit,
-    onOpenStory: (StoryCardModel) -> Unit,
-    scopes: SharedScopes?,
-    ransomwareLabel: String?,
-    showScenes: Boolean,
-    onRetrySections: () -> Unit,
-    onPulled: () -> Unit,
+    items: LazyPagingItems<FeedRow>,
     heroScroll: NestedScrollConnection,
+    onPulled: () -> Unit,
+    onRetrySections: () -> Unit,
     modifier: Modifier,
+    content: @Composable () -> Unit,
 ) {
     val pullState = rememberPullToRefreshState()
     var pulling by remember { mutableStateOf(false) }
@@ -426,25 +579,27 @@ private fun FeedBody(
         indicator = { ExpressivePullToRefreshIndicator(pullState, pulling, Modifier.align(Alignment.TopCenter)) },
     ) {
         // Inside the pull box on purpose: a drag at the top then reopens the masthead first and pulls only after that.
-        Box(Modifier.nestedScroll(heroScroll)) {
-            StoryList(items, query, offlineSince, listState, onClearSearch, onOpenStory, scopes, ransomwareLabel, showScenes, Modifier)
-        }
+        Box(Modifier.nestedScroll(heroScroll)) { content() }
     }
 }
 
 /** Maps the paging load states onto the shared [ScreenState] host, then draws the list. */
 @Composable
 private fun StoryList(
-    items: LazyPagingItems<StoryCardModel>,
+    items: LazyPagingItems<FeedRow>,
     query: String,
+    filtered: Boolean,
+    collapsedDays: Set<LocalDate>,
     offlineSince: Instant?,
     listState: LazyListState,
     onClearSearch: () -> Unit,
+    onClearFilters: () -> Unit,
+    onToggleDay: (LocalDate) -> Unit,
     onOpenStory: (StoryCardModel) -> Unit,
     scopes: SharedScopes?,
     ransomwareLabel: String?,
     showScenes: Boolean,
-    modifier: Modifier,
+    now: () -> Instant,
 ) {
     // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays plain.
     val scenes = showScenes && !LocalFullSceneBusy.current
@@ -453,8 +608,10 @@ private fun StoryList(
     val refreshErrorText = refreshError?.userMessage()
     // A failed refresh with a saved copy on screen is the offline case: its own banner, not the generic one.
     val offlineNotice = offlineSince?.let { stringResource(R.string.feed_offline_banner, rememberClockTime(it)) }
+    val restoring = restoringScroll(items, listState)
     val state: ScreenState<Unit> =
         when {
+            restoring -> ScreenState.Loading
             items.itemCount > 0 ->
                 ScreenState.Content(
                     Unit,
@@ -466,58 +623,135 @@ private fun StoryList(
             refreshError != null -> if (refreshError.isOffline()) ScreenState.NoNetwork else ScreenState.Error(refreshErrorText.orEmpty())
             else -> ScreenState.Empty
         }
-    val now = remember(refresh) { Instant.now() }
+    val at = remember(refresh) { now() }
+    val today = remember(at) { at.atZone(ZoneId.systemDefault()).toLocalDate() }
     ScreenStateContent(
         state = state,
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         onRetry = items::refresh,
-        loading = { LoadingSkeleton(scenes) },
-        empty = {
-            if (query.isBlank()) {
-                EmptyState(stringResource(R.string.feed_empty_title), body = stringResource(R.string.feed_empty_body), icon = Icons.Filled.Search)
-            } else {
-                EmptyState(
-                    title = stringResource(R.string.feed_empty_search_title, query.trim()),
-                    body = stringResource(R.string.feed_empty_search_body),
-                    icon = Icons.Filled.Search,
-                    ctaLabel = stringResource(R.string.feed_empty_search_cta),
-                    onCta = onClearSearch,
-                    illustration = if (scenes) ({ DetectiveSearch(Modifier.widthIn(max = SCENE_MAX_WIDTH)) }) else null,
-                )
-            }
-        },
+        // While paging back to a saved position the hero is still up, and it is the screen's one scene.
+        loading = { LoadingSkeleton(scenes && !restoring) },
+        empty = { NoStories(query, filtered, scenes, onClearSearch, onClearFilters) },
     ) {
         ProvideBoil {
-        LazyColumn(
-            modifier = modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = PaddingValues(DesignTokens.Spacing.screen),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
-        ) {
-            items(count = items.itemCount, key = items.itemKey { it.activityKey }) { index ->
-                items[index]?.let { story ->
-                    StoryCard(
-                        activityKey = story.activityKey,
-                        title = story.title,
-                        atAGlance = story.atAGlance,
-                        sectionLabel = story.sectionLabel,
-                        publishedLabel = RelativeTime.ago(now, story.publishedAt),
-                        readTimeMinutes = story.readTimeMinutes,
-                        onClick = { onOpenStory(story) },
-                        scopes = scopes,
-                        ransomware = ransomwareLabel != null && story.sectionLabel == ransomwareLabel,
-                        modifier = Modifier.animateItem().staggeredEnter(index),
-                    )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                // Nothing above the first row: a pinned day heading would let cards show through the gap.
+                contentPadding = PaddingValues(bottom = DesignTokens.Spacing.screen),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
+            ) {
+                val rows = items.itemSnapshotList
+                // Reading through [items] is what tells Paging how far down the user is.
+                fun touch(index: Int) {
+                    if (index < items.itemCount) items[index]
+                }
+                var next = 0
+
+                fun storiesUpTo(end: Int) {
+                    val first = next
+                    if (end <= first) return
+                    items(count = end - first, key = { rows[first + it]!!.key }, contentType = { CONTENT_STORY }) { offset ->
+                        val index = first + offset
+                        touch(index)
+                        (rows[index] as? FeedRow.Story)?.card?.let { story ->
+                            StoryCard(
+                                activityKey = story.activityKey,
+                                title = story.title,
+                                atAGlance = story.atAGlance,
+                                sectionLabel = story.sectionLabel,
+                                publishedLabel = RelativeTime.ago(at, story.publishedAt),
+                                readTimeMinutes = story.readTimeMinutes,
+                                onClick = { onOpenStory(story) },
+                                scopes = scopes,
+                                ransomware = ransomwareLabel != null && story.sectionLabel == ransomwareLabel,
+                                modifier =
+                                    Modifier
+                                        .animateItem(motionEffectsSpring(), motionSpatialSpring(), motionEffectsSpring())
+                                        .padding(horizontal = DesignTokens.Spacing.screen)
+                                        .staggeredEnter(index),
+                            )
+                        }
+                    }
+                }
+                for (index in rows.indices) {
+                    val row = rows[index] as? FeedRow.Day ?: continue
+                    storiesUpTo(index)
+                    stickyHeader(key = row.key, contentType = CONTENT_DAY) {
+                        touch(index)
+                        CollapsibleHeader(
+                            title = dayLabel(row.day, today),
+                            expanded = row.day !in collapsedDays,
+                            onExpandedChange = { onToggleDay(row.day) },
+                            modifier = Modifier.background(MaterialTheme.colorScheme.background),
+                        )
+                    }
+                    next = index + 1
+                }
+                storiesUpTo(rows.size)
+                when (val append = items.loadState.append) {
+                    LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
+                    is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
+                    else -> Unit
                 }
             }
-            when (val append = items.loadState.append) {
-                LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
-                is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
-                else -> Unit
-            }
-        }
         }
     }
+}
+
+/**
+ * Process death keeps the list's scroll index but none of the pages, and drawing a short list would clamp the index
+ * away. So while the saved row is not loaded yet, keep asking for the next page and report true.
+ */
+@Composable
+private fun restoringScroll(
+    items: LazyPagingItems<FeedRow>,
+    listState: LazyListState,
+): Boolean {
+    val target = remember { listState.firstVisibleItemIndex }
+    var done by remember { mutableStateOf(target == 0) }
+    if (done) return false
+    val append = items.loadState.append
+    val restoring = items.itemCount in 1..target && append !is LoadState.Error && !append.endOfPaginationReached
+    if (restoring) {
+        LaunchedEffect(items.itemCount) { if (items.itemCount > 0) items[items.itemCount - 1] }
+        // A page that never comes must not leave the screen loading for good.
+        LaunchedEffect(Unit) {
+            delay(RESTORE_TIMEOUT_MS)
+            done = true
+        }
+    } else if (items.itemCount > 0) {
+        SideEffect { done = true }
+    }
+    return restoring
+}
+
+/** Why the list is empty, with the one tap that widens it again. */
+@Composable
+private fun NoStories(
+    query: String,
+    filtered: Boolean,
+    scenes: Boolean,
+    onClearSearch: () -> Unit,
+    onClearFilters: () -> Unit,
+) {
+    if (query.isBlank() && !filtered) {
+        EmptyState(stringResource(R.string.feed_empty_title), body = stringResource(R.string.feed_empty_body), icon = Icons.Filled.Search)
+        return
+    }
+    EmptyState(
+        title =
+            if (query.isBlank()) {
+                stringResource(R.string.feed_filtered_empty_title)
+            } else {
+                stringResource(R.string.feed_empty_search_title, query.trim())
+            },
+        body = stringResource(if (filtered) R.string.feed_filtered_empty_body else R.string.feed_empty_search_body),
+        icon = Icons.Filled.Search,
+        ctaLabel = stringResource(if (filtered) R.string.feed_filtered_empty_cta else R.string.feed_empty_search_cta),
+        onCta = if (filtered) onClearFilters else onClearSearch,
+        illustration = if (scenes) ({ DetectiveSearch(Modifier.widthIn(max = SCENE_MAX_WIDTH)) }) else null,
+    )
 }
 
 @Composable
@@ -544,7 +778,7 @@ private fun AppendError(
     onRetry: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = DesignTokens.Spacing.s),
+        Modifier.fillMaxWidth().padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -568,6 +802,9 @@ private const val HERO_RESIZE_MS = 350
 /** How fast the masthead fades as it collapses, and the point where it has faded out. */
 private const val HERO_FADE = 1.3f
 private const val HERO_GONE = 1f / HERO_FADE
+private const val CONTENT_DAY = "day"
+private const val CONTENT_STORY = "story"
+private const val RESTORE_TIMEOUT_MS = 10_000L
 
 /** The open height of the masthead: the stage's, or just the text's; both grow with the user's font size. */
 private fun heroHeight(

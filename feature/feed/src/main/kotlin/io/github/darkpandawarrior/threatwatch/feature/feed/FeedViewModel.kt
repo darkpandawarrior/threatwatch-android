@@ -16,7 +16,6 @@ import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
-import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +33,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 sealed interface SectionsState {
@@ -76,7 +77,9 @@ sealed interface PickerEvent {
  * (the staleness bug a plain `launch` per keystroke has). A section change is not debounced: it is a tap,
  * not typing, and starts a fresh pager at once. Filters join the same pipeline and also apply at once.
  *
- * The query, section, filters and open picker all survive process death through [SavedStateHandle].
+ * The stories are grouped by day. Collapsing a day only filters the pages already held, so it asks the
+ * server for nothing new unless the list then runs short. The query, section, filters, collapsed days and
+ * open picker all survive process death through [SavedStateHandle].
  */
 @HiltViewModel
 class FeedViewModel
@@ -94,6 +97,9 @@ class FeedViewModel
 
         private val _filters = savedState.getMutableStateFlow(KEY_FILTERS, FeedFilters())
         val filters: StateFlow<FeedFilters> = _filters.asStateFlow()
+
+        private val _collapsedDays = savedState.getMutableStateFlow(KEY_COLLAPSED, emptySet<LocalDate>())
+        val collapsedDays: StateFlow<Set<LocalDate>> = _collapsedDays.asStateFlow()
 
         private val _pickerField = savedState.getMutableStateFlow<FilterField?>(KEY_PICKER_FIELD, null)
         val pickerField: StateFlow<FilterField?> = _pickerField.asStateFlow()
@@ -139,7 +145,7 @@ class FeedViewModel
             }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-        val feed: Flow<PagingData<StoryCard>> =
+        private val grouped: Flow<PagingData<FeedRow>> =
             combine(
                 // Clearing the box is immediate; only non-empty typing waits for the pause.
                 _query.map { it.trim() }.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }.distinctUntilChanged(),
@@ -147,8 +153,11 @@ class FeedViewModel
                 _filters,
             ) { text, section, filters -> FeedQuery(sectionKey = section, text = text, filters = filters) }
                 .distinctUntilChanged()
-                .flatMapLatest { repository.feed(it) }
+                .flatMapLatest { query -> repository.feed(query).map { it.groupedByDay(ZoneId.systemDefault()) } }
                 .cachedIn(viewModelScope)
+
+        val feed: Flow<PagingData<FeedRow>> =
+            combine(grouped, _collapsedDays) { pages, collapsed -> pages.without(collapsed) }.cachedIn(viewModelScope)
 
         init {
             loadSections()
@@ -164,6 +173,10 @@ class FeedViewModel
 
         fun onFiltersChange(filters: FeedFilters) {
             _filters.value = filters
+        }
+
+        fun onToggleDay(day: LocalDate) {
+            _collapsedDays.update { if (day in it) it - day else it + day }
         }
 
         fun onPicker(event: PickerEvent) {
@@ -198,6 +211,7 @@ class FeedViewModel
             private const val KEY_QUERY = "query"
             private const val KEY_SECTION = "section"
             private const val KEY_FILTERS = "filters"
+            private const val KEY_COLLAPSED = "collapsedDays"
             private const val KEY_PICKER_FIELD = "pickerField"
             private const val KEY_PICKER_QUERY = "pickerQuery"
         }
