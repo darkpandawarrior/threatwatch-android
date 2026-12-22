@@ -15,8 +15,14 @@ point at a real backend by switching a build variant.
 - **Feed.** Paged, searchable and filterable by category. The plain feed is cached in Room, so it works offline; search
   and filters need the server. A guard drawn in pencil style patrols the masthead and reacts to new stories and to pull
   to refresh. With system animations off he holds one pose.
-- **Subscriptions.** Save filters, pick a schedule, pause, edit, delete with undo.
-- **Alerts.** Tapping a push opens the stories behind it. Both ids must be canonical UUIDs before anything opens.
+- **Story.** The takeaway first, then every name involved. A name opens the stories about it, and Watch on that list
+  turns it into a subscription. Share and Listen follow the story's TLP marking.
+- **Subscriptions.** Save filters, pick a schedule, pause, edit, delete with undo. The editor estimates what a draft
+  would have sent, and asks before dropping unsaved changes.
+- **Alerts.** Tapping a push opens the stories behind it, under the subscription's name, with the time range, the reading
+  time and a link to the subscription. Both ids must be canonical UUIDs before anything opens.
+- **Radar.** Names that are new or up against the window before, the most reported ones, and what no subscription
+  watches.
 - **Launcher shortcuts.** Long press the icon for Search threats, New subscription or Manage alerts.
 - **Home-screen widget.** "Latest threats" lists the three newest saved stories and refreshes about once an hour.
 - **Tablets and unfolded foldables.** From 840dp wide the feed and the story sit side by side.
@@ -58,6 +64,9 @@ The backend is chosen by build variant, with no code change.
 
 `livePins` is optional. If you set it, give at least two pins. [SECURITY.md](SECURITY.md) explains pinning and why it is
 off by default. Only the `fake` flavor depends on the fake backend module; `./gradlew :app:dependencies` shows this.
+
+The fake keeps its data in the app process. A subscription you create is gone when the process ends, so a screen restored
+onto it says it is no longer available.
 
 ## Send a test push
 
@@ -111,7 +120,8 @@ arrives as launcher extras; in the foreground the app builds the notification it
 nothing until you open it again, so swipe it from recents instead.
 
 [Screen recording](https://github.com/darkpandawarrior/threatwatch-android/releases/download/v1.0.0/threatwatch-push-demo.mp4) (2:19): a short tour, then the app is swiped away, a
-real push arrives, and tapping it opens the stories behind it.
+real push arrives, and tapping it opens the stories behind it. The recording and the v1.0.0 APK are older than the
+filtered lists, Watch, the radar and the current alert header.
 
 ## Check Crashlytics
 
@@ -134,7 +144,7 @@ maps each requirement to its files and tests.
 ## Modules
 
 `:app`, `:core:{model, domain, network, network-fake, data, database, security, designsystem, testing, uitest}`,
-`:feature:{feed, story, subscriptions, alerts, debug}` and `:baselineprofile`. The diagram and the reasons are in
+`:feature:{feed, story, subscriptions, alerts, insights, debug}` and `:baselineprofile`. The diagram and the reasons are in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Documents

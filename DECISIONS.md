@@ -347,7 +347,8 @@ indicators are wrapped in one file, `motion/Expressive.kt`.
 ### Type and TLP badge
 
 Headlines use the system serif (no font files) and data text is monospace. The TLP badge is black with the protocol
-colours. AMBER+STRICT is also underlined, so it does not rely on colour.
+colours, and every marking is spelled out, so none relies on colour. Nothing is underlined, because an underline reads as
+a link.
 
 ### Motion
 
@@ -404,8 +405,8 @@ ping rings read one `rememberHeartbeat()` phase so they cannot drift apart.
 
 ### Pencil underlines
 
-Underlines and accent bars are ornaments, tagged `sketch:ornament` and outside the scene budget, because they are strokes
-and not characters. They share one 8 fps boil tick.
+Underlines are ornaments, tagged `sketch:ornament` and outside the scene budget, because they are strokes and not
+characters. They share one 8 fps boil tick.
 
 ### Launcher shortcuts
 
@@ -441,6 +442,42 @@ The profile is committed and filtered. The raw output was 4.8 MB and each trimme
 the app and a fixed list of libraries, because Compose and lifecycle carry their own. The journey turns
 animations on for its run (my emulator ships with them off, which the app treats as reduced motion) and restores the
 settings afterwards. [docs/PERFORMANCE.md](docs/PERFORMANCE.md) has what I measured.
+
+## Following a name, and what the app infers
+
+### A tapped name pushes a filtered list
+
+Every name (actor, malware, CVE and so on) opens a new screen with the stories about it. The other option was to add the
+name to the main feed's filters. That would change the filters and count the reader set up, and Back would not undo it.
+The pushed list has its own count and filters, and Back returns to the story at the same place. If the screen asked for
+is the one directly below, the app goes back to it, so two screens cannot stack in a loop.
+
+"Watch" is on the list, not on the chip or the story. Chips need no menu, and a subscription made from every name in one
+story would join them with AND and match almost nothing.
+
+### The estimate replays the schedule
+
+Before saving, the editor says what the draft would have sent. It reads the matching stories of the last complete checks
+(168 hourly, 7 daily or 4 weekly; 7 days for realtime, 30 days for monthly and yearly) in one request of at most 50, and
+groups them by the draft's own check times in its time zone. I rejected asking for the count alone, which cannot say how
+the alerts would group. It uses publish times, so late stories can change it, and the screen says so. Above 50 stories it
+gives no per alert figure. It never blocks Save.
+
+### What the app refuses to infer
+
+- No trend, surge, percentage, risk or severity. The API has no such data, and TLP is a sharing rule.
+- No "first seen". The API gives stories, not the history of a name.
+- No "often reported together". The seeded data gives each actor one malware, so it would show the generator.
+- No "last changed". `updated_at` may move when a scheduled check runs, and there is no filter history.
+- "Why it matched" checks the story against the filters the subscription has now, and says when a category could not be
+  checked: a story carries a section label, not a key.
+- Radar compares two windows only when both are read completely and the earlier one holds at least 5 stories. It reports
+  "new" or "up" with both numbers, and "up" must beat the growth of the window as a whole.
+
+### Restricted text and other accessibility services
+
+The text of an AMBER, AMBER+STRICT, RED or unknown story is marked as sensitive, so from Android 14 only accessibility
+tools can read it. Marking a chip or a card does not cover the text inside it, so the mark sits on each text node.
 
 ## Testing
 

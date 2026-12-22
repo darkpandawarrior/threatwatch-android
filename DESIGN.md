@@ -43,13 +43,14 @@ changing one.
 Hand tuned, dynamic colour off. M3 roles through `MaterialTheme.colorScheme`; threat meaning through `ThreatColors`
 (`warning`, `danger`, `info`, `success`, `ransomware`) and TLP through `TlpColors`.
 
-- **primary** (cyan) is for the live state and the one main action on a screen. **secondary** (amber) is for selection
-  in navigation and for the settings and chaos accents. **tertiary** is a section accent only.
-- Section accents on story cards come from `sectionAccent(label)` (primary, info, success, warning, tertiary,
-  ransomware), a stable hash of the section name, so a section keeps its colour.
+- **Colour rule.** Cyan (`primary`) means "you can act on this" or "this is selected". Amber (`ThreatColors.warning`)
+  means "not current". Red means failure. TLP and ransomware keep their own colours and always have words. Everything
+  else is neutral. Two states are cyan without being controls: the LIVE status and the count in a fold heading.
+- Story cards carry no colour of their own. The section chip is `onSurfaceVariant` on `surfaceContainerHighest` and the
+  read time is neutral, so the headline is the loudest thing on a card.
 - Contrast is pinned by `PaletteContrastTest` (4.5:1 body, 3:1 components, the TLP badge edge, the sketch ink).
   Dark `outlineVariant` was raised to a 3:1 edge so cards and chips read against the background.
-- Never colour alone: TLP has a text label, ransomware has an icon, paused has the word.
+- Never colour alone: TLP has a text label, ransomware and paused have the word.
 
 ## Typography
 
@@ -75,8 +76,15 @@ Tonal layers and borders. Cards are `surfaceContainerLow` with a 1dp `outlineVar
 
 Use these before writing anything new (all in `core/designsystem`):
 
-- `StoryCard` (left accent bar, one metadata row, serif title), `SectionChipRow` (outlined chips, animated selection),
-  `TlpBadge`, `StatusPill`, `PageIndicator`, `HelpSheet`, `SearchPickerSheet`, `Skeleton`, `ErrorState`, `EmptyState`.
+- `StoryCard`: one metadata row (section chip, age, read time), serif title, two line teaser. `showSection = false`
+  where the list around it already names the section.
+- `PivotChip`: every name the reader can follow (actor, malware, CVE, technique, vendor and so on). Outlined, no fill,
+  no underline, 48dp. TalkBack reads "Show stories about ...". Monospace for CVE and technique ids only. A long name
+  takes a second line.
+- `SectionIndexBar`: text tabs that jump within one screen, the current one in `primary` with a 2dp underline and a fade
+  before the menu. It has no outline or fill, so it does not read as a row of filters.
+- `SectionChipRow` (outlined chips, animated selection), `TlpBadge`, `StatusPill`, `PageIndicator`, `HelpSheet`,
+  `SearchPickerSheet`, `Skeleton`, `ErrorState`, `EmptyState` (its action is a filled button).
 - `ScreenStateContent` for loading, content, empty, error and offline; `ErrorState` and `EmptyState` take an
   `illustration` slot, and the default error illustration is the cable repairer (hidden in a box under 300dp).
 - `OnboardingScreen` (stateless; `OnboardingDestination` wires the permission) and `SettingsScreen`, whose groups are
@@ -107,11 +115,12 @@ Rules, enforced by the `sketch:full` and `sketch:mini` test tags:
 | Feed, failed load or no network and nothing saved | WireFixer (the masthead shrinks to its text) | none |
 | Story, protected (TLP amber, red or unreadable) | none | ShushCamera chip |
 | Story, failed load | WireFixer | none |
-| Subscriptions, list | SentinelPatrol, or GuardAsleep when all paused | row toggle: GuardAsleep or GuardWakes for 2.5 s |
+| Subscriptions, list with rows | none | row toggle: GuardAsleep or GuardWakes for 2.5 s |
 | Subscriptions, empty | OnboardSubscribe | none |
 | Subscriptions, delete | none | SweepToBin in the snackbar |
 | Subscription detail, no matches | AllClearWave | none |
-| Alerts header | AlarmBell | none |
+| Alerts header | AlarmBell, 160dp wide beside the count (above it at large text) | none |
+| Radar | none | none |
 | Debug, Tools page while a failure mode is on | ChaosMonkey | none |
 | Debug, Sketches page | every scene | every mini |
 | Session refreshing (any screen) | none | ShieldDeflect, after 300 ms |
@@ -119,7 +128,8 @@ Rules, enforced by the `sketch:full` and `sketch:mini` test tags:
 
 ### The feed masthead (SentinelHero)
 
-The feed opens on a stage about 230dp tall that sits behind the title. It is the screen's one full scene, so when the
+The feed opens on a stage about 230dp tall that sits behind the title. It shows only over the whole feed: with a section,
+a filter or a search on, the masthead is 128dp and has no scene. It is the screen's one full scene, so when the
 list brings its own (the first load's bug hunt, the empty search's detective, a failure's wire fixer) the stage steps
 aside and the masthead shrinks to its text. It is drawn in dp over the whole masthead, so the guard is the same size on
 a phone and a tablet and only the walk gets longer.
@@ -139,13 +149,23 @@ patrol clock: the guard startles, a thought bubble draws on with a bang in it, h
 the list, then the patrol resumes from the spot where it stopped (`PatrolClock`, unit tested). The bubble goes to the
 side of the head that is clear of the title.
 
+The status word says how current the list is:
+
+| State | Words | Colour | Dot and rings | Count |
+|---|---|---|---|---|
+| First load, nothing shown | LOADING | neutral | still | hidden |
+| Up to date | LIVE | cyan | pulsing | shown |
+| Saved copy | SAVED and the time | amber | still | shown |
+| Refresh failed, stories shown | NOT UPDATED | amber | still | shown |
+| Refresh failed, nothing shown | NOT CONNECTED or NOT LOADED | neutral | still | hidden |
+
 The LIVE dot and the pencil ping rings under the title read one shared `rememberHeartbeat()` value, so they pulse
 together. Three pencil stars twinkle in the sky. Under reduced motion nothing moves and the stage holds one key pose
 (spyglass up, lantern on the ground, no rings).
 
 Ambient life that sits outside the stage: a pencil underline draws on under the feed title and the subscription
-matches heading (once per screen, then it boils); the story count counts up from 0 the first time it shows; card accent
-bars are pencil strokes that boil on one shared 8 fps tick (`ProvideBoil`); cards enter in a stagger of 70 ms.
+matches heading (once per screen, then it boils); the story count counts up from 0 the first time it shows; cards enter
+in a stagger of 70 ms.
 
 ## Motion
 
@@ -197,6 +217,7 @@ story". Below 840dp nothing changes: the story is its own route and the card fli
 ## Changelog
 
 - 2026-12-22 | First DESIGN.md, with the sketch placement table and the screenshot gate | placement, onboarding, settings and theme landed
+- 2026-12-22 | Colour rule, neutral story cards, `PivotChip`, text tab index, masthead status words | names became the way to move between stories
 
 ## Open questions
 

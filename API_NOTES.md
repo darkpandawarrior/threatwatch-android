@@ -32,7 +32,8 @@ mappers in `:core:data`.
 
 9. **A subscription has `actors` and `ransomware_families`, but the feed query has `actor_names` and `malware`.** The same
    concepts have different names.
-   The DTOs keep each wire name and the domain model uses one name per concept.
+   The DTOs keep each wire name and the domain model uses one name per concept. I treat `ransomware_families` as the
+   feed's `malware`, so a tapped malware name and the editor's estimate filter on `malware`.
 10. **`matched_count` is a string in the push `data` and a number in the window response.**
     The push path parses the string with `toIntOrNull`, `WindowDto` reads a number, and the models hold an `Int`.
 11. **`confidence` is a feed filter but no payload has a confidence field, and neither it nor `tlp` lists its values.**
@@ -59,7 +60,8 @@ mappers in `:core:data`.
     The fake answers 422. When a cadence field changes, the app always sends `cadence` and the other five cadence keys,
     with explicit nulls for the unused ones.
 19. **How `next_fire_at` moves for `realtime` is not stated**, nor what it means while a subscription is paused.
-    The relative text ("in 3h 12m") is computed from the server's value, and a paused state wins over any value.
+    A realtime subscription reads "As stories publish", with no countdown, and is never listed as due soon. For the
+    others the relative text ("in 3h 12m") is computed from the server's value, and a paused state wins over any value.
 20. **DST gaps and overlaps in `cadence_time` are not specified** (02:30 does not exist on a spring-forward day).
     The client-side next fire preview uses `java.time` rules (a gap shifts forward) and is labelled an estimate. The
     server value stays the authority.
@@ -75,3 +77,19 @@ mappers in `:core:data`.
     In a subscription or device, an unknown cadence or platform, or a bad time or timezone, throws a
     `WireFormatException`. It maps to `NetworkError.Serialization`, is shown as an error state and is reported as a
     non-fatal. Unknown TLP markings on a story map to `Unknown`, which the security policy treats as restricted.
+
+## Following names and explaining matches
+
+24. **A story has a `section_label` but no section key**, while a subscription's categories are keys.
+    "Why it matched" maps keys to labels with the sections list. When a label is missing or fits several keys, it says
+    the category could not be checked.
+25. **Whether `published_from` and `published_to` are inclusive is not stated.**
+    The editor's estimate and the radar compare publish times themselves: a story on the last check time belongs to the
+    next window, and a story in both radar windows counts once, in the current one.
+26. **`updated_at` does not say what changed it.** It may move when a scheduled check runs, so it is never shown as
+    "last changed".
+27. **A story opened from an alert can stop matching its subscription.** When
+    `GET /news-subscriptions/{id}/matches/{key}` answers 404, the app loads the story from the feed endpoint. Other
+    errors stay errors.
+28. **A window's `matched_count` and the matches `count` could disagree.** The screen shows what it loaded. When they
+    differ and `matched_count` is 200 or less, the app records a non-fatal.
