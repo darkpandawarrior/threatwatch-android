@@ -266,7 +266,7 @@ The diagram shows the system tray case. Which cases were run on a real phone is 
 | State | Where | Survives |
 |---|---|---|
 | Access token | memory (`SessionManager`) | process only |
-| Widget titles | the widget's own `SharedPreferences` | restarts, not backup, not cleared at sign-out |
+| Widget titles | the widget's own `SharedPreferences` | restarts, not backup, cleared at sign-out |
 | Fake server's publish times | a file in the app's storage (fake flavor) | restarts |
 | Subscription creates with no answer | memory (`SubscriptionRepositoryImpl`) | process only |
 | Signed out flag | DataStore | restarts |

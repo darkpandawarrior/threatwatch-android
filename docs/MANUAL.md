@@ -82,7 +82,8 @@ These are counts of published reports. They are not a risk score.
 - The form says when it would next fire and what the draft would have sent. Both are estimates; the server decides.
 - Saving an edit sends only what changed. What you typed survives rotation and the system closing the app, and leaving
   with unsaved changes asks first.
-- While a save is running, Back waits for it. If the system closes the app during a create whose answer never arrived,
+- While a save is running, Back waits for it, for 20 seconds at most. After that the form stays and tells you the save
+  may or may not have happened; saving it again unchanged looks for the first copy before sending. If the system closes the app during a create whose answer never arrived,
   saving again can make a second copy.
 - If the server rejects a field, its message shows on the form.
 
@@ -115,8 +116,7 @@ app lock, the Quick Settings tile, privacy and permissions, licences.
 
 - **Quick Settings tile:** how many subscriptions are active; a tap opens them. Over the lock screen it shows no count.
 - **Widget, "Latest threats":** up to three of the newest stories marked CLEAR or GREEN, refreshed about once an hour.
-  With app lock on it shows no titles. It keeps the last titles after sign out, so remove it if others can see your
-  screen.
+  With app lock on, or after signing out, it shows no titles.
 - **Shortcuts:** long press the icon for Search threats, New subscription or Manage alerts.
 
 ## Offline

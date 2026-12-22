@@ -137,7 +137,7 @@ where a slow old request can overwrite a newer one. Clearing the box and tapping
 The app asks for the first page of the feed every 60 seconds while it is on screen, online and signed in. Rejected:
 pull to refresh only, under which the feed claimed to be live while never asking again; a background job, which costs
 battery for a list nobody is reading; and a new endpoint, which the API does not have. Failures double the wait up to
-10 minutes and `Retry-After` is obeyed. LIVE shows only after an answer less than two intervals old, and never on a
+10 minutes and `Retry-After` is obeyed; a check asked for during that wait runs when it ends. LIVE shows only after an answer less than two intervals old, and never on a
 searched or filtered list, which the check does not read.
 
 ### Nothing moves under a reader
@@ -244,8 +244,10 @@ as JSON in `SavedStateHandle` and wins over a late load. The next fire preview i
 A create or edit runs in the app scope, so leaving the screen cannot cancel it. While it runs, Back and the arrow are
 held: a reader who cannot see whether it saved tries again. The API has no idempotency key, so a create whose answer
 was lost is looked for in the list before it is sent again. The memory of that attempt is not saved, so a retry after
-process death can still create a duplicate, as can a draft changed between the two tries. Rejected: letting the screen
-leave at once, and sending the create again without looking.
+process death can still create a duplicate, as can a draft changed between the two tries. A create or edit is given up
+after 20 seconds in total, because a read timeout never ends a reply that trickles in. The form then stays, Back works
+again, and the message says the save may or may not have happened. Rejected: letting the screen leave at once, and
+sending the create again without looking.
 
 ### A draft nobody touched is not saved
 
@@ -332,7 +334,8 @@ The threat model is [SECURITY.md](SECURITY.md).
 
 - **Widget** shows only stories marked CLEAR or GREEN, and none while app lock is on. It has its own small store,
   filled hourly by a worker from the newest page of the feed. Rejected: reading the saved feed, whose cards carry no
-  marking, and fetching inside the widget.
+  marking, and fetching inside the widget. Signing out empties the store. The refresh never replaces a list that is open,
+  because rows would move under the reader.
 - **Shortcuts** use `threatwatch://open/...` links checked against a whitelist, separate from push links.
 - **Tablet layout** uses plain panes, because `AnimatedPane` inside the shared transition host drew garbage on an
   emulator.
