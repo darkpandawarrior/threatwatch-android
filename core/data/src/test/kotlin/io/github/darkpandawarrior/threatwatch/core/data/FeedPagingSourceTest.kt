@@ -16,6 +16,7 @@ import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.time.Clock
 
 private class RecordingReporter : ErrorReporter {
     val recorded = mutableListOf<Pair<Throwable, Map<String, String>>>()
@@ -30,7 +31,7 @@ class FeedPagingSourceTest {
     private val reporter = RecordingReporter()
     private var total: Int? = null
 
-    private fun source(query: FeedQuery = FeedQuery()) = FeedPagingSource(api, query, reporter) { total = it }
+    private fun source(query: FeedQuery = FeedQuery()) = FeedPagingSource(api, query, reporter, Clock.systemUTC()) { total = it }
 
     private fun refresh(key: Int? = null, size: Int = 20) = LoadParams.Refresh(key, size, false)
 

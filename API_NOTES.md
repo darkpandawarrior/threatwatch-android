@@ -35,8 +35,10 @@ mappers in `:core:data`.
    The DTOs keep each wire name and the domain model uses one name per concept.
 10. **`matched_count` is a string in the push `data` and a number in the window response.**
     The push path parses the string with `toIntOrNull`, `WindowDto` reads a number, and the models hold an `Int`.
-11. **`confidence` is a feed filter but no payload has a confidence field.**
-    The app does not send the filter. The fake holds a value per story so the query parameter works.
+11. **`confidence` is a feed filter but no payload has a confidence field, and neither it nor `tlp` lists its values.**
+    The app sends `High`, `Medium` or `Low` for confidence and the TLP 2.0 names (`Clear`, `Green`, `Amber`,
+    `Amber+Strict`, `Red`) for `tlp`. A story cannot show its confidence. The fake holds a value per story so the
+    filter works.
 12. **`read_time_minutes` and `at_a_glance` appear in every example, but the doc never says they are guaranteed.**
     Both are optional in the DTOs (nullable, default null).
 13. **The categories filter option has `value` where a section has `key`.** Same string, two field names.

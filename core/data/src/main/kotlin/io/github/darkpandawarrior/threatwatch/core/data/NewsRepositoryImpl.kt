@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,7 +42,7 @@ import javax.inject.Singleton
  *
  * What is cached:
  *  - The UNFILTERED, UNSEARCHED feed is offline-first: Room is the list, a [FeedRemoteMediator] fills it.
- *  - A filtered or searched feed stays network-only. The cache holds one ordered list. Answering arbitrary
+ *  - A filtered or searched feed (section, text or any of [FeedQuery.filters]) stays network-only. The cache holds one ordered list. Answering arbitrary
  *    section and search combinations from it, and evicting them, costs more than offline search is worth,
  *    and an error is better than a wrong cached result.
  *  - A story opened in full is written through on success and served from the cache when the server is unreachable.
@@ -54,6 +55,7 @@ class NewsRepositoryImpl
         private val reporter: ErrorReporter,
         private val feedDao: FeedDao,
         private val storyDao: StoryDetailDao,
+        private val clock: Clock,
     ) : NewsRepository, FeedCacheStatus {
         private val total = MutableStateFlow<Int?>(null)
         override val feedTotal: StateFlow<Int?> = total.asStateFlow()
@@ -78,7 +80,7 @@ class NewsRepositoryImpl
         private fun networkFeed(query: FeedQuery): Flow<PagingData<StoryCard>> =
             Pager(
                 config = config,
-                pagingSourceFactory = { FeedPagingSource(api, query, reporter) { total.value = it } },
+                pagingSourceFactory = { FeedPagingSource(api, query, reporter, clock) { total.value = it } },
             ).flow
 
         override suspend fun sections(): Outcome<List<Section>> =
@@ -153,5 +155,5 @@ class NewsRepositoryImpl
         }
     }
 
-/** Only the plain feed is cached: no section, no search text. */
-internal val FeedQuery.isCacheable: Boolean get() = sectionKey == null && text.isBlank()
+/** Only the plain feed is cached: no section, no search text, no filters. */
+internal val FeedQuery.isCacheable: Boolean get() = sectionKey == null && text.isBlank() && filters.isEmpty

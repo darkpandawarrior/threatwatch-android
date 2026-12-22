@@ -3,8 +3,14 @@ package io.github.darkpandawarrior.threatwatch.core.data
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.model.Confidence
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.model.PublishedRange
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
+import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.network.dto.SectionDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
 import kotlinx.coroutines.test.runTest
@@ -21,6 +27,8 @@ import org.robolectric.annotation.Config
 import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
+import java.time.Clock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -33,7 +41,7 @@ class NewsRepositoryCacheTest {
     @Before
     fun setUp() {
         db = inMemoryDatabase()
-        repo = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao())
+        repo = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
     }
 
     @After
@@ -101,6 +109,18 @@ class NewsRepositoryCacheTest {
     }
 
     @Test
+    fun `any filter skips the cache, which only holds the whole feed`() {
+        listOf(
+            FeedFilters(ransomware = false),
+            FeedFilters(tlp = setOf(Tlp.Red)),
+            FeedFilters(confidence = setOf(Confidence.High)),
+            FeedFilters(published = PublishedRange.Within(Duration.ofHours(24))),
+            FeedFilters(entities = SubscriptionFilters().with(FilterField.Vendors, listOf("Fortinet"))),
+        ).forEach { assertFalse("$it", FeedQuery(filters = it).isCacheable) }
+        assertTrue(FeedQuery(filters = FeedFilters()).isCacheable)
+    }
+
+    @Test
     fun `refreshing the head fills the saved copy and the widget reads its first three in order`() = runTest {
         assertEquals(emptyList<Any>(), repo.cachedHead(3))
         api.stories = (0 until 5).map(::cardDto)
@@ -118,7 +138,7 @@ class NewsRepositoryCacheTest {
         assertEquals(1, api.feedCalls.size)
 
         val cold = inMemoryDatabase()
-        val offlineRepo = NewsRepositoryImpl(api, reporter, cold.feedDao(), cold.storyDetailDao())
+        val offlineRepo = NewsRepositoryImpl(api, reporter, cold.feedDao(), cold.storyDetailDao(), Clock.systemUTC())
         assertFalse("nothing saved and the server is down", offlineRepo.refreshHead())
         cold.close()
     }
