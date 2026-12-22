@@ -8,7 +8,8 @@ data class AccessToken(val value: String, val expiresAt: Instant? = null) {
 }
 
 /**
- * Where tokens come from. The assignment assumes a signed-in user and leaves the token component to me.
+ * Where tokens come from. The app has no sign-in screen and takes the reader to be signed in already, so how a
+ * token is obtained sits behind this interface and can change without touching the HTTP stack.
  * A real build would implement this with a refresh-token exchange against the identity provider; the fake
  * backend and the live dev source implement it without one.
  */
