@@ -121,7 +121,7 @@ internal class FakeStore(private val clock: Clock) {
             synchronized(lock) {
                 val now = clock.instant()
                 val since = inUseSince ?: now.also { inUseSince = it }
-                // ponytail: the set runs out after about 55 minutes of use; a longer demo would need it to cycle.
+                // ponytail: the set is 56 stories, about 42 minutes of use; a longer demo would need it to cycle.
                 val due = (Duration.between(since, now).toMillis() / PUBLISH_EVERY.toMillis()).toInt().coerceAtMost(toPublish.size)
                 if (due > published.size) {
                     val more = (published.size until due).map { toPublish[it].copy(publishedAt = since.plus(PUBLISH_EVERY.multipliedBy(it + 1L))) }
