@@ -37,6 +37,8 @@ robolectric = "4.17"
 # Latest stable on Maven Central (release field, 2026-12-13). Verified against AGP 9.5.3 by the first screenshot test.
 roborazzi = "1.82.0"
 javaxInject = "1"
+# Latest stable on Maven Central (1.0.0 is still in beta). Module boundary test only.
+konsist = "0.18.1"
 
 [libraries]
 # Gradle plugin artifacts the convention plugins apply (compileOnly in build-logic)
@@ -125,6 +127,7 @@ roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = 
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-gradlePlugin = { module = "io.github.takahirom.roborazzi:io.github.takahirom.roborazzi.gradle.plugin", version.ref = "roborazzi" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 
 [plugins]
 # Only used at the root to put the plugin artifacts on the build classpath once; modules get them
