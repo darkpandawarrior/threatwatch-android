@@ -5,7 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -13,6 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -156,7 +161,9 @@ fun SketchStage(
 ) {
     val style = LocalSketchStyle.current
     val palette = rememberSketchPalette()
-    val clock = rememberSketchClock(playing, style.boil)
+    // Scrolled away but still composed (a plain scroll container keeps its children): nothing to animate.
+    var onScreen by remember { mutableStateOf(true) }
+    val clock = rememberSketchClock(playing && onScreen, style.boil)
     val pen = remember { RoughPen() }
     val frame = remember { SceneFrame() }
     val a11y =
@@ -165,7 +172,7 @@ fun SketchStage(
         } else {
             Modifier.clearAndSetSemantics { }
         }
-    Canvas(modifier.clipToBounds().testTag(kind.tag).then(a11y)) {
+    Canvas(modifier.onGloballyPositioned { onScreen = !it.boundsInWindow().isEmpty }.clipToBounds().testTag(kind.tag).then(a11y)) {
         // A stage measured at zero size (first frame of an expanding or transitioning parent) has nothing to draw.
         if (size.minDimension <= 0f) return@Canvas
         val fill = designWidth == FILL_DP
