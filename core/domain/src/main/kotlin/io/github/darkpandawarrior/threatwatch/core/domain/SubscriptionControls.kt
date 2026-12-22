@@ -17,6 +17,8 @@ data class PauseUiState(
     val lastError: DataError? = null,
     /** The server's value is not known: while [syncing] a request is still owed, afterwards it could not be read back. */
     val unverified: Boolean = false,
+    /** A screen has told the user about [lastError], so no other screen has to. */
+    val reported: Boolean = false,
 )
 
 sealed interface PauseEvent {
@@ -39,6 +41,9 @@ interface SubscriptionControls {
 
     /** One-shot failures. Single consumer: exactly one screen ViewModel may collect it. */
     val pauseEvents: Flow<PauseEvent>
+
+    /** The screen in front of the user has shown the last failure of [id]. */
+    fun markFailureReported(id: String)
 
     /** Records the intent and returns; the request is sent in the background. */
     fun setPaused(

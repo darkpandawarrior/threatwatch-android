@@ -103,6 +103,10 @@ fun SubscriptionDetailDestination(
         onPauseOrDispose {}
     }
 
+    LaunchedEffect(pause?.lastError, pause?.reported) {
+        if (pause?.lastError != null && pause?.reported == false) viewModel.onFailureShown()
+    }
+
     // The pager's refresh state is the matches half of the detail state; the ViewModel decides what it means.
     val refresh = matches.loadState.refresh
     val count = matches.itemCount

@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -92,7 +93,10 @@ class SubscriptionsViewModel
         val ui: StateFlow<SubscriptionsUiState> = _ui.asStateFlow()
 
         private val _events = Channel<SubscriptionsEvent>(Channel.BUFFERED)
-        val events: Flow<SubscriptionsEvent> = _events.receiveAsFlow()
+
+        // Judged as it is handed to the screen, not as it arrived: the list may not be in front then, and by the time it
+        // is, the detail may have told the user or a retry may have worked.
+        val events: Flow<SubscriptionsEvent> = _events.receiveAsFlow().filter(::tell)
 
         /** Ids whose row is hidden: the one in its undo window and any delete being committed. */
         private val hidden = MutableStateFlow<Set<String>>(emptySet())
@@ -215,8 +219,17 @@ class SubscriptionsViewModel
             val listed = known[event.id] ?: return
             if (event.id in hidden.value) return // the row is gone: nothing to shake, nobody to tell
             val wantedPaused = controls.pauseStates.value[event.id]?.desired?.not() ?: !listed.isPaused
-            _ui.update { it.copy(shakes = it.shakes + (event.id to ((it.shakes[event.id] ?: 0) + 1))) }
             _events.send(SubscriptionsEvent.PauseFailed(event.id, listed.name, wantedPaused))
+        }
+
+        /** Whether the list should still say this. Saying so takes the failure, and shakes its row. */
+        private fun tell(event: SubscriptionsEvent): Boolean {
+            if (event !is SubscriptionsEvent.PauseFailed) return true
+            val state = controls.pauseStates.value[event.id]
+            if (state?.lastError == null || state.reported || event.id in hidden.value) return false
+            controls.markFailureReported(event.id)
+            _ui.update { it.copy(shakes = it.shakes + (event.id to ((it.shakes[event.id] ?: 0) + 1))) }
+            return true
         }
 
         override fun onCleared() {

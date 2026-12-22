@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import kotlin.test.assertTrue
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
 import androidx.lifecycle.SavedStateHandle
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
@@ -29,10 +31,12 @@ class SubscriptionDetailViewModelTest {
     private val news = FakeNewsRepository()
     private val sub = subscription("s1", name = "Qilin watch")
 
+    private val controls = FakeSubscriptionControls()
+
     private fun viewModel() =
         SubscriptionDetailViewModel(
             repo,
-            FakeSubscriptionControls(),
+            controls,
             CategoryLabels(news),
             FakeMinuteTicker(),
             SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "s1")),
@@ -183,4 +187,35 @@ class SubscriptionDetailViewModelTest {
             assertEquals(labels.get(), labels.get())
             assertEquals(1, news.filterCalls.size)
         }
+
+    private fun TestScope.shownError(vm: SubscriptionDetailViewModel): DataError? {
+        runCurrent()
+        return vm.pauseState.value?.lastError
+    }
+
+    @Test
+    fun `a failed pause is shown here, stays while the screen holds it, and is marked told`() =
+        runTest {
+            val vm = viewModel()
+            backgroundScope.launch { vm.pauseState.collect { } }
+            controls.emit(PauseEvent.Failed("s1", DataError.Network.Timeout))
+            assertEquals(DataError.Network.Timeout, shownError(vm))
+
+            vm.onFailureShown()
+
+            assertEquals(DataError.Network.Timeout, shownError(vm))
+            assertTrue(controls.pauseStates.value.getValue("s1").reported)
+        }
+
+    @Test
+    fun `a failure the list already told is not told again here`() =
+        runTest {
+            controls.emit(PauseEvent.Failed("s1", DataError.Network.Timeout))
+            controls.markFailureReported("s1")
+            val vm = viewModel()
+            backgroundScope.launch { vm.pauseState.collect { } }
+
+            assertNull(shownError(vm))
+        }
+
 }

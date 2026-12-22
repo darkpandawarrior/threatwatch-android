@@ -68,6 +68,8 @@ class PauseCoordinator
             }
         }
 
+        fun markFailureReported(id: String) = update(id) { it.copy(reported = true) }
+
         /** [resend] sends even if the copy here already says [paused], which may be out of date. */
         fun setPaused(
             id: String,
@@ -118,6 +120,7 @@ class PauseCoordinator
                                 confirmed = confirmed,
                                 syncing = false,
                                 lastError = result.error.takeIf { finalChoiceRejected },
+                                reported = false,
                                 unverified = lost && server == null,
                             )
                         }

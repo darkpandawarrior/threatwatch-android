@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.core.testing
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -33,8 +34,17 @@ class FakeSubscriptionControls : SubscriptionControls {
         states.value = states.value + (id to state)
     }
 
+    /** As the real coordinator does it: the state carries the error first, then the event goes out. */
     fun emit(event: PauseEvent) {
+        if (event is PauseEvent.Failed) {
+            val held = states.value[event.id] ?: PauseUiState(desired = false, confirmed = false, syncing = false)
+            setState(event.id, held.copy(lastError = event.error ?: DataError.Network.Unknown, reported = false))
+        }
         events.trySend(event)
+    }
+
+    override fun markFailureReported(id: String) {
+        states.value[id]?.let { setState(id, it.copy(reported = true)) }
     }
 
     override fun setPaused(

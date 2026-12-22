@@ -30,6 +30,8 @@ class SubscriptionControlsImpl
         override val pauseStates: StateFlow<Map<String, PauseUiState>> get() = pause.states
         override val pauseEvents: Flow<PauseEvent> get() = pause.events
 
+        override fun markFailureReported(id: String) = pause.markFailureReported(id)
+
         override fun setPaused(
             id: String,
             paused: Boolean,

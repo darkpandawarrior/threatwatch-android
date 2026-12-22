@@ -128,6 +128,50 @@ class SubscriptionsViewModelTest {
             assertTrue(vm.ui.value.shakes.isEmpty())
         }
 
+    @Test
+    fun `a failure the user has already been told about elsewhere is not told again`() =
+        runTest {
+            val vm = viewModel()
+            show(vm)
+            controls.emit(PauseEvent.Failed("a", DataError.Network.Timeout))
+            runCurrent()
+            controls.markFailureReported("a") // the detail showed it while the list was not on screen
+
+            vm.events.test {
+                runCurrent()
+                expectNoEvents()
+            }
+            assertTrue(vm.ui.value.shakes.isEmpty())
+        }
+
+    @Test
+    fun `a failure that a retry has since cleared is not told when the list comes back`() =
+        runTest {
+            val vm = viewModel()
+            show(vm)
+            controls.emit(PauseEvent.Failed("a", DataError.Network.Timeout))
+            runCurrent()
+            controls.setState("a", PauseUiState(desired = true, confirmed = true, syncing = false))
+
+            vm.events.test {
+                runCurrent()
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun `telling a failure on the list marks it told`() =
+        runTest {
+            val vm = viewModel()
+            show(vm)
+            vm.events.test {
+                controls.emit(PauseEvent.Failed("a", DataError.Network.Timeout))
+                runCurrent()
+                awaitItem()
+            }
+            assertTrue(controls.pauseStates.value.getValue("a").reported)
+        }
+
     // ---- delete + undo -----------------------------------------------------------------------------------
 
     @Test
