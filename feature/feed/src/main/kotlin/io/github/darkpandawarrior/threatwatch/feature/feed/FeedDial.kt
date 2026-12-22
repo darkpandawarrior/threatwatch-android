@@ -41,6 +41,7 @@ internal fun FeedDial(
     nextAlertAt: Instant?,
     now: () -> Instant,
     zone: ZoneId,
+    offline: Boolean,
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val neutral = MaterialTheme.colorScheme.onSurfaceVariant
@@ -64,6 +65,7 @@ internal fun FeedDial(
             description = summary,
             modifier = Modifier.fillMaxWidth().height(min(DIAL_HEIGHT, window * DIAL_SHARE)),
             nextAlertAt = alert,
+            offline = offline,
         )
         if (alert != null) NextAlert(alert, now, at, alertSentence.orEmpty())
     }
@@ -96,5 +98,6 @@ private fun NextAlert(
     ) { line(TimeLeft.until(now(), alert)) }
 }
 
-private val DIAL_HEIGHT = 232.dp
-private const val DIAL_SHARE = 0.28f
+/** The dial takes under two fifths of the window, so the lead story shows without scrolling. */
+private val DIAL_HEIGHT = 264.dp
+private const val DIAL_SHARE = 0.31f

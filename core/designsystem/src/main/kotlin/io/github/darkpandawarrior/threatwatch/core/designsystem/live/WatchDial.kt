@@ -13,7 +13,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.boundsInWindow
@@ -27,14 +26,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.FigureJoints
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.Hat
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.Pose
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.Poses
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.RoughPen
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.drawLantern
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.drawStickFigure
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.poseTrack
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LocalSemanticColors
 import java.time.Instant
 import java.time.ZoneId
@@ -56,12 +47,8 @@ data class DialDot(
 )
 
 private const val TURN_MS = 8_000L
-private const val LAP_MS = 60_000L
 private const val PING_MS = 2_400L
-private const val WALK_MS = 760L
 private const val HOURS = 24
-
-private val walk = poseTrack(WALK_MS) { clip(0, WALK_MS, Poses.Walk) }
 
 /** Which dots are new to the dial, and when each started to ping. */
 private class Pings {
@@ -78,7 +65,8 @@ private class Pings {
 
 /**
  * The watch: 24 hours round, midnight at the top, a dot for each story of the last day at the hour it came out, a
- * sweep, the time, a mark at the next alert and the guard walking the rim. Everything that depends on time is read
+ * sweep, the time, a mark at the next alert and the guard walking the rim. A new story pings its dot and he lifts his
+ * lantern to it. While [offline] there is no sweep and he stands still with the lantern dimmed. Everything that depends on time is read
  * while drawing. TalkBack hears [description] and nothing that ticks.
  */
 @Composable
@@ -89,6 +77,7 @@ fun WatchDial(
     description: String,
     modifier: Modifier = Modifier,
     nextAlertAt: Instant? = null,
+    offline: Boolean = false,
 ) {
     var onScreen by remember { mutableStateOf(true) }
     val clock = rememberMotionClock(onScreen)
@@ -105,9 +94,7 @@ fun WatchDial(
     val nightWatch = stringResource(R.string.ds_night_watch)
     val time = remember(zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withZone(zone) }
     val measurer = rememberTextMeasurer()
-    val pen = remember { RoughPen() }
-    val joints = remember { FigureJoints() }
-    val pose = remember { Pose(FloatArray(Pose.SIZE)) }
+    val guard = remember { WatchGuard() }
 
     Canvas(
         modifier
@@ -119,12 +106,12 @@ fun WatchDial(
         val moment = now()
         val play = clock.playMs
         val still = clock.still
-        val guard = 30.dp.toPx()
-        val radius = size.minDimension / 2f - guard - 2.dp.toPx()
+        val tall = GUARD_HEIGHT.toPx()
+        val radius = size.minDimension / 2f - tall - 2.dp.toPx()
         if (radius <= 0f) return@Canvas
         val hand = DialMath.degrees(DialMath.dayFraction(moment, zone))
 
-        val beam = if (still) null else (play % TURN_MS) * 360f / TURN_MS - 90f
+        val beam = if (still || offline) null else (play % TURN_MS) * 360f / TURN_MS - 90f
         if (beam != null) sweep(beam, radius, accent, inner = radius * 0.56f)
         listOf(0.56f, 0.78f).forEach { drawCircle(colors.outlineVariant, radius * it, style = Stroke(1.dp.toPx())) }
         drawCircle(colors.surfaceContainerHighest, radius, style = Stroke(3.dp.toPx()))
@@ -136,6 +123,9 @@ fun WatchDial(
             drawLine(colors.outline, on(angle, radius - 2.dp.toPx()), on(angle, radius - 2.dp.toPx() - long), 1.dp.toPx())
         }
 
+        // The newest arrival the lantern is still up for.
+        var lifted: Offset? = null
+        var liftedFor = Long.MAX_VALUE
         dots.forEachIndexed { i, dot ->
             if (!DialMath.onFace(dot.at, moment)) return@forEachIndexed
             val angle = DialMath.degrees(DialMath.dayFraction(dot.at, zone))
@@ -143,6 +133,10 @@ fun WatchDial(
             val lit = beam?.let { (1f - ((it - angle + 720f) % 360f) / 90f).coerceAtLeast(0f) } ?: 0f
             drawCircle(dot.color.copy(alpha = 0.75f + 0.25f * lit), 3.5.dp.toPx() * (1f + 0.6f * lit), at)
             val age = pings.started[dot.key]?.let { play - it }
+            if (age != null && age < liftedFor && lanternLift(age) > 0f) {
+                lifted = at
+                liftedFor = age
+            }
             if (age != null && age < PING_MS && !still) {
                 val t = age / PING_MS.toFloat()
                 drawCircle(dot.color.copy(alpha = 1f - t), 3.dp.toPx() + 30.dp.toPx() * t, at, style = Stroke(2.dp.toPx()))
@@ -160,22 +154,21 @@ fun WatchDial(
         val watchLine = measurer.measure(if (DialMath.isNight(moment, zone)) nightWatch else dayWatch, labelStyle, softWrap = false, maxLines = 1)
         centred(clockLine, watchLine, inside)
 
-        // Moving he walks a lap a minute; with nothing moving he stands upright on top of the ring.
-        val station = if (still) -90f else (play % LAP_MS) * 360f / LAP_MS - 90f
-        if (still) Poses.Idle.v.copyInto(pose.v) else walk.sampleInto(play, pose.v)
-        pen.color = ink
-        pen.roughness = 0.4f
-        pen.strokeWidth = 1.6.dp.toPx()
-        val foot = on(station, radius + 1.dp.toPx())
-        translate(foot.x, foot.y) {
-            rotate(station + 90f, Offset.Zero) {
-                drawStickFigure(pen, pose, joints, 0f, 0f, guard, hat = Hat.Cap)
-                val flicker = if (still) 0.5f else 0.5f + 0.5f * sin(play / 130f)
-                drawLantern(pen, guard * 0.38f, -guard * 0.32f, guard * 0.22f, flicker, alert)
-            }
-        }
+        val standing = still || offline
+        val stance =
+            WatchGuard.Stance(
+                station = guardStation(play, standing),
+                stepMs = if (still) 0L else play,
+                offline = offline,
+                towards = lifted.takeUnless { standing },
+                lift = if (lifted == null || standing) 0f else lanternLift(liftedFor),
+                flicker = if (still) 0.5f else 0.5f + 0.5f * sin(play / 130f),
+            )
+        with(guard) { draw(stance, radius, tall, ink, alert) }
     }
 }
+
+private val GUARD_HEIGHT = 45.dp
 
 private fun DrawScope.on(
     degrees: Float,

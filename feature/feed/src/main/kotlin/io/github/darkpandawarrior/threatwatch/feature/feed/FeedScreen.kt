@@ -339,7 +339,7 @@ fun FeedScreen(
                         bar()
                         CollapsingHeader(header) {
                             // A narrowed list starts its own dial, so going back to the whole feed pings nothing.
-                            key(selectedSection, queryText, filters) { FeedDial(listed, nextAlertAt, now, zone) }
+                            key(selectedSection, queryText, filters) { FeedDial(listed, nextAlertAt, now, zone, offline = offlineSince != null) }
                         }
                         controls()
                     }

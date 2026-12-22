@@ -173,6 +173,15 @@ class FeedLayoutTest {
     }
 
     @Test
+    fun onATallWindowTheLeadStoryShowsWithoutScrolling() {
+        rule.setScreen { FeedOverTheBottomBar() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Glance k0").assertIsDisplayed()
+        val dial = rule.onNodeWithTag("watch-dial").fetchSemanticsNode().size.height
+        assertTrue(dial <= 852 * 2 / 5, "the dial takes $dial of 852")
+    }
+
+    @Test
     fun theHeaderKeepsOneHeightThroughEveryStatus() {
         stories = emptyList()
         refresh = LoadState.Loading
@@ -188,7 +197,7 @@ class FeedLayoutTest {
         refresh = LoadState.Error(DataException(DataError.Network.NoConnection))
         rule.waitForIdle()
         assertEquals(whileLoading, searchBox().fetchSemanticsNode().positionInRoot.y, "not updated")
-        assertTrue(whileLoading <= 340f, "the bar and the dial leave room below, the search box starts at $whileLoading")
+        assertTrue(whileLoading <= 370f, "the bar and the dial leave room below, the search box starts at $whileLoading")
     }
 
     /** The longest status with its count, at double text, still fits on the one line. */
