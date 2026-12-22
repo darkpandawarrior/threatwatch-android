@@ -3,6 +3,8 @@
 A threat model for the app and what it does about each threat. The last column of the threat table names the
 test or check behind each control. Things the app does not do are under "Out of scope".
 
+The same code read against each OWASP MASVS control, with the ones not met: [docs/MASVS.md](docs/MASVS.md).
+
 ## Assets
 
 | Asset | Where it lives | Why it matters |

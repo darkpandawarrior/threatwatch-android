@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>ThreatWatch tour</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="hero wrap">
+  <div>
+    <h1>ThreatWatch</h1>
+    <p class="lede">$intro</p>
+    <p><a href="$repo">Code on GitHub</a></p>
+  </div>
+  $dial
+</header>
+<nav aria-label="On this page">
+  <ul class="wrap">
+    <li><a href="#watch">Recordings</a></li>
+    <li><a href="#journey">Journey</a></li>
+    <li><a href="#requirements">Requirements</a></li>
+    <li><a href="#scale">Scale</a></li>
+    <li><a href="#limits">Limits</a></li>
+    <li><a href="#documents">Documents</a></li>
+  </ul>
+</nav>
+<main id="main" class="wrap">
+  <section id="watch" aria-labelledby="h-watch">
+    <h2 id="h-watch">Recordings</h2>
+    <div class="media">
+      <figure>$walkthrough<figcaption>Walkthrough video</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="journey" aria-labelledby="h-journey">
+    <h2 id="h-journey">From push to subscription</h2>
+    <p>The pictures are the screenshots the tests compare against, drawn on a computer with sample data.</p>
+    <ol class="steps">$steps</ol>
+    <div class="panels">$panels</div>
+  </section>
+
+  <section id="requirements" aria-labelledby="h-req">
+    <h2 id="h-req">Requirements</h2>
+    <p class="data">$totals</p>
+    <dl class="legend">$legend</dl>
+    <form class="filters" hidden>
+      <label>Area <select name="area"><option value="">All areas</option>$areas</select></label>
+      <label>Status <select name="status"><option value="">All statuses</option>$statuses</select></label>
+      <p class="data" role="status" id="shown"></p>
+    </form>
+    <ul class="reqs">$requirements</ul>
+  </section>
+
+  <section id="scale" aria-labelledby="h-scale">
+    <h2 id="h-scale">Scale proofs</h2>
+    $scale
+  </section>
+
+  <section id="limits" aria-labelledby="h-limits">
+    <h2 id="h-limits">Known limits</h2>
+    $limits
+  </section>
+
+  <section id="documents" aria-labelledby="h-docs">
+    <h2 id="h-docs">Documents</h2>
+    <ul class="docs">$documents</ul>
+  </section>
+</main>
+<footer class="wrap">
+  <p>Built from the repository files by <a href="$repo/blob/main/site/build.py">site/build.py</a>. No cookies, no tracking, no outside requests.</p>
+</footer>
+</body>
+</html>
