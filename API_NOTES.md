@@ -13,11 +13,11 @@ data fills the gaps). Both need `subscription_id` and `window_id` as canonical U
 | App state | Data message | Notification message |
 |---|---|---|
 | Foreground | the app builds the notification | the app builds the notification |
-| Background | the app builds the notification | Android shows it; a tap arrives as launcher extras |
-| Closed (no process) | FCM starts the app, which builds it | Android shows it; a tap starts the app with the extras |
+| Background | the app builds the notification | the Firebase SDK shows it; a tap arrives as launcher extras |
+| Closed (no process) | FCM starts the app, which builds it | the Firebase SDK shows it; a tap starts the app with the extras |
 | Force stopped | nothing arrives until the app is opened | nothing arrives until the app is opened |
 
-Only an app built notification gets the story titles and the Pause button. A notification message shown by Android has
+Only an app built notification gets the story titles and the Pause button. A notification message shown by the SDK has
 neither.
 
 What was run on 22 and 23 December 2026. The date of each row follows from its build: `9f4880f` on the 22nd,

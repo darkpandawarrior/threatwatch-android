@@ -79,6 +79,9 @@ class SessionManager @Inject constructor(
      * the current token no longer equals [failed], so somebody already refreshed and it returns that
      * token without a second refresh. Ten parallel 401s therefore cost exactly one `refresh()`, whether it
      * succeeds or fails.
+     *
+     * The first case needs a source that returns a new token. If `refresh()` returns [failed] again, as the live
+     * flavor's fixed token does, each waiter refreshes in turn.
      */
     suspend fun refreshAfter(failed: String?): String? {
         restored.join()

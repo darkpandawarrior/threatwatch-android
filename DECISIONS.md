@@ -34,6 +34,13 @@ type of our own would rebuild load states, retry and refresh.
 
 Rejected for now: moving them. It changes no behaviour and risks breaking a working build late.
 
+### Screen state
+
+Each screen has a ViewModel that exposes `StateFlow`, which Compose collects with the lifecycle; lists are `PagingData`
+flows, and the screen calls the ViewModel's functions. Domain holds the rules and repository interfaces, data implements
+them. The other option was an MVI framework or one reducer per screen; plain ViewModels need no extra library and are
+tested directly on the JVM. The cost is that no single type lists every event a screen can send.
+
 ### Convention plugins
 
 A `build-logic/convention` included build, so SDK levels and module setup live in one place. Rejected: copying plugin

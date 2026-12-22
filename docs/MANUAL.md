@@ -14,7 +14,7 @@ story, subscriptions, subscription detail, editor and Debug screens have an info
 
 One page: what the app is for, and a button to allow notifications. "Not now" skips it. If Android will no longer show
 its permission dialog, the page offers system settings. It appears once; "Show intro again" in Settings brings it back.
-Opening the app from a push or a shortcut goes straight there.
+Opening the app from a push goes straight to the alert.
 
 ## Feed
 

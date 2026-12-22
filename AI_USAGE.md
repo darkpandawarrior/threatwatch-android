@@ -71,7 +71,7 @@ The run also showed a tab name broken mid word and a sideways header with little
 
 ## Checks that can fail
 
-Each guard was broken on purpose, by an agent, to see a test fail.
+An agent broke these four guards on purpose to see a test fail.
 
 | Guard removed or changed | What failed |
 |---|---|
