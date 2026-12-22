@@ -1,16 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark: the sketched shield with the guard's cap and face in it. Same paths as ic_stat_alert, scaled to stay
+     inside the 66dp safe circle. Also the splash icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Shield outline with an eye dot: a watcher. -->
-    <path
-        android:fillColor="#4DD0E1"
-        android:pathData="M54,26 L78,35 L78,55 C78,69 68,78 54,84 C40,78 30,69 30,55 L30,35 Z" />
-    <path
-        android:fillColor="#0E1317"
-        android:pathData="M54,36 L70,42 L70,55 C70,64 63,70 54,74 C45,70 38,64 38,55 L38,42 Z" />
-    <path
-        android:fillColor="#4DD0E1"
-        android:pathData="M54,48 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <group
+        android:scaleX="2.6"
+        android:scaleY="2.6"
+        android:translateX="22.8"
+        android:translateY="22.8">
+        <path
+            android:pathData="M12,2.2 L19.8,4.4 L20,11.6 C19.4,16.4 16.2,19.6 12,21.8 C7.8,19.6 4.6,16.4 4,11.6 L4.2,4.4 Z"
+            android:strokeColor="#5CE1E6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2" />
+        <path
+            android:fillColor="#E3EBF0"
+            android:pathData="M9,8.2 C10.4,6.6 13,6.6 14.4,8.2 L15.1,10 L17,10 C18,10 18,11.8 17,11.8 L8.2,11.8 C7.4,11.8 7.4,10.6 8.3,10.2 Z" />
+        <path
+            android:fillColor="#E3EBF0"
+            android:pathData="M8.6,13.2 L14.8,13.2 C14.8,15.8 13.4,17.6 11.7,17.6 C10,17.6 8.6,15.8 8.6,13.2 Z" />
+    </group>
 </vector>

@@ -21,13 +21,13 @@
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="2.2" />
+        android:strokeWidth="2" />
     <path
         android:pathData="M32,27 L32,29.5 M29.5,29.5 L34.5,29.5 L34.5,37 L29.5,37 Z"
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="1.8" />
+        android:strokeWidth="2" />
     <path
         android:fillColor="#FFB454"
         android:pathData="M32,33.2 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
