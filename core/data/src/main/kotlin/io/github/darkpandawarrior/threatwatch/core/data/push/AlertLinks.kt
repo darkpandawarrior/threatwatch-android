@@ -23,7 +23,7 @@ object AlertLinks {
         if (raw == null || !raw.startsWith(PREFIX, ignoreCase = true)) return null
         val parts = raw.substring(PREFIX.length).substringBefore('?').substringBefore('#').trimEnd('/').split('/')
         if (parts.size != 2) return null
-        return PushTarget.parse(mapOf(PushTarget.KEY_SUBSCRIPTION_ID to parts[0], PushTarget.KEY_WINDOW_ID to parts[1]))?.toTarget()
+        return PushTarget.parse(mapOf(PushTarget.KEY_SUBSCRIPTION_ID to parts[0], PushTarget.KEY_WINDOW_ID to parts[1]))
     }
 
     /** [get] reads one extra by key; only `subscription_id` and `window_id` are asked for. */
@@ -33,7 +33,7 @@ object AlertLinks {
                 PushTarget.KEY_SUBSCRIPTION_ID to get(PushTarget.KEY_SUBSCRIPTION_ID),
                 PushTarget.KEY_WINDOW_ID to get(PushTarget.KEY_WINDOW_ID),
             ),
-        )?.toTarget()
+        )
 
     /**
      * The target an incoming intent asks for: the data link first (our PendingIntent, `adb`), then the extras
@@ -41,8 +41,6 @@ object AlertLinks {
      */
     fun from(intent: Intent?): AlertTarget? =
         intent?.let {
-            fromUri(it.dataString) ?: runCatching { PushTarget.parse(it.extras)?.toTarget() }.getOrNull()
+            fromUri(it.dataString) ?: runCatching { PushTarget.parse(it.extras) }.getOrNull()
         }
-
-    private fun PushTarget.toTarget() = AlertTarget(subscriptionId = subscriptionId, windowId = windowId)
 }

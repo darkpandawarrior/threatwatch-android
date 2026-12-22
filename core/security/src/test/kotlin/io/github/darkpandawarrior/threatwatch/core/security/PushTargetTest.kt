@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.security
 
+import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -12,7 +13,7 @@ class PushTargetTest {
 
     @Test
     fun `two canonical uuids parse and are lower-cased`() {
-        assertEquals(PushTarget(w, s.lowercase()), parse(w, s))
+        assertEquals(AlertTarget(subscriptionId = s.lowercase(), windowId = w), parse(w, s))
     }
 
     @Test
@@ -56,6 +57,6 @@ class PushTargetTest {
     @Test
     fun `unrelated extras are ignored`() {
         val target = PushTarget.parse(mapOf("window_id" to w, "subscription_id" to s, "url" to "javascript:1", "matched_count" to "x"))
-        assertEquals(PushTarget(w, s.lowercase()), target)
+        assertEquals(AlertTarget(subscriptionId = s.lowercase(), windowId = w), target)
     }
 }
