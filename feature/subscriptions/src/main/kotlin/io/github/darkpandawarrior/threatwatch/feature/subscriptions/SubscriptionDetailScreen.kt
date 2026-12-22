@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -96,6 +97,11 @@ fun SubscriptionDetailDestination(
     val matches = viewModel.matches.collectAsLazyPagingItems()
     val categoryLabels by viewModel.categoryLabels.collectAsStateWithLifecycle()
     val matchCount by viewModel.matchCount.collectAsStateWithLifecycle()
+    // On resume, on coming back to this screen and as each minute passes on it.
+    LifecycleResumeEffect(now) {
+        viewModel.onShown(Instant.now())
+        onPauseOrDispose {}
+    }
 
     // The pager's refresh state is the matches half of the detail state; the ViewModel decides what it means.
     val refresh = matches.loadState.refresh

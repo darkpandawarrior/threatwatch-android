@@ -94,6 +94,11 @@ class SubscriptionDetailViewModel
             viewModelScope.launch { matches.collect { } }
         }
 
+        /** The screen is shown, or a minute has passed on it: a next run that has gone by is read again. */
+        fun onShown(at: Instant) {
+            viewModelScope.launch { repository.refreshDue(at) }
+        }
+
         fun onMatchesState(load: MatchesLoad) {
             matchesLoad.value = load
         }

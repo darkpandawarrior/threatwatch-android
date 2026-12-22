@@ -33,6 +33,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
+import java.time.Instant
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -145,6 +146,96 @@ class SubscriptionRepositoryTest {
             assertIs<Outcome.Failure>(repo.create(daily))
 
             assertEquals(listOf("POST", "GET", "GET"), requestMethods())
+        }
+
+    // ---- a next run that has passed ----
+
+    private val fired = Instant.parse("2026-12-22T10:00:00Z")
+    private val later = "2026-12-23T10:00:00Z"
+
+    private fun held(
+        id: String,
+        paused: Boolean = false,
+        nextFireAt: Instant? = fired,
+    ) = cache.put(model(id, paused = paused).copy(nextFireAt = nextFireAt))
+
+    private fun page(
+        nextFireAt: String,
+        vararg ids: String,
+    ) = pageJson(ids.map { subJson(it, nextFireAt = nextFireAt) }, hasNext = false)
+
+    @Test
+    fun `one read answers for every subscription that is due, and the list follows`() =
+        runTest {
+            listOf("a", "b", "c").forEach { held(it) }
+            val list = repo.newListSource()
+            http.enqueue(page(later, "a", "b", "c"))
+
+            repo.refreshDue(fired)
+
+            assertEquals(1, http.server.requestCount)
+            assertEquals(List(3) { Instant.parse(later) }, listOf("a", "b", "c").map { cache[it]?.nextFireAt })
+            assertTrue(list.invalid)
+        }
+
+    @Test
+    fun `nothing is read while nothing is due`() =
+        runTest {
+            held("ahead", nextFireAt = fired.plusSeconds(60))
+            held("paused", paused = true)
+            held("realtime", nextFireAt = null)
+
+            repo.refreshDue(fired)
+
+            assertEquals(0, http.server.requestCount)
+        }
+
+    @Test
+    fun `screens asking at the same moment share one read`() =
+        runBlocking {
+            held("a")
+            http.server.enqueue(slow(page(later, "a")))
+
+            List(5) { launch(Dispatchers.Default) { repo.refreshDue(fired) } }.forEach { it.join() }
+
+            assertEquals(1, http.server.requestCount)
+        }
+
+    @Test
+    fun `a server that keeps sending the old time is asked less and less often`() =
+        runTest {
+            held("a")
+            repeat(40) { http.enqueue(page(fired.toString(), "a")) }
+
+            // The screens ask every half minute for a day.
+            val asked =
+                (0L..24 * 60 * 60 step 30).filter { second ->
+                    val before = http.server.requestCount
+                    repo.refreshDue(fired.plusSeconds(second))
+                    http.server.requestCount > before
+                }
+
+            assertEquals(listOf(0L, 60L, 180L, 420L), asked.take(4), "the wait doubles")
+            assertTrue(asked.size <= 30, "once an hour at most in the end, not ${asked.size} times")
+        }
+
+    @Test
+    fun `a read that failed is tried again a minute later, and a new time starts over`() =
+        runTest {
+            held("a")
+            http.enqueue("{}", code = 500)
+            repo.refreshDue(fired)
+            repo.refreshDue(fired.plusSeconds(30))
+            assertEquals(1, http.server.requestCount)
+
+            http.enqueue(page(later, "a"))
+            repo.refreshDue(fired.plusSeconds(60))
+            assertEquals(Instant.parse(later), cache["a"]?.nextFireAt)
+
+            // The new time passes: asked at once.
+            http.enqueue(page("2026-12-24T10:00:00Z", "a"))
+            repo.refreshDue(Instant.parse(later))
+            assertEquals(3, http.server.requestCount)
         }
 
     // ---- list ----

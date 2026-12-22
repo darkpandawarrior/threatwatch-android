@@ -25,7 +25,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
+import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,6 +48,11 @@ interface PauseSender {
 /** A push window holds at most 200 stories (server cap). */
 internal const val WINDOW_STORY_CAP = 200
 private const val LIST_PAGE_SIZE = 20
+
+/** After a passed run is asked about, the next ask waits this long, then twice as long each time, to an hour. */
+private val DUE_WAIT = Duration.ofMinutes(1)
+private val DUE_LONGEST_WAIT = Duration.ofHours(1)
+private const val DUE_DOUBLINGS = 6
 
 @Singleton
 class SubscriptionRepositoryImpl
@@ -103,6 +112,52 @@ class SubscriptionRepositoryImpl
                 is Outcome.Failure -> walk
                 is Outcome.Success -> walk.value.firstOrNull { it.id == id }?.let { Outcome.Success(it) } ?: Outcome.Failure(DataError.NotFound)
             }
+
+        /** What was last asked about one passed time, and how often the answer was still that time. */
+        private data class DueAsk(
+            val fireAt: Instant,
+            val askedAt: Instant,
+            val unmoved: Int,
+        )
+
+        private val dueAsks = mutableMapOf<String, DueAsk>()
+        private val dueLock = Mutex()
+
+        override suspend fun refreshDue(now: Instant) =
+            dueLock.withLock {
+                val due = cache.state.value.values.filter { isDue(it, now) }
+                if (due.isEmpty()) return@withLock
+                due.forEach { dueAsks[it.id] = DueAsk(it.nextFireAt!!, now, unmovedSoFar(it)) }
+                // One walk answers for all of them, and stops as soon as the last one has been read.
+                val missing = due.mapTo(HashSet()) { it.id }
+                val walk =
+                    allSubscriptions(
+                        until = {
+                            missing.remove(it.id)
+                            missing.isEmpty()
+                        },
+                        page = ::listPage,
+                    )
+                // A read that failed says nothing about the server's times: the same wait again.
+                if (walk is Outcome.Failure) return@withLock
+                due.filter { cache[it.id]?.nextFireAt == it.nextFireAt }
+                    .forEach { dueAsks[it.id] = DueAsk(it.nextFireAt!!, now, unmovedSoFar(it) + 1) }
+                if (due.any { held -> cache[held.id]?.let { rowChanged(held, it) } == true }) invalidateLists()
+            }
+
+        /** Passed, and not asked about too recently. A new time is asked about as soon as it passes. */
+        private fun isDue(
+            subscription: Subscription,
+            now: Instant,
+        ): Boolean {
+            val fireAt = subscription.nextFireAt ?: return false
+            if (subscription.isPaused || fireAt.isAfter(now)) return false
+            val asked = dueAsks[subscription.id]?.takeIf { it.fireAt == fireAt } ?: return true
+            val wait = DUE_WAIT.multipliedBy(1L shl (asked.unmoved - 1).coerceIn(0, DUE_DOUBLINGS))
+            return !now.isBefore(asked.askedAt + minOf(wait, DUE_LONGEST_WAIT))
+        }
+
+        private fun unmovedSoFar(subscription: Subscription): Int = dueAsks[subscription.id]?.takeIf { it.fireAt == subscription.nextFireAt }?.unmoved ?: 0
 
         override suspend fun create(draft: SubscriptionDraft): Outcome<Subscription> {
             draft.validate().firstOrNull()?.let { return Outcome.Failure(it.toValidation()) }

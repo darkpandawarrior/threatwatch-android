@@ -71,6 +71,13 @@ interface SubscriptionRepository {
     /** The newest known server copy, again after every write. Null until the subscription has been loaded. */
     fun observe(id: String): Flow<Subscription?>
 
+    /**
+     * Reads the list again when the next run of a known subscription has passed, so no screen is left counting
+     * down to the past. Call it on resume, on return to a screen and as the minutes pass: one read answers for
+     * every subscription that is due, and a server that keeps sending an old time is asked less and less often.
+     */
+    suspend fun refreshDue(now: Instant)
+
     suspend fun create(draft: SubscriptionDraft): Outcome<Subscription>
 
     suspend fun update(

@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.height
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -109,6 +110,11 @@ fun SubscriptionsDestination(
     val categoryLabels by viewModel.categoryLabels.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
     WakeMotion(live.revision)
+    // On resume, on coming back to this screen and as each minute passes on it.
+    LifecycleResumeEffect(now) {
+        viewModel.onShown(Instant.now())
+        onPauseOrDispose {}
+    }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current

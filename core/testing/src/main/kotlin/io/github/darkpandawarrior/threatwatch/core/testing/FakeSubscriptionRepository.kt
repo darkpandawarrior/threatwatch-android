@@ -60,6 +60,13 @@ class FakeSubscriptionRepository : SubscriptionRepository {
 
     override fun observe(id: String): Flow<Subscription?> = list.map { all -> all.firstOrNull { it.id == id } }
 
+    /** The times [refreshDue] was asked with. */
+    val dueChecks = mutableListOf<Instant>()
+
+    override suspend fun refreshDue(now: Instant) {
+        dueChecks += now
+    }
+
     override suspend fun create(draft: SubscriptionDraft): Outcome<Subscription> {
         log += "create"
         createCalls += draft

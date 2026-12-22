@@ -78,7 +78,7 @@ sealed interface SubscriptionsEvent {
 class SubscriptionsViewModel
     @Inject
     constructor(
-        repository: SubscriptionRepository,
+        private val repository: SubscriptionRepository,
         private val controls: SubscriptionControls,
         private val labels: CategoryLabels,
         ticker: MinuteTicker,
@@ -142,6 +142,11 @@ class SubscriptionsViewModel
                     }
                 }
             }
+        }
+
+        /** The list is on screen, or a minute has passed on it: a next run that has gone by is read again. */
+        fun onShown(at: Instant) {
+            viewModelScope.launch { repository.refreshDue(at) }
         }
 
         fun onTogglePause(
