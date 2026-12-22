@@ -1,6 +1,5 @@
 package io.github.darkpandawarrior.threatwatch
 
-import io.github.darkpandawarrior.threatwatch.core.designsystem.navigation.navigateOnce
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -79,8 +78,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -103,9 +100,7 @@ import io.github.darkpandawarrior.threatwatch.feature.insights.RadarDestination
 import io.github.darkpandawarrior.threatwatch.feature.insights.RadarRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
-import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionEditorRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionsRoute
-import io.github.darkpandawarrior.threatwatch.launch.LaunchTarget
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.subscriptionsGraph
 import kotlin.reflect.KClass
 
@@ -299,7 +294,7 @@ fun AppRoot(
                                         searchRequested = searchRequested,
                                         onSearchRequestHandled = onSearchHandled,
                                         onOpenStory = { card ->
-                                            navController.navigateOnce(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
+                                            navController.openStory(card)
                                         },
                                         // Remembered: a new holder each time would recompose every card that takes it.
                                         scopes = remember(sharedTransition, this) { SharedScopes(sharedTransition, this) },
@@ -329,9 +324,7 @@ fun AppRoot(
                                 navController = navController,
                                 sharedTransition = sharedTransition,
                                 onOpenStory = { subscriptionId, card ->
-                                    navController.navigateOnce(
-                                        StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
-                                    )
+                                    navController.openStory(card, subscriptionId)
                                 },
                                 onOpenFiltered = navController::openFiltered,
                                 onOpenSubscriptions = navController::openSubscriptions,
@@ -340,9 +333,7 @@ fun AppRoot(
                                 sharedTransition = sharedTransition,
                                 onBack = navController::navigateUp,
                                 onOpenStory = { subscriptionId, card ->
-                                    navController.navigateOnce(
-                                        StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
-                                    )
+                                    navController.openStory(card, subscriptionId)
                                 },
                                 onOpenSubscription = navController::openSubscription,
                                 onOpenSubscriptions = navController::openSubscriptions,
@@ -363,20 +354,7 @@ fun AppRoot(
                         // Shortcuts and the widget land through the same navigation host, on existing routes only.
                         LaunchedEffect(launchToOpen) {
                             launchToOpen?.let { target ->
-                                // A shortcut leaves Settings behind, or the tab it lands on would bring it back on top.
-                                navController.popBackStack<SettingsRoute>(inclusive = true)
-                                when (target) {
-                                    LaunchTarget.Search -> {
-                                        navController.navigateTopLevel(FeedRoute)
-                                        searchRequested = true
-                                    }
-                                    LaunchTarget.Subscriptions -> navController.navigateTopLevel(SubscriptionsRoute)
-                                    LaunchTarget.NewSubscription -> {
-                                        navController.navigateTopLevel(SubscriptionsRoute)
-                                        navController.navigateOnce(SubscriptionEditorRoute())
-                                    }
-                                    is LaunchTarget.Story -> navController.navigateOnce(StoryRoute(activityKey = target.activityKey))
-                                }
+                                navController.openLaunch(target) { searchRequested = true }
                                 shell.onLaunchHandled(target)
                             }
                         }
@@ -458,14 +436,5 @@ private fun RefreshingShield() {
             ShieldDeflect(compact = true, description = null)
             Text(description, style = MaterialTheme.typography.labelLarge)
         }
-    }
-}
-
-/** Standard bottom-nav behaviour: one copy of each tab, state kept when switching away and back. */
-private fun NavHostController.navigateTopLevel(route: Any) {
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
     }
 }

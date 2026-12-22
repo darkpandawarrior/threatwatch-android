@@ -2,6 +2,7 @@ package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
 import io.github.darkpandawarrior.threatwatch.core.designsystem.navigation.navigateOnce
 import androidx.compose.animation.SharedTransitionScope
+import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -24,8 +25,8 @@ fun NavGraphBuilder.subscriptionsGraph(
 ) {
     composable<SubscriptionsRoute> {
         SubscriptionsDestination(
-            onOpen = { id -> navController.navigateOnce(SubscriptionDetailRoute(id)) },
-            onCreate = { navController.navigateOnce(SubscriptionEditorRoute()) },
+            onOpen = navController::openListed,
+            onCreate = navController::openNewSubscription,
             scopes = SharedScopes(sharedTransition, this),
         )
     }
@@ -51,3 +52,8 @@ fun NavGraphBuilder.subscriptionsGraph(
         )
     }
 }
+
+/** The list's own two moves, apart from the graph so they can be tested without its screens. */
+internal fun NavController.openListed(id: String) = navigateOnce(SubscriptionDetailRoute(id))
+
+internal fun NavController.openNewSubscription() = navigateOnce(SubscriptionEditorRoute())

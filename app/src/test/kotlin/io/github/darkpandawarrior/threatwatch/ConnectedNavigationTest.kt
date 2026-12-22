@@ -22,9 +22,12 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.decodeWatchSee
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.feature.alerts.AlertsRoute
 import io.github.darkpandawarrior.threatwatch.feature.feed.FilteredFeedRoute
+import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
+import io.github.darkpandawarrior.threatwatch.launch.LaunchTarget
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionDetailRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionEditorRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionsRoute
@@ -35,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -58,6 +62,7 @@ class ConnectedNavigationTest {
         Robolectric.buildActivity(ComponentActivity::class.java).setup().get().setContent {
             nav = rememberNavController()
             NavHost(nav, startDestination = TestHome) {
+                composable<StoryRoute> {}
                 composable<TestHome> {}
                 composable<TestStory> {}
                 composable<AlertsRoute> {}
@@ -264,4 +269,46 @@ class ConnectedNavigationTest {
     }
 
     private class Holder(val handle: SavedStateHandle) : androidx.lifecycle.ViewModel()
+
+    private val card = StoryCard("k1", "Title", "", Instant.parse("2026-12-22T12:00:00Z"), "Ransomware", 0)
+
+    @Test
+    fun `a double tap on a match opens its story once`() {
+        twice { openStory(card, subscriptionId = "s1") }
+
+        assertEquals(1, depth())
+    }
+
+    @Test
+    fun `a double tap on an alerted story opens it once, over an alert`() {
+        go { openAlert(AlertTarget("s1", "w1")) }
+        twice { openStory(card, subscriptionId = "s1") }
+
+        assertEquals(2, depth())
+    }
+
+    @Test
+    fun `a widget link tapped twice opens its story once`() {
+        go { nav.openLaunch(LaunchTarget.Story("k1")) {} }
+        go { nav.openLaunch(LaunchTarget.Story("k1")) {} }
+
+        assertEquals(1, depth())
+    }
+
+    @Test
+    fun `the new subscription shortcut used twice leaves one editor over the list`() {
+        go { nav.openLaunch(LaunchTarget.NewSubscription) {} }
+        go { nav.openLaunch(LaunchTarget.NewSubscription) {} }
+
+        assertOn<SubscriptionEditorRoute>()
+        assertEquals(2, depth())
+    }
+
+    @Test
+    fun `the same alert twice over a draft is shown once`() {
+        go { navigate(SubscriptionEditorRoute()) }
+        twice { openAlert(AlertTarget("s1", "w1")) }
+
+        assertEquals(2, depth())
+    }
 }

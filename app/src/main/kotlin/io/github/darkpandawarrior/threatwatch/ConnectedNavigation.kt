@@ -21,7 +21,6 @@ import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedViewModel
 import io.github.darkpandawarrior.threatwatch.feature.feed.FilteredFeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FilteredFeedRoute
-import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionDetailRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionEditorRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionsRoute
@@ -101,9 +100,7 @@ internal fun NavGraphBuilder.filteredFeedGraph(
         FilteredFeedDestination(
             viewModel = feed,
             onBack = { navController.navigateUp() },
-            onOpenStory = { card ->
-                navController.navigateOnce(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
-            },
+            onOpenStory = { card -> navController.openStory(card) },
             onWatch = navController::openWatch,
             // Opened from the editor, the reader is already making a subscription.
             showWatch = rememberSaveable {
