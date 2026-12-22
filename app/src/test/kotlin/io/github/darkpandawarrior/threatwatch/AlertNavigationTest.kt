@@ -15,6 +15,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.feature.alerts.AlertsRoute
 import io.github.darkpandawarrior.threatwatch.feature.alerts.AlertsViewModel
+import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionEditorRoute
 import kotlinx.serialization.Serializable
 import org.junit.Before
 import org.junit.Rule
@@ -54,6 +55,7 @@ class AlertNavigationTest {
             NavHost(nav, startDestination = TestHome) {
                 composable<TestHome> {}
                 composable<TestStory> {}
+                composable<SubscriptionEditorRoute> {}
                 composable<AlertsRoute> {
                     shown = viewModel { AlertsViewModel(repository, createSavedStateHandle()) }.windowId
                 }
@@ -83,6 +85,19 @@ class AlertNavigationTest {
         assertEquals("s1" to "w2", repository.windowCalls.last())
         back()
         assertTrue(nav.currentDestination!!.hasRoute<TestHome>(), "one alerts entry, not a pile of them")
+    }
+
+    @Test
+    fun `an alert tapped while a draft is open leaves the draft behind it`() {
+        tap(first)
+        rule.runOnUiThread { nav.navigate(SubscriptionEditorRoute()) }
+        rule.waitForIdle()
+
+        tap(second)
+
+        assertEquals("w2", shown)
+        back()
+        assertTrue(nav.currentDestination!!.hasRoute<SubscriptionEditorRoute>(), "the draft is one Back away")
     }
 
     @Test

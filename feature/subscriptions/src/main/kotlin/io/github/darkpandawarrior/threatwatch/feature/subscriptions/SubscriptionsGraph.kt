@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 
 /**
@@ -17,6 +18,8 @@ fun NavGraphBuilder.subscriptionsGraph(
     navController: NavHostController,
     sharedTransition: SharedTransitionScope,
     onOpenStory: (subscriptionId: String, story: StoryCard) -> Unit,
+    onOpenFiltered: (FeedFilters) -> Unit = {},
+    onOpenSubscriptions: () -> Unit = { navController.navigateUp() },
 ) {
     composable<SubscriptionsRoute> {
         SubscriptionsDestination(
@@ -29,6 +32,10 @@ fun NavGraphBuilder.subscriptionsGraph(
         SubscriptionEditorDestination(
             onClose = { navController.navigateUp() },
             scopes = SharedScopes(sharedTransition, this),
+            onOpenFiltered = onOpenFiltered,
+            onCreated = { id ->
+                navController.navigate(SubscriptionDetailRoute(id)) { popUpTo<SubscriptionEditorRoute> { inclusive = true } }
+            },
         )
     }
     composable<SubscriptionDetailRoute> {
@@ -37,6 +44,8 @@ fun NavGraphBuilder.subscriptionsGraph(
             onEdit = { id -> navController.navigate(SubscriptionEditorRoute(id)) },
             onOpenStory = onOpenStory,
             scopes = SharedScopes(sharedTransition, this),
+            onOpenFiltered = onOpenFiltered,
+            onOpenSubscriptions = onOpenSubscriptions,
         )
     }
 }

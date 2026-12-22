@@ -77,6 +77,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessag
 import io.github.darkpandawarrior.threatwatch.core.domain.CadenceField
 import io.github.darkpandawarrior.threatwatch.core.domain.DraftError
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import kotlinx.coroutines.flow.StateFlow
@@ -89,6 +90,8 @@ fun SubscriptionEditorDestination(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    onOpenFiltered: (FeedFilters) -> Unit = {},
+    onCreated: (String) -> Unit = { onClose() },
     viewModel: SubscriptionEditorViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()

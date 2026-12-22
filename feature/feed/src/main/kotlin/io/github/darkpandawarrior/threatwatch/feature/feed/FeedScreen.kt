@@ -121,6 +121,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStat
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard as StoryCardModel
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
 import kotlinx.coroutines.flow.dropWhile
@@ -142,6 +143,7 @@ fun FeedDestination(
     onOpenSettings: (() -> Unit)? = null,
     searchRequested: Boolean = false,
     onSearchRequestHandled: () -> Unit = {},
+    onWatch: (Watch) -> Unit = {},
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()

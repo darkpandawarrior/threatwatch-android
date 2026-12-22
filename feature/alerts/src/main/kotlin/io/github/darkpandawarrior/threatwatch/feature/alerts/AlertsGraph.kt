@@ -11,8 +11,16 @@ fun NavGraphBuilder.alertsGraph(
     sharedTransition: SharedTransitionScope,
     onBack: () -> Unit,
     onOpenStory: (subscriptionId: String, story: StoryCard) -> Unit,
+    onOpenSubscription: (String) -> Unit = {},
+    onOpenSubscriptions: () -> Unit = {},
 ) {
     composable<AlertsRoute> {
-        AlertsDestination(onBack = onBack, onOpenStory = onOpenStory, scopes = SharedScopes(sharedTransition, this))
+        AlertsDestination(
+            onBack = onBack,
+            onOpenStory = onOpenStory,
+            scopes = SharedScopes(sharedTransition, this),
+            onOpenSubscription = onOpenSubscription,
+            onOpenSubscriptions = onOpenSubscriptions,
+        )
     }
 }

@@ -84,6 +84,8 @@ fun AlertsDestination(
     onOpenStory: (subscriptionId: String, story: StoryCard) -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    onOpenSubscription: (String) -> Unit = {},
+    onOpenSubscriptions: () -> Unit = {},
     viewModel: AlertsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()

@@ -94,6 +94,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyTitl
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShushCamera
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.security.ExternalLinks
 import io.github.darkpandawarrior.threatwatch.core.security.SecureWindow
@@ -103,6 +104,8 @@ fun StoryDetailDestination(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    onOpenFiltered: (FeedFilters) -> Unit = {},
+    onOpenSubscription: (String) -> Unit = {},
     viewModel: StoryDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -136,6 +139,7 @@ fun StoryDetailPane(
     activityKey: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenFiltered: (FeedFilters) -> Unit = {},
 ) {
     val owner = checkNotNull(LocalViewModelStoreOwner.current) { "no ViewModelStoreOwner" }
     val base = (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras ?: CreationExtras.Empty
@@ -145,7 +149,7 @@ fun StoryDetailPane(
     val activity = generateSequence(LocalContext.current) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().first()
     val viewModel: StoryDetailViewModel =
         viewModel(owner, key = "story-pane-$activityKey", factory = activity.defaultViewModelProviderFactory, extras = extras)
-    StoryDetailDestination(onBack = onBack, modifier = modifier, viewModel = viewModel)
+    StoryDetailDestination(onBack = onBack, modifier = modifier, onOpenFiltered = onOpenFiltered, viewModel = viewModel)
 }
 
 @Composable

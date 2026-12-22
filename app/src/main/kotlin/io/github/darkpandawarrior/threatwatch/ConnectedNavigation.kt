@@ -1,0 +1,58 @@
+package io.github.darkpandawarrior.threatwatch
+
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.encode
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
+import io.github.darkpandawarrior.threatwatch.feature.feed.FilteredFeedDestination
+import io.github.darkpandawarrior.threatwatch.feature.feed.FilteredFeedRoute
+import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
+import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionDetailRoute
+import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionEditorRoute
+import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionsRoute
+
+// The moves from one feature's screen to another's. Features only ask; the routes are joined here.
+
+/** Goes to [route], or back to it when it is the screen directly below, so two screens cannot pile up in a loop. */
+private inline fun <reified T : Any> NavController.navigateOrReturn(route: T) {
+    val below = previousBackStackEntry
+    if (below != null && below.destination.hasRoute<T>() && below.toRoute<T>() == route) {
+        popBackStack()
+    } else {
+        navigate(route)
+    }
+}
+
+internal fun NavController.openFiltered(filters: FeedFilters) = navigateOrReturn(FilteredFeedRoute(FeedFiltersCodec.encode(filters)))
+
+internal fun NavController.openSubscription(id: String) = navigateOrReturn(SubscriptionDetailRoute(id))
+
+/** Opens the editor filled in from a list. Nothing is saved until the user saves it. */
+internal fun NavController.openWatch(watch: Watch) {
+    val seed = watch.seed ?: return
+    navigate(SubscriptionEditorRoute(prefill = seed.encode(), leftOut = watch.leftOut.map { it.name }))
+}
+
+/** The subscriptions list itself, not whatever the tab was last showing. */
+internal fun NavController.openSubscriptions() {
+    if (popBackStack<SubscriptionsRoute>(inclusive = false)) return
+    navigate(SubscriptionsRoute) { popUpTo(graph.findStartDestination().id) }
+}
+
+internal fun NavGraphBuilder.filteredFeedGraph(navController: NavController) {
+    composable<FilteredFeedRoute> {
+        FilteredFeedDestination(
+            onBack = { navController.navigateUp() },
+            onOpenStory = { card ->
+                navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
+            },
+            onWatch = navController::openWatch,
+        )
+    }
+}

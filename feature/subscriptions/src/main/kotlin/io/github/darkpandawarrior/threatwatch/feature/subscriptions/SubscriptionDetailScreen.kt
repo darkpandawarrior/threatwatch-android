@@ -69,6 +69,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessag
 import io.github.darkpandawarrior.threatwatch.core.domain.CadenceFormatter
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
@@ -83,6 +84,8 @@ fun SubscriptionDetailDestination(
     onOpenStory: (subscriptionId: String, story: StoryCard) -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    onOpenFiltered: (FeedFilters) -> Unit = {},
+    onOpenSubscriptions: () -> Unit = onBack,
     viewModel: SubscriptionDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()

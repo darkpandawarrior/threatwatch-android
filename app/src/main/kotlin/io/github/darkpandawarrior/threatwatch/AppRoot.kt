@@ -229,9 +229,10 @@ fun AppRoot(
                                             searchRequested = searchRequested,
                                             onSearchRequestHandled = onSearchHandled,
                                             onOpenStory = { card -> select(card.activityKey) },
+                                            onWatch = navController::openWatch,
                                         )
                                     },
-                                    detail = { key, back -> StoryDetailPane(activityKey = key, onBack = back) },
+                                    detail = { key, back -> StoryDetailPane(activityKey = key, onBack = back, onOpenFiltered = navController::openFiltered) },
                                     placeholder = {
                                         EmptyState(
                                             title = stringResource(R.string.pane_pick_title),
@@ -250,12 +251,19 @@ fun AppRoot(
                                     },
                                     // Remembered: a new holder each time would recompose every card that takes it.
                                     scopes = remember(sharedTransition, this) { SharedScopes(sharedTransition, this) },
+                                    onWatch = navController::openWatch,
                                 )
                             }
                         }
                         composable<StoryRoute> {
-                            StoryDetailDestination(onBack = navController::navigateUp, scopes = SharedScopes(sharedTransition, this))
+                            StoryDetailDestination(
+                                onBack = navController::navigateUp,
+                                scopes = SharedScopes(sharedTransition, this),
+                                onOpenFiltered = navController::openFiltered,
+                                onOpenSubscription = navController::openSubscription,
+                            )
                         }
+                        filteredFeedGraph(navController)
                         subscriptionsGraph(
                             navController = navController,
                             sharedTransition = sharedTransition,
@@ -264,6 +272,8 @@ fun AppRoot(
                                     StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
                                 )
                             },
+                            onOpenFiltered = navController::openFiltered,
+                            onOpenSubscriptions = navController::openSubscriptions,
                         )
                         alertsGraph(
                             sharedTransition = sharedTransition,
@@ -273,6 +283,8 @@ fun AppRoot(
                                     StoryRoute(activityKey = card.activityKey, subscriptionId = subscriptionId, title = card.title, section = card.sectionLabel),
                                 )
                             },
+                            onOpenSubscription = navController::openSubscription,
+                            onOpenSubscriptions = navController::openSubscriptions,
                         )
                         if (BuildConfig.DEBUG) {
                             composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
