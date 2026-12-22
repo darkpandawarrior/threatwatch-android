@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/** The dark palette, designed first: a near-black blue-grey canvas, cyan primary, amber secondary, indigo tertiary. */
+/** The dark palette, designed first: a near-black blue-grey canvas, cyan primary and selection, amber secondary, indigo tertiary. */
 internal val ThreatDarkColors: ColorScheme =
     darkColorScheme(
         primary = Color(0xFF5CE1E6),
@@ -15,8 +15,9 @@ internal val ThreatDarkColors: ColorScheme =
         inversePrimary = Color(0xFF006874),
         secondary = Color(0xFFFFB454),
         onSecondary = Color(0xFF3E2600),
-        secondaryContainer = Color(0xFF5A3A00),
-        onSecondaryContainer = Color(0xFFFFDDB0),
+        // Material's selected fill, so it is the primary one: amber means "not current".
+        secondaryContainer = Color(0xFF0B4A52),
+        onSecondaryContainer = Color(0xFFBFF4FA),
         tertiary = Color(0xFF9FA8FF),
         onTertiary = Color(0xFF14196B),
         tertiaryContainer = Color(0xFF2D3470),
@@ -56,8 +57,8 @@ internal val ThreatLightColors: ColorScheme =
         inversePrimary = Color(0xFF5CE1E6),
         secondary = Color(0xFF8A5100),
         onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFFFDDB6),
-        onSecondaryContainer = Color(0xFF2B1700),
+        secondaryContainer = Color(0xFFA8EEF6),
+        onSecondaryContainer = Color(0xFF001F24),
         tertiary = Color(0xFF4B55B5),
         onTertiary = Color(0xFFFFFFFF),
         tertiaryContainer = Color(0xFFDFE0FF),

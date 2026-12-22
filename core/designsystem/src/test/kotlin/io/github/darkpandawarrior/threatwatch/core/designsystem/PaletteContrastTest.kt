@@ -42,6 +42,18 @@ class PaletteContrastTest {
     }
 
     @Test
+    fun `selected is the primary fill and never the warning colour`() {
+        listOf(ThreatDarkColors to DarkSemanticColors, ThreatLightColors to LightSemanticColors).forEach { (scheme, semantic) ->
+            // Material fills the selected tab, chip and segment with the secondary container.
+            assertEquals(scheme.primaryContainer, scheme.secondaryContainer)
+            assertEquals(scheme.onPrimaryContainer, scheme.onSecondaryContainer)
+            assertTrue(contrast(scheme.onSecondaryContainer, scheme.secondaryContainer) >= 4.5)
+            // Offline and not-current banners keep amber.
+            assertEquals(scheme.secondary, semantic.warning)
+        }
+    }
+
+    @Test
     fun `warning danger and ransomware read on their own theme surface`() {
         listOf(
             Triple(DarkSemanticColors, ThreatDarkColors.surface, "dark"),
