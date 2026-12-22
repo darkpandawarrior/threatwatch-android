@@ -2,8 +2,8 @@
 
 A ten minute tour, then each requirement with its files and proof.
 
-The status column uses four words. Done: on main, and the Proof column names a test, command or file you can check. Built:
-on main, but no test checks the behaviour on screen. Partial: some of it exists, and the row says what is missing. TODO:
+The status column uses four words. Done: in the code, and the Proof column names a test, command or file you can check. Built:
+in the code, but no test checks the behaviour on screen. Partial: some of it exists, and the row says what is missing. TODO:
 not done yet.
 
 ## The ten minute tour
@@ -16,8 +16,9 @@ not done yet.
    - `feature/feed/.../FeedViewModel.kt` (search pipeline), test `FeedViewModelTest`.
    - `core/data/.../subscription/PauseCoordinator.kt`, test `PauseCoordinatorTest`.
    - `core/domain/.../SubscriptionPatch.kt`, test `DiffTest`.
-3. **Minute 4 to 6, run it.** `./gradlew installFakeDebug`, open the app, scroll the feed (80 stories, four pages), search,
-   open a story, go to Subscriptions, pause a subscription several times quickly, swipe a row away and undo.
+3. **Minute 4 to 6, run it.** `./gradlew installFakeDebug`, open the app, watch the status line, scroll the feed (80
+   seeded stories), search, open a story and tap a name, open Radar, go to Subscriptions, pause a subscription several
+   times quickly, swipe a row away and undo. Stay on the feed for a minute or two and a new story arrives, or publish one from Debug, Tools.
 4. **Minute 6 to 8, security.** Read [../SECURITY.md](../SECURITY.md) and `app/src/test/.../ManifestPolicyTest.kt`.
 5. **Minute 8 to 10, decisions.** Skim [../DECISIONS.md](../DECISIONS.md) and [../API_NOTES.md](../API_NOTES.md).
 
@@ -26,7 +27,7 @@ Run the tests: `./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:mod
 ## Requirement to file and test
 
 Paths are shortened: `core/network/...` stands for `core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/...`
-and tests are under `src/test` in the same module. The ids are my own numbering (C constraints,
+and tests are under `src/test` in the same module (a few `:app` tests are under `src/testFake`). The ids group the rows (C constraints,
 A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X experience, Sub submission).
 
 ### Constraints
@@ -57,20 +58,20 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 
 | # | Requirement | Where | Proof | Status |
 |---|---|---|---|---|
-| S1 | Feed cards, paged on scroll | `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `feature/feed/.../FeedScreen.kt` | `FeedPagingSourceTest`, `FeedRemoteMediatorTest` | Done |
+| S1 | Feed cards, paged on scroll | `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `feature/feed/.../FeedScreen.kt` | `FeedPagingSourceTest` (stops before offset 10000), `FeedRemoteMediatorTest` | Done |
 | S2 | Filter by section | `FeedViewModel.kt` | `FeedViewModelTest` | Done |
 | S3 | Debounced search, older never replaces newer | `FeedViewModel.kt` | `FeedViewModelTest` (one request per burst, slow old query is dropped) | Done |
 | S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; no test drives the pull gesture | Built |
 | S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest` | Done |
-| S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest` | Done |
+| S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest`, `DueRunCheckTest` (a passed next run is read again) | Done |
 | S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest` | Done |
-| S8 | Delete with undo | `feature/subscriptions/.../SwipeDeleteBox.kt`, `SubscriptionsViewModel.kt` | `SubscriptionsViewModelTest` (virtual time) | Done |
-| S9 | Create and edit: name, filters, cadence, timezone, categories from filter-options | `SubscriptionEditorViewModel.kt`, `SubscriptionEditorScreen.kt` | `SubscriptionEditorViewModelTest` | Done |
+| S8 | Delete with undo | `feature/subscriptions/.../SwipeDeleteBox.kt`, `SubscriptionsViewModel.kt` | `SubscriptionsViewModelTest` (virtual time), `UndoTimeoutTest` (accessibility timeout) | Done |
+| S9 | Create and edit: name, filters, cadence, timezone, categories from filter-options | `SubscriptionEditorViewModel.kt`, `SubscriptionEditorScreen.kt` | `SubscriptionEditorViewModelTest`, `EditorScreenTest` | Done |
 | S10 | Cadence fields follow the rules, only valid combinations | `core/model/.../Cadence.kt`, `core/domain/.../SubscriptionDraft.kt`, `CadenceEditor.kt` | `CadenceTest`, `SubscriptionDraftTest`, `EditorPureTest` | Done |
 | S11 | PATCH carries only what changed | `core/domain/.../SubscriptionPatch.kt`, `core/data/.../subscription/SubscriptionWire.kt` | `DiffTest`, `SubscriptionWireTest` | Done |
 | S12 | Form survives rotation and process death | `feature/subscriptions/.../EditorDraft.kt` (JSON in `SavedStateHandle`) | `SubscriptionEditorViewModelTest` | Done at ViewModel level; no on device kill test recorded |
-| S13 | Detail loads both in parallel, partial failure documented | `DetailState.kt` (`reduceDetail`), `SubscriptionDetailViewModel.kt` | `SubscriptionDetailViewModelTest` (both failure cases) | Done |
-| S14 | Tap a match opens it | `MatchRow.kt`, `feature/story/.../StoryRoute.kt` | `StoryDetailViewModelTest` | Built |
+| S13 | Detail loads both in parallel, partial failure documented | `DetailState.kt` (`reduceDetail`), `SubscriptionDetailViewModel.kt` | `SubscriptionDetailViewModelTest` (both failure cases), `MatchesAppendTest` (later pages) | Done |
+| S14 | Tap a match opens it | `SubscriptionDetailScreen.kt` (`StoryRow`), `feature/story/.../StoryRoute.kt` | `StoryDetailViewModelTest` | Built |
 
 ### Push and debug
 
@@ -79,9 +80,9 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | P1 | Register FCM token on first launch and on change | `core/data/.../device/DeviceRegistrar.kt`, `DeviceWorkers.kt`, `PushTokenStore.kt` | `DeviceRegistrarTest`, `DeviceRunnerTest`, `PushTokenStoreTest` | Done; `app/.../push/ThreatWatchMessagingService.kt` calls it on a new token |
 | P2 | Registration survives teardown | `DeviceWorkers.kt` (unique WorkManager work) | `DeviceRunnerTest` | Done; Hilt WorkManager is wired in the application class |
 | P3 | Token before sign in registers once signed in | `DeviceRegistrar.kt` | `DeviceRegistrarTest` | Done |
-| P4 | Android 13 permission, including denial | `core/designsystem/.../permission/NotificationPermissionState.kt`, `OnboardingScreen.kt` (page three) | `NotificationPermissionStateTest`, `OnboardingScreenTest` (allow, denied and granted paths) | Done; denial never blocks the intro |
+| P4 | Android 13 permission, including denial | `core/designsystem/.../permission/NotificationPermissionState.kt`, `OnboardingScreen.kt` | `NotificationPermissionStateTest`, `OnboardingScreenTest` (allow, denied and granted paths) | Done; denial never blocks the intro |
 | P5 | Notification channels | `core/data/.../push/NotificationChannelManager.kt` | `PushPolicyTest` keeps the manifest default channel equal to the one created | Done |
-| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest` | Done; a real FCM data message sent to the emulator with the process killed posted the notification, and its tap opened the 3 seeded stories. Not tried on a physical phone |
+| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest` | Done; data and notification messages sent to a closed app on a phone opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
 | D1 | Debug: latency, force 401, 500, timeout | `feature/debug/.../DebugScreen.kt`, `BackendControls.kt` | `DebugViewModelTest` | Done |
 | D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugViewModelTest` | Done |
 | D3 | Debug: force test crash | `DebugViewModel.crashNow()`, asks for confirmation first | `DebugViewModelTest`; a fatal and a non-fatal arrived in the Crashlytics console | Done |
@@ -90,12 +91,12 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 
 | # | Requirement | Where | Proof | Status |
 |---|---|---|---|---|
-| E1 | UI, domain, data separation | module graph | [ARCHITECTURE.md](ARCHITECTURE.md); feed, story, subscriptions and alerts have no dependency on `:core:data` or `:core:network` (the debug console does) | Done |
+| E1 | UI, domain, data separation | module graph | `ModuleBoundaryTest`; only the debug feature depends on `:core:data` and `:core:network` | Done |
 | E2 | Dependency injection | Hilt, `threatwatch.hilt` plugin, `*Module.kt` files | build | Done |
-| E3 | Coroutines and Flow, lifecycle aware collection | feature screens | `collectAsStateWithLifecycle` is used in 12 files; no `collectAsState()` call exists | Done |
-| E4 | Crashlytics beyond default | `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt` | `CrashReportKeysTest`, `AllowListedErrorReporterTest`; `FirebaseCrashSink` is in `app/`, mapping upload in `AndroidApplicationFirebaseConventionPlugin.kt` | Done; the console received a non-fatal and a fatal, also from an R8 build with the mapping uploaded |
+| E3 | Coroutines and Flow, lifecycle aware collection | feature screens | `collectAsStateWithLifecycle` is used in 16 source files; the one `collectAsState` call is in the home screen widget, which has no lifecycle | Done |
+| E4 | Crashlytics beyond default | `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt` | `CrashReportKeysTest`, `AllowListedErrorReporterTest`; `FirebaseCrashSink` is in `app/`, mapping upload in `AndroidApplicationFirebaseConventionPlugin.kt` | Done; see [the R8 steps](#an-r8-crash-report-with-readable-names) |
 | E5 | Unit tests for ViewModels and data incl. refresh, search, pause | see S and A rows | the test names above | Done |
-| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 posture; I launched the release build on the emulator, and an R8 build reported to Crashlytics | Done |
+| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 December 2026, the latest of them `14c9d21` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; the final build was built with R8 that day and has not been run on a phone |
 
 ### Optional
 
@@ -103,21 +104,55 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 |---|---|---|---|---|
 | O1 | Type ahead for other filters | `SubscriptionEditorViewModel.kt` | `SubscriptionEditorViewModelTest` | Done |
 | O2 | Offline feed cache | `core/database/*`, `core/data/.../FeedRemoteMediator.kt` | `FeedRemoteMediatorTest`, `FeedDaoTest`, `NewsRepositoryCacheTest` | Done |
-| O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; the sign out button is on the debug console |
+| O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; a registration that outlasts sign out is revoked after it lands, unless the process dies first. The sign out button is on the debug console |
 | O4 | Multi module | `settings.gradle.kts`, `build-logic/` | the graph | Done |
-| O5 | Compose UI tests | `feature/*/src/test`, `core/uitest` | Robolectric semantics tests and Roborazzi screenshots (light, dark, dark at 2x font) for the feed, story, subscriptions, editor, detail, onboarding, settings and the component and scene galleries | Done |
-| O6 | CI workflow | `.github/workflows/ci.yml` | runs `assembleDebug` and the unit tests, uploads the debug APK; no R8 build or screenshot check in CI | Partial |
+| O5 | Compose UI tests | `feature/*/src/test`, `core/uitest` | Robolectric semantics tests and Roborazzi screenshots (light, dark, dark at 2x font) | Done |
+| O6 | CI workflow | `.github/workflows/ci.yml` | runs `assembleDebug`, the unit tests, `:app:lintFakeDebug` and `:app:assembleFakeRelease`, and uploads the debug APK; no screenshot check | Built; it has not run on GitHub yet |
 
 ### Experience and submission
 
 | # | Requirement | Where | Proof | Status |
 |---|---|---|---|---|
-| X1 | Motion and aliveness, reduced motion respected | `core/designsystem/.../motion/*`, `sketch/*` | `PaletteContrastTest`, `PoseTest`, `TimelineTest`, `RoughGeneratorTest`; motion itself is checked by eye | Built |
-| X2 | Onboarding, per screen help, manual | `onboarding/OnboardingScreen.kt`, `settings/SettingsScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest`; the manual has recordings for most flows | Done |
-| Sub1 | Public repo with full history, no company name | repo | `git log` | Done |
+| X1 | Motion, reduced motion respected | `core/designsystem/.../live/MotionClock.kt`, `WatchDial.kt`, `sketch/*` | `MotionClockTest`, `WatchGuardTest`, `PoseTest`; how it looks is checked by eye | Built |
+| X2 | Intro, help, manual | `onboarding/OnboardingScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest` | Done; help is on the story, subscription and debug screens |
+| X3 | Feed checks for new stories and says how current it is | `core/data/.../live/LiveFeedCheck.kt`, `feature/feed/.../HeroStatus.kt` | `LiveFeedCheckTest`, `HeroStatusTest`, `FeedLiveTest` | Done |
+| X4 | Radar | `core/domain/.../insight/Standout.kt`, `feature/insights` | `StandoutTest`, `RadarViewModelTest` | Done |
+| X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; not tried on a phone |
+| X6 | Widget keeps restricted headlines off the home screen | `app/.../widget/WidgetStories.kt`, `WidgetRows.kt`, `NewsRepositoryImpl.widgetHead` | `NewsRepositoryCacheTest`, `WidgetStoriesTest`, `WidgetRowsTest` | Done; not tried on a phone |
+| X7 | Usable with the phone on its side | `app/.../AppRoot.kt` (navigation rail) | `ShortWindowTest` | Done in tests; not tried on a phone |
+| Sub1 | Public repo with full history | repo | `git log` | TODO until published |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
-| Sub3 | Debug APK on a GitHub release or under `/apk` | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | Done |
-| Sub4 | Recording of a push with the app not running | README link | the recording | Done |
+| Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | TODO until published |
+| Sub4 | Recording of a push with the app not running | the release | the recording | TODO until published |
+
+## An R8 crash report with readable names
+
+The "Force crash" button is only in debug builds, and debug builds are not minified. For a minified build that has the
+button, change the two `BuildConfig.DEBUG` conditions in `app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt`
+locally, then undo it afterwards.
+
+1. Open the tab and its route in release:
+
+   ```
+   sed -i.bak 's/if (BuildConfig.DEBUG)/if (true)/' app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt
+   ```
+
+2. Build, upload the mapping file and install (uninstall an earlier debug install first if adb refuses):
+
+   ```
+   ./gradlew :app:installFakeRelease -Pthreatwatch.uploadMapping=true
+   ```
+
+3. Open the app, then Debug, Tools, "Force crash", "Crash". Open the app again so the report is sent.
+4. In the Firebase console, project `threatwatch-sp26`, open Crashlytics. The issue is a `DebugCrashException`,
+   "Intentional test crash from the debug screen". With the mapping applied the stack names `DebugViewModel` and
+   `crashNow`. It can take a few minutes to appear.
+5. Restore the file: `mv app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt.bak app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt`
+
+Without the console, the same mapping is at `app/build/outputs/mapping/fakeRelease/mapping.txt`; R8's `retrace` tool
+applies it to a trace copied from `adb logcat`. These steps were written from the build files and have not been run in
+this exact form. The exception classes keep their names even without the mapping (`app/proguard-rules.pro`), because R8
+can merge small classes and a mapping cannot undo that.
 
 ## Running the fake backend demos
 
@@ -130,5 +165,6 @@ The controls sit behind an interface, `BackendControls`. In a debug build they a
 | 401 and refresh | "Expire token now", or failure mode 401 | the next request gets a real 401, the refresh runs (about 1 s), the request succeeds, and the user sees nothing |
 | 500 | failure mode 500, Next request | an error state with a retry button; retry succeeds because the failure has reset |
 | Timeout | failure mode Timeout | the read timeout is 10 s, then an error with retry |
-| Offline | failure mode Offline | the fake closes the connection mid response; the feed shows the cached stories under an "Offline: showing stories from <time>" banner |
+| Offline | failure mode Offline | the fake closes the connection mid response; the feed shows the saved stories under an "Offline: showing stories from <time>" banner |
+| New story | "Publish a new story now" | the feed checks at once and the story slides in, or a button says one is waiting |
 | Pause failure | failure mode 500, Every request, then toggle pause | the switch flips, then shakes and goes back |
