@@ -28,10 +28,6 @@
         <item quantity="one">About %1$s for the %2$d story shown</item>
         <item quantity="other">About %1$s for the %2$d stories shown</item>
     </plurals>
-    <plurals name="alerts_timeline_description">
-        <item quantity="one">%1$d story published between %2$s</item>
-        <item quantity="other">%1$d stories published between %2$s</item>
-    </plurals>
     <string name="alerts_open_subscription">Open subscription</string>
     <string name="alerts_open_subscriptions">Open subscriptions</string>
     <string name="alerts_category_other">Other</string>
@@ -39,9 +35,4 @@
     <string name="alerts_empty_body">This window matched nothing that is still available.</string>
     <string name="alerts_gone_title">This alert is no longer available</string>
     <string name="alerts_gone_body">The subscription or the window was removed.</string>
-    <string name="alerts_help_title">Alert</string>
-    <string name="alerts_help_window_heading">The window</string>
-    <string name="alerts_help_window_body">A subscription checks for new stories on its schedule. This is one check: the time range it covered, shown in your time zone, and every story it found.</string>
-    <string name="alerts_help_cap_heading">Showing N of M</string>
-    <string name="alerts_help_cap_body">At most 200 stories are loaded for one alert. If a window matched more, the header says how many are shown.</string>
 </resources>

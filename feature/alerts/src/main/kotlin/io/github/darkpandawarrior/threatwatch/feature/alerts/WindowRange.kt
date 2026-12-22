@@ -41,21 +41,6 @@ fun formatWindowRange(
 }
 
 /**
- * Where a story sits on the window's timeline, 0..1, or null when it was published outside the window (a story
- * can be matched on a later edit). A zero-length window puts everything at the start.
- */
-fun timelinePosition(
-    start: Instant,
-    end: Instant,
-    publishedAt: Instant,
-): Float? {
-    if (publishedAt.isBefore(start) || publishedAt.isAfter(end)) return null
-    val span = Duration.between(start, end).toMillis()
-    if (span <= 0) return 0f
-    return (Duration.between(start, publishedAt).toMillis().toFloat() / span).coerceIn(0f, 1f)
-}
-
-/**
  * The name a person would say for a zone. Some devices (ICU with an ambiguous abbreviation, like IST) answer the short
  * form with a bare offset such as "GMT+05:30"; then the full name ("India Standard Time") reads better. The offset
  * [fallback] is what is left when the platform knows no name at all.

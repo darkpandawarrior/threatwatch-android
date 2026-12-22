@@ -1,8 +1,5 @@
 package io.github.darkpandawarrior.threatwatch.feature.alerts
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,22 +27,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,14 +46,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleHeader
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.AnimatedCounter
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.MotionTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AlarmBell
@@ -75,7 +62,6 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.alertTiming
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.readingTime
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
-import java.time.Instant
 import java.time.ZoneId
 
 /**
@@ -142,16 +128,6 @@ fun AlertsScreen(
                     )
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.alerts_back)) } },
-                actions = {
-                    HelpIconButton(
-                        title = stringResource(R.string.alerts_help_title),
-                        items =
-                            listOf(
-                                HelpItem(stringResource(R.string.alerts_help_window_heading), stringResource(R.string.alerts_help_window_body)),
-                                HelpItem(stringResource(R.string.alerts_help_cap_heading), stringResource(R.string.alerts_help_cap_body)),
-                            ),
-                    )
-                },
             )
         },
     ) { inner ->
@@ -262,8 +238,7 @@ private fun categoryName(label: String): String = label.ifBlank { stringResource
 
 /**
  * The bell and the count side by side (stacked at large text), then what the range was, how late the push went
- * out, how much there is to read, and the range as a timeline with a tick per story. Kept short so the first
- * story starts in the upper half of the screen.
+ * out and how much there is to read. Kept short so the first story starts in the upper half of the screen.
  */
 @Composable
 private fun AlertHeader(
@@ -305,8 +280,6 @@ private fun AlertHeader(
         reading?.let {
             Text(readingSentence(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        val ticks = loaded.matches.stories.mapNotNull { timelinePosition(window.start, window.end, it.publishedAt) }
-        WindowTimeline(ticks, pluralStringResource(R.plurals.alerts_timeline_description, ticks.size, ticks.size, range))
         TextButton(
             onClick = onOpenSubscription,
             modifier = Modifier.heightIn(min = 48.dp),
@@ -337,44 +310,11 @@ private fun AlertCount(loaded: AlertsState.Loaded) {
     }
 }
 
-/** A bar that fills left to right once on open; each tick appears as the fill passes it. Static (full) under reduced motion. */
-@Composable
-private fun WindowTimeline(
-    ticks: List<Float>,
-    description: String,
-) {
-    val reduced = LocalReducedMotion.current
-    val sweep = remember { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(reduced) {
-        if (reduced) sweep.snapTo(1f) else sweep.animateTo(1f, tween(MotionTokens.Duration.EXTRA_LONG4, easing = MotionTokens.Easing.EmphasizedDecelerate))
-    }
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
-    val fill = MaterialTheme.colorScheme.primary
-    val tick = MaterialTheme.colorScheme.error
-    Canvas(
-        Modifier.fillMaxWidth().height(TIMELINE_HEIGHT).clearAndSetSemantics { contentDescription = description },
-    ) {
-        val barH = 6.dp.toPx()
-        val y = size.height / 2f
-        val r = barH / 2f
-        drawLine(track, Offset(r, y), Offset(size.width - r, y), strokeWidth = barH, cap = StrokeCap.Round)
-        val progress = sweep.value.coerceIn(0f, 1f)
-        if (progress > 0f) drawLine(fill, Offset(r, y), Offset(r + (size.width - 2 * r) * progress, y), strokeWidth = barH, cap = StrokeCap.Round)
-        ticks.forEach { p ->
-            if (p <= progress) {
-                val x = r + (size.width - 2 * r) * p
-                drawLine(tick, Offset(x, y - 9.dp.toPx()), Offset(x, y + 9.dp.toPx()), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
-            }
-        }
-    }
-}
-
 @Composable
 private fun AlertsSkeleton() {
     Column(Modifier.fillMaxSize().padding(DesignTokens.Spacing.screen), verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
         SkeletonBlock(Modifier.fillMaxWidth().height(BELL_HEIGHT))
         SkeletonBlock(Modifier.fillMaxWidth().height(72.dp))
-        SkeletonBlock(Modifier.fillMaxWidth().height(TIMELINE_HEIGHT))
         repeat(3) { StoryCardSkeleton() }
     }
 }
@@ -385,5 +325,4 @@ private val gutter = Modifier.padding(horizontal = DesignTokens.Spacing.screen)
 private const val STACK_FONT_SCALE = 1.3f
 private val BELL_WIDTH = 160.dp
 private val BELL_HEIGHT = 56.dp
-private val TIMELINE_HEIGHT = 20.dp
 internal const val HEADER_TAG = "alert-header"
