@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
@@ -32,7 +33,7 @@ class SubscriptionsViewModelTest {
     private val controls = FakeSubscriptionControls()
     private val ticker = FakeMinuteTicker()
 
-    private fun viewModel() = SubscriptionsViewModel(repo, controls, ticker)
+    private fun viewModel(savedState: SavedStateHandle = SavedStateHandle()) = SubscriptionsViewModel(repo, controls, ticker, savedState)
 
     /** Puts the list on a pretend screen; the rows pass through the ViewModel on their way, which is how it learns their names. */
     private fun TestScope.show(vm: SubscriptionsViewModel): PagingCollector<Subscription> =
@@ -45,6 +46,47 @@ class SubscriptionsViewModelTest {
         runCurrent()
         return screen.keys
     }
+
+    // ---- filter and order --------------------------------------------------------------------------------
+
+    @Test
+    fun `the filter and the order survive process death`() =
+        runTest {
+            val saved = SavedStateHandle()
+            val first = viewModel(saved)
+            first.onFilter(SubscriptionFilter.Paused)
+            first.onOrder(SubscriptionOrder.Name)
+
+            val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) }))
+            runCurrent()
+            assertEquals(ListControls(SubscriptionFilter.Paused, SubscriptionOrder.Name), restored.listControls.value)
+        }
+
+    @Test
+    fun `rapid taps hold the position the row had before the first one`() =
+        runTest {
+            val vm = viewModel()
+            vm.onTogglePause("a", true)
+            vm.onTogglePause("a", false)
+            vm.onTogglePause("a", true)
+            runCurrent()
+            assertEquals(mapOf("a" to false), vm.listControls.value.held)
+            assertEquals(listOf("a" to true, "a" to false, "a" to true), controls.pauseCalls)
+        }
+
+    @Test
+    fun `choosing a filter or an order, or refreshing, lets held rows go`() =
+        runTest {
+            val vm = viewModel()
+            val releases = listOf({ vm.onFilter(SubscriptionFilter.Active) }, { vm.onOrder(SubscriptionOrder.Name) }, vm::onRefresh)
+            releases.forEach { release ->
+                vm.onTogglePause("a", true)
+                runCurrent()
+                release()
+                runCurrent()
+                assertTrue(vm.listControls.value.held.isEmpty())
+            }
+        }
 
     // ---- pause -------------------------------------------------------------------------------------------
 

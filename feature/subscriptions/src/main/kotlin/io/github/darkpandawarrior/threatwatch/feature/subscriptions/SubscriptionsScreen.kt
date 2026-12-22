@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
@@ -54,7 +56,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.paging.compose.itemKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
@@ -62,6 +63,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIt
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressivePullToRefreshIndicator
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.containerBounds
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
@@ -100,6 +102,7 @@ fun SubscriptionsDestination(
     val items = viewModel.subscriptions.collectAsLazyPagingItems()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val pauseStates by viewModel.pauseStates.collectAsStateWithLifecycle()
+    val listControls by viewModel.listControls.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -152,6 +155,10 @@ fun SubscriptionsDestination(
         onDelete = viewModel::onDelete,
         modifier = modifier,
         scopes = scopes,
+        controls = listControls,
+        onFilter = viewModel::onFilter,
+        onOrder = viewModel::onOrder,
+        onRefresh = viewModel::onRefresh,
     )
 }
 
@@ -169,7 +176,12 @@ fun SubscriptionsScreen(
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
+    controls: ListControls = ListControls(),
+    onFilter: (SubscriptionFilter) -> Unit = {},
+    onOrder: (SubscriptionOrder) -> Unit = {},
+    onRefresh: () -> Unit = {},
 ) {
+    LoadEveryPage(items)
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -184,6 +196,7 @@ fun SubscriptionsScreen(
                                 HelpItem(stringResource(R.string.subs_help_what_heading), stringResource(R.string.subs_help_what_body)),
                                 HelpItem(stringResource(R.string.subs_help_pause_heading), stringResource(R.string.subs_help_pause_body)),
                                 HelpItem(stringResource(R.string.subs_help_delete_heading), stringResource(R.string.subs_help_delete_body)),
+                                HelpItem(stringResource(R.string.subs_help_filter_heading), stringResource(R.string.subs_help_filter_body)),
                             ),
                     )
                 },
@@ -208,6 +221,10 @@ fun SubscriptionsScreen(
             onCreate = onCreate,
             onPausedChange = onPausedChange,
             onDelete = onDelete,
+            controls = controls,
+            onFilter = onFilter,
+            onOrder = onOrder,
+            onRefresh = onRefresh,
             modifier = Modifier.padding(inner),
         )
     }
@@ -225,6 +242,10 @@ private fun SubscriptionsBody(
     onCreate: () -> Unit,
     onPausedChange: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
+    controls: ListControls,
+    onFilter: (SubscriptionFilter) -> Unit,
+    onOrder: (SubscriptionOrder) -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier,
 ) {
     val pullState = rememberPullToRefreshState()
@@ -252,6 +273,7 @@ private fun SubscriptionsBody(
         isRefreshing = pulling,
         onRefresh = {
             pulling = true
+            onRefresh()
             items.refresh()
         },
         modifier = modifier,
@@ -289,19 +311,42 @@ private fun SubscriptionsBody(
                 )
             },
         ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.screen, top = DesignTokens.Spacing.s, bottom = FAB_CLEARANCE),
-                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
-            ) {
-                items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
-                    items[index]?.let { sub ->
+            val loaded = items.itemSnapshotList.items
+            val rows = arrange(loaded, controls, pauseStates, now)
+            val append = items.loadState.append
+            val complete = append.endOfPaginationReached && items.loadState.refresh !is LoadState.Loading
+            val listState = rememberLazyListState()
+            val reducedMotion = LocalReducedMotion.current
+            Column(Modifier.fillMaxSize()) {
+                ListControlsBar(
+                    controls = controls,
+                    counts = filterCounts(loaded, pauseStates, now),
+                    loadedCount = loaded.size,
+                    complete = complete,
+                    failed = append is LoadState.Error,
+                    onFilter = {
+                        // Ignores the row keys, so the new list starts at its top instead of following an old row.
+                        listState.requestScrollToItem(0)
+                        onFilter(it)
+                    },
+                    onOrder = {
+                        listState.requestScrollToItem(0)
+                        onOrder(it)
+                    },
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    state = listState,
+                    contentPadding = PaddingValues(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.screen, top = DesignTokens.Spacing.s, bottom = FAB_CLEARANCE),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+                ) {
+                    itemsIndexed(rows, key = { _, sub -> sub.id }) { index, sub ->
                         SwipeDeleteBox(
                             onDelete = {
                                 transient = null
                                 onDelete(sub.id)
                             },
-                            modifier = Modifier.animateItem().staggeredEnter(index),
+                            modifier = (if (reducedMotion) Modifier else Modifier.animateItem()).staggeredEnter(index),
                         ) {
                             SubscriptionRow(
                                 subscription = sub,
@@ -319,14 +364,29 @@ private fun SubscriptionsBody(
                             )
                         }
                     }
-                }
-                when (val append = items.loadState.append) {
-                    LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
-                    is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
-                    else -> if (scenes) item(key = "footer") { SentinelFooter(allPaused = allPaused(items, pauseStates)) }
+                    // Only once everything is loaded: until then a later page may still hold a match.
+                    if (rows.isEmpty() && complete) item(key = "no-match") { NoMatch(controls.filter, onShowAll = { onFilter(SubscriptionFilter.All) }) }
+                    when (append) {
+                        LoadState.Loading -> item(key = "append-loading") { AppendLoading() }
+                        is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
+                        else -> if (scenes && rows.isNotEmpty()) item(key = "footer") { SentinelFooter(allPaused = allPaused(items, pauseStates)) }
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * The API can neither filter nor sort subscriptions, so both happen here and need the whole list. Touching the
+ * last loaded row makes the pager fetch the next page, until there is none. A failed page waits for Retry.
+ */
+@Composable
+private fun LoadEveryPage(items: LazyPagingItems<Subscription>) {
+    val count = items.itemCount
+    val append = items.loadState.append
+    LaunchedEffect(count, append) {
+        if (count > 0 && append is LoadState.NotLoading && !append.endOfPaginationReached) items[count - 1]
     }
 }
 

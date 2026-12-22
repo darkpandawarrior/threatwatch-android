@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -78,6 +79,7 @@ class SubscriptionsViewModel
         repository: SubscriptionRepository,
         private val controls: SubscriptionControls,
         ticker: MinuteTicker,
+        savedState: SavedStateHandle,
     ) : ViewModel() {
         private val _ui = MutableStateFlow(SubscriptionsUiState())
         val ui: StateFlow<SubscriptionsUiState> = _ui.asStateFlow()
@@ -92,6 +94,16 @@ class SubscriptionsViewModel
         private val known = ConcurrentHashMap<String, Subscription>()
 
         private var undoTimer: Job? = null
+
+        private val filter = savedState.getMutableStateFlow(KEY_FILTER, SubscriptionFilter.All)
+        private val order = savedState.getMutableStateFlow(KEY_ORDER, SubscriptionOrder.Newest)
+
+        /** See [ListControls.held]. Not saved: after process death the list is read from the server again. */
+        private val held = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+        val listControls: StateFlow<ListControls> =
+            combine(filter, order, held, ::ListControls)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, ListControls(filter.value, order.value))
 
         val pauseStates: StateFlow<Map<String, PauseUiState>> = controls.pauseStates
 
@@ -122,7 +134,26 @@ class SubscriptionsViewModel
         fun onTogglePause(
             id: String,
             paused: Boolean,
-        ) = controls.setPaused(id, paused)
+        ) {
+            // The position before the first tap; later taps in the same run must not overwrite it.
+            held.update { if (id in it) it else it + (id to !paused) }
+            controls.setPaused(id, paused)
+        }
+
+        fun onFilter(value: SubscriptionFilter) {
+            held.value = emptyMap()
+            filter.value = value
+        }
+
+        fun onOrder(value: SubscriptionOrder) {
+            held.value = emptyMap()
+            order.value = value
+        }
+
+        /** A pull to refresh: rows that no longer match may leave now. */
+        fun onRefresh() {
+            held.value = emptyMap()
+        }
 
         fun onDelete(id: String) {
             commitPending() // one undoable delete at a time: the earlier one commits first
@@ -178,5 +209,7 @@ class SubscriptionsViewModel
         companion object {
             const val UNDO_WINDOW_MS = 5_000L
             private const val STOP_TIMEOUT_MS = 5_000L
+            private const val KEY_FILTER = "list_filter"
+            private const val KEY_ORDER = "list_order"
         }
     }
