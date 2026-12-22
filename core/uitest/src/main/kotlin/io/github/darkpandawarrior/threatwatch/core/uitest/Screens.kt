@@ -71,8 +71,13 @@ fun ComposeContentTestRule.captureVariants(
     Variant.entries.forEach {
         host.variant = it
         waitForIdle()
+        // A tap's press ripple keeps animating after idle; let it finish so the image does not depend on timing.
+        mainClock.advanceTimeBy(RIPPLE_SETTLE_MS)
+        waitForIdle()
         captureScreen("${name}_${it.suffix}")
     }
     host.variant = Variant.Dark
     waitForIdle()
 }
+
+private const val RIPPLE_SETTLE_MS = 1_000L
