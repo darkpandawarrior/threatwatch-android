@@ -86,9 +86,10 @@ class StoryDetailScreenTest {
         rule.waitForIdle()
         assertEquals(1, rule.sketchCount("sketch:full"))
         rule.assertSketchBudget()
+        // Capture before the tap: the old baseline caught the press ripple mid-animation.
+        rule.captureVariants(host, "story_failed")
         rule.onNodeWithText("Try again").performClick()
         assertEquals(1, retried)
-        rule.captureVariants(host, "story_failed")
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String) =
