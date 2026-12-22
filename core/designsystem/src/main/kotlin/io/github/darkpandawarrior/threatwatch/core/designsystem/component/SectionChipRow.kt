@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionEffectsSpring
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
 
@@ -41,7 +42,8 @@ data class ChipOption(val key: String?, val label: String)
 
 /**
  * A horizontally scrolling single-select chip row. One pill slides (spring) behind whichever chip is
- * selected instead of each chip flipping on its own, and the row scrolls the selection into view.
+ * selected instead of each chip flipping on its own, and the row scrolls the selection into view (without
+ * animating under reduced motion). [onClickLabel] names the tap for TalkBack when it does more than select.
  */
 @Composable
 fun SectionChipRow(
@@ -49,6 +51,7 @@ fun SectionChipRow(
     selectedKey: String?,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    onClickLabel: String? = null,
 ) {
     val scroll = rememberScrollState()
     val bounds = remember { mutableStateMapOf<String?, Pair<Int, Int>>() } // key -> (x, width) in px
@@ -57,8 +60,12 @@ fun SectionChipRow(
     val spatial = motionSpatialSpring<Dp>()
     val pillX by animateDpAsState(with(density) { (target?.first ?: 0).toDp() }, spatial, label = "chipPillX")
     val pillW by animateDpAsState(with(density) { (target?.second ?: 0).toDp() }, spatial, label = "chipPillW")
+    val still = LocalReducedMotion.current
     LaunchedEffect(target) {
-        target?.let { (x, w) -> scroll.animateScrollTo((x - (scroll.viewportSize - w) / 2).coerceAtLeast(0)) }
+        target?.let { (x, w) ->
+            val centred = (x - (scroll.viewportSize - w) / 2).coerceAtLeast(0)
+            if (still) scroll.scrollTo(centred) else scroll.animateScrollTo(centred)
+        }
     }
     Box(modifier.horizontalScroll(scroll).padding(horizontal = DesignTokens.Spacing.screen)) {
         if (target != null) {
@@ -83,7 +90,7 @@ fun SectionChipRow(
                     Modifier
                         .onGloballyPositioned { bounds[option.key] = it.positionInParent().x.toInt() to it.size.width }
                         .minimumInteractiveComponentSize()
-                        .clickable(role = Role.Tab) { onSelect(option.key) }
+                        .clickable(role = Role.Tab, onClickLabel = onClickLabel) { onSelect(option.key) }
                         .semantics { this.selected = selected },
                     contentAlignment = Alignment.Center,
                 ) {
