@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -39,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -203,11 +206,52 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun theLicencesPageNamesBothLicences() {
+    fun theLicencesPageCarriesEveryNoticeAndTheNoticesFileAgrees() {
         rule.setScreen { LicencesScreen(onBack = {}) }
-        rule.onNodeWithText("Apache License 2.0").assertExists()
-        rule.onNodeWithText("Android Software Development Kit License").assertExists()
+        val page =
+            rule
+                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+                .fetchSemanticsNodes()
+                .flatMap { it.config[SemanticsProperties.Text] }
+                .joinToString(" ") { it.text }
+                .oneLine()
+        val notices = File("../../THIRD_PARTY_NOTICES.md").readText()
+        // The MIT and BSD texts, in full, from "Permission is" or "Redistribution and use" to the end of each block.
+        val fullTexts =
+            notices.split("```").filterIndexed { i, _ -> i % 2 == 1 }.map { block ->
+                block.substring(block.indexOfAny(listOf("Permission is", "Redistribution and use"))).oneLine()
+            }
+        assertEquals(2, fullTexts.size)
+        fullTexts.forEach { assertTrue(it in page, "The page lacks a licence text: ${it.take(60)}") }
+        listOf(
+            "Apache License 2.0",
+            "Android Software Development Kit License",
+            "Guava",
+            "JSpecify",
+            "JetBrains annotations",
+            "Error Prone annotations",
+            "J2ObjC annotations",
+            "JSR-305",
+            "Jakarta Dependency Injection",
+            "DataTransport",
+            "MockWebServer",
+            "rough.js",
+            "Copyright (c) 2019 Preet Shihn",
+            "hachure-fill",
+            "Copyright (c) 2023 Preet Shihn",
+            "checker-qual",
+            "Copyright 2004-present by the Checker Framework developers",
+            "protobuf-lite",
+            "Copyright 2008 Google Inc.",
+            "Public Suffix List",
+            "Mozilla Public License 2.0",
+        ).forEach {
+            assertTrue(it in page, "The page does not name $it")
+            assertTrue(it in notices, "THIRD_PARTY_NOTICES.md does not name $it")
+        }
     }
+
+    private fun String.oneLine() = trim().replace(Regex("\\s+"), " ")
 
     @Test
     fun aCompactLeadStoryDropsTheTeaserAndIsShorter() {
