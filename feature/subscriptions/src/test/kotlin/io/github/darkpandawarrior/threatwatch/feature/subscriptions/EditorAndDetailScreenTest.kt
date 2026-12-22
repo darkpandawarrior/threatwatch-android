@@ -1,9 +1,11 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
@@ -209,6 +212,15 @@ class EditorAndDetailScreenTest {
             ),
             opened,
         )
+    }
+
+    @Test
+    fun aMatchNeverCutsItsSectionName() {
+        val section = "Third-Party / Supply Chain Risk"
+        val story = StoryCard("k", "A headline", "Glance", now.minusSeconds(3_600), section, 4)
+        val host = rule.setScreen { MatchRow(story, now, {}, Modifier.padding(horizontal = 16.dp)) }
+
+        rule.assertNeverCut(host, section)
     }
 
     private fun hasClickLabel(label: String) =

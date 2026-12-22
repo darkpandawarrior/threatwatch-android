@@ -5,7 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,22 +63,19 @@ fun StoryCard(
             Modifier.padding(horizontal = DesignTokens.Spacing.l, vertical = if (compact) DesignTokens.Spacing.s else DesignTokens.Spacing.m),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
         ) {
-            // One line normally, with the section name giving way (ellipsis). At large font sizes a flow: the age and
-            // read time drop to a second line instead of squeezing the section name down to "...".
-            val chip = Modifier.storySharedBounds(storySectionKey(activityKey), scopes)
-            if (LocalDensity.current.fontScale > WRAP_FONT_SCALE) {
+            // A flow, so a section name is never cut: what does not fit beside it moves to the next line.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showSection) SectionChip(sectionLabel, Modifier.storySharedBounds(storySectionKey(activityKey), scopes))
+                // One item, so the age and the read time move together.
                 FlowRow(
-                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
-                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (showSection) SectionChip(sectionLabel, chip)
-                    CardMeta(publishedLabel, readTimeMinutes)
-                }
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-                    if (showSection) SectionChip(sectionLabel, Modifier.weight(1f, fill = false).then(chip))
                     CardMeta(publishedLabel, readTimeMinutes)
                 }
             }
@@ -108,7 +103,10 @@ fun StoryCard(
 private val CARD_TITLE_SIZE = 18.sp
 private val CARD_TITLE_LINE = 24.sp
 
-/** The small tonal label naming a story's section; shared between card and detail. Neutral: it is not an action. */
+/**
+ * The small tonal label naming a story's section; shared between card and detail. Neutral: it is not an action.
+ * A long name takes a second line; it is never cut.
+ */
 @Composable
 fun SectionChip(
     label: String,
@@ -119,8 +117,6 @@ fun SectionChip(
             label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = DesignTokens.Spacing.m, vertical = DesignTokens.Spacing.xs),
         )
     }
@@ -144,8 +140,6 @@ fun StoryCardSkeleton(modifier: Modifier = Modifier) {
         }
     }
 }
-
-private const val WRAP_FONT_SCALE = 1.3f
 
 /** The age and the read time: the tail of a card's metadata line. */
 @Composable

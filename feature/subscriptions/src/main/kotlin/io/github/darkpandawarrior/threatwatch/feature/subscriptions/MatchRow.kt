@@ -4,7 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +56,13 @@ fun MatchRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.storySharedBounds(storyTitleKey(story.activityKey), scopes),
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-                SectionChip(story.sectionLabel, Modifier.weight(1f, fill = false).storySharedBounds(storySectionKey(story.activityKey), scopes))
+            // A flow, so a section name is never cut: the age moves to the next line instead.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                SectionChip(story.sectionLabel, Modifier.storySharedBounds(storySectionKey(story.activityKey), scopes))
                 Text(
                     RelativeTime.ago(now, story.publishedAt),
                     style = MaterialTheme.typography.labelSmall,

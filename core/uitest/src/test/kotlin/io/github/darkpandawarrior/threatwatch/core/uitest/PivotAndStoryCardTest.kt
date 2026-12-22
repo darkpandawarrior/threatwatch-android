@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.uitest
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -13,6 +14,8 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -28,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -72,6 +76,31 @@ class PivotAndStoryCardTest {
         val text = rule.onNodeWithText("Ransomware", useUnmergedTree = true).getUnclippedBoundsInRoot()
         // A fixed 36dp chip would cap the line there; large text is scaled a little under double.
         assertTrue(text.height > 36.dp, "height ${text.height}")
+    }
+
+    private fun layoutOf(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
+    }
+
+    @Test
+    fun aCardNeverCutsItsSectionName() {
+        // The longest of the seeded section names, in a card as wide as the list makes it.
+        val section = "Geopolitical / Nation-State Watch"
+        val host =
+            rule.setScreen {
+                StoryCard("k", "A headline", "At a glance", section, "2h ago", 3, {}, Modifier.padding(horizontal = 16.dp))
+            }
+
+        Variant.entries.forEach { variant ->
+            host.variant = variant
+            rule.waitForIdle()
+            val name = layoutOf(section)
+            assertFalse((0 until name.lineCount).any(name::isLineEllipsized), "ellipsis in $variant")
+            assertEquals(section.length, name.getLineEnd(name.lineCount - 1, visibleEnd = true), "cut in $variant")
+        }
+        rule.captureVariants(host, "story_card_long_section")
     }
 
     @Test
