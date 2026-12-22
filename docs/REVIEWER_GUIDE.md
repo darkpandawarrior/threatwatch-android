@@ -1,6 +1,7 @@
 # Reviewer guide
 
-A ten minute tour, then each requirement with its files and proof.
+A ten minute tour, then each requirement with its files and proof. [requirements.json](requirements.json) holds the
+same rows for tools.
 
 The status column uses four words. Done: in the code, and the Proof column names a test, command or file you can check. Built:
 in the code, but no test checks the behaviour on screen. Partial: some of it exists, and the row says what is missing. TODO:
@@ -71,7 +72,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | S1 | Feed cards, paged on scroll | `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `feature/feed/.../FeedScreen.kt` | `FeedPagingSourceTest` (stops before offset 10000), `FeedRemoteMediatorTest`, `KeepPlacePagingSourceTest`, `PagingScaleTest`, `ScreensScaleTest` | Done |
 | S2 | Filter by section | `FeedViewModel.kt` | `FeedViewModelTest` | Done |
 | S3 | Debounced search, older never replaces newer | `FeedViewModel.kt` | `FeedViewModelTest` (one request per burst, slow old query is dropped), `SearchScaleTest` | Done |
-| S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; no test drives the pull gesture | Built |
+| S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; `FeedLayoutTest` pulls an empty and a failed feed | Done; no test pulls a list that has stories |
 | S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest` | Done |
 | S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest`, `DueRunCheckTest` (a passed next run is read again), `SubscriptionsScaleTest`, `CadenceScaleTest` | Done |
 | S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done |

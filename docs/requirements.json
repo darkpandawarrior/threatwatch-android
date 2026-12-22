@@ -1,0 +1,1082 @@
+{
+  "statuses": {"Done": "in the code, with a test, command or file to check", "Built": "in the code, no test checks the behaviour on screen", "Partial": "some of it exists", "TODO": "not done"},
+  "requirements": [
+    {
+      "id": "C1",
+      "requirement": "The app is Kotlin with Compose and Material 3, and no screen is an XML layout",
+      "status": "Done",
+      "code": [
+        "settings.gradle.kts"
+      ],
+      "tests": [],
+      "commands": [
+        "find . -path '*res/layout*' -not -path '*/build/*'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "C2",
+      "requirement": "minSdk 26, targetSdk 37, and a plain debug build works",
+      "status": "Done",
+      "code": [
+        "build-logic/convention/src/main/kotlin/ProjectExtensions.kt",
+        "build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt"
+      ],
+      "tests": [],
+      "commands": [
+        "./gradlew assembleDebug"
+      ],
+      "limits": []
+    },
+    {
+      "id": "C3",
+      "requirement": "Own Firebase project with FCM and Crashlytics, a reviewer as Editor, project id in the README",
+      "status": "Done",
+      "code": [
+        "app/google-services.json",
+        "build-logic/convention/src/main/kotlin/AndroidApplicationFirebaseConventionPlugin.kt"
+      ],
+      "tests": [],
+      "commands": [],
+      "limits": [
+        "The Editor role and the console reports can only be checked in the Firebase console."
+      ]
+    },
+    {
+      "id": "C4",
+      "requirement": "Significant decisions are written down",
+      "status": "Done",
+      "code": [
+        "DECISIONS.md"
+      ],
+      "tests": [],
+      "commands": [
+        "python3 scripts/check-docs.py"
+      ],
+      "limits": []
+    },
+    {
+      "id": "A1",
+      "requirement": "A token component refreshes on 401 and the request is retried",
+      "status": "Done",
+      "code": [
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/auth/TokenAuthenticator.kt",
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/auth/SessionManager.kt"
+      ],
+      "tests": [
+        "TokenAuthenticatorConcurrencyTest",
+        "SessionManagerTest",
+        "TokenRefreshScaleTest"
+      ],
+      "commands": [
+        "./gradlew :core:network:testDebugUnitTest --tests '*.TokenAuthenticatorConcurrencyTest' --tests '*.SessionManagerTest'",
+        "./gradlew -Pscale :core:network-fake:testDebugUnitTest --tests '*.TokenRefreshScaleTest'"
+      ],
+      "limits": [
+        "The API has no refresh endpoint; a live build gets the same developer token back."
+      ]
+    },
+    {
+      "id": "A2",
+      "requirement": "Fake tokens expire and a refresh takes about a second",
+      "status": "Done",
+      "code": [
+        "core/network-fake/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/networkfake/FakeAuth.kt"
+      ],
+      "tests": [
+        "FakeAuthAndControlsTest"
+      ],
+      "commands": [
+        "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeAuthAndControlsTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "F1",
+      "requirement": "The fake backend works at the HTTP level",
+      "status": "Done",
+      "code": [
+        "core/network-fake/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/networkfake/FakeBackend.kt",
+        "core/network-fake/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/networkfake/FakeDispatcher.kt"
+      ],
+      "tests": [
+        "FakeBackendStackTest"
+      ],
+      "commands": [
+        "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeBackendStackTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "F2",
+      "requirement": "The fake follows the documented request and response formats",
+      "status": "Done",
+      "code": [
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/dto/NewsDtos.kt",
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/dto/SubscriptionDtos.kt",
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/dto/DeviceDtos.kt",
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/dto/PageDto.kt"
+      ],
+      "tests": [
+        "DtoRoundTripTest",
+        "ThreatWatchApiWireTest",
+        "FakeFeedTest"
+      ],
+      "commands": [
+        "./gradlew :core:network:testDebugUnitTest --tests '*.DtoRoundTripTest' --tests '*.ThreatWatchApiWireTest' :core:network-fake:testDebugUnitTest --tests '*.FakeFeedTest'"
+      ],
+      "limits": [
+        "Nothing has run against a real backend."
+      ]
+    },
+    {
+      "id": "F3",
+      "requirement": "At least 60 seeded stories, so paging shows",
+      "status": "Done",
+      "code": [
+        "core/network-fake/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/networkfake/FakeSeed.kt"
+      ],
+      "tests": [
+        "FakeFeedTest"
+      ],
+      "commands": [
+        "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeFeedTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "F4",
+      "requirement": "Subscription changes last as long as the process",
+      "status": "Done",
+      "code": [
+        "core/network-fake/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/networkfake/FakeStore.kt"
+      ],
+      "tests": [
+        "FakeSubscriptionsTest"
+      ],
+      "commands": [
+        "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeSubscriptionsTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "F5",
+      "requirement": "A seeded push window with fixed ids, documented in the README",
+      "status": "Done",
+      "code": [
+        "core/network-fake/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/networkfake/FakeSeed.kt"
+      ],
+      "tests": [],
+      "commands": [
+        "adb shell am start -a android.intent.action.VIEW -d threatwatch://alerts/8127922c-a1f5-47c1-ac3e-9886058a9dce/0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10"
+      ],
+      "limits": [
+        "The window exists in the fake flavor only."
+      ]
+    },
+    {
+      "id": "F6",
+      "requirement": "Latency is configurable",
+      "status": "Done",
+      "code": [
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/BackendControls.kt"
+      ],
+      "tests": [
+        "FakeAuthAndControlsTest",
+        "DebugViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeAuthAndControlsTest' :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
+      ],
+      "limits": [
+        "The slider is on the debug screen, which a live release does not have."
+      ]
+    },
+    {
+      "id": "F7",
+      "requirement": "401, 500 and timeouts can be triggered from a debug screen",
+      "status": "Done",
+      "code": [
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/BackendControls.kt"
+      ],
+      "tests": [
+        "FakeAuthAndControlsTest",
+        "DebugViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeAuthAndControlsTest' :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
+      ],
+      "limits": [
+        "The controls act on the fake backend only."
+      ]
+    },
+    {
+      "id": "F8",
+      "requirement": "A variant or configuration change switches to a real backend",
+      "status": "Done",
+      "code": [
+        "app/build.gradle.kts",
+        "app/src/live/kotlin/io/github/darkpandawarrior/threatwatch/di/LiveBackendModule.kt"
+      ],
+      "tests": [],
+      "commands": [
+        "./gradlew :app:dependencies --configuration liveDebugRuntimeClasspath"
+      ],
+      "limits": [
+        "Never run against a real backend.",
+        "A live build cannot get a new access token."
+      ]
+    },
+    {
+      "id": "S1",
+      "requirement": "Feed cards, paged while scrolling",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/FeedPagingSource.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/FeedRemoteMediator.kt",
+        "feature/feed/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/FeedScreen.kt"
+      ],
+      "tests": [
+        "FeedPagingSourceTest",
+        "FeedRemoteMediatorTest",
+        "KeepPlacePagingSourceTest",
+        "PagingScaleTest",
+        "ScreensScaleTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.FeedPagingSourceTest' --tests '*.FeedRemoteMediatorTest' --tests '*.KeepPlacePagingSourceTest'",
+        "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.PagingScaleTest' :app:testFakeDebugUnitTest --tests '*.ScreensScaleTest'"
+      ],
+      "limits": [
+        "The API stops at offset 10000.",
+        "Saved rows held in memory have no fixed cap."
+      ]
+    },
+    {
+      "id": "S2",
+      "requirement": "The feed filters by section",
+      "status": "Done",
+      "code": [
+        "feature/feed/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/FeedViewModel.kt"
+      ],
+      "tests": [
+        "FeedViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :feature:feed:testDebugUnitTest --tests '*.FeedViewModelTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "S3",
+      "requirement": "Search is debounced and an older query never replaces a newer one",
+      "status": "Done",
+      "code": [
+        "feature/feed/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/FeedViewModel.kt"
+      ],
+      "tests": [
+        "FeedViewModelTest",
+        "SearchScaleTest"
+      ],
+      "commands": [
+        "./gradlew :feature:feed:testDebugUnitTest --tests '*.FeedViewModelTest'",
+        "./gradlew -Pscale :feature:feed:testDebugUnitTest --tests '*.SearchScaleTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "S4",
+      "requirement": "Pull to refresh, and a tap opens the story",
+      "status": "Done",
+      "code": [
+        "feature/feed/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/FeedScreen.kt"
+      ],
+      "tests": [
+        "FeedScreenTest",
+        "FeedLayoutTest"
+      ],
+      "commands": [
+        "./gradlew :feature:feed:testDebugUnitTest --tests '*.FeedScreenTest' --tests '*.FeedLayoutTest'"
+      ],
+      "limits": [
+        "The pull is tested on an empty and a failed feed, not on a list with stories."
+      ]
+    },
+    {
+      "id": "S5",
+      "requirement": "Story detail with a source link",
+      "status": "Done",
+      "code": [
+        "feature/story/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/story/StoryDetailScreen.kt",
+        "feature/story/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/story/StoryDetailViewModel.kt"
+      ],
+      "tests": [
+        "StoryDetailViewModelTest",
+        "ExternalLinksTest"
+      ],
+      "commands": [
+        "./gradlew :feature:story:testDebugUnitTest --tests '*.StoryDetailViewModelTest' :core:security:testDebugUnitTest --tests '*.ExternalLinksTest'"
+      ],
+      "limits": [
+        "Only https links with a real host open."
+      ]
+    },
+    {
+      "id": "S6",
+      "requirement": "Subscription list with a readable cadence and the next run",
+      "status": "Done",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/CadenceFormatter.kt",
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/RelativeTime.kt",
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionsScreen.kt"
+      ],
+      "tests": [
+        "CadenceFormatterTest",
+        "RelativeTimeTest",
+        "SubscriptionsViewModelTest",
+        "DueRunCheckTest",
+        "SubscriptionsScaleTest",
+        "CadenceScaleTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*.CadenceFormatterTest' --tests '*.RelativeTimeTest' :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionsViewModelTest' --tests '*.DueRunCheckTest'",
+        "./gradlew -Pscale :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionsScaleTest' :core:network-fake:testDebugUnitTest --tests '*.CadenceScaleTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "S7",
+      "requirement": "Pause moves at once, goes back on failure, and survives rapid taps",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/subscription/PauseCoordinator.kt",
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/PauseSwitch.kt"
+      ],
+      "tests": [
+        "PauseCoordinatorTest",
+        "SubscriptionsViewModelTest",
+        "PauseScaleTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.PauseCoordinatorTest' :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionsViewModelTest'",
+        "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.PauseScaleTest'"
+      ],
+      "limits": [
+        "If the reply to a write is lost, the switch can be wrong until the next refresh."
+      ]
+    },
+    {
+      "id": "S8",
+      "requirement": "Delete with undo",
+      "status": "Done",
+      "code": [
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SwipeDeleteBox.kt",
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionsViewModel.kt"
+      ],
+      "tests": [
+        "SubscriptionsViewModelTest",
+        "UndoTimeoutTest"
+      ],
+      "commands": [
+        "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionsViewModelTest' --tests '*.UndoTimeoutTest'"
+      ],
+      "limits": [
+        "A process killed during the undo window sends no delete.",
+        "The bug where an undone delete deleted itself again has no regression test."
+      ]
+    },
+    {
+      "id": "S9",
+      "requirement": "Create and edit with name, filters, cadence, time zone and categories from the server",
+      "status": "Done",
+      "code": [
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionEditorViewModel.kt",
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionEditorScreen.kt"
+      ],
+      "tests": [
+        "SubscriptionEditorViewModelTest",
+        "EditorScreenTest"
+      ],
+      "commands": [
+        "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionEditorViewModelTest' --tests '*.EditorScreenTest'"
+      ],
+      "limits": [
+        "A create retried after process death can make a duplicate."
+      ]
+    },
+    {
+      "id": "S10",
+      "requirement": "Cadence fields follow the rules and only valid combinations pass",
+      "status": "Done",
+      "code": [
+        "core/model/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/model/Cadence.kt",
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/SubscriptionDraft.kt",
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/CadenceEditor.kt"
+      ],
+      "tests": [
+        "CadenceTest",
+        "SubscriptionDraftTest",
+        "EditorPureTest",
+        "CadenceScaleTest"
+      ],
+      "commands": [
+        "./gradlew :core:model:test --tests '*.CadenceTest' :core:domain:test --tests '*.SubscriptionDraftTest' :feature:subscriptions:testDebugUnitTest --tests '*.EditorPureTest'",
+        "./gradlew -Pscale :core:network-fake:testDebugUnitTest --tests '*.CadenceScaleTest'"
+      ],
+      "limits": [
+        "The next run preview is an estimate."
+      ]
+    },
+    {
+      "id": "S11",
+      "requirement": "An edit sends a PATCH with only the changes",
+      "status": "Done",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/SubscriptionPatch.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/subscription/SubscriptionWire.kt"
+      ],
+      "tests": [
+        "DiffTest",
+        "SubscriptionWireTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*.DiffTest' :core:data:testDebugUnitTest --tests '*.SubscriptionWireTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "S12",
+      "requirement": "The form survives rotation and process death",
+      "status": "Done",
+      "code": [
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/EditorDraft.kt"
+      ],
+      "tests": [
+        "SubscriptionEditorViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionEditorViewModelTest'"
+      ],
+      "limits": [
+        "Tested at ViewModel level; no process kill test on a device is recorded."
+      ]
+    },
+    {
+      "id": "S13",
+      "requirement": "Detail loads subscription and matches in parallel and handles one failing",
+      "status": "Done",
+      "code": [
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/DetailState.kt",
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionDetailViewModel.kt"
+      ],
+      "tests": [
+        "SubscriptionDetailViewModelTest",
+        "MatchesAppendTest"
+      ],
+      "commands": [
+        "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionDetailViewModelTest' --tests '*.MatchesAppendTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "S14",
+      "requirement": "A tap on a match opens it",
+      "status": "Built",
+      "code": [
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionDetailScreen.kt",
+        "feature/story/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/story/StoryRoute.kt"
+      ],
+      "tests": [
+        "StoryDetailViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :feature:story:testDebugUnitTest --tests '*.StoryDetailViewModelTest'"
+      ],
+      "limits": [
+        "No test taps a match on the subscription detail screen."
+      ]
+    },
+    {
+      "id": "P1",
+      "requirement": "The FCM token is registered at first launch and on change",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/device/DeviceRegistrar.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/device/DeviceWorkers.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/device/PushTokenStore.kt",
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/push/ThreatWatchMessagingService.kt"
+      ],
+      "tests": [
+        "DeviceRegistrarTest",
+        "DeviceRunnerTest",
+        "PushTokenStoreTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.DeviceRegistrarTest' --tests '*.DeviceRunnerTest' --tests '*.PushTokenStoreTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "P2",
+      "requirement": "Registration completes although its caller is torn down",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/device/DeviceWorkers.kt"
+      ],
+      "tests": [
+        "DeviceRunnerTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.DeviceRunnerTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "P3",
+      "requirement": "A token that arrives before sign-in registers after it",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/device/DeviceRegistrar.kt"
+      ],
+      "tests": [
+        "DeviceRegistrarTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.DeviceRegistrarTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "P4",
+      "requirement": "Android 13 notification permission, including denial",
+      "status": "Done",
+      "code": [
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/permission/NotificationPermissionState.kt",
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/onboarding/OnboardingScreen.kt"
+      ],
+      "tests": [
+        "NotificationPermissionStateTest",
+        "OnboardingScreenTest"
+      ],
+      "commands": [
+        "./gradlew :core:designsystem:testDebugUnitTest --tests '*.NotificationPermissionStateTest' :core:uitest:testDebugUnitTest --tests '*.OnboardingScreenTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "P5",
+      "requirement": "Notification channels",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/push/NotificationChannelManager.kt"
+      ],
+      "tests": [
+        "PushPolicyTest"
+      ],
+      "commands": [
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.PushPolicyTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "P6",
+      "requirement": "A tapped push opens the stories of its window in any app state",
+      "status": "Done",
+      "code": [
+        "core/security/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/security/PushTarget.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/push/AlertLinks.kt",
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/MainActivity.kt"
+      ],
+      "tests": [
+        "PushTargetTest",
+        "AlertLinksTest",
+        "AlertLinkBusTest",
+        "MessagingServiceTest",
+        "PushScaleTest"
+      ],
+      "commands": [
+        "./gradlew :core:security:testDebugUnitTest --tests '*.PushTargetTest' :core:data:testDebugUnitTest --tests '*.AlertLinksTest' :core:domain:test --tests '*.AlertLinkBusTest' :app:testFakeDebugUnitTest --tests '*.MessagingServiceTest'",
+        "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.PushScaleTest'"
+      ],
+      "limits": [
+        "On a phone, only messages to a closed app were sent; none in the foreground or background.",
+        "The notification message was last sent to a phone on build 9f4880f.",
+        "A force stopped app receives nothing until it is opened."
+      ]
+    },
+    {
+      "id": "D1",
+      "requirement": "Debug controls for latency, 401, 500 and timeout",
+      "status": "Done",
+      "code": [
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/DebugScreen.kt",
+        "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/BackendControls.kt"
+      ],
+      "tests": [
+        "DebugViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
+      ],
+      "limits": [
+        "The debug controls of the release build have not run on a phone."
+      ]
+    },
+    {
+      "id": "D2",
+      "requirement": "The FCM token and device id are shown and can be copied",
+      "status": "Done",
+      "code": [
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/ToolsSection.kt"
+      ],
+      "tests": [
+        "DebugViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "D3",
+      "requirement": "A test crash can be forced",
+      "status": "Done",
+      "code": [
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/DebugViewModel.kt"
+      ],
+      "tests": [
+        "DebugViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
+      ],
+      "limits": [
+        "The R8 crash report steps have not been run as written."
+      ]
+    },
+    {
+      "id": "D4",
+      "requirement": "Fake flavor: larger data sizes and a seeded stress run",
+      "status": "Done",
+      "code": [
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/ScaleCards.kt",
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/StressRun.kt"
+      ],
+      "tests": [
+        "StressRunTest",
+        "DebugControlsTest"
+      ],
+      "commands": [
+        "./gradlew :feature:debug:testDebugUnitTest --tests '*.StressRunTest' --tests '*.DebugControlsTest'"
+      ],
+      "limits": [
+        "Run on an emulator, not on a phone."
+      ]
+    },
+    {
+      "id": "E1",
+      "requirement": "UI, domain and data are separate",
+      "status": "Done",
+      "code": [
+        "settings.gradle.kts"
+      ],
+      "tests": [
+        "ModuleBoundaryTest"
+      ],
+      "commands": [
+        "./gradlew :core:testing:test --tests '*.ModuleBoundaryTest'"
+      ],
+      "limits": [
+        "The debug feature depends on the data and network modules.",
+        "Some screens and Android entry points sit in the wrong module (DECISIONS.md)."
+      ]
+    },
+    {
+      "id": "E2",
+      "requirement": "Dependency injection",
+      "status": "Done",
+      "code": [
+        "build-logic/convention/src/main/kotlin/HiltConventionPlugin.kt"
+      ],
+      "tests": [],
+      "commands": [
+        "./gradlew assembleDebug"
+      ],
+      "limits": []
+    },
+    {
+      "id": "E3",
+      "requirement": "Coroutines and Flow, collected with the lifecycle",
+      "status": "Done",
+      "code": [
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/widget/ThreatsWidget.kt"
+      ],
+      "tests": [],
+      "commands": [
+        "grep -rn 'collectAsState' --include=*.kt app feature core"
+      ],
+      "limits": [
+        "The home screen widget uses collectAsState, because it has no lifecycle.",
+        "No test enforces this."
+      ]
+    },
+    {
+      "id": "E4",
+      "requirement": "Crashlytics beyond the default setup",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/ErrorReporter.kt",
+        "core/security/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/security/CrashReportKeys.kt",
+        "build-logic/convention/src/main/kotlin/AndroidApplicationFirebaseConventionPlugin.kt",
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/push/FirebaseCrashSink.kt"
+      ],
+      "tests": [
+        "CrashReportKeysTest",
+        "AllowListedErrorReporterTest"
+      ],
+      "commands": [
+        "./gradlew :core:security:testDebugUnitTest --tests '*.CrashReportKeysTest' :core:data:testDebugUnitTest --tests '*.AllowListedErrorReporterTest'"
+      ],
+      "limits": [
+        "The R8 crash report steps have not been run as written."
+      ]
+    },
+    {
+      "id": "E5",
+      "requirement": "Unit tests for ViewModels and data, including refresh, search and pause",
+      "status": "Done",
+      "code": [
+        "settings.gradle.kts"
+      ],
+      "tests": [
+        "GraphWalkScaleTest"
+      ],
+      "commands": [
+        "./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test",
+        "./gradlew scaleTest"
+      ],
+      "limits": [
+        "The other tests are named on the A and S rows."
+      ]
+    },
+    {
+      "id": "E6",
+      "requirement": "An R8 release builds and runs",
+      "status": "Done",
+      "code": [
+        "app/build.gradle.kts",
+        "app/proguard-rules.pro"
+      ],
+      "tests": [
+        "ManifestPolicyTest"
+      ],
+      "commands": [
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.ManifestPolicyTest'",
+        "./gradlew :app:assembleFakeRelease"
+      ],
+      "limits": [
+        "Signed with the debug key.",
+        "Commits 5d6155a and 8b32c21 have not run on a phone."
+      ]
+    },
+    {
+      "id": "O1",
+      "requirement": "Type-ahead for the other filters",
+      "status": "Done",
+      "code": [
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionEditorViewModel.kt"
+      ],
+      "tests": [
+        "SubscriptionEditorViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionEditorViewModelTest'"
+      ],
+      "limits": []
+    },
+    {
+      "id": "O2",
+      "requirement": "Offline feed cache",
+      "status": "Done",
+      "code": [
+        "core/database/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/database/ThreatWatchDatabase.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/FeedRemoteMediator.kt"
+      ],
+      "tests": [
+        "FeedRemoteMediatorTest",
+        "FeedDaoTest",
+        "NewsRepositoryCacheTest",
+        "SavedFeedStatusTest",
+        "PagingScaleTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.FeedRemoteMediatorTest' --tests '*.NewsRepositoryCacheTest' --tests '*.SavedFeedStatusTest' :core:database:testDebugUnitTest --tests '*.FeedDaoTest'",
+        "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.PagingScaleTest'"
+      ],
+      "limits": [
+        "Only the plain feed is saved; search and filters need a connection.",
+        "Not tried on a phone."
+      ]
+    },
+    {
+      "id": "O3",
+      "requirement": "The device is revoked at sign-out",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/session/SessionActions.kt"
+      ],
+      "tests": [
+        "SessionActionsTest",
+        "DeviceRunnerTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.SessionActionsTest' --tests '*.DeviceRunnerTest'"
+      ],
+      "limits": [
+        "A sign-out while offline does not revoke, and nothing retries it.",
+        "The sign-out button is on the debug screen."
+      ]
+    },
+    {
+      "id": "O4",
+      "requirement": "Multi-module project",
+      "status": "Done",
+      "code": [
+        "settings.gradle.kts"
+      ],
+      "tests": [],
+      "commands": [
+        "./gradlew assembleDebug"
+      ],
+      "limits": []
+    },
+    {
+      "id": "O5",
+      "requirement": "Compose UI tests",
+      "status": "Done",
+      "code": [
+        "core/uitest/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/uitest/Screens.kt"
+      ],
+      "tests": [],
+      "commands": [
+        "./gradlew testDebugUnitTest :app:testFakeDebugUnitTest",
+        "./gradlew verifyRoborazziDebug"
+      ],
+      "limits": [
+        "Pictures are compared locally, not in CI."
+      ]
+    },
+    {
+      "id": "O6",
+      "requirement": "CI workflow",
+      "status": "Built",
+      "code": [
+        ".github/workflows/ci.yml"
+      ],
+      "tests": [],
+      "commands": [],
+      "limits": [
+        "It has not run on GitHub yet.",
+        "It compares no pictures and runs no scale proofs."
+      ]
+    },
+    {
+      "id": "X1",
+      "requirement": "Motion that respects reduced motion",
+      "status": "Built",
+      "code": [
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/live/MotionClock.kt",
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/live/WatchDial.kt"
+      ],
+      "tests": [
+        "MotionClockTest",
+        "WatchGuardTest",
+        "PoseTest"
+      ],
+      "commands": [
+        "./gradlew :core:designsystem:testDebugUnitTest --tests '*.MotionClockTest' --tests '*.WatchGuardTest' --tests '*.PoseTest'"
+      ],
+      "limits": [
+        "How it looks is checked by eye."
+      ]
+    },
+    {
+      "id": "X2",
+      "requirement": "Intro, help and manual",
+      "status": "Done",
+      "code": [
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/onboarding/OnboardingScreen.kt",
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/component/HelpSheet.kt",
+        "docs/MANUAL.md"
+      ],
+      "tests": [
+        "OnboardingScreenTest",
+        "SettingsScreenTest"
+      ],
+      "commands": [
+        "./gradlew :core:uitest:testDebugUnitTest --tests '*.OnboardingScreenTest' --tests '*.SettingsScreenTest'"
+      ],
+      "limits": [
+        "Help is on the story, subscription and debug screens only."
+      ]
+    },
+    {
+      "id": "X3",
+      "requirement": "The feed checks for new stories and says how current it is",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/live/LiveFeedCheck.kt",
+        "feature/feed/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/HeroStatus.kt"
+      ],
+      "tests": [
+        "LiveFeedCheckTest",
+        "HeroStatusTest",
+        "FeedLiveTest",
+        "LiveCheckScaleTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.LiveFeedCheckTest' :feature:feed:testDebugUnitTest --tests '*.HeroStatusTest' --tests '*.FeedLiveTest'",
+        "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.LiveCheckScaleTest'"
+      ],
+      "limits": [
+        "Checks run only while the app is on screen; searched and filtered lists are not checked."
+      ]
+    },
+    {
+      "id": "X4",
+      "requirement": "Radar of names that are new or rising",
+      "status": "Done",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/insight/Standout.kt",
+        "feature/insights/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/insights/RadarViewModel.kt"
+      ],
+      "tests": [
+        "StandoutTest",
+        "RadarViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*.StandoutTest' :feature:insights:testDebugUnitTest --tests '*.RadarViewModelTest'"
+      ],
+      "limits": [
+        "It compares only windows of up to 200 stories that were read completely."
+      ]
+    },
+    {
+      "id": "X5",
+      "requirement": "App lock, Quick Settings tile, Listen and Share",
+      "status": "Built",
+      "code": [
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/lock/AppLock.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/tile/SubscriptionsTile.kt",
+        "feature/story/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/story/StoryActions.kt"
+      ],
+      "tests": [
+        "AppLockTest",
+        "SubscriptionsTileTest",
+        "StoryNarratorTest",
+        "TlpSharingTest"
+      ],
+      "commands": [
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.AppLockTest' :core:data:testDebugUnitTest --tests '*.SubscriptionsTileTest' :feature:story:testDebugUnitTest --tests '*.StoryNarratorTest' :core:security:testDebugUnitTest --tests '*.TlpSharingTest'"
+      ],
+      "limits": [
+        "App lock, tile and Share ran on an emulator, not on a phone.",
+        "The Listen voice has not been heard.",
+        "App lock encrypts nothing."
+      ]
+    },
+    {
+      "id": "X6",
+      "requirement": "The widget keeps restricted headlines off the home screen",
+      "status": "Done",
+      "code": [
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/widget/WidgetStories.kt",
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/widget/WidgetRows.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/NewsRepositoryImpl.kt"
+      ],
+      "tests": [
+        "NewsRepositoryCacheTest",
+        "WidgetStoriesTest",
+        "WidgetRowsTest",
+        "WidgetSignOutTest",
+        "HiltWorkerTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.NewsRepositoryCacheTest' :app:testFakeDebugUnitTest --tests '*.WidgetStoriesTest' --tests '*.WidgetRowsTest' --tests '*.WidgetSignOutTest' --tests '*.HiltWorkerTest'"
+      ],
+      "limits": [
+        "Run on an emulator, not on a phone."
+      ]
+    },
+    {
+      "id": "X7",
+      "requirement": "Usable with the phone on its side",
+      "status": "Done",
+      "code": [
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt"
+      ],
+      "tests": [
+        "ShortWindowTest",
+        "NavSectionsTest",
+        "FeedLayoutTest"
+      ],
+      "commands": [
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.ShortWindowTest' :core:designsystem:testDebugUnitTest --tests '*.NavSectionsTest' :feature:feed:testDebugUnitTest --tests '*.FeedLayoutTest'"
+      ],
+      "limits": [
+        "At 200% text the list shows little until it is scrolled."
+      ]
+    },
+    {
+      "id": "Sub1",
+      "requirement": "Public repository with full history",
+      "status": "TODO",
+      "code": [],
+      "tests": [],
+      "commands": [
+        "git log --oneline"
+      ],
+      "limits": [
+        "Not published yet."
+      ]
+    },
+    {
+      "id": "Sub2",
+      "requirement": "README, DECISIONS, API_NOTES and AI_USAGE",
+      "status": "Done",
+      "code": [
+        "README.md",
+        "DECISIONS.md",
+        "API_NOTES.md",
+        "AI_USAGE.md"
+      ],
+      "tests": [],
+      "commands": [
+        "python3 scripts/check-docs.py"
+      ],
+      "limits": []
+    },
+    {
+      "id": "Sub3",
+      "requirement": "Debug APK on a GitHub release",
+      "status": "TODO",
+      "code": [],
+      "tests": [],
+      "commands": [],
+      "limits": [
+        "Not published yet."
+      ]
+    },
+    {
+      "id": "Sub4",
+      "requirement": "Recording of a push with the app not running",
+      "status": "TODO",
+      "code": [],
+      "tests": [],
+      "commands": [],
+      "limits": [
+        "Not published yet."
+      ]
+    }
+  ]
+}
