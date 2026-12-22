@@ -62,12 +62,10 @@ internal class FeedRemoteMediator(
         loadType: LoadType,
         state: PagingState<Int, StoryCardEntity>,
     ): MediatorResult {
-        val offset =
-            when (loadType) {
-                LoadType.REFRESH -> 0
-                LoadType.PREPEND -> return MediatorResult.Success(endOfPaginationReached = true)
-                LoadType.APPEND -> dao.remoteKeys(FEED_KEY)?.nextOffset ?: return MediatorResult.Success(endOfPaginationReached = true)
-            }
+        if (loadType == LoadType.PREPEND) return MediatorResult.Success(endOfPaginationReached = true)
+        // The list this page is to follow, as it is before the server is asked.
+        val before = if (loadType == LoadType.APPEND) headLock.withLock { saved() } else null
+        val offset = if (before == null) 0 else before.first ?: return MediatorResult.Success(endOfPaginationReached = true)
         return when (val result = apiCall { api.getFeed(limit = state.config.pageSize, offset = offset) }) {
             is NetworkResult.Failure -> {
                 if (result.error == NetworkError.NoConnection) reportOffline()
@@ -79,6 +77,8 @@ internal class FeedRemoteMediator(
                 val next = nextOffset(offset, page.items.size, page.hasNext)
                 val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = offset + i, cachedAt = stamp) }
                 headLock.withLock {
+                    // Replaced or added to while the server was answering: the offset no longer joins up, so ask again.
+                    if (before != null && before != saved()) return@withLock false
                     if (loadType == LoadType.REFRESH) {
                         dao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
                         onHeadSaved()
@@ -87,13 +87,18 @@ internal class FeedRemoteMediator(
                         val refreshedAt = dao.remoteKeys(FEED_KEY)?.lastRefreshedAt ?: stamp
                         dao.append(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = refreshedAt))
                     }
-                }
+                    true
+                }.also { written -> if (!written) return load(loadType, state) }
                 onTotal(page.count)
                 onFreshness(FeedFreshness.Live)
                 MediatorResult.Success(endOfPaginationReached = next == null)
             }
         }
     }
+
+    /** Where the next page starts, and the rows it would follow. */
+    private suspend fun saved(): Pair<Int?, List<String>> =
+        dao.remoteKeys(FEED_KEY)?.nextOffset to dao.head(Int.MAX_VALUE).map { it.activityKey }
 
     /** Offline with cached rows: flag it and count them. With nothing cached the screen shows its own error state. */
     private suspend fun reportOffline() {

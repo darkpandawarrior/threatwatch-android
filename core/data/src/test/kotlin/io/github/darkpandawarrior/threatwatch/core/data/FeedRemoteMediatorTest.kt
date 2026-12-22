@@ -87,6 +87,24 @@ class FeedRemoteMediatorTest {
         }
 
     @Test
+    fun `a next page asked for before the list was replaced leaves no stories out`() = runTest {
+        mediator().load(LoadType.REFRESH, state)
+        var replaced = false
+        api.afterFeed = { offset ->
+            if (offset == 20 && !replaced) {
+                replaced = true
+                api.stories = (101..103).map { cardDto(it) } + api.stories
+                mediator().load(LoadType.REFRESH, state)
+            }
+        }
+
+        mediator().load(LoadType.APPEND, state)
+
+        assertEquals((101..103).map { "story-$it" } + (1..37).map { "story-$it" }, cachedKeys())
+        assertEquals(40, db.feedDao().remoteKeys(FEED_KEY)!!.nextOffset)
+    }
+
+    @Test
     fun `refresh writes the first page with positions, keys and the server total`() = runTest {
         val result = mediator().load(LoadType.REFRESH, state)
         assertEquals(false, ended(result))
