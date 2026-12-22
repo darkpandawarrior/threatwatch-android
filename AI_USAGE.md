@@ -24,8 +24,8 @@ AI tools wrote most of the code, tests and documents in this repository. I am re
 ## Mistakes that mattered, and how they were found
 
 1. **The app froze, and the emulator got the blame.** "Not responding" dialogs on the emulator were put down to a busy
-   machine. The same kind of freeze on a real phone showed it was the app: an elevation on a morphing shape hung the
-   render thread. Found from the phone's stack trace ([DECISIONS.md](DECISIONS.md#a-shadow-that-froze-a-real-phone)).
+   machine. A freeze on a real phone then showed an app bug: an elevation on a morphing shape hung the render thread.
+   Found from the phone's stack trace ([DECISIONS.md](DECISIONS.md#a-shadow-that-froze-a-real-phone)).
 2. **A fix for a damaged session file signed people in.** The first fix treated an unreadable flag as signed in. A
    verification pass caught it; the test was seen to fail, then pass.
 3. **The feed said LIVE and never checked.** It never fetched again by itself, and the fake never published a story, so

@@ -166,9 +166,8 @@ guard in the header, which lost the character. At most one large scene and one s
 
 The scroll to top button morphs from a star to a circle. With an elevation on that shape, the platform computes a
 concave shadow, and on a Galaxy S26 Ultra with Android 17 that call
-(`SkBaseShadowTessellator::computeConcaveShadow`) hung the render thread: the whole app stopped. The same kind of hang
-had appeared on an emulator and been put down to the emulator. The phone's stack trace showed where the render thread
-was. Fix: no elevation on the morphing shape, and a plain circular shadow (`MorphingFab`). Rejected: dropping the
+(`SkBaseShadowTessellator::computeConcaveShadow`) hung the render thread: the whole app stopped. Earlier "not responding" dialogs on an
+emulator had been put down to the emulator. The phone's stack trace showed where the render thread was. Fix: no elevation on the morphing shape, and a plain circular shadow (`MorphingFab`). Rejected: dropping the
 animation. Before the fix the release build froze in the first scroll cycle; after it, 60 cycles ran with no freeze.
 
 ### Material 3 Expressive, type, TLP badge
