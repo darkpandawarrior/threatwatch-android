@@ -430,7 +430,10 @@ private fun fieldName(field: FilterField): String =
 
 /** The chips for the filters that are on, each with the filters that are left once it is removed. */
 @Composable
-internal fun activeFilters(filters: FeedFilters): List<Pair<ActiveFilter, FeedFilters>> {
+internal fun activeFilters(
+    filters: FeedFilters,
+    labels: Map<String, String> = emptyMap(),
+): List<Pair<ActiveFilter, FeedFilters>> {
     val on = mutableListOf<Pair<ActiveFilter, FeedFilters>>()
     filters.ransomware?.let { only ->
         val label = stringResource(if (only) R.string.feed_filter_ransomware else R.string.feed_filter_no_ransomware)
@@ -446,10 +449,13 @@ internal fun activeFilters(filters: FeedFilters): List<Pair<ActiveFilter, FeedFi
     }
     FilterField.entries.forEach { field ->
         filters.entities[field].forEach { value ->
-            val label = stringResource(R.string.feed_filter_field_chip, fieldName(field), value)
+            // Categories are held as section keys, so they are called by the section's name.
+            val name = if (field == FilterField.Categories) labels[value] ?: value else value
+            val label = stringResource(R.string.feed_filter_field_chip, fieldName(field), name)
             on += ActiveFilter("$field:$value", label) to filters.copy(entities = filters.entities.with(field, filters.entities[field] - value))
         }
     }
+    filters.cves.forEach { cve -> on += ActiveFilter("cve:$cve", cve) to filters.copy(cves = filters.cves - cve) }
     return on
 }
 

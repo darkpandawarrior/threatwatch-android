@@ -2,7 +2,6 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -10,7 +9,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ActiveFilterRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleHeader
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.FilterButton
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionIndexBar
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionEffectsSpring
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
@@ -36,6 +34,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.res.pluralStringResource
 import androidx.lifecycle.Lifecycle
@@ -59,7 +58,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExpandedFullScreenSearchBar
@@ -112,7 +110,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryC
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressivePullToRefreshIndicator
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.MorphingFab
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.PulseDot
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
@@ -120,6 +117,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStat
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStateContent
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
+import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard as StoryCardModel
@@ -180,6 +178,7 @@ fun FeedDestination(
         onToggleDay = viewModel::onToggleDay,
         picker = PickerUi(pickerField, pickerQuery, pickerOptions),
         onPicker = viewModel::onPicker,
+        onWatch = onWatch,
     )
 }
 
@@ -208,6 +207,7 @@ fun FeedScreen(
     picker: PickerUi = PickerUi(),
     onPicker: (PickerEvent) -> Unit = {},
     now: () -> Instant = Instant::now,
+    onWatch: (Watch) -> Unit = {},
 ) {
     var showFilters by rememberSaveable { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
@@ -228,15 +228,22 @@ fun FeedScreen(
         }
     }
 
-    // The hero is the screen's one full scene while there are stories to show. When the list brings its own (the first
-    // load's bug hunt, the empty search's detective, a failure's wire fixer), the stage steps aside and the masthead shrinks.
-    val stage = items.itemCount > 0 && !searchExpanded && !LocalFullSceneBusy.current
+    // The hero is the screen's one full scene over the whole feed. A section, a filter or a search leaves the room to
+    // the stories, and when the list brings its own scene (the first load's bug hunt, the empty search's detective, a
+    // failure's wire fixer) the stage steps aside too. Either way the masthead shrinks.
+    val unfiltered = filters.isEmpty && selectedSection == null && queryText.isBlank()
+    val stage = items.itemCount > 0 && unfiltered && !searchExpanded && !LocalFullSceneBusy.current
     val density = LocalDensity.current
     val heroTargetPx = with(density) { heroHeight(stage, density.fontScale).toPx() + WindowInsets.statusBars.getTop(density) }
     val hero = rememberHeroCollapse(heroTargetPx)
     val heroShownPx = animateFloatAsState(heroTargetPx, tween(HERO_RESIZE_MS), label = "heroHeight")
 
-    val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > SHOW_TOP_AFTER } }
+    val refresh = items.loadState.refresh
+    var keptStatus by remember { mutableStateOf<HeroStatus>(HeroStatus.Live) }
+    val status = heroStatus(refresh, items.itemCount > 0, offlineSince, previous = keptStatus)
+    SideEffect { keptStatus = status }
+
+    val watch = watchOf(selectedSection, queryText, filters, sections.labels())
 
     // The guard reacts when the story count rises while the screen is on top, and when the user pulls to refresh.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -249,7 +256,7 @@ fun FeedScreen(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            FeedHero(hero, heroShownPx, total, reactKey, stage, onOpenSettings)
+            FeedHero(hero, heroShownPx, status, total, reactKey, stage, onOpenSettings)
             val inputField =
                 @Composable {
                     SearchBarDefaults.InputField(
@@ -303,12 +310,8 @@ fun FeedScreen(
                 )
             }
             SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
-            ActiveFilters(filters, onFiltersChange)
-            DayIndex(items, listState, now) { index ->
-                // Jumping down the list folds the masthead away, as scrolling there by hand would.
-                hero.offsetPx = if (index == 0) 0f else -hero.maxPx
-                scope.launch { if (reduced) listState.scrollToItem(index) else listState.animateScrollToItem(index) }
-            }
+            ActiveFilters(filters, onFiltersChange, sections.labels())
+            CannotWatchLine(watch, filters)
             FeedBody(items, hero.connection, onPulled = { reactKey++ }, onRetrySections = onRetrySections, modifier = Modifier.weight(1f)) {
                 StoryList(
                     items = items,
@@ -324,18 +327,19 @@ fun FeedScreen(
                     scopes = scopes,
                     showScenes = !searchExpanded,
                     now = now,
+                    bottomSpace = if (watch?.seed != null) WATCH_CLEARANCE else DesignTokens.Spacing.screen,
                 )
             }
         }
-        MorphingFab(
-            visible = showTop,
-            onClick = {
+        FeedFabs(
+            listState = listState,
+            watch = watch,
+            onWatch = onWatch,
+            onTop = {
                 hero.offsetPx = 0f
                 scope.launch { if (reduced) listState.scrollToItem(0) else listState.animateScrollToItem(0) }
             },
-            icon = Icons.Filled.KeyboardArrowUp,
-            contentDescription = stringResource(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_scroll_top),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(DesignTokens.Spacing.l),
+            modifier = Modifier.align(Alignment.BottomEnd),
         )
     }
     if (showFilters) {
@@ -353,11 +357,12 @@ fun FeedScreen(
 
 /** The filters that are on, each removable, with one tap to drop them all. Takes no space when there are none. */
 @Composable
-private fun ActiveFilters(
+internal fun ActiveFilters(
     filters: FeedFilters,
     onFiltersChange: (FeedFilters) -> Unit,
+    labels: Map<String, String>,
 ) {
-    val active = activeFilters(filters)
+    val active = activeFilters(filters, labels)
     if (active.isEmpty()) return
     Row(verticalAlignment = Alignment.CenterVertically) {
         ActiveFilterRow(
@@ -368,46 +373,6 @@ private fun ActiveFilters(
         TextButton(onClick = { onFiltersChange(FeedFilters()) }) {
             Text(stringResource(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_filter_clear_all))
         }
-    }
-}
-
-/**
- * A chip per day that has been loaded; a tap scrolls to its heading. Days not fetched yet are not offered.
- * Shown once there are two days to move between.
- */
-@Composable
-private fun DayIndex(
-    items: LazyPagingItems<FeedRow>,
-    listState: LazyListState,
-    now: () -> Instant,
-    onJump: (Int) -> Unit,
-) {
-    // Derived, so scrolling recomposes this row only when the day at the top changes.
-    val days by remember(items) { derivedStateOf { items.itemSnapshotList.items.filterIsInstance<FeedRow.Day>() } }
-    if (days.size < 2) return
-    val current by remember(items, listState) {
-        derivedStateOf {
-            val rows = items.itemSnapshotList
-            (minOf(listState.firstVisibleItemIndex, rows.lastIndex) downTo 0).firstNotNullOfOrNull { rows[it] as? FeedRow.Day }?.key
-        }
-    }
-    val today = remember(days) { now().atZone(ZoneId.systemDefault()).toLocalDate() }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            Icons.Filled.DateRange,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = DesignTokens.Spacing.screen),
-        )
-        SectionIndexBar(
-            sections = days.map { ChipOption(it.key, dayLabel(it.day, today)) },
-            currentKey = current,
-            onJump = { key ->
-                val index = items.itemSnapshotList.indexOfFirst { it?.key == key }
-                if (index >= 0) onJump(index)
-            },
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 
@@ -426,14 +391,16 @@ private fun dayLabel(
 }
 
 /**
- * The masthead: the guard's stage behind, a live dot that pings in step with it, the title with a pencil rule drawn on
- * under it, and a story count that counts up the first time. Collapses on scroll. [shownPx] is the animated open height
+ * The masthead: the guard's stage behind, a dot and a word for how current the list is ([status]; the dot pings in
+ * step with the stage only while live), the title with a pencil rule drawn on under it, and a story count that counts
+ * up the first time. Collapses on scroll. [shownPx] is the animated open height
  * (it glides when the stage comes or goes); [hero] holds the scroll offset on top of it.
  */
 @Composable
 private fun FeedHero(
     hero: HeroCollapse,
     shownPx: State<Float>,
+    status: HeroStatus,
     total: Int?,
     reactKey: Int,
     stage: Boolean,
@@ -444,7 +411,14 @@ private fun FeedHero(
     val gone by remember(hero) { derivedStateOf { hero.fraction >= HERO_GONE } }
     // The reduced-motion switch is what stops the heartbeat and the pencil rule, so it doubles as "off screen".
     CompositionLocalProvider(LocalReducedMotion provides (LocalReducedMotion.current || gone)) {
-    val beat = rememberHeartbeat()
+    val still = remember { mutableFloatStateOf(0f) }
+    val beat = if (status == HeroStatus.Live) rememberHeartbeat() else still
+    val statusColor =
+        when (status) {
+            HeroStatus.Live -> MaterialTheme.colorScheme.primary
+            is HeroStatus.Saved, HeroStatus.NotUpdated -> ThreatColors.warning
+            HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
     Box(
         Modifier
             .fillMaxWidth()
@@ -467,11 +441,11 @@ private fun FeedHero(
             Modifier.fillMaxSize().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs, top = statusTop),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(LIVE_ROW_HALF * 2)) {
-                PulseDot(beat = beat)
+                PulseDot(color = statusColor, beat = beat)
                 Text(
-                    stringResource(R.string.feed_live),
+                    statusLabel(status),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = statusColor,
                     modifier = Modifier.weight(1f),
                 )
                 if (onOpenSettings != null) {
@@ -499,8 +473,8 @@ private fun FeedHero(
                 )
                 PencilUnderline(key = "feed_title")
             }
-            if (total != null) {
-                val description = stringResource(R.string.feed_stories_description, total)
+            if (total != null && status.showsCount) {
+                val description = pluralStringResource(R.plurals.feed_story_count, total, total)
                 var counted by rememberSaveable { mutableStateOf(false) }
                 Row(
                     verticalAlignment = Alignment.Bottom,
@@ -525,6 +499,17 @@ private fun FeedHero(
 }
 
 @Composable
+private fun statusLabel(status: HeroStatus): String =
+    when (status) {
+        HeroStatus.Loading -> stringResource(R.string.feed_status_loading)
+        HeroStatus.Live -> stringResource(R.string.feed_live)
+        is HeroStatus.Saved -> stringResource(R.string.feed_status_saved, rememberClockTime(status.at))
+        HeroStatus.NotUpdated -> stringResource(R.string.feed_status_not_updated)
+        HeroStatus.NotConnected -> stringResource(R.string.feed_status_not_connected)
+        HeroStatus.NotLoaded -> stringResource(R.string.feed_status_not_loaded)
+    }
+
+@Composable
 private fun SectionsRow(
     sections: SectionsState,
     selected: String?,
@@ -545,7 +530,7 @@ private fun SectionsRow(
 /** Pull-to-refresh around the state-switched list. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeedBody(
+internal fun FeedBody(
     items: LazyPagingItems<FeedRow>,
     heroScroll: NestedScrollConnection,
     onPulled: () -> Unit,
@@ -584,7 +569,7 @@ private fun FeedBody(
 
 /** Maps the paging load states onto the shared [ScreenState] host, then draws the list. */
 @Composable
-private fun StoryList(
+internal fun StoryList(
     items: LazyPagingItems<FeedRow>,
     query: String,
     filtered: Boolean,
@@ -598,6 +583,7 @@ private fun StoryList(
     scopes: SharedScopes?,
     showScenes: Boolean,
     now: () -> Instant,
+    bottomSpace: Dp = DesignTokens.Spacing.screen,
 ) {
     // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays plain.
     val scenes = showScenes && !LocalFullSceneBusy.current
@@ -636,7 +622,7 @@ private fun StoryList(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
                 // Nothing above the first row: a pinned day heading would let cards show through the gap.
-                contentPadding = PaddingValues(bottom = DesignTokens.Spacing.screen),
+                contentPadding = PaddingValues(bottom = bottomSpace),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
             ) {
                 val rows = items.itemSnapshotList
@@ -809,7 +795,6 @@ private fun heroHeight(
     fontScale: Float,
 ): Dp = (if (stage) HERO_STAGE_HEIGHT else HERO_PLAIN_HEIGHT) + HERO_LARGE_TEXT_EXTRA * (fontScale - 1f).coerceAtLeast(0f)
 private val SCENE_MAX_WIDTH = 360.dp
-private const val SHOW_TOP_AFTER = 4
 private const val SKELETON_COUNT = 4
 private const val SKELETON_WITH_SCENE = 2
 private const val PULL_TIMEOUT_MS = 20_000L

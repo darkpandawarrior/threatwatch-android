@@ -92,13 +92,14 @@ class FeedScreenTest {
         onOpenSettings: (() -> Unit)? = {},
         onOpen: (StoryCard) -> Unit = {},
         filters: FeedFilters = FeedFilters(),
+        selectedSection: String? = null,
     ) = FeedScreen(
         items = items,
         initialQuery = query,
         total = 80,
         offlineSince = offlineSince,
         sections = sections,
-        selectedSection = null,
+        selectedSection = selectedSection,
         onQueryChange = {},
         onSectionSelected = {},
         onRetrySections = {},
@@ -222,6 +223,15 @@ class FeedScreenTest {
         rule.onNodeWithContentDescription("Filters, 3 active").assertIsDisplayed()
         rule.onNodeWithContentDescription("Remove filter Last 7 days").assertIsDisplayed()
         rule.captureVariants(host, "feed_filtered")
+    }
+
+    @Test
+    fun aSectionCanBeWatchedAndTakesTheStageDown() {
+        val host = rule.setScreen { Screen(pagingItemsOf(rows(stories)), selectedSection = "ransomware_activity") }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Watch").assertIsDisplayed()
+        assertEquals(0, rule.sketchCount("sketch:full"))
+        rule.captureVariants(host, "feed_watch")
     }
 
     @Test

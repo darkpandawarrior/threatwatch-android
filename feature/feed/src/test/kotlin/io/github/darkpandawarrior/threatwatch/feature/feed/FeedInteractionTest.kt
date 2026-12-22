@@ -207,24 +207,11 @@ class FeedInteractionTest {
     }
 
     @Test
-    fun theDayIndexJumpsToALoadedDay() {
-        repo.feedStories = { days(count = 3, perDay = 8) }
-        start()
-        assertTrue(!shown("Title 2.0"), "the third day starts far down the list")
-
-        // The index chip, not a heading: it names the date and says what a tap does.
-        rule.onNode(hasText("Dec 20, 2026") and !isHeading()).performScrollTo().performClick()
-        rule.waitForIdle()
-
-        heading("Dec 20, 2026").assertIsDisplayed()
-        rule.onNodeWithText("Title 2.0").assertIsDisplayed()
-    }
-
-    @Test
-    fun oneDayNeedsNoIndex() {
-        repo.feedStories = { days(count = 1, perDay = 3) }
+    fun aDayIsNamedByItsHeadingOnlyWithNoRowOfDayChips() {
+        repo.feedStories = { days(count = 3, perDay = 2) }
         start()
         assertEquals(1, rule.onAllNodes(hasText("Today")).fetchSemanticsNodes().size, "the heading only")
+        assertEquals(1, rule.onAllNodes(hasText("Yesterday")).fetchSemanticsNodes().size, "the heading only")
     }
 
     @Test
