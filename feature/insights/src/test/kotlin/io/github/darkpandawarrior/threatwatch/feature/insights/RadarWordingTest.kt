@@ -1,0 +1,15 @@
+package io.github.darkpandawarrior.threatwatch.feature.insights
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.io.File
+
+/** The radar counts stories. Its words must not turn a count into a judgement the data cannot support. */
+class RadarWordingTest {
+    @Test
+    fun `no string claims a direction, a history or a danger`() {
+        val words = File("src/main/res/values/strings.xml").readText()
+        val banned = Regex("trend|surg|first seen|risk|severity|critical|spik|percent|%%", RegexOption.IGNORE_CASE)
+        assertEquals(emptyList<String>(), banned.findAll(words).map { it.value }.toList())
+    }
+}

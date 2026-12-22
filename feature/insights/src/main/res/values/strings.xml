@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radar_title">Radar</string>
+    <string name="radar_refresh">Refresh</string>
+
+    <string name="radar_window_day">24 hours</string>
+    <string name="radar_window_week">7 days</string>
+    <string name="radar_window_month">30 days</string>
+    <string name="radar_range">%1$s to %2$s %3$s</string>
+    <plurals name="radar_total">
+        <item quantity="one">%1$d story</item>
+        <item quantity="other">%1$d stories</item>
+    </plurals>
+    <plurals name="radar_total_before">
+        <item quantity="one">%1$d story in the %2$s before</item>
+        <item quantity="other">%1$d stories in the %2$s before</item>
+    </plurals>
+
+    <string name="radar_new_or_up">New or up</string>
+    <plurals name="radar_new">
+        <item quantity="one">%1$s: %2$d story, none in the %3$s before</item>
+        <item quantity="other">%1$s: %2$d stories, none in the %3$s before</item>
+    </plurals>
+    <plurals name="radar_up">
+        <item quantity="one">%1$s: %2$d story, up from %3$d in the %4$s before</item>
+        <item quantity="other">%1$s: %2$d stories, up from %3$d in the %4$s before</item>
+    </plurals>
+    <string name="radar_also">The same stories also name %1$s</string>
+    <string name="radar_nothing_stands_out">Nothing stands out against the %1$s before.</string>
+    <string name="radar_nothing_before">There are no stories from the %1$s before, so there is nothing to compare.</string>
+    <plurals name="radar_too_few">
+        <item quantity="one">Only %1$d story in the %2$s before. Too few to compare.</item>
+        <item quantity="other">Only %1$d stories in the %2$s before. Too few to compare.</item>
+    </plurals>
+    <plurals name="radar_too_many">
+        <item quantity="one">%1$d story in this window. Too many to compare; choose a shorter one.</item>
+        <item quantity="other">%1$d stories in this window. Too many to compare; choose a shorter one.</item>
+    </plurals>
+    <plurals name="radar_too_many_before">
+        <item quantity="one">%1$d story in the %2$s before. Too many to compare; choose a shorter one.</item>
+        <item quantity="other">%1$d stories in the %2$s before. Too many to compare; choose a shorter one.</item>
+    </plurals>
+    <string name="radar_changed">The list changed while loading. Refresh to compare.</string>
+    <string name="radar_failed">Could not load the stories.</string>
+    <string name="radar_earlier_failed">Could not load the earlier stories.</string>
+    <string name="radar_retry">Retry</string>
+    <string name="radar_loading">Loading</string>
+    <string name="radar_show_all">Show all</string>
+
+    <plurals name="radar_uncovered">
+        <item quantity="one">%1$d story here, and it fits no subscription.</item>
+        <item quantity="other">None of these %1$d stories fits a subscription.</item>
+    </plurals>
+    <string name="radar_watch">Watch</string>
+    <string name="radar_watch_value">Watch %1$s</string>
+    <string name="radar_paused_one">Only \"%1$s\" fits these stories, and it is paused.</string>
+    <string name="radar_paused_many">Only paused subscriptions fit these stories.</string>
+    <string name="radar_open_subscription">Open subscription</string>
+    <string name="radar_open_subscriptions">Open subscriptions</string>
+
+    <string name="radar_most_reported">Most reported</string>
+    <string name="radar_kind_actor">Actor</string>
+    <string name="radar_kind_malware">Malware</string>
+    <string name="radar_kind_cve">CVE</string>
+    <string name="radar_kind_technique">Technique</string>
+    <string name="radar_kind_sector">Sector</string>
+    <string name="radar_kind_country">Country</string>
+    <string name="radar_none_named">No story in this window names one.</string>
+    <string name="radar_sample">Based on the newest %1$d of %2$d.</string>
+    <string name="radar_open_value">Show stories about %1$s</string>
+</resources>
