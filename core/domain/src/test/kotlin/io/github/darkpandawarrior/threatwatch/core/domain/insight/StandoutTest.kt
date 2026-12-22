@@ -48,6 +48,9 @@ class StandoutTest {
     fun `one story is not new`() = assertEquals(emptyList<Standout>(), rows(compare(1, 0, 21, 18)))
 
     @Test
+    fun `a rise needs three stories`() = assertEquals(emptyList<Standout>(), rows(compare(2, 1, 21, 18)))
+
+    @Test
     fun `less than double is silent`() = assertEquals(emptyList<Standout>(), rows(compare(3, 2, 21, 18)))
 
     @Test
@@ -133,18 +136,36 @@ class StandoutTest {
             WindowSample(
                 listOf(
                     // Big: 4 now, 2 before. Risen: 3 now, 0 before. Held: 3 now, 1 before.
-                    named("1", 1, "Big", "Held"),
-                    named("2", 2, "Big", "Held"),
-                    named("3", 3, "Big", "Held"),
+                    named("1", 1, "Big"),
+                    named("2", 2, "Big"),
+                    named("3", 3, "Big"),
                     named("4", 4, "Big"),
                     named("5", 5, "Risen"),
                     named("6", 6, "Risen"),
                     named("7", 7, "Risen"),
+                    // Newer than Risen's, so only the rise can put Risen above it.
+                    named("8", 8, "Held"),
+                    named("9", 9, "Held"),
+                    named("10", 10, "Held"),
                 ),
-                7,
+                10,
             )
         val before = WindowSample(listOf(named("b1", 1, "Big", "Held"), named("b2", 2, "Big")) + window("p", 20, 0).stories, 22)
         assertEquals(listOf("Big", "Risen", "Held"), rows(compareWindows(now, before)).map { it.name })
+    }
+
+    @Test
+    fun `rows equal in every number go by name, whatever their kind`() {
+        val now =
+            WindowSample(
+                listOf(
+                    at("a", 1, story(actors = listOf("Zed"))),
+                    at("b", 2, story(malware = listOf("Abe"))),
+                    at("c", 3, story(actors = listOf("Zed"), malware = listOf("Abe"))),
+                ),
+                3,
+            )
+        assertEquals(listOf("Abe", "Zed"), rows(compareWindows(now, window("p", 5, 0))).map { it.name })
     }
 
     @Test
