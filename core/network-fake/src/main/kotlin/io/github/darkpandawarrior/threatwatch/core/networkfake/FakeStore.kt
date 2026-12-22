@@ -125,6 +125,10 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
 
     /** Older stories added by [resize], and the subscriptions it added. */
     private var older: List<FakeStory> = emptyList()
+
+    /** How many [older] stories are wanted. They are made when the list is next read, off the caller's thread. */
+    @Volatile
+    private var olderWanted = 0
     private val added = mutableListOf<String>()
 
     /** Newest first: everything published so far and the seed. */
@@ -132,6 +136,10 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
         get() =
             synchronized(lock) {
                 publishDue()
+                if (older.size != olderWanted) {
+                    older = olderStories(seededAt, olderWanted)
+                    all = null
+                }
                 all ?: (publishedAt.mapIndexed(::published) + seeded + older)
                     .sortedWith(compareByDescending<FakeStory> { it.publishedAt }.thenBy { it.key })
                     .also { all = it }
@@ -146,12 +154,8 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
         storyCount: Int,
         subscriptionCount: Int,
     ) {
+        olderWanted = (storyCount - seeded.size).coerceAtLeast(0)
         synchronized(lock) {
-            val extra = (storyCount - seeded.size).coerceAtLeast(0)
-            if (extra != older.size) {
-                older = olderStories(seededAt, extra)
-                all = null
-            }
             val wanted = (subscriptionCount - BackendConfig.SEEDED_SUBSCRIPTIONS).coerceAtLeast(0)
             while (added.size > wanted) subscriptions.remove(added.removeAt(added.lastIndex))
             while (added.size < wanted) {

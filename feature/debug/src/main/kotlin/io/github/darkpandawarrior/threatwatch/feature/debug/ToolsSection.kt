@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -71,6 +73,8 @@ class DebugActions(
     val fireExpiredWindowPush: () -> Unit,
     val sendPush: (PushDraft) -> Unit,
     val lastStatus: () -> Int?,
+    val setDataSize: (stories: Int, subscriptions: Int) -> Unit = { _, _ -> },
+    val runStress: (seed: Long?) -> Unit = {},
 )
 
 @Composable
@@ -80,6 +84,7 @@ fun ToolsSection(
     notificationPermissionRequested: Boolean,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    stress: StressState = StressState.Idle,
 ) {
     val copier = rememberCopier()
     LazyColumn(
@@ -94,6 +99,10 @@ fun ToolsSection(
             }
         }
         item(key = "backend") { BackendCard(state, actions) }
+        if (state.isFake) {
+            item(key = "size") { DataSizeCard(state.config, actions.setDataSize) }
+            item(key = "stress") { StressCard(stress, actions.runStress) }
+        }
         item(key = "session") { SessionCard(state, actions) }
         item(key = "push") { PushCard(state, actions, copier, notificationPermissionRequested) }
         item(key = "composer") { ComposerCard(state, actions) }
@@ -112,34 +121,50 @@ private fun BackendCard(
             Text(stringResource(R.string.debug_backend_live), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@SectionCard
         }
-        Button(onClick = actions.publishStory, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.debug_publish_story))
+        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.l)) {
+            Button(onClick = actions.publishStory, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.debug_publish_story))
+            }
+            ScenarioChips(state.config, actions.applyPreset)
+            Labelled(stringResource(R.string.debug_latency, state.config.latencyMs)) { latencyText ->
+                Slider(
+                    value = state.config.latencyMs.toFloat(),
+                    onValueChange = { actions.setLatency((it / LATENCY_STEP).toLong() * LATENCY_STEP) },
+                    valueRange = 0f..3_000f,
+                    steps = 29,
+                    modifier = Modifier.semantics { contentDescription = latencyText },
+                )
+            }
+            Labelled(stringResource(R.string.debug_failure_mode)) {
+                ConnectedChoice(
+                    options = FailureMode.entries,
+                    selected = state.config.failureMode,
+                    label = { it.label() },
+                    onSelect = actions.setFailureMode,
+                )
+            }
+            Labelled(stringResource(R.string.debug_scope)) {
+                ConnectedChoice(
+                    options = FailureScope.entries,
+                    selected = state.config.failureScope,
+                    label = { stringResource(if (it == FailureScope.Once) R.string.debug_scope_once else R.string.debug_scope_always) },
+                    onSelect = actions.setFailureScope,
+                )
+            }
+            OutlinedButton(onClick = actions.expireToken, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.debug_expire_token)) }
         }
-        ScenarioChips(state.config, actions.applyPreset)
-        val latencyText = stringResource(R.string.debug_latency, state.config.latencyMs)
-        Text(latencyText, style = MaterialTheme.typography.labelLarge)
-        Slider(
-            value = state.config.latencyMs.toFloat(),
-            onValueChange = { actions.setLatency((it / LATENCY_STEP).toLong() * LATENCY_STEP) },
-            valueRange = 0f..3_000f,
-            steps = 29,
-            modifier = Modifier.semantics { contentDescription = latencyText },
-        )
-        Text(stringResource(R.string.debug_failure_mode), style = MaterialTheme.typography.labelLarge)
-        ConnectedChoice(
-            options = FailureMode.entries,
-            selected = state.config.failureMode,
-            label = { it.label() },
-            onSelect = actions.setFailureMode,
-        )
-        Text(stringResource(R.string.debug_scope), style = MaterialTheme.typography.labelLarge)
-        ConnectedChoice(
-            options = FailureScope.entries,
-            selected = state.config.failureScope,
-            label = { stringResource(if (it == FailureScope.Once) R.string.debug_scope_once else R.string.debug_scope_always) },
-            onSelect = actions.setFailureScope,
-        )
-        OutlinedButton(onClick = actions.expireToken, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.debug_expire_token)) }
+    }
+}
+
+/** A control under its label. */
+@Composable
+private fun Labelled(
+    label: String,
+    control: @Composable (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        control(label)
     }
 }
 
@@ -148,18 +173,19 @@ private fun ScenarioChips(
     config: BackendConfig,
     onApply: (ScenarioPreset) -> Unit,
 ) {
-    Text(stringResource(R.string.debug_scenarios), style = MaterialTheme.typography.labelLarge)
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
-        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
-    ) {
-        ScenarioPreset.entries.forEach { preset ->
-            FilterChip(
-                selected = preset.isActive(config),
-                onClick = { onApply(preset) },
-                label = { Text(stringResource(preset.labelRes)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
+    Labelled(stringResource(R.string.debug_scenarios)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+        ) {
+            ScenarioPreset.entries.forEach { preset ->
+                FilterChip(
+                    selected = preset.isActive(config),
+                    onClick = { onApply(preset) },
+                    label = { Text(stringResource(preset.labelRes)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
         }
     }
 }
@@ -225,6 +251,7 @@ private fun PushCard(
         }
     SectionCard(title = stringResource(R.string.debug_push), trailingAction = { StatusPill(registration.first, registration.second) }) {
         CopyRow(stringResource(R.string.debug_fcm_token), state.push.latestToken, copier, sensitive = true)
+        Spacer(Modifier.height(DesignTokens.Spacing.s))
         CopyRow(stringResource(R.string.debug_device_id), state.push.deviceId, copier, sensitive = false)
         val permissionLabel =
             stringResource(
@@ -269,9 +296,13 @@ private fun ComposerCard(
     val draft = PushDraft(subscriptionId, windowId, title, body, matched)
     SectionCard(title = stringResource(R.string.debug_composer)) {
         IdField(R.string.debug_composer_subscription, subscriptionId) { subscriptionId = it }
+        Spacer(Modifier.height(DesignTokens.Spacing.s))
         IdField(R.string.debug_composer_window, windowId) { windowId = it }
+        Spacer(Modifier.height(DesignTokens.Spacing.s))
         ComposerField(R.string.debug_composer_title, title) { title = it }
+        Spacer(Modifier.height(DesignTokens.Spacing.s))
         ComposerField(R.string.debug_composer_body, body) { body = it }
+        Spacer(Modifier.height(DesignTokens.Spacing.s))
         ComposerField(R.string.debug_composer_count, matched, KeyboardType.Number) { matched = it.filter(Char::isDigit).take(4) }
         Button(onClick = { actions.sendPush(draft) }, enabled = draft.isSendable, modifier = Modifier.fillMaxWidth().padding(top = DesignTokens.Spacing.s).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.debug_composer_send))

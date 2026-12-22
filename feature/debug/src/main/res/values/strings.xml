@@ -29,6 +29,19 @@
     <string name="debug_scope_always">Every request</string>
     <string name="debug_expire_token">Expire token now</string>
 
+    <string name="debug_data_size">Data size</string>
+    <string name="debug_data_stories">Stories on the server</string>
+    <string name="debug_data_subscriptions">Subscriptions on the server</string>
+    <string name="debug_data_hint">Pull down on the feed or the subscriptions to load the new size.</string>
+
+    <string name="debug_stress">Stress run</string>
+    <string name="debug_stress_body">A random walk over the app with faults on: reads, pause taps, creates, deletes, expired tokens and new stories. The same seed makes the same choices.</string>
+    <string name="debug_stress_seed">Seed (empty for a new one)</string>
+    <string name="debug_stress_run">Stress run</string>
+    <string name="debug_stress_running">Seed %1$s: step %2$d of %3$d</string>
+    <string name="debug_stress_passed">Passed. Seed %1$s: %2$d steps, %3$d requests answered with an error, and every switch matches the server.</string>
+    <string name="debug_stress_failed">Failed. Seed %1$s: %2$s</string>
+
     <string name="debug_session">Session</string>
     <string name="debug_signed_in">Signed in</string>
     <string name="debug_signed_out">Signed out</string>

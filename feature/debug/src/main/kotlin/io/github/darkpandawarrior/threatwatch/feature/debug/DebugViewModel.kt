@@ -106,6 +106,11 @@ class DebugViewModel
 
         fun setFailureScope(scope: FailureScope) = backend.update { it.copy(failureScope = scope) }
 
+        fun setDataSize(
+            stories: Int,
+            subscriptions: Int,
+        ) = backend.update { it.copy(storyCount = stories, subscriptionCount = subscriptions) }
+
         fun expireTokenNow() = backend.expireTokenNow()
 
         fun applyPreset(preset: ScenarioPreset) {
