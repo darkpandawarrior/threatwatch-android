@@ -21,8 +21,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -30,8 +32,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
+
+private const val BADGE_FONT_SCALE = 1.3f
 
 /** The icon that opens a filter sheet, badged with how many filters are on. TalkBack hears the count with the name. */
 @Composable
@@ -52,8 +57,12 @@ fun FilterButton(
             Icon(painterResource(R.drawable.ds_ic_filter), contentDescription = description)
         }
         if (activeCount > 0) {
-            // Silent: the icon's description already says the number.
-            Badge(Modifier.align(Alignment.TopEnd).clearAndSetSemantics {}) { Text(activeCount.toString()) }
+            // Silent: the icon's description already says the number. Its text stops growing early, or at large
+            // font sizes the badge sat on top of the icon it counts for.
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, BADGE_FONT_SCALE))) {
+                Badge(Modifier.align(Alignment.TopEnd).clearAndSetSemantics {}) { Text(activeCount.toString()) }
+            }
         }
     }
 }
