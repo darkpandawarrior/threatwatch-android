@@ -126,7 +126,7 @@ fun DrawScope.drawRadarScope(
     }
 }
 
-/** Expanding ping rings around (cx, cy); [t] 0..1 loops. */
+/** Expanding ping rings around (cx, cy); [t] 0..1 loops. One ring is built for each wobble and drawn at every size. */
 fun DrawScope.drawPing(
     pen: RoughPen,
     cx: Float,
@@ -136,10 +136,16 @@ fun DrawScope.drawPing(
     color: Color,
 ) {
     for (i in 0..1) {
-        val f = (t + i * 0.5f) % 1f
-        roughCircle(pen, Offset(cx, cy), maxR * f, color.fade(1f - f), pen.strokeWidth * (1.4f - f))
+        // In steps, so the stroke widths that undo the scale stay a small set too.
+        val f = ((t + i * 0.5f) % 1f * PING_STEPS).toInt() / PING_STEPS.toFloat()
+        if (f <= 0f) continue
+        translate(cx, cy) {
+            scale(f, Offset.Zero) { roughCircle(pen, Offset.Zero, maxR, color.fade(1f - f), pen.strokeWidth * (1.4f - f) / f) }
+        }
     }
 }
+
+private const val PING_STEPS = 24
 
 /** A radar dish on a mast. */
 fun DrawScope.drawDish(
