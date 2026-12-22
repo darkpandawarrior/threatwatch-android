@@ -24,8 +24,9 @@ import java.time.Instant
  *
  *  - A check is due one interval after the last answer, wherever that answer came from, so coming back to the app
  *    asks at once only when the last one is old.
- *  - Failures double the wait, up to [MAX_WAIT]. Coming back to the app drops that wait, but never the server's
- *    `Retry-After`.
+ *  - Failures double the wait, up to [MAX_WAIT]. Coming back to the app, or back online, keeps that wait, so a
+ *    network that comes and goes still backs off; it is dropped when the last answer is older than the wait. The
+ *    server's `Retry-After` is never dropped.
  *  - A 401 is left to the app's authenticator, which refreshes once for everybody. Nothing here signs out.
  */
 internal class LiveFeedCheck(
@@ -42,6 +43,12 @@ internal class LiveFeedCheck(
 
     private var failures = 0
 
+    /** Set after a failure only; an answer sets the next time by itself. */
+    private var retryAt: Instant? = null
+
+    /** How long the wait that ends at [retryAt] is. */
+    private var backoff = Duration.ZERO
+
     /** Before this the server asked not to be asked. */
     private var notBefore = Instant.MIN
 
@@ -52,11 +59,19 @@ internal class LiveFeedCheck(
     override suspend fun showNew() = head.show()
 
     private suspend fun run() {
-        head.restore()
-        // Set after a failure only; an answer sets the next time by itself.
-        var retryAt: Instant? = null
+        try {
+            head.restore()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The saved copy could not be read. The checks go on; the first answer sets the time.
+        }
+        val now = clock.instant()
+        // A wait further off than it was long means the clock was set back since.
+        val outOfDate = head.answeredAt.value?.let { Duration.between(it, now) > backoff } == true
+        if (outOfDate || retryAt?.let { Duration.between(now, it) > backoff } == true) retryAt = null
         // With nothing saved, the screen is loading the first page itself.
-        val firstDue = clock.instant().plus(LiveCheck.INTERVAL)
+        val firstDue = now.plus(LiveCheck.INTERVAL)
         while (true) {
             val answeredBefore = head.answeredAt.value
             // An answer "from the future" means the clock was set back; waiting for it could take hours.
@@ -71,12 +86,12 @@ internal class LiveFeedCheck(
                     continue
                 }
             }
-            retryAt = check()
+            check()
         }
     }
 
-    /** One check. Returns when to try again after a failure, or null after an answer. */
-    private suspend fun check(): Instant? {
+    /** One check, and when to try again if it fails. */
+    private suspend fun check() {
         checking.value = true
         try {
             val result =
@@ -88,16 +103,17 @@ internal class LiveFeedCheck(
                     // The saved copy could not be read or written. Try again later, like any failure.
                     HeadCheck.Failed(retryAfter = null)
                 }
-            return when (result) {
+            when (result) {
                 is HeadCheck.Answered -> {
                     failures = 0
+                    retryAt = null
                     if (result.foundMore) revision.update { it + 1 }
-                    null
                 }
                 is HeadCheck.Failed -> {
                     failures = (failures + 1).coerceAtMost(MAX_DOUBLINGS)
                     result.retryAfter?.let { notBefore = clock.instant().plus(it) }
-                    clock.instant().plus(minOf(LiveCheck.INTERVAL.multipliedBy(1L shl failures), MAX_WAIT))
+                    backoff = minOf(LiveCheck.INTERVAL.multipliedBy(1L shl failures), MAX_WAIT)
+                    retryAt = clock.instant().plus(backoff)
                 }
             }
         } finally {

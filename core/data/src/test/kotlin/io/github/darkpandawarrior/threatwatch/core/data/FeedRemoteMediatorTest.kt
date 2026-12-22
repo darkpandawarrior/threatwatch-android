@@ -13,6 +13,11 @@ import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
@@ -62,6 +67,23 @@ class FeedRemoteMediatorTest {
             db.feedDao().pagingSource().load(PagingSource.LoadParams.Refresh(null, 200, false)) as PagingSource.LoadResult.Page
         return page.data.map { it.activityKey }
     }
+
+    @Test
+    fun `a refresh and a next page both wait for the lock on the saved feed`() =
+        runBlocking {
+            val lock = Mutex()
+            val mediator = FeedRemoteMediator(api, db.feedDao(), reporter, now = { clock }, onTotal = {}, onFreshness = {}, headLock = lock)
+            for ((type, rows) in listOf(LoadType.REFRESH to 20, LoadType.APPEND to 40)) {
+                val before = db.feedDao().count()
+                lock.lock()
+                val loading = async { mediator.load(type, state) }
+                assertNull(withTimeoutOrNull(500) { loading.await() }, "$type did not wait")
+                assertEquals(before, db.feedDao().count())
+                lock.unlock()
+                loading.await()
+                assertEquals(rows, db.feedDao().count())
+            }
+        }
 
     @Test
     fun `refresh writes the first page with positions, keys and the server total`() = runTest {

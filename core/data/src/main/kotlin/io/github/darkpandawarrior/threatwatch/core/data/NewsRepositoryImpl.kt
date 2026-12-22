@@ -117,6 +117,7 @@ class NewsRepositoryImpl
                         onTotal = { total.value = it },
                         onFreshness = { _freshness.value = it },
                         onHeadSaved = ::headSaved,
+                        headLock = headLock,
                     ),
                 pagingSourceFactory = feedDao::pagingSource,
             ).flow
@@ -152,6 +153,7 @@ class NewsRepositoryImpl
             if (saved.lastRefreshedAt <= clock.millis()) answered.compareAndSet(null, Instant.ofEpochMilli(saved.lastRefreshedAt))
         }
 
+        // Every write of the saved feed is made under [headLock], here and in the mediator.
         // Locked only to sort the answer, so a slow request never makes [show] wait for it.
         override suspend fun check(): HeadCheck {
             var retryAfter: Duration? = null
@@ -249,14 +251,16 @@ class NewsRepositoryImpl
                 is NetworkResult.Failure -> false
                 is NetworkResult.Success -> {
                     val page = result.value
-                    // Replacing a list that was read past its first page would cut it short under the reader, so it is
-                    // left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
-                    val beingRead = savedListReaders.get() > 0 && feedDao.count() > PAGE_SIZE
-                    // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens. The
-                    // total belongs to the list on screen, which reads it from the saved copy itself.
-                    if (!beingRead) {
-                        replaceHead(page)
-                        headSaved()
+                    headLock.withLock {
+                        // Replacing a list that was read past its first page would cut it short under the reader, so it is
+                        // left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
+                        val beingRead = savedListReaders.get() > 0 && feedDao.count() > PAGE_SIZE
+                        // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens. The
+                        // total belongs to the list on screen, which reads it from the saved copy itself.
+                        if (!beingRead) {
+                            replaceHead(page)
+                            headSaved()
+                        }
                     }
                     true
                 }

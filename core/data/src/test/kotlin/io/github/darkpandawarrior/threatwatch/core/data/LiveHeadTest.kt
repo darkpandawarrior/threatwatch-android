@@ -2,9 +2,16 @@ package io.github.darkpandawarrior.threatwatch.core.data
 
 import io.github.darkpandawarrior.threatwatch.core.data.live.HeadCheck
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
+import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
+import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
+import io.github.darkpandawarrior.threatwatch.core.database.StoryCardEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -47,6 +54,65 @@ class LiveHeadTest {
     private fun publish(vararg numbers: Int) {
         api.stories = numbers.map { cardDto(it) } + api.stories
     }
+
+    /** The saved feed, stopped just before [NewsRepositoryImpl.show] writes to it. */
+    private class HeldDao(private val real: FeedDao) : FeedDao() {
+        val reached = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+
+        override fun pagingSource() = real.pagingSource()
+
+        override suspend fun head(limit: Int) = real.head(limit)
+
+        override suspend fun count() = real.count()
+
+        override suspend fun remoteKeys(id: String) = real.remoteKeys(id)
+
+        override suspend fun insertCards(cards: List<StoryCardEntity>) = real.insertCards(cards)
+
+        override suspend fun insertKeys(keys: RemoteKeysEntity) = real.insertKeys(keys)
+
+        override suspend fun deleteCards() = real.deleteCards()
+
+        override suspend fun deleteKeys() = real.deleteKeys()
+
+        override suspend fun replaceAll(
+            cards: List<StoryCardEntity>,
+            keys: RemoteKeysEntity,
+        ) = real.replaceAll(cards, keys)
+
+        override suspend fun append(
+            cards: List<StoryCardEntity>,
+            keys: RemoteKeysEntity,
+        ) {
+            reached.complete(Unit)
+            release.await()
+            real.append(cards, keys)
+        }
+    }
+
+    @Test
+    fun `a refresh that lands while new stories are being shown waits for them`() =
+        runBlocking {
+            val dao = HeldDao(db.feedDao())
+            val held = NewsRepositoryImpl(api, RecordingErrorReporter(), dao, db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC))
+            held.check()
+            publish(101)
+            held.check()
+            val showing = launch { held.show() }
+            dao.reached.await()
+
+            publish(102)
+            // Old enough that the widget's refresh really asks the server and writes.
+            dao.insertKeys(dao.remoteKeys(FEED_KEY)!!.copy(lastRefreshedAt = 0))
+            val refreshing = launch { held.refreshHead() }
+            withTimeoutOrNull(500) { refreshing.join() }
+            dao.release.complete(Unit)
+            showing.join()
+            refreshing.join()
+
+            assertEquals(listOf("story-102", "story-101") + (1..18).map { "story-$it" }, saved())
+        }
 
     @Test
     fun `a check finds new stories without touching the saved feed`() = runTest {

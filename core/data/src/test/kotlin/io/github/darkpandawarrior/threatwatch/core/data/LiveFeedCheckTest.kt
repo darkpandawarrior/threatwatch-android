@@ -32,7 +32,9 @@ class LiveFeedCheckTest {
 
         override fun withZone(zone: ZoneId?): Clock = this
 
-        override fun instant(): Instant = start.plusMillis(scope.testScheduler.currentTime)
+        var setBack: Duration = Duration.ZERO
+
+        override fun instant(): Instant = start.plusMillis(scope.testScheduler.currentTime).minus(setBack)
     }
 
     private class FakeHead(private val clock: Clock) : FeedHead {
@@ -49,7 +51,10 @@ class LiveFeedCheckTest {
         var shown = 0
         lateinit var startedAt: Instant
 
+        var unreadable = false
+
         override suspend fun restore() {
+            check(!unreadable) { "the saved copy cannot be read" }
             if (answeredAt.value == null) answeredAt.value = saved
         }
 
@@ -199,6 +204,61 @@ class LiveFeedCheckTest {
         assertEquals(listOf(60L), rig.head.checkedAt)
         seconds(1)
         assertEquals(listOf(60L, 960L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `a saved copy that cannot be read does not end the checks`() = runTest {
+        val rig = Rig(this)
+        rig.head.unreadable = true
+        rig.check
+        seconds(60)
+        seconds(60)
+        assertEquals(listOf(60L, 120L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `a network that comes and goes does not reset the backoff`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = { HeadCheck.Failed(retryAfter = null) }
+        rig.check
+        seconds(60)
+        rig.active.value = false
+        seconds(5)
+        rig.active.value = true
+        runCurrent()
+        assertEquals(listOf(60L), rig.head.checkedAt)
+        seconds(115)
+        assertEquals(listOf(60L, 180L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `coming back when the last answer is older than the wait asks at once`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = { HeadCheck.Failed(retryAfter = null) }
+        rig.check
+        seconds(60)
+        rig.active.value = false
+        seconds(100)
+        rig.active.value = true
+        runCurrent()
+        assertEquals(listOf(60L, 160L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `a clock set back during a failing spell does not hold the checks either`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = { HeadCheck.Failed(retryAfter = null) }
+        rig.check
+        seconds(60)
+        rig.active.value = false
+        runCurrent()
+        rig.clock.setBack = Duration.ofHours(2)
+        rig.active.value = true
+        seconds(60)
+        assertEquals(2, rig.head.checkedAt.size)
     }
 
     @Test

@@ -16,6 +16,8 @@ import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
 import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
@@ -27,6 +29,9 @@ import java.util.concurrent.TimeUnit
  *  - REFRESH reloads from offset 0 and replaces the whole cache in one transaction.
  *  - APPEND resumes at the stored `nextOffset`; a null one means the end was already reached.
  *  - PREPEND never happens: the feed only grows downward.
+ *
+ * [headLock] is held while the saved feed is written, so a load never lands in the middle of another writer's
+ * read and write. Never while the server is being asked.
  *
  * [onTotal] gets the server's `count` (or the cached row count when offline); [onFreshness] says whether
  * the rows on screen are live or an offline fallback.
@@ -40,6 +45,7 @@ internal class FeedRemoteMediator(
     private val onTotal: (Int) -> Unit,
     private val onFreshness: (FeedFreshness) -> Unit,
     private val onHeadSaved: () -> Unit = {},
+    private val headLock: Mutex = Mutex(),
 ) : RemoteMediator<Int, StoryCardEntity>() {
     /**
      * A cache younger than [FRESH_FOR_MS] is shown as is, with no network call at launch; an older (or
@@ -72,13 +78,15 @@ internal class FeedRemoteMediator(
                 val stamp = now()
                 val next = if (page.hasNext && page.items.isNotEmpty()) offset + page.items.size else null
                 val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = offset + i, cachedAt = stamp) }
-                if (loadType == LoadType.REFRESH) {
-                    dao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
-                    onHeadSaved()
-                } else {
-                    // An append is not a refresh: the freshness clock keeps the time of the last refresh.
-                    val refreshedAt = dao.remoteKeys(FEED_KEY)?.lastRefreshedAt ?: stamp
-                    dao.append(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = refreshedAt))
+                headLock.withLock {
+                    if (loadType == LoadType.REFRESH) {
+                        dao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
+                        onHeadSaved()
+                    } else {
+                        // An append is not a refresh: the freshness clock keeps the time of the last refresh.
+                        val refreshedAt = dao.remoteKeys(FEED_KEY)?.lastRefreshedAt ?: stamp
+                        dao.append(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = refreshedAt))
+                    }
                 }
                 onTotal(page.count)
                 onFreshness(FeedFreshness.Live)
