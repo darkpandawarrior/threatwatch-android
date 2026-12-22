@@ -37,8 +37,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Only on a fresh start: after rotation or process restore `intent` is still the original launcher
-        // intent, and publishing it again would navigate to the alert a second time.
-        if (savedInstanceState == null) publish(intent)
+        // intent, and publishing it again would navigate to the alert a second time. Recents does the same after
+        // the activity was finished (Back, up to Android 11): no saved state, and the old intent replayed.
+        val replayed = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !replayed) publish(intent)
         val coldStart = savedInstanceState == null
         setContent {
             val mode by shell.themeMode.collectAsStateWithLifecycle()
