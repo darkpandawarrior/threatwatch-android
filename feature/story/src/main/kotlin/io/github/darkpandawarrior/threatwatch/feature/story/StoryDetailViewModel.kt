@@ -86,8 +86,15 @@ class StoryDetailViewModel
             savedState[KEY_COLLAPSED] = sections
         }
 
-        /** A match of a subscription when opened from one, else a plain feed story. */
-        private suspend fun fetch(): Outcome<Story> = subscriptionId?.let { subscriptions.match(it, key) } ?: news.story(key)
+        /**
+         * A match of a subscription when opened from one, else a plain feed story. The match endpoint answers "not
+         * found" once the story no longer fits or the subscription is gone, while the story itself is still there.
+         */
+        private suspend fun fetch(): Outcome<Story> {
+            val id = subscriptionId ?: return news.story(key)
+            val match = subscriptions.match(id, key)
+            return if (match.errorOrNull() == DataError.NotFound) news.story(key) else match
+        }
 
         private companion object {
             const val KEY_COLLAPSED = "collapsedSections"

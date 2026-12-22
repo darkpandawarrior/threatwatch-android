@@ -9,6 +9,7 @@ import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.story
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionMatches
 import io.github.darkpandawarrior.threatwatch.core.security.DefaultSecurityPolicy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -87,5 +88,25 @@ class StoryDetailViewModelTest {
         assertEquals(emptySet(), first.collapsed.value)
         first.setCollapsed(setOf("Summary"))
         assertEquals(setOf("Summary"), StoryDetailViewModel(repo, subs, DefaultSecurityPolicy(), saved).collapsed.value)
+    }
+
+    @Test
+    fun `a story the subscription no longer matches is loaded from the feed`() = runTest {
+        repo.storyResults.add(Outcome.Success(story("k1")))
+        subs.result = Outcome.Failure(DataError.NotFound)
+        val vm = viewModel("subscriptionId" to "sub-7")
+        advanceUntilIdle()
+        assertEquals(StoryDetailState.Loaded(story("k1")), vm.state.value)
+        assertEquals(listOf("sub-7" to "k1"), subs.calls)
+    }
+
+    @Test
+    fun `any other failure of the match stays a failure`() = runTest {
+        repo.storyResults.add(Outcome.Success(story("k1")))
+        subs.result = Outcome.Failure(DataError.Network.Server(500))
+        val vm = viewModel("subscriptionId" to "sub-7")
+        advanceUntilIdle()
+        assertEquals(StoryDetailState.Failed(DataError.Network.Server(500)), vm.state.value)
+        assertEquals(0, repo.storyCalls)
     }
 }
