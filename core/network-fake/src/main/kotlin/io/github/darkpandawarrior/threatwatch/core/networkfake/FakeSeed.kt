@@ -115,11 +115,42 @@ private val GENERIC_MALWARE = listOf("AsyncRAT", "RedLine Stealer", "Lumma Steal
 
 private val SOURCES = listOf("rss_feed", "vendor_advisory", "gov_cert", "research_blog", "news_wire")
 
-/** (headline, one-line summary) per section, eleven each. `{x}` placeholders are filled from the story's own entities. */
+/** A headline that names a kind of victim fixes the story's sector, so the two never disagree. */
+private val SECTOR_NAMED_BY =
+    listOf(
+        "Retailer" to "Retail", "Airline" to "Transportation", "University" to "Education",
+        "Telecom provider" to "Telecommunications", "Insurance firm" to "Finance", "Logistics group" to "Transportation",
+        "Software maker" to "Technology", "Municipality" to "Government", "manufacturer" to "Manufacturing",
+        "government ministries" to "Government", "defence suppliers" to "Manufacturing",
+    )
+
+private val ENCRYPTORS = listOf("LockBit 3.0", "ALPHV", "Akira", "Play", "RansomHub", "Medusa", "Cl0p")
+
+/** Headlines that only make sense for one kind of malware. */
+private val MALWARE_NAMED_BY =
+    listOf(
+        "{malware} encryptor" to ENCRYPTORS,
+        "Decryption keys for {malware}" to ENCRYPTORS,
+        "{malware} loader" to listOf("QakBot", "IcedID", "DarkGate"),
+        "Typosquatted" to listOf("RedLine Stealer", "Lumma Stealer", "Agent Tesla"),
+        "{malware} service" to GENERIC_MALWARE,
+        "{malware} infrastructure" to GENERIC_MALWARE,
+        "Wiper malware" to listOf("CaddyWiper", "HermeticWiper"),
+    )
+
+/** Headlines about ransomware crews, which a state actor cannot stand in for. */
+private val RANSOM_ONLY = listOf("{actor} affiliate", "{actor} developer", "Decryption keys")
+
+/** Headlines about network appliances, which server software cannot stand in for. */
+private val APPLIANCE_ONLY = listOf("{product} devices", "replacement parts", "take over appliances", "exposes devices", "affiliates exploit {product}")
+
+private val APPLIANCES = setOf("FortiOS", "Connect Secure", "PAN-OS", "NetScaler Gateway", "IOS XE", "SMA 100", "BIG-IP", "Junos OS", "Quantum Gateway")
+
+/** (headline, at-a-glance line) per section, eleven each. `{x}` placeholders are filled from the story's own entities. */
 private val TEMPLATES: Map<String, List<Pair<String, String>>> =
     mapOf(
         "general_threat_activity" to listOf(
-            "{actor} operators shift to {tool} for post-exploitation across {sector} networks" to "Defenders report a change in tooling after initial access, with {tool} replacing the group's older loaders.",
+            "Post-exploitation shifts to {tool} in {actor} intrusions on {sector} networks" to "Defenders report a change in tooling after initial access, with {tool} replacing the group's older loaders.",
             "Phishing kits impersonating {vendor} sign-in pages surge against {sector} staff" to "Reverse-proxy kits that relay one-time codes are being sold to low-skill operators.",
             "Infostealer campaign abuses malvertising to target {country} users" to "Sponsored search results lead to a trojanised installer that harvests browser sessions.",
             "New {malware} loader variant evades endpoint detection in {sector} intrusions" to "The update adds sleep obfuscation and a new packer, cutting detections across several products.",
@@ -133,21 +164,21 @@ private val TEMPLATES: Map<String, List<Pair<String, String>>> =
         ),
         "geopolitical_nation_state_watch" to listOf(
             "{actor} targets {sector} entities in {country} ahead of regional talks" to "Spearphishing themed around the summit agenda is reaching officials and advisers.",
-            "State-linked intrusion set expands espionage against {country} {sector} ministries" to "Analysts link the activity to {actor} through shared tooling and victimology.",
-            "{country} attributes disruptive attack on {sector} operator to {actor}" to "Officials said the intrusion was prepared months in advance and timed for maximum disruption.",
+            "State-linked intrusion set expands espionage against {country} government ministries" to "Analysts link the activity to {actor} through shared tooling and victimology.",
+            "{country} attributes disruptive attack on {sector} provider to {actor}" to "Officials said the intrusion was prepared months in advance and timed for maximum disruption.",
             "{actor} deploys {malware} against defence suppliers in {country}" to "The implant is delivered through trojanised job-offer documents sent to engineers.",
             "Joint advisory warns of {actor} pre-positioning inside {sector} networks" to "Agencies urge operators to hunt for living-off-the-land activity on edge devices.",
             "Hack-and-leak activity linked to {actor} resurfaces before {country} vote" to "Fabricated documents mixed with real stolen material are being seeded on social platforms.",
             "Sanctions announced against individuals tied to {actor} operations" to "Treasury and partner agencies named developers and infrastructure providers.",
             "{actor} lures reference diplomatic summit in {country}" to "Decoy invitations carry a downloader that profiles the victim before deploying {malware}.",
-            "Wiper malware {malware} hits {sector} firms amid regional tensions" to "Victims report overwritten boot records and wiped backups within minutes of execution.",
+            "Wiper malware {malware} hits {sector} organisations amid regional tensions" to "Victims report overwritten boot records and wiped backups within minutes of execution.",
             "{actor} abuses cloud storage for command and control in {country} campaign" to "Traffic blends in with legitimate sync clients, complicating network detection.",
             "Cyber-espionage group {actor} steps up phishing of think-tank researchers" to "Targets are invited to fake webinars hosted on lookalike conferencing domains.",
         ),
         "incidents_and_breaches" to listOf(
             "{sector} provider in {country} confirms data breach affecting customers" to "The company said an unauthorised party copied files from a legacy file server.",
             "Retailer discloses payment-card skimmer on checkout pages" to "Injected JavaScript captured card details for several weeks before it was removed.",
-            "{country} {sector} operator restores services after cyber incident" to "Systems were taken offline as a precaution while forensic work continued.",
+            "{country} {sector} provider restores services after cyber incident" to "Systems were taken offline as a precaution while forensic work continued.",
             "Third-party breach exposes records of {sector} clients" to "A service provider's compromised account gave attackers access to customer exports.",
             "Airline reports unauthorised access to loyalty-programme accounts" to "Credential stuffing allowed attackers to view profile data and redeem points.",
             "University suspends systems after {actor} intrusion" to "Classes moved online while the incident team rebuilt affected servers.",
@@ -199,9 +230,9 @@ private val TEMPLATES: Map<String, List<Pair<String, String>>> =
         "third_party_supply_chain_risk" to listOf(
             "Malicious npm packages steal developer credentials from CI pipelines" to "The packages run an install script that reads environment variables and posts them out.",
             "Compromised update channel for {product} delivers backdoor" to "A signed but malicious build was served to a subset of customers for several days.",
-            "{vendor} support-portal breach puts customer environments at risk" to "Uploaded diagnostic bundles may have contained tokens and configuration secrets.",
+            "Software vendor support-portal breach puts customer environments at risk" to "Uploaded diagnostic bundles may have contained tokens and configuration secrets.",
             "Managed service provider compromise cascades to downstream clients" to "Attackers used remote-management tooling to push ransomware to customers.",
-            "Typosquatted PyPI packages deliver {malware} stealer" to "Names one character off popular libraries lured developers into installing them.",
+            "Typosquatted PyPI packages deliver {malware}" to "Names one character off popular libraries lured developers into installing them.",
             "Open-source maintainer account hijacked to publish trojanised release" to "The release was live for hours before registry staff removed it.",
             "Browser extension update turns into data-harvesting tool" to "A sale of the extension to a new owner preceded the malicious update.",
             "Payroll software vendor breach exposes {sector} employee data" to "Customers are notifying staff after the vendor confirmed unauthorised access.",
@@ -312,14 +343,26 @@ internal fun seedStories(now: Instant): List<FakeStory> {
                     "general_threat_activity" -> CRIME_ACTORS + STATE_ACTORS.take(3)
                     else -> RANSOM_ACTORS + STATE_ACTORS + CRIME_ACTORS
                 }
-            val actor = rnd.pick(actors)
-            val vp = rnd.pick(VENDOR_PRODUCTS)
-            val sector = rnd.pick(SECTORS)
+            val drawnActor = rnd.pick(actors)
+            val drawnVp = rnd.pick(VENDOR_PRODUCTS)
+            val drawnSector = rnd.pick(SECTORS)
+            val actor =
+                if (RANSOM_ONLY.any { it in titleTemplate } && drawnActor !in RANSOM_ACTORS) RANSOM_ACTORS[index % RANSOM_ACTORS.size] else drawnActor
+            val vp =
+                if (APPLIANCE_ONLY.any { it in titleTemplate } && drawnVp.product !in APPLIANCES) {
+                    VENDOR_PRODUCTS.filter { it.product in APPLIANCES }.let { it[index % it.size] }
+                } else {
+                    drawnVp
+                }
+            val sector = SECTOR_NAMED_BY.firstOrNull { it.first in titleTemplate }?.second ?: drawnSector
             val country = rnd.pick(COUNTRIES)
             val cve = "CVE-2026-${1000 + rnd.nextInt(48000)}"
             val usesActor = "{actor}" in titleTemplate || "{actor}" in glanceTemplate
             val hasActor = usesActor || rnd.nextInt(2) == 0
-            val malware = if (hasActor) actor.malware else rnd.pick(GENERIC_MALWARE)
+            val drawnMalware = if (hasActor) actor.malware else rnd.pick(GENERIC_MALWARE)
+            val family = MALWARE_NAMED_BY.firstOrNull { it.first in titleTemplate }?.second
+            val malware =
+                if (family == null || (hasActor && drawnMalware in family)) drawnMalware else family[index % family.size]
             val tool = actor.tools.first()
             val victims = (6 + rnd.nextInt(30)).toString()
             val fill = { t: String ->
@@ -330,7 +373,7 @@ internal fun seedStories(now: Instant): List<FakeStory> {
             val title = fill(titleTemplate)
             val glance = fill(glanceTemplate)
             val mentionsProduct = "{product}" in titleTemplate
-            val isRansomware = sectionKey == "ransomware_activity" || (actor in RANSOM_ACTORS && hasActor && rnd.nextInt(3) == 0)
+            val isRansomware = sectionKey == "ransomware_activity" || (drawnActor in RANSOM_ACTORS && hasActor && rnd.nextInt(3) == 0)
             val withCve = sectionKey == "notable_vulnerabilities" || (mentionsProduct && rnd.nextInt(2) == 0)
             val source = rnd.pick(SOURCES)
             val ageMinutes = index.toLong() * (30 * 24 * 60) / 77 + rnd.nextInt(180) + 45
@@ -339,7 +382,7 @@ internal fun seedStories(now: Instant): List<FakeStory> {
                 FakeStory(
                     key = "source_campaign_shadow:srcdoc_${source}_${rnd.hex(24)}",
                     title = title,
-                    summary = "$glance The activity centres on ${sector.lowercase()} organisations in $country, where weak remote-access controls and unpatched edge devices were again the common entry points. $tail",
+                    summary = tail,
                     source = source,
                     sourceUrl = "https://example.com/news/${slug(title)}",
                     tlp = rnd.pick(listOf("Clear", "Clear", "Green", "Amber")),
@@ -347,7 +390,8 @@ internal fun seedStories(now: Instant): List<FakeStory> {
                     isRansomware = isRansomware,
                     sectionKey = sectionKey,
                     actorNames = if (hasActor) listOf(actor.name) else emptyList(),
-                    malware = listOf(malware),
+                    // Only a story that has an actor or names its malware carries one.
+                    malware = if (hasActor || "{malware}" in titleTemplate + glanceTemplate) listOf(malware) else emptyList(),
                     tools = if (hasActor) actor.tools.take(1 + rnd.nextInt(2)) else emptyList(),
                     techniques = if (hasActor) actor.techniques.take(2 + rnd.nextInt(2)) else listOf(rnd.pick(listOf("T1566", "T1190", "T1204"))),
                     cves = if (withCve) listOf(cve) else emptyList(),
@@ -357,7 +401,7 @@ internal fun seedStories(now: Instant): List<FakeStory> {
                     targetCountries = if (rnd.nextInt(3) == 0) listOf(country, rnd.pick(COUNTRIES)).distinct() else listOf(country),
                     publishedAt = now.minus(Duration.ofMinutes(ageMinutes)).minusSeconds(rnd.nextInt(60).toLong()),
                     analystObservation = OBSERVATION.getValue(sectionKey)[round % 2],
-                    atAGlance = "Hits ${sector.lowercase()} organisations in $country using $malware.",
+                    atAGlance = glance,
                     howTheAttackWorks = HOW_IT_WORKS.getValue(sectionKey)[round % 2],
                     readTimeMinutes = 2 + rnd.nextInt(6),
                 )
