@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="actions_listen">Listen</string>
+    <string name="actions_share">Share</string>
+    <string name="actions_cancel">Cancel</string>
+    <string name="actions_loading">Listen and Share are available once the story has loaded.</string>
+    <string name="actions_listen_restricted">Listen is off: only CLEAR and GREEN reports are read aloud.</string>
+    <string name="actions_share_blocked">Sharing is off: this report is marked %1$s.</string>
+    <string name="actions_share_confirm_title">Share a %1$s report?</string>
+    <string name="actions_audience_clients">Pass it on only within your organisation and to its clients, to people who need to know.</string>
+    <string name="actions_audience_organisation">Pass it on only within your organisation, to people who need to know.</string>
+    <string name="actions_play">Play</string>
+    <string name="actions_pause">Pause</string>
+    <string name="actions_stop">Stop</string>
+    <string name="actions_preparing">Starting the speech engine</string>
+    <string name="actions_progress">Sentence %1$d of %2$d</string>
+    <string name="actions_speed_normal">1x</string>
+    <string name="actions_speed_faster">1.25x</string>
+    <string name="actions_speed_fastest">1.5x</string>
+    <string name="actions_speed_description">Speed %1$s</string>
+    <string name="actions_no_engine">This device has no speech engine.</string>
+    <string name="actions_no_voice">No offline English voice is installed. Add one in the text to speech settings of this device.</string>
+    <string name="actions_audio_busy">Another app is using the audio. Try again.</string>
+    <string name="actions_speech_failed">The speech engine stopped. Try again.</string>
+</resources>
