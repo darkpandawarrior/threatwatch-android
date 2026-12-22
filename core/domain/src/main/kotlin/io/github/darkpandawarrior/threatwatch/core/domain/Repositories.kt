@@ -47,8 +47,9 @@ interface NewsRepository {
     /**
      * For the home screen widget, which anyone can read without unlocking the phone's app lock: fetches the first page
      * and returns at most [limit] of its stories that are marked TLP CLEAR or GREEN. A missing or unknown marking is
-     * left out. The page also replaces the saved copy of the feed, unless an open list has read past its first page.
-     * Null when there is nothing new to draw, so there is something to retry. Never touches [feedTotal].
+     * left out. The page also replaces the saved copy of the feed, unless an open list has read past its first page;
+     * the answer is the server's either way. Null only when the server could not be reached, so there is something to
+     * retry. Never touches [feedTotal].
      */
     suspend fun widgetHead(limit: Int): List<StoryCard>?
 

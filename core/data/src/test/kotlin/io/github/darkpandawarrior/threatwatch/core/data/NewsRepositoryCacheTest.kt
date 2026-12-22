@@ -235,7 +235,10 @@ class NewsRepositoryCacheTest {
         val reading = launch { repo.feed(FeedQuery()).collect {} }
         advanceUntilIdle()
 
-        repo.widgetHead(3)
+        // The feed's ViewModel keeps the list open with the app in the background, so this can last for days. The widget
+        // still gets what the server has now.
+        api.stories = listOf(cardDto(100)) + api.stories
+        assertEquals(listOf("story-100", "story-0", "story-1"), repo.widgetHead(3)?.map { it.activityKey })
         assertEquals(40, db.feedDao().count())
 
         reading.cancel()

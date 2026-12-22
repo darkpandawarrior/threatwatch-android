@@ -249,22 +249,19 @@ class NewsRepositoryImpl
                 is NetworkResult.Failure -> null
                 is NetworkResult.Success -> {
                     val page = result.value
-                    val cards = page.items.map { it.toCardDto() }
                     headLock.withLock {
-                        // Replacing a list that was read past its first page would cut it short under the reader, so it is
-                        // left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
+                        // Replacing a list that was read past its first page would cut it short under the reader, so that
+                        // copy is left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
                         val beingRead = savedListReaders.get() > 0 && feedDao.count() > PAGE_SIZE
                         // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens. The
                         // total belongs to the list on screen, which reads it from the saved copy itself.
-                        if (beingRead) {
-                            null
-                        } else {
-                            replaceHead(page.withItems(cards))
+                        if (!beingRead) {
+                            replaceHead(page.withItems(page.items.map { it.toCardDto() }))
                             headSaved()
-                            // The widget shows without unlock, so only what may be passed to anyone goes on it.
-                            page.items.filter { tlpSharing(Tlp.parse(it.tlp)) == TlpSharing.Open }.take(limit).map { it.toCardDto().toModel() }
                         }
                     }
+                    // The widget shows without unlock, so only what may be passed to anyone goes on it.
+                    page.items.filter { tlpSharing(Tlp.parse(it.tlp)) == TlpSharing.Open }.take(limit).map { it.toCardDto().toModel() }
                 }
             }
 
