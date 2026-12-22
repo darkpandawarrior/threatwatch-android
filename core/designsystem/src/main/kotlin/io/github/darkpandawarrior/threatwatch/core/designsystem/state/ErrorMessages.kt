@@ -18,4 +18,5 @@ fun DataError.userMessage(): String =
         is DataError.Validation -> stringResource(R.string.ds_error_generic)
     }
 
-fun DataError.isOffline(): Boolean = this == DataError.Network.NoConnection || this == DataError.Network.Timeout
+/** A timeout is not offline: the request went out and the server was slow, which has its own message. */
+fun DataError.isOffline(): Boolean = this == DataError.Network.NoConnection
