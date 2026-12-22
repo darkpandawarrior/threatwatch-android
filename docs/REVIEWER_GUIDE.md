@@ -161,7 +161,6 @@ Offline with nothing saved, against a real server, rests on unit tests only.
 
 Seen and not changed:
 
-- "SAVED" and the offline banner give a time with no date, so yesterday's copy reads like today's.
 - Sideways at 200% text the list shows little until it is scrolled and the header collapses.
 - At 200% "Subscriptions" is drawn much smaller than the other section names, to keep it on one line.
 
@@ -205,6 +204,6 @@ Tools. "Applies to" picks "Next request" (fires once, then resets) or "Every req
 | 401 and refresh | "Expire token now", or failure mode 401 | the next request gets a real 401, the refresh runs (about 1 s), the request succeeds, and the user sees nothing |
 | 500 | failure mode 500, Next request | an error state with a retry button; retry succeeds because the failure has reset |
 | Timeout | failure mode Timeout | the read timeout is 10 s, then an error with retry |
-| Offline | failure mode Offline | the fake closes the connection mid response; the feed shows the saved stories under an "Offline: showing stories from <time>" banner |
+| Offline | failure mode Offline | the fake closes the connection mid response; the feed shows the saved stories under an "Offline: showing stories from <time>" banner, with the date if the copy is not from today |
 | New story | "Publish a new story now" | the feed checks at once and the story slides in, or a button says one is waiting |
 | Pause failure | failure mode 500, Every request, then toggle pause | the switch flips, then shakes and goes back |

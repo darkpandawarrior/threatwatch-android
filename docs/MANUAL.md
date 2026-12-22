@@ -19,8 +19,8 @@ Opening the app from a push or a shortcut goes straight there.
   dial, and a guard pacing the top half of the rim. A new story pings its dot and he lifts his lantern. Offline he stands still and
   there is no sweep. When you scroll, the dial folds into a slim bar.
 - **The status line** says how current the list is. LIVE means the server answered less than two minutes ago, with
-  "Checked N s ago" beside it. A saved copy says SAVED and its time. A searched or filtered list says when it was
-  loaded and is never called live. A failed check says NOT UPDATED.
+  "Checked N s ago" beside it. A saved copy says SAVED and its time, with the date if it is not from today. A searched or
+  filtered list says when it was loaded and is never called live. A failed check says NOT UPDATED.
 - **New stories.** While the app is on screen it checks every 60 seconds. At the top of the list, new stories slide
   in. Further down, the list stays put and a button says how many are new; tap it to go up.
 - **The list.** The newest story leads and the rest are compact rows, grouped under day headings you can fold.
