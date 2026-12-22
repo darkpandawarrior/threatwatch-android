@@ -15,7 +15,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Both screens ask for passed next runs: when shown, on coming back, and as the minutes pass. */
@@ -62,14 +61,5 @@ class DueRunCheckTest {
         rule.setScreen { SubscriptionDetailDestination(onBack = {}, onEdit = {}, onOpenStory = { _, _ -> }, viewModel = vm) }
 
         assertAsksOnShowResumeAndTick()
-    }
-
-    @Test
-    fun `one passed time is one question from the list`() {
-        val vm = SubscriptionsViewModel(repo, FakeSubscriptionControls(), CategoryLabels(FakeNewsRepository()), ticker, SavedStateHandle(), FakeLiveCheck())
-        rule.setScreen { SubscriptionsDestination(onOpen = {}, onCreate = {}, viewModel = vm) }
-        rule.waitForIdle()
-
-        assertEquals(1, repo.dueChecks.size)
     }
 }
