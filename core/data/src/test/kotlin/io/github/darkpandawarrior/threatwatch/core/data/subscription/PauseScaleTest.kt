@@ -37,8 +37,9 @@ import kotlin.time.measureTime
 /**
  * 1,000 taps on pause switches while requests fail, replies are lost and the process is restarted, all drawn
  * from one seed and run on virtual time, so a seed replays exactly. The pause coordinator, the repository,
- * the cache and the error mapping are the app's; only the server is in memory. At the end the list is read
- * once, as a pull to refresh would, and every switch must show what the server holds.
+ * the cache and the error mapping are the app's; only the server is in memory. Every 25 taps, and at the end,
+ * the requests in flight are left to land, the list is read once as a pull to refresh would, and every switch
+ * must show what the server holds.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PauseScaleTest {
@@ -182,12 +183,28 @@ class PauseScaleTest {
         var restarts = 0
         var refreshes = 0
         var taps = 0
+        var checkpoints = 0
+        var wrongBeforeRefresh = 0
 
         fun load() {
             while (app.cache.state.value.size < ids.size) {
                 app.refresh(ids.last())
                 advanceUntilIdle()
             }
+        }
+        /** Let everything land, pull to refresh with nothing failing, and compare every switch with the server. */
+        fun checkpoint() {
+            advanceUntilIdle()
+            val states = app.pause.states.value
+            assertTrue(states.values.none { it.syncing }, "seed $seed: a switch never settled: $states")
+            // Not asserted: a write that landed after the app stopped waiting cannot be known until a read.
+            wrongBeforeRefresh += ids.count { app.shown(it) != server.paused.getValue(it) }
+            server.faults = false
+            app.refresh(ids.first())
+            advanceUntilIdle()
+            server.faults = true
+            assertEquals(server.paused.toMap(), ids.associateWith { checkNotNull(app.shown(it)) }, "seed $seed, tap $taps: screen against server")
+            checkpoints++
         }
         load()
         while (taps < TAPS) {
@@ -208,32 +225,23 @@ class PauseScaleTest {
                     val id = ids.random(random)
                     app.pause.setPaused(id, !checkNotNull(app.shown(id)))
                     taps++
+                    if (taps % CHECK_EVERY == 0) checkpoint()
                 }
             }
         }
-        advanceUntilIdle()
-        val states = app.pause.states.value
-        assertTrue(states.values.none { it.syncing }, "seed $seed: a switch never settled: $states")
-        val wrongBeforeRefresh = ids.filter { app.shown(it) != server.paused.getValue(it) }
-        // Reported, not asserted: a write that landed after the app stopped waiting cannot be known until a read.
-
-        server.faults = false
-        app.refresh(ids.first())
-        advanceUntilIdle()
-
-        assertEquals(server.paused.toMap(), ids.associateWith { checkNotNull(app.shown(it)) }, "seed $seed: screen against server")
         app.scope.cancel()
         server.world.cancel()
         scaleResult(
             "pause",
             "taps=$taps subscriptions=${ids.size} restarts=$restarts refreshes=$refreshes writesApplied=${server.writes} " +
-                "rejected=${server.rejectedWrites} repliesLost=${server.lostReplies} wrongBeforeFinalRefresh=${wrongBeforeRefresh.size} " +
-                "wrongAfter=0 virtualSeconds=${testScheduler.currentTime / 1000}",
+                "rejected=${server.rejectedWrites} repliesLost=${server.lostReplies} checkpoints=$checkpoints wrongBeforeRefresh=$wrongBeforeRefresh " +
+                "wrongAfterRefresh=0 virtualSeconds=${testScheduler.currentTime / 1000}",
         )
     }
 
     private companion object {
         const val TAPS = 1_000
         const val SUBSCRIPTIONS = 8
+        const val CHECK_EVERY = 25
     }
 }
