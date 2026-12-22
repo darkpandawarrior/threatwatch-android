@@ -36,7 +36,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFull
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDeflect
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDrawOn
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.Column
@@ -161,15 +160,17 @@ fun AppRoot(
     val start = rememberSaveable { startScreen }
     val openSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } }
 
-    // The splash sketch: only on a cold start (not after rotation or process restore), never over the intro,
-    // gone when the first feed page is in (but not before it has had time to draw its first strokes) or after 1.5 s.
-    var splashDone by rememberSaveable { mutableStateOf(!showSplash || start != StartScreen.Feed) }
+    // The splash sketch: only on a cold start into the feed, never over the intro or a tapped alert or shortcut,
+    // and gone as soon as the first feed page is in, or after 1.5 s.
+    var splashDone by rememberSaveable {
+        mutableStateOf(!showSplash || start != StartScreen.Feed || alertToOpen != null || launchToOpen != null)
+    }
+    LaunchedEffect(alertToOpen, launchToOpen) {
+        if (alertToOpen != null || launchToOpen != null) splashDone = true
+    }
     LaunchedEffect(Unit) {
         if (splashDone) return@LaunchedEffect
-        val started = System.nanoTime()
         withTimeoutOrNull(SPLASH_MAX_MS) { shell.feedReady.first { it } }
-        val shown = (System.nanoTime() - started) / 1_000_000L
-        if (shown < SPLASH_MIN_MS) delay(SPLASH_MIN_MS - shown)
         splashDone = true
     }
     val splashVisible = !splashDone && !showIntro
@@ -364,7 +365,6 @@ fun AppRoot(
 }
 
 private const val SPLASH_MAX_MS = 1_500L
-private const val SPLASH_MIN_MS = 900L
 
 /** The shield drawing itself, full screen over the loading feed. A tap dismisses it. */
 @Composable
