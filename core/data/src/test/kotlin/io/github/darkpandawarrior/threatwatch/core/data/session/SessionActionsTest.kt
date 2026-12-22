@@ -42,7 +42,7 @@ class SessionActionsTest {
     private class Devices(val onRevoke: suspend () -> Outcome<Unit>) : DeviceRepository {
         override suspend fun register(token: String): Outcome<NotificationDevice> = error("not used")
 
-        override suspend fun revoke() = onRevoke()
+        override suspend fun revoke(endedSessionToken: String?) = onRevoke()
     }
 
     private class Alerts : AlertPoster {
@@ -59,14 +59,19 @@ class SessionActionsTest {
     private class SlowServer : ThreatWatchApi by FakeThreatWatchApi() {
         val registered = CompletableDeferred<Unit>()
         val revoked = mutableListOf<String>()
+        val revokedWith = mutableListOf<String?>()
 
         override suspend fun registerDevice(body: RegisterDeviceRequest): NotificationDeviceDto {
             registered.await()
             return NotificationDeviceDto("dev-9", "android", createdAt = "2026-10-23T12:25:58Z", updatedAt = "2026-10-23T12:25:58Z")
         }
 
-        override suspend fun revokeDevice(deviceId: String): RevokeDeviceResponse {
+        override suspend fun revokeDevice(
+            deviceId: String,
+            authorization: String?,
+        ): RevokeDeviceResponse {
             revoked += deviceId
+            revokedWith += authorization
             return RevokeDeviceResponse("revoked")
         }
     }
@@ -89,7 +94,7 @@ class SessionActionsTest {
                     tokenWhenServerAnswered = session.currentToken()
                     Outcome.Success(Unit)
                 }
-            SessionActions(devices, store, session, alerts, lock).signOut()
+            SessionActions(devices, store, session, alerts, lock, appScope()).signOut()
             assertEquals("a", tokenWhenServerAnswered, "the DELETE needs the token until it completes")
             assertEquals(SessionState.SignedOut, session.state.value)
             assertEquals(PushTokenState("t", null, null), store.current, "the token stays pending for the next sign-in")
@@ -101,7 +106,7 @@ class SessionActionsTest {
             for (devices in listOf(Devices { Outcome.Failure(DataError.NotFound) }, Devices { awaitCancellation() })) {
                 val session = session()
                 store.markRegistered("t", "device-1")
-                val actions = SessionActions(devices, store, session, alerts, lock)
+                val actions = SessionActions(devices, store, session, alerts, lock, appScope())
                 actions.signOut()
                 assertEquals(SessionState.SignedOut, session.state.value)
                 assertEquals(null, store.current.deviceId)
@@ -116,7 +121,7 @@ class SessionActionsTest {
             for (devices in listOf(Devices { Outcome.Failure(DataError.NotFound) }, Devices { awaitCancellation() })) {
                 alerts.cleared = 0
                 val session = session()
-                SessionActions(devices, store, session, alerts, lock).signOut()
+                SessionActions(devices, store, session, alerts, lock, appScope()).signOut()
                 assertEquals(1, alerts.cleared)
             }
         }
@@ -131,7 +136,7 @@ class SessionActionsTest {
             val runner = DeviceRegistrationRunner(session, pending, repository, lock)
             val registering = launch { runner.register() }
             runCurrent()
-            val signingOut = launch { SessionActions(repository, pending, session, alerts, lock).signOut() }
+            val signingOut = launch { SessionActions(repository, pending, session, alerts, lock, appScope()).signOut() }
             runCurrent()
 
             server.registered.complete(Unit)
@@ -148,17 +153,21 @@ class SessionActionsTest {
             val server = SlowServer()
             val pending = InMemoryPushTokenStore(PushTokenState("t"))
             val session = session()
+            session.signIn(AccessToken("a"))
             val repository = DeviceRepositoryImpl(server, pending, { "Phone" }, RecordingSink())
             val runner = DeviceRegistrationRunner(session, pending, repository, lock)
             val registering = launch { runner.register() }
             runCurrent()
 
-            SessionActions(repository, pending, session, alerts, lock).signOut()
+            SessionActions(repository, pending, session, alerts, lock, appScope()).signOut()
             assertEquals(SessionState.SignedOut, session.state.value, "a hung registration does not block sign-out")
             assertEquals(1, alerts.cleared)
 
             server.registered.complete(Unit)
             registering.join()
+            runCurrent()
+            assertEquals(listOf("dev-9"), server.revoked, "the server must not keep a phone that signed out")
+            assertEquals(listOf<String?>("Bearer a"), server.revokedWith, "with the token of the session that registered it")
             assertEquals(PushTokenState("t", null, null), pending.current)
             assertEquals(DeviceRun.SkippedSignedOut, runner.register(), "and the lock is free again")
         }

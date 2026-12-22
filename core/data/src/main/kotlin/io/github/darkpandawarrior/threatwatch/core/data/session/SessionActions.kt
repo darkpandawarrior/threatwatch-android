@@ -4,8 +4,13 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.data.device.RegistrationLock
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
+import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -22,12 +27,15 @@ class SessionActions
         private val session: SessionManager,
         private val alerts: AlertPoster,
         private val registrations: RegistrationLock,
+        @ApplicationScope private val scope: CoroutineScope,
     ) {
         /**
          * Asks the server to stop sending to this phone, then ends the session. The order matters: the DELETE needs
          * the token the session holds. It gets [REVOKE_TIMEOUT] and one try, so being offline cannot block sign-out.
          * That time includes waiting for a registration that is already in flight, so that its device id is there
          * to revoke. The alerts on screen are taken down however the revoke went.
+         *
+         * A registration that outlasts the wait is revoked after it lands, see [revokeWhenRegistered].
          *
          * A failed revoke is not queued for later. Without a session it could only get a 401, and after the next
          * sign-in the same FCM token has the same device id, so a late DELETE would remove the live registration.
@@ -40,17 +48,35 @@ class SessionActions
                         registrations.mutex.lock(owner)
                         devices.revoke()
                     }
+                    val token = session.currentToken()
                     session.signOut()
-                    // Also after a failure, so the next sign-in registers again. After the session has ended, so a
-                    // registration that outlived the wait cannot leave its mark behind.
+                    // Also after a failure, so the next sign-in registers again.
                     store.clearRegistration()
                     alerts.clear()
+                    if (!registrations.mutex.holdsLock(owner)) revokeWhenRegistered(token)
                 } finally {
                     if (registrations.mutex.holdsLock(owner)) registrations.mutex.unlock(owner)
                 }
             }
 
         suspend fun signIn() = session.signIn()
+
+        /**
+         * A registration still in flight may yet succeed, and the server would keep a phone that has signed out. This
+         * queues behind it for the lock and then revokes what it registered, with the token the session just gave up.
+         * The lock is fair, so it also runs before any registration made after the next sign-in, which the same FCM
+         * token would give the same device id. Kept in memory only: it is lost if the process dies first.
+         */
+        private fun revokeWhenRegistered(endedSessionToken: String?) {
+            // Undispatched, so it is in the queue for the lock before sign-out returns.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                registrations.mutex.withLock {
+                    devices.revoke(endedSessionToken)
+                    // The registration marked itself; after a failed revoke the next sign-in must still register again.
+                    store.clearRegistration()
+                }
+            }
+        }
 
         private companion object {
             val REVOKE_TIMEOUT = 5.seconds

@@ -23,6 +23,8 @@ import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.auth.TokenSource
 import io.github.darkpandawarrior.threatwatch.core.security.DefaultSecurityPolicy
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -110,11 +112,11 @@ class DebugViewModelTest {
         }, scope)
         val devices = object : DeviceRepository {
             override suspend fun register(token: String) = error("not used")
-            override suspend fun revoke(): Outcome<Unit> { revokes++; return Outcome.Success(Unit) }
+            override suspend fun revoke(endedSessionToken: String?): Outcome<Unit> { revokes++; return Outcome.Success(Unit) }
         }
         val store = MemoryStore()
         return DebugViewModel(
-            controls, session, SessionActions(devices, store, session, poster, RegistrationLock()), store, poster, reporter,
+            controls, session, SessionActions(devices, store, session, poster, RegistrationLock(), CoroutineScope(Dispatchers.Unconfined)), store, poster, reporter,
             InstallIdSource { "install-1" }, policy, policy, RequestLog(),
         )
     }

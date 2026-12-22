@@ -101,7 +101,10 @@ class FakeThreatWatchApi(var stories: List<StoryCardDto> = emptyList()) : Threat
 
     override suspend fun registerDevice(body: RegisterDeviceRequest): NotificationDeviceDto = unused()
 
-    override suspend fun revokeDevice(deviceId: String): RevokeDeviceResponse = unused()
+    override suspend fun revokeDevice(
+        deviceId: String,
+        authorization: String?,
+    ): RevokeDeviceResponse = unused()
 
     override suspend fun getSubscriptions(limit: Int?, offset: Int?): PageDto<SubscriptionDto> = unused()
 

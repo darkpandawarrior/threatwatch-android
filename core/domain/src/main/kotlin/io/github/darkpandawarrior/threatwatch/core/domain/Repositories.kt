@@ -133,5 +133,5 @@ interface DeviceRepository {
     suspend fun register(token: String): Outcome<NotificationDevice>
 
     /** Revokes the device registered earlier; a no-op success when none is registered. */
-    suspend fun revoke(): Outcome<Unit>
+    suspend fun revoke(endedSessionToken: String? = null): Outcome<Unit>
 }
