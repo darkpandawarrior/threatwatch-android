@@ -2,15 +2,10 @@
 <resources>
     <string name="detail_back">Back</string>
     <string name="detail_loading_description">Loading story</string>
-    <string name="detail_at_a_glance">At a glance</string>
     <string name="detail_summary">Summary</string>
     <string name="detail_how_it_works">How the attack works</string>
     <string name="detail_analyst_observation">Analyst observation</string>
-    <string name="detail_actors">Actors</string>
-    <string name="detail_malware">Malware</string>
     <string name="detail_tools">Tools</string>
-    <string name="detail_techniques">Techniques</string>
-    <string name="detail_cves">CVEs</string>
     <string name="detail_vendors">Vendors</string>
     <string name="detail_products">Products</string>
     <string name="detail_sectors">Target sectors</string>
@@ -18,8 +13,25 @@
     <string name="detail_source">Source</string>
     <string name="detail_source_named">Source: %1$s</string>
     <string name="detail_indicators">Indicators</string>
-    <string name="detail_entities">Entities</string>
+    <string name="detail_entities">Tools and targets</string>
     <string name="detail_list_separator">", "</string>
+    <string name="detail_meta_separator">" · "</string>
+    <string name="detail_why_fits">Fits \"%1$s\": %2$s</string>
+    <string name="detail_why_partly">Fits \"%1$s\" on %2$s. Category could not be checked.</string>
+    <string name="detail_why_unchecked">Category could not be checked for \"%1$s\".</string>
+    <string name="detail_why_not">This story does not fit the filters \"%1$s\" has now.</string>
+    <string name="detail_why_paused">This subscription is paused.</string>
+    <string name="detail_why_gone">This subscription is no longer available.</string>
+    <string name="detail_why_open">Open subscription</string>
+    <string name="detail_why_category">Category %1$s</string>
+    <string name="detail_why_actor">Actor %1$s</string>
+    <string name="detail_why_malware">Malware %1$s</string>
+    <string name="detail_why_product">Product %1$s</string>
+    <string name="detail_why_vendor">Vendor %1$s</string>
+    <string name="detail_why_tool">Tool %1$s</string>
+    <string name="detail_why_technique">Technique %1$s</string>
+    <string name="detail_why_sector">Sector %1$s</string>
+    <string name="detail_why_country">Country %1$s</string>
     <string name="detail_section_options">Expand or collapse sections</string>
     <string name="detail_expand_all">Expand all</string>
     <string name="detail_collapse_all">Collapse all</string>
@@ -28,9 +40,9 @@
     <string name="detail_open_source_failed">No app can open this link.</string>
     <string name="detail_help_title">Story</string>
     <string name="detail_help_sections_heading">Reading a story</string>
-    <string name="detail_help_sections_body">At a glance is the short version. Summary and How the attack works go deeper; the analyst observation is our read on it. Tap a heading to fold a section. The bar at the bottom jumps to a section, and its menu folds or unfolds them all.</string>
-    <string name="detail_help_chips_heading">Tags</string>
-    <string name="detail_help_chips_body">Actors, malware, CVEs and techniques mentioned in the report. Open source takes you to the original article.</string>
+    <string name="detail_help_sections_body">The paragraph under the date is the short version. Summary and How the attack works go deeper; the analyst observation is our read on it. Tap a heading to fold a section. The bar at the bottom jumps to a section, and its menu folds or unfolds them all.</string>
+    <string name="detail_help_chips_heading">Names</string>
+    <string name="detail_help_chips_body">Tap any name, such as an actor, a CVE or a country, to see the stories about it. Open source takes you to the original article.</string>
     <string name="detail_help_tlp_heading">TLP markings</string>
     <string name="detail_help_tlp_body">Traffic Light Protocol shows how widely a report may be shared: CLEAR, GREEN, AMBER, AMBER+STRICT or RED.</string>
 </resources>

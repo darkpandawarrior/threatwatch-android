@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -14,6 +16,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -27,9 +31,15 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.FieldMatch
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.MatchResult
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.testing.story
+import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
 import io.github.darkpandawarrior.threatwatch.core.uitest.assertSketchBudget
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
@@ -40,7 +50,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,13 +61,19 @@ import kotlin.test.assertEquals
 class StoryDetailScreenTest {
     @get:Rule val rule = createComposeRule()
 
+    private fun hasClickLabel(label: String) =
+        SemanticsMatcher("click label '$label'") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
+
     private fun show(
         state: StoryDetailState,
         protected: Boolean = false,
         onRetry: () -> Unit = {},
         folded: Set<String> = emptySet(),
         onOpenSource: (String) -> Unit = {},
-    ) = rule.setScreen { Screen(state, protected, onRetry, folded, onOpenSource) }
+        why: WhyMatched? = null,
+        onOpenFiltered: (FeedFilters) -> Unit = {},
+        onOpenSubscription: (String) -> Unit = {},
+    ) = rule.setScreen { Screen(state, protected, onRetry, folded, onOpenSource, why, onOpenFiltered, onOpenSubscription) }
 
     @Composable
     private fun Screen(
@@ -63,12 +82,15 @@ class StoryDetailScreenTest {
         onRetry: () -> Unit = {},
         folded: Set<String> = emptySet(),
         onOpenSource: (String) -> Unit = {},
+        why: WhyMatched? = null,
+        onOpenFiltered: (FeedFilters) -> Unit = {},
+        onOpenSubscription: (String) -> Unit = {},
     ) {
         var collapsed by remember { mutableStateOf(folded) }
         StoryDetailScreen(
             key = "k1",
-            hintTitle = "Qilin affiliates pivot to ESXi",
-            hintSection = "Ransomware",
+            hintTitle = inventedStory().title,
+            hintSection = inventedStory().sectionLabel,
             state = state,
             collapsed = collapsed,
             onCollapsedChange = { collapsed = it },
@@ -76,6 +98,11 @@ class StoryDetailScreenTest {
             onRetry = onRetry,
             onOpenSource = onOpenSource,
             screenProtected = protected,
+            why = why,
+            onOpenFiltered = onOpenFiltered,
+            onOpenSubscription = onOpenSubscription,
+            // Fixed, so the dates do not depend on the machine.
+            zone = ZoneId.of("Asia/Kolkata"),
         )
     }
 
@@ -104,9 +131,12 @@ class StoryDetailScreenTest {
     }
 
     @Test
-    fun aLoadedStoryShowsTheIndicatorStripUnderTheTitleAndTheBodyBelow() {
-        val host = show(StoryDetailState.Loaded(story()))
+    fun aLoadedStoryReadsTitleDateTakeawayThenTheNames() {
+        val host = show(StoryDetailState.Loaded(inventedStory()))
         rule.waitForIdle()
+        // In two parts: the space before PM differs between Java versions.
+        rule.onNode(hasText("Dec 20, 2026, 3:30", substring = true) and hasText("PM · 3 min read · Example Source", substring = true)).assertIsDisplayed()
+        rule.onNodeWithText(inventedStory().atAGlance).assertIsDisplayed()
         header("Indicators").assertIsDisplayed()
         chip("Indicators").assertIsSelected()
         rule.onNodeWithText("CVE-2026-0001").assertIsDisplayed()
@@ -117,7 +147,7 @@ class StoryDetailScreenTest {
 
     @Test
     fun aRestrictedStoryShowsTheScreenCaptureBlockedChipWithTheShushMini() {
-        val host = show(StoryDetailState.Loaded(story().copy(tlp = Tlp.Red)), protected = true)
+        val host = show(StoryDetailState.Loaded(inventedStory().copy(tlp = Tlp.Red)), protected = true)
         rule.waitForIdle()
         rule.onNodeWithText("Screen capture blocked").assertIsDisplayed()
         assertEquals(1, rule.sketchCount("sketch:mini"))
@@ -137,7 +167,7 @@ class StoryDetailScreenTest {
     fun theLoadingStateShowsTheHintTitleFromTheCard() {
         show(StoryDetailState.Loading)
         rule.waitForIdle()
-        rule.onNodeWithText("Qilin affiliates pivot to ESXi").assertIsDisplayed()
+        rule.onNodeWithText(inventedStory().title).assertIsDisplayed()
         rule.assertSketchBudget()
     }
 
@@ -175,9 +205,8 @@ class StoryDetailScreenTest {
             )
         show(StoryDetailState.Loaded(bare))
         rule.waitForIdle()
-        chip("At a glance").assertExists()
         chip("Summary").assertExists()
-        listOf("Indicators", "How the attack works", "Analyst observation", "Entities", "Source").forEach {
+        listOf("At a glance", "Indicators", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
             rule.onAllNodes(hasText(it)).assertCountEquals(0)
         }
     }
@@ -198,21 +227,25 @@ class StoryDetailScreenTest {
 
     @Test
     fun theMenuFoldsAndUnfoldsEverySection() {
-        show(StoryDetailState.Loaded(story()))
+        show(StoryDetailState.Loaded(inventedStory()))
         rule.waitForIdle()
         menu("Collapse all")
-        // Folded, the seven headings fit on one screen with their summaries standing in.
-        listOf("Indicators", "At a glance", "Summary", "How the attack works", "Analyst observation", "Entities", "Source").forEach {
+        // Folded, the headings stand with their summaries; the takeaway is not one of them and stays.
+        rule.onNodeWithTag(STORY_LIST_TAG).performScrollToKey("lead")
+        rule.onNodeWithText(inventedStory().atAGlance).assertIsDisplayed()
+        listOf("Indicators", "Summary", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
             scrollTo(hasText(it) and isHeading())
             header(it).assert(hasStateDescription("Collapsed"))
         }
-        header("Indicators").assert(hasText("Qilin, CVE-2026-0001, T1486"))
-        header("Entities").assert(hasText("Actors, Techniques, CVEs"))
+        scrollTo(hasText("Indicators") and isHeading())
+        header("Indicators").assert(hasText("Qilin, Qilin.B, CVE-2026-0001"))
+        scrollTo(hasText("Tools and targets") and isHeading())
+        header("Tools and targets").assert(hasText("Tools, Vendors, Products, Target sectors, Target countries"))
         rule.onNodeWithText("Observation").assertDoesNotExist()
         rule.onNodeWithText("Open source").assertDoesNotExist()
 
         menu("Expand all")
-        listOf("Indicators", "At a glance", "Summary", "How the attack works", "Analyst observation", "Entities", "Source").forEach {
+        listOf("Indicators", "Summary", "How the attack works", "Analyst observation", "Tools and targets", "Source").forEach {
             scrollTo(hasText(it) and isHeading())
             header(it).assert(hasStateDescription("Expanded"))
         }
@@ -277,9 +310,127 @@ class StoryDetailScreenTest {
 
     @Test
     fun foldedSectionsKeepTheirHeadingsAndSummaries() {
-        val host = show(StoryDetailState.Loaded(story()), folded = StorySection.entries.map { it.name }.toSet())
+        val host = show(StoryDetailState.Loaded(inventedStory()), folded = StorySection.entries.map { it.name }.toSet())
         rule.waitForIdle()
         rule.captureVariants(host, "story_folded")
+    }
+
+    private fun name(text: String) = rule.onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+
+    @Test
+    fun everyNameAppearsOnceAndOpensItsStories() {
+        val opened = mutableListOf<FeedFilters>()
+        show(StoryDetailState.Loaded(inventedStory()), onOpenFiltered = { opened += it })
+        rule.waitForIdle()
+        val story = inventedStory()
+        val entity = { field: FilterField, value: String -> FeedFilters(entities = SubscriptionFilters().with(field, listOf(value))) }
+        val expected =
+            listOf(
+                "Qilin" to entity(FilterField.Actors, "Qilin"),
+                "Qilin.B" to entity(FilterField.RansomwareFamilies, "Qilin.B"),
+                "CVE-2026-0001" to FeedFilters(cves = listOf("CVE-2026-0001")),
+                "T1486" to entity(FilterField.Techniques, "T1486"),
+                "T1078" to entity(FilterField.Techniques, "T1078"),
+                "Rclone" to entity(FilterField.Tools, "Rclone"),
+                "Northwind Systems" to entity(FilterField.Vendors, "Northwind Systems"),
+                story.products.single() to entity(FilterField.Products, story.products.single()),
+                "Transportation" to entity(FilterField.TargetSectors, "Transportation"),
+                "India" to entity(FilterField.TargetCountries, "India"),
+                "Germany" to entity(FilterField.TargetCountries, "Germany"),
+            )
+        expected.forEach { (text, filters) ->
+            scrollTo(hasText(text))
+            rule.onAllNodes(hasText(text)).assertCountEquals(1)
+            name(text).assert(hasClickLabel("Show stories about $text")).performClick()
+            assertEquals(filters, opened.last(), text)
+        }
+        assertEquals(expected.size, opened.size)
+    }
+
+    @Test
+    fun aLongNameStaysInsideTheScreenAtTwiceTheTextSize() {
+        val host = show(StoryDetailState.Loaded(inventedStory()))
+        host.variant = Variant.DarkLarge
+        rule.waitForIdle()
+        val long = inventedStory().products.single()
+        scrollTo(hasText(long))
+        val chip = name(long).getUnclippedBoundsInRoot()
+        assertTrue(chip.left >= 0.dp && chip.right <= rule.onRoot().getUnclippedBoundsInRoot().right, "chip at $chip")
+    }
+
+    @Test
+    fun whatTheStoryLacksIsLeftOutOfTheDateLine() {
+        show(StoryDetailState.Loaded(story().copy(publishedAt = Instant.EPOCH, readTimeMinutes = 0)))
+        rule.waitForIdle()
+        rule.onNode(hasText("Example Source") and !isHeading()).assertExists()
+        rule.onAllNodes(hasText("1970", substring = true)).assertCountEquals(0)
+        rule.onAllNodes(hasText("min read", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun theRansomwarePillOnlyShowsWhereTheSectionDoesNotAlreadySayIt() {
+        var state by mutableStateOf<StoryDetailState>(StoryDetailState.Loaded(story().copy(sectionLabel = "Ransomware Activity")))
+        rule.setScreen { Screen(state) }
+        rule.waitForIdle()
+        rule.onAllNodes(hasText("Ransomware")).assertCountEquals(0)
+        state = StoryDetailState.Loaded(story().copy(sectionLabel = "Incidents and Breaches"))
+        rule.waitForIdle()
+        rule.onAllNodes(hasText("Ransomware")).assertCountEquals(1)
+    }
+
+    private fun checked(
+        result: MatchResult,
+        paused: Boolean = false,
+    ) = WhyMatched.Checked("sub-7", "Watch", paused, result)
+
+    @Test
+    fun theWhyLineSaysWhatFitsAndWhatCouldNotBeChecked() {
+        val on =
+            listOf(
+                FieldMatch(FilterField.Categories, listOf("Incidents and Breaches")),
+                FieldMatch(FilterField.TargetSectors, listOf("Healthcare")),
+            )
+        var why by mutableStateOf<WhyMatched>(checked(MatchResult.Fits(on)))
+        var opened: String? = null
+        rule.setScreen { Screen(StoryDetailState.Loaded(story()), why = why, onOpenSubscription = { opened = it }) }
+
+        fun says(text: String) {
+            rule.waitForIdle()
+            rule.onNodeWithText(text).assertIsDisplayed()
+        }
+
+        says("Fits \"Watch\": Category Incidents and Breaches, Sector Healthcare")
+        rule.onNodeWithText("Open subscription").performClick()
+        assertEquals("sub-7", opened)
+        rule.onAllNodes(hasText("This subscription is paused.")).assertCountEquals(0)
+
+        why = checked(MatchResult.Unknown(on.drop(1)))
+        says("Fits \"Watch\" on Sector Healthcare. Category could not be checked.")
+        why = checked(MatchResult.Unknown(emptyList()))
+        says("Category could not be checked for \"Watch\".")
+        why = checked(MatchResult.DoesNotFit, paused = true)
+        says("This story does not fit the filters \"Watch\" has now.")
+        says("This subscription is paused.")
+        why = WhyMatched.Unavailable
+        says("This subscription is no longer available.")
+        rule.onAllNodes(hasText("Open subscription")).assertCountEquals(0)
+    }
+
+    @Test
+    fun aStoryFromTheFeedHasNoWhyLine() {
+        show(StoryDetailState.Loaded(story()))
+        rule.waitForIdle()
+        rule.onAllNodes(hasText("Open subscription")).assertCountEquals(0)
+        rule.onAllNodes(hasText("Fits", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun aStoryOpenedFromAnAlertSaysWhyUnderTheDate() {
+        val why = checked(MatchResult.Fits(listOf(FieldMatch(FilterField.Actors, listOf("Qilin")))))
+        val host = show(StoryDetailState.Loaded(inventedStory()), why = why)
+        rule.waitForIdle()
+        rule.onNodeWithText("Fits \"Watch\": Actor Qilin").assertIsDisplayed()
+        rule.captureVariants(host, "story_from_alert")
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String) =

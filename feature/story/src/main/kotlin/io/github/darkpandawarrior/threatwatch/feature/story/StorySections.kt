@@ -1,17 +1,20 @@
 package io.github.darkpandawarrior.threatwatch.feature.story
 
 import androidx.annotation.StringRes
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
+import io.github.darkpandawarrior.threatwatch.core.domain.insight.valuesOf
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 
 /**
- * The parts of a story, in reading order. One list drives both the body and the index bar, so they cannot
- * disagree. The names are what is saved for folded sections.
+ * The foldable parts of a story, in reading order; the takeaway sits above them and is not one. One list drives
+ * both the body and the index bar, so they cannot disagree. The names are what is saved for folded sections.
  */
 internal enum class StorySection(
     @StringRes val title: Int,
 ) {
     Indicators(R.string.detail_indicators),
-    AtAGlance(R.string.detail_at_a_glance),
     Summary(R.string.detail_summary),
     HowItWorks(R.string.detail_how_it_works),
     AnalystObservation(R.string.detail_analyst_observation),
@@ -19,38 +22,40 @@ internal enum class StorySection(
     Source(R.string.detail_source),
 }
 
-internal enum class IndicatorKind { Plain, Cve, Technique }
-
+/** A name a story carries, and the kind of name it is. */
 internal data class Indicator(
     val text: String,
-    val kind: IndicatorKind,
-)
+    val kind: EntityField,
+) {
+    /** Ids, where one character matters. */
+    val isIdentifier: Boolean get() = kind == EntityField.Cve || kind == EntityField.Technique
+
+    /** The list of stories about this name. */
+    fun filters(): FeedFilters =
+        kind.filter?.let { FeedFilters(entities = SubscriptionFilters().with(it, listOf(text))) }
+            ?: FeedFilters(cves = listOf(text))
+}
+
+private fun Story.named(field: EntityField): List<Indicator> = valuesOf(field).map { Indicator(it, field) }
 
 /** The things an analyst looks for first: actors, malware, CVEs, techniques. */
 internal fun Story.indicators(): List<Indicator> =
-    actorNames.map { Indicator(it, IndicatorKind.Plain) } +
-        malware.map { Indicator(it, IndicatorKind.Plain) } +
-        cves.map { Indicator(it, IndicatorKind.Cve) } +
-        techniques.map { Indicator(it, IndicatorKind.Technique) }
+    listOf(EntityField.Actor, EntityField.Malware, EntityField.Cve, EntityField.Technique).flatMap { named(it) }
 
-/** The tag groups that have something in them, each with its label. */
-internal fun Story.entityGroups(): List<Pair<Int, List<String>>> =
+/** The other names, grouped, each group with its label. No name here is also under the indicators. */
+internal fun Story.entityGroups(): List<Pair<Int, List<Indicator>>> =
     listOf(
-        R.string.detail_actors to actorNames,
-        R.string.detail_malware to malware,
-        R.string.detail_tools to tools,
-        R.string.detail_techniques to techniques,
-        R.string.detail_cves to cves,
-        R.string.detail_vendors to vendors,
-        R.string.detail_products to products,
-        R.string.detail_sectors to targetSectors,
-        R.string.detail_countries to targetCountries,
-    ).filter { it.second.isNotEmpty() }
+        R.string.detail_tools to EntityField.Tool,
+        R.string.detail_vendors to EntityField.Vendor,
+        R.string.detail_products to EntityField.Product,
+        R.string.detail_sectors to EntityField.Sector,
+        R.string.detail_countries to EntityField.Country,
+    ).map { (label, field) -> label to named(field) }
+        .filter { it.second.isNotEmpty() }
 
 /** The prose of a text section, or null when [section] is not one or the report left it out. */
 internal fun Story.prose(section: StorySection): String? =
     when (section) {
-        StorySection.AtAGlance -> atAGlance
         StorySection.Summary -> summary
         StorySection.HowItWorks -> howTheAttackWorks
         StorySection.AnalystObservation -> analystObservation
@@ -64,7 +69,7 @@ internal fun Story.sections(): List<StorySection> =
             StorySection.Indicators -> indicators().isNotEmpty()
             StorySection.Entities -> entityGroups().isNotEmpty()
             StorySection.Source -> source.isNotBlank() || sourceUrl != null
-            StorySection.AtAGlance, StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation -> prose(section) != null
+            StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation -> prose(section) != null
         }
     }
 

@@ -16,7 +16,20 @@ class StorySectionsTest {
 
     @Test
     fun `a full story has every section in reading order`() {
-        assertEquals(StorySection.entries, story().sections())
+        assertEquals(StorySection.entries, inventedStory().sections())
+    }
+
+    @Test
+    fun `actors, malware, CVEs and techniques are only under the indicators`() {
+        val story = inventedStory()
+        assertEquals(listOf("Qilin", "Qilin.B", "CVE-2026-0001", "T1486", "T1078"), story.indicators().map { it.text })
+        val grouped = story.entityGroups().flatMap { it.second }.map { it.text }
+        assertEquals(listOf("Rclone", "Northwind Systems") + story.products + listOf("Transportation", "India", "Germany"), grouped)
+    }
+
+    @Test
+    fun `a story with no tools or targets has no such section`() {
+        assertEquals(false, StorySection.Entities in story().sections())
     }
 
     @Test
