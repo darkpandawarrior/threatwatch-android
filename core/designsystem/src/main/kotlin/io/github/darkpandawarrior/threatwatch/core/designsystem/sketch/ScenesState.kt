@@ -37,12 +37,12 @@ fun OfflineUmbrella(
     description: String? = stringResource(R.string.sketch_offline_umbrella),
 ) {
     val actor = remember { Actor() }
-    SceneStage(modifier, compact, Crop(0f, 14f, 360f, 128f), Crop(60f, 14f, 260f, 124f), description, playing, staticAtMs = 900L) { f ->
+    SceneStage(modifier, compact, Crop(0f, 3f, 360f, 139f), Crop(60f, 3f, 260f, 135f), description, playing, staticAtMs = 900L) { f ->
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)
-        drawCloud(f.pen, 70f, 30f, 62f, p.info)
-        roughLine(f.pen, Offset(40f, 12f), Offset(98f, 48f), p.danger, f.pen.strokeWidth * 1.5f)
+        drawCloud(f.pen, 104f, 38f, 62f, p.info)
+        roughLine(f.pen, Offset(74f, 20f), Offset(132f, 56f), p.danger, f.pen.strokeWidth * 1.5f)
         val looped = t % UMBRELLA_LOOP
         drawActor(f, actor, umbrellaPose, 190f, GROUND, 78f, true, if (looped in 1500L..3600L) Expression.Worried else Expression.Neutral, Hat.None)
         val j = actor.joints
@@ -109,7 +109,10 @@ fun WireFixer(
 
 private const val BELL_PERIOD = 520L
 private const val CLOSE_LEFT = 104f
-private const val CLOSE_WIDTH = 204f
+private const val CLOSE_WIDTH = 210f
+
+/** The widest ring round the bell that stays inside the stage, above it and to its right. */
+private const val BELL_PING = 48f
 private val bellPose = poseTrack(3120) { clip(0, 3120, Poses.RingBell) }
 
 /** A figure heaves a bell rope; the bell swings, sound marks flash and a radar ping rolls out behind: the alerts header. */
@@ -138,7 +141,7 @@ fun AlarmBell(
         val p = f.palette
         val t = f.timeMs
         drawGround(f.pen, GROUND, 6f, 354f)
-        drawPing(f.pen, 262f, 76f, 86f, phase(t, 1560L), p.danger)
+        drawPing(f.pen, 262f, 76f, BELL_PING, phase(t, 1560L), p.danger)
         drawDish(f.pen, 62f, 78f, 70f, 14f * sin(t * 0.0015f), p.ink.copy(alpha = 0.6f))
         val swing = 26f * sin(2f * PI.toFloat() * phase(t, BELL_PERIOD))
         drawBell(f.pen, 262f, 78f, 84f, swing, ringing = 0.6f + 0.4f * sin(t * 0.03f), tint = p.warning)
