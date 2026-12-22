@@ -135,7 +135,10 @@ class ScreensScaleTest {
                     idle()
                     val after = cards()
                     mostCards = maxOf(mostCards, after.size)
-                    if (before.isNotEmpty() && after.none { it in before }) jumps++
+                    if (before.isNotEmpty() && after.none { it in before }) {
+                        jumps++
+                        println("SCALE screens jump at step $it\n  before=${before.map { c -> c.take(110) }}\n  after=${after.map { c -> c.take(110) }}")
+                    }
                     if (after != before) moved++
                     seen += after
                 }
