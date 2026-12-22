@@ -11,6 +11,9 @@ import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
@@ -25,8 +28,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import javax.inject.Inject
@@ -39,14 +44,39 @@ sealed interface SectionsState {
     data class Failed(val error: DataError) : SectionsState
 }
 
+/** The values offered by the open type-ahead picker. */
+sealed interface PickerState {
+    data object Loading : PickerState
+
+    data class Ready(
+        val field: FilterField,
+        val options: List<FilterOption>,
+    ) : PickerState
+
+    data class Failed(val error: DataError) : PickerState
+}
+
+/** What the user does in the type-ahead picker of one filter field. */
+sealed interface PickerEvent {
+    data class Open(val field: FilterField) : PickerEvent
+
+    data class Query(val text: String) : PickerEvent
+
+    data object Retry : PickerEvent
+
+    data object Close : PickerEvent
+}
+
 /**
- * Holds what the user typed, which section is selected, and the paged stories for that pair.
+ * Holds what the user typed, which section is selected, the filters, and the paged stories for those three.
  *
  * Search is `query -> debounce -> distinctUntilChanged -> flatMapLatest { repository.feed }`:
  * keystrokes inside [SEARCH_DEBOUNCE_MS] collapse to one request, and `flatMapLatest` cancels the previous
  * request's collection, so a slow answer to an old query can never replace the answer to a newer one
  * (the staleness bug a plain `launch` per keystroke has). A section change is not debounced: it is a tap,
- * not typing, and starts a fresh pager at once. Both survive process death through [SavedStateHandle].
+ * not typing, and starts a fresh pager at once. Filters join the same pipeline and also apply at once.
+ *
+ * The query, section, filters and open picker all survive process death through [SavedStateHandle].
  */
 @HiltViewModel
 class FeedViewModel
@@ -62,6 +92,37 @@ class FeedViewModel
         private val _section = savedState.getMutableStateFlow<String?>(KEY_SECTION, null)
         val selectedSection: StateFlow<String?> = _section.asStateFlow()
 
+        private val _filters = savedState.getMutableStateFlow(KEY_FILTERS, FeedFilters())
+        val filters: StateFlow<FeedFilters> = _filters.asStateFlow()
+
+        private val _pickerField = savedState.getMutableStateFlow<FilterField?>(KEY_PICKER_FIELD, null)
+        val pickerField: StateFlow<FilterField?> = _pickerField.asStateFlow()
+
+        private val _pickerQuery = savedState.getMutableStateFlow(KEY_PICKER_QUERY, "")
+        val pickerQuery: StateFlow<String> = _pickerQuery.asStateFlow()
+
+        private val pickerRetry = MutableStateFlow(0)
+
+        /** Debounced like the search box, and an older slow answer never replaces a newer one. */
+        @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+        val pickerOptions: StateFlow<PickerState> =
+            combine(_pickerField, _pickerQuery.map { it.trim() }, ::Pair)
+                .debounce { (_, text) -> if (text.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }
+                .distinctUntilChanged()
+                .combine(pickerRetry) { request, _ -> request }
+                .flatMapLatest { (field, text) ->
+                    flow {
+                        if (field == null) return@flow
+                        emit(PickerState.Loading)
+                        emit(
+                            when (val result = repository.filterOptions(field, text)) {
+                                is Outcome.Success -> PickerState.Ready(field, result.value)
+                                is Outcome.Failure -> PickerState.Failed(result.error)
+                            },
+                        )
+                    }
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PickerState.Loading)
+
         private val _sections = MutableStateFlow<SectionsState>(SectionsState.Loading)
         val sections: StateFlow<SectionsState> = _sections.asStateFlow()
 
@@ -70,11 +131,11 @@ class FeedViewModel
 
         /**
          * When the saved copy on screen was fetched, or null while the feed is live. Only the plain feed is
-         * cached, so a section or a search hides the notice at once: it would be describing the wrong list.
+         * cached, so a section, a search or a filter hides the notice at once: it would be describing the wrong list.
          */
         val offlineSince: StateFlow<Instant?> =
-            combine(cacheStatus.freshness, _query, _section) { freshness, text, section ->
-                (freshness as? FeedFreshness.Offline)?.cachedAt?.takeIf { text.isBlank() && section == null }
+            combine(cacheStatus.freshness, _query, _section, _filters) { freshness, text, section, filters ->
+                (freshness as? FeedFreshness.Offline)?.cachedAt?.takeIf { text.isBlank() && section == null && filters.isEmpty }
             }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
         @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -83,7 +144,8 @@ class FeedViewModel
                 // Clearing the box is immediate; only non-empty typing waits for the pause.
                 _query.map { it.trim() }.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }.distinctUntilChanged(),
                 _section,
-            ) { text, section -> FeedQuery(sectionKey = section, text = text) }
+                _filters,
+            ) { text, section, filters -> FeedQuery(sectionKey = section, text = text, filters = filters) }
                 .distinctUntilChanged()
                 .flatMapLatest { repository.feed(it) }
                 .cachedIn(viewModelScope)
@@ -98,6 +160,23 @@ class FeedViewModel
 
         fun onSectionSelected(key: String?) {
             _section.value = key
+        }
+
+        fun onFiltersChange(filters: FeedFilters) {
+            _filters.value = filters
+        }
+
+        fun onPicker(event: PickerEvent) {
+            when (event) {
+                is PickerEvent.Open -> {
+                    // The text first, so the new field is never looked up with the old field's text.
+                    _pickerQuery.value = ""
+                    _pickerField.value = event.field
+                }
+                is PickerEvent.Query -> _pickerQuery.value = event.text
+                PickerEvent.Retry -> pickerRetry.update { it + 1 }
+                PickerEvent.Close -> _pickerField.value = null
+            }
         }
 
         /** Loads the section list; also the retry after a failure. A loaded list is not fetched again. */
@@ -118,5 +197,8 @@ class FeedViewModel
             private const val STOP_TIMEOUT_MS = 5_000L
             private const val KEY_QUERY = "query"
             private const val KEY_SECTION = "section"
+            private const val KEY_FILTERS = "filters"
+            private const val KEY_PICKER_FIELD = "pickerField"
+            private const val KEY_PICKER_QUERY = "pickerQuery"
         }
     }
