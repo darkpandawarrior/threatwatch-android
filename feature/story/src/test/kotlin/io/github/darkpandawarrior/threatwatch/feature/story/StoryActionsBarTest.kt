@@ -31,6 +31,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.testing.story
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
+import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +113,24 @@ class StoryActionsBarTest {
         rule.onNodeWithText("Listen").assertIsNotEnabled()
         rule.onNodeWithText("Sharing is off: this report is marked TLP:RED.").assertIsDisplayed()
         rule.captureVariants(host, "story_actions_red")
+    }
+
+    @Test
+    fun theGuardHoldsAShieldOnlyWhereSharingIsOff() {
+        var shown by mutableStateOf(story().copy(tlp = Tlp.Red))
+        rule.setScreen { Surface { StoryActionsBar(shown, narrator, Modifier.padding(16.dp)) } }
+        assertEquals(1, rule.sketchCount("sketch:mini"))
+        shown = clear
+        rule.waitForIdle()
+        assertEquals(0, rule.sketchCount("sketch:mini"))
+    }
+
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-mdpi")
+    fun aShortWindowHasTheReasonAndNoShield() {
+        show(story().copy(tlp = Tlp.Red))
+        rule.onNodeWithText("Sharing is off: this report is marked TLP:RED.").assertExists()
+        assertEquals(0, rule.sketchCount("sketch:mini"))
     }
 
     @Test

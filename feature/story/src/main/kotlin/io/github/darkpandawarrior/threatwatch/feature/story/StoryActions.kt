@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShieldDeflect
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.TlpColors
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.security.ExternalLinks
@@ -94,7 +97,7 @@ fun StoryActionsBar(
         } else {
             val marking = TlpColors.label(story.tlp)
             if (!canListen) Reason(stringResource(R.string.actions_listen_restricted))
-            if (sharing == TlpSharing.Blocked) Reason(stringResource(R.string.actions_share_blocked, marking))
+            if (sharing == TlpSharing.Blocked) ShareBlocked(stringResource(R.string.actions_share_blocked, marking))
         }
         narrator.problem?.let { Reason(stringResource(it.message()), Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     }
@@ -109,6 +112,19 @@ fun StoryActionsBar(
             },
             onDismiss = { confirming = false },
         )
+    }
+}
+
+/** Why sharing is off, with the guard holding the shield. He gives way to large text and short windows. */
+@Composable
+private fun ShareBlocked(reason: String) {
+    val density = LocalDensity.current
+    val tall = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } >= SHORT_WINDOW
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
+        if (tall && density.fontScale < HIDE_FONT_SCALE) {
+            ShieldDeflect(Modifier.size(SHIELD_WIDTH, SHIELD_HEIGHT), compact = true, description = null)
+        }
+        Reason(reason, Modifier.weight(1f))
     }
 }
 
@@ -225,3 +241,7 @@ private fun share(
 private val SPEEDS = listOf(1f to R.string.actions_speed_normal, 1.25f to R.string.actions_speed_faster, 1.5f to R.string.actions_speed_fastest)
 
 private val TOUCH_TARGET = 48.dp
+private val SHIELD_WIDTH = 180.dp
+private val SHIELD_HEIGHT = 80.dp
+private val SHORT_WINDOW = 600.dp
+private const val HIDE_FONT_SCALE = 2f

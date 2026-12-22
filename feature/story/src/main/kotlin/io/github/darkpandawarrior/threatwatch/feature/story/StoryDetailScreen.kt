@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -35,7 +34,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,8 +48,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -84,6 +80,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.Sectio
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StatusPill
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.TlpBadge
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.TickingText
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.TimeLeft
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
@@ -93,6 +91,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.storyTitl
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ShushCamera
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
+import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.FieldMatch
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.MatchResult
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
@@ -101,6 +100,9 @@ import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.security.ExternalLinks
 import io.github.darkpandawarrior.threatwatch.core.security.SecureWindow
+import io.github.darkpandawarrior.threatwatch.core.security.TlpSharing
+import io.github.darkpandawarrior.threatwatch.core.security.tlpSharing
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -181,6 +183,7 @@ fun StoryDetailScreen(
     onOpenFiltered: (FeedFilters) -> Unit = {},
     onOpenSubscription: (String) -> Unit = {},
     zone: ZoneId = ZoneId.systemDefault(),
+    clockNow: () -> Instant = Instant::now,
 ) {
     val listState = rememberLazyListState()
     val loaded = (state as? StoryDetailState.Loaded)?.story
@@ -221,7 +224,7 @@ fun StoryDetailScreen(
                 contentPadding = PaddingValues(bottom = DesignTokens.Spacing.huge),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
             ) {
-                item(key = "header") { DetailHeader(key, title, section, loaded, listState, scopes, screenProtected && loaded != null) }
+                item(key = "header") { DetailHeader(key, title, section, loaded, scopes, screenProtected && loaded != null) }
                 when (state) {
                     StoryDetailState.Loading -> item(key = "loading") { DetailSkeleton() }
                     is StoryDetailState.Failed ->
@@ -233,19 +236,22 @@ fun StoryDetailScreen(
                             )
                         }
                     is StoryDetailState.Loaded -> {
-                        item(key = "lead") { StoryLead(state.story, narrator, zone, why, onOpenSubscription) }
+                        item(key = "lead") { StoryLead(state.story, narrator, zone, clockNow, why, onOpenSubscription) }
                         storySections(state.story, sections, collapsed, onCollapsedChange, onOpenFiltered, onOpenSource)
                     }
                 }
             }
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = DesignTokens.Spacing.xs),
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .statusBarsPadding()
+                    .padding(horizontal = DesignTokens.Spacing.xs),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(
-                    onClick = onBack,
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
-                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.detail_back)) }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.detail_back)) }
+                if (loaded != null) TlpBadge(loaded.tlp, glow = false)
                 HelpIconButton(
                     title = stringResource(R.string.detail_help_title),
                     items =
@@ -302,59 +308,43 @@ private suspend fun LazyListState.jumpTo(
     if (animate) animateScrollToItem(jump.index, -top) else scrollToItem(jump.index, -top)
 }
 
-/** Parallax masthead: the gradient and glow drift at half scroll speed while the title block scrolls normally. */
+/** Section, chips and headline, below the top bar. */
 @Composable
 private fun DetailHeader(
     key: String,
     title: String,
     section: String,
     story: Story?,
-    listState: LazyListState,
     scopes: SharedScopes?,
     captureBlocked: Boolean,
 ) {
-    // A minimum, not a fixed height: at 200% font the title and chips are taller than this and a fixed box clipped the
-    // title away. The top padding keeps them clear of the back button.
-    Box(Modifier.fillMaxWidth().heightIn(min = HEADER_HEIGHT)) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .graphicsLayer {
-                    translationY = if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset * 0.5f else 0f
-                }.background(
-                    Brush.verticalGradient(
-                        listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.background),
-                    ),
-                ),
-        )
-        Column(
-            Modifier
-                .align(Alignment.BottomStart)
-                .statusBarsPadding()
-                .padding(horizontal = DesignTokens.Spacing.screen)
-                .padding(top = HEADER_TOP_CLEARANCE, bottom = DesignTokens.Spacing.l),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
-        ) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = DesignTokens.Spacing.screen)
+            .padding(top = HEADER_TOP_CLEARANCE, bottom = DesignTokens.Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+    ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 if (section.isNotEmpty()) SectionChip(section, Modifier.storySharedBounds(storySectionKey(key), scopes))
-                if (story != null) TlpBadge(story.tlp, glow = false)
                 // A section that already says ransomware makes the pill a repeat.
                 if (story?.isRansomware == true && !section.contains("ransomware", ignoreCase = true)) {
                     StatusPill(stringResource(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_ransomware), ThreatColors.ransomware)
                 }
             }
-            if (captureBlocked) CaptureBlockedChip()
+            // The guard with the shield is the one moving scene where sharing is off.
+            if (captureBlocked) CaptureBlockedChip(scene = tlpSharing(story?.tlp) != TlpSharing.Blocked)
             Text(
                 title,
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.storySharedBounds(storyTitleKey(key), scopes).sensitiveStoryText(story?.tlp).semantics { heading() },
             )
-        }
     }
 }
 
@@ -367,6 +357,7 @@ private fun StoryLead(
     story: Story,
     narrator: StoryNarrator,
     zone: ZoneId,
+    clockNow: () -> Instant,
     why: WhyMatched?,
     onOpenSubscription: (String) -> Unit,
 ) {
@@ -375,6 +366,7 @@ private fun StoryLead(
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
     ) {
         MetaLine(story, zone)
+        AgeLine(story.publishedAt, zone, clockNow)
         if (why != null) WhyLine(why, story.tlp, onOpenSubscription)
         if (story.atAGlance.isNotBlank()) {
             Text(
@@ -385,6 +377,39 @@ private fun StoryLead(
             )
         }
         StoryActionsBar(story, narrator)
+    }
+}
+
+/**
+ * How long ago a story of the last week was published, counting while it is read. TalkBack is told once, without
+ * the seconds. An older story has its date and nothing more.
+ */
+@Composable
+private fun AgeLine(
+    publishedAt: Instant,
+    zone: ZoneId,
+    clockNow: () -> Instant,
+) {
+    val now = clockNow()
+    val age = Duration.between(publishedAt, now)
+    if (age.isNegative || age >= TICKING_AGE) return
+    val locale = LocalConfiguration.current.locales[0]
+    val days = stringResource(R.string.detail_age_days)
+    val hours = stringResource(R.string.detail_age_hours)
+    val minutes = stringResource(R.string.detail_age_minutes)
+    TickingText(
+        sample = String.format(locale, days, 6, 23, 59, 59),
+        style = MaterialTheme.typography.titleMedium,
+        description = stringResource(R.string.detail_age_description, RelativeTime.ago(now, publishedAt, zone)),
+        modifier = Modifier.testTag(AGE_TAG),
+        color = MaterialTheme.colorScheme.onSurface,
+    ) {
+        val gone = TimeLeft.until(publishedAt, clockNow())
+        when {
+            gone.days > 0 -> String.format(locale, days, gone.days, gone.hours, gone.minutes, gone.seconds)
+            gone.hours > 0 -> String.format(locale, hours, gone.hours, gone.minutes, gone.seconds)
+            else -> String.format(locale, minutes, gone.minutes, gone.seconds)
+        }
     }
 }
 
@@ -653,14 +678,14 @@ private fun StoryIndexBar(
 
 /** Shown when the window is FLAG_SECURE: the shush sketch (the one mini on this screen) and the plain words. */
 @Composable
-private fun CaptureBlockedChip() {
+private fun CaptureBlockedChip(scene: Boolean) {
     val text = stringResource(R.string.detail_capture_blocked)
     Row(
         Modifier.clip(DesignTokens.Shape.chip).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)).padding(horizontal = DesignTokens.Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
     ) {
-        ShushCamera(compact = true, description = null)
+        if (scene) ShushCamera(compact = true, description = null)
         Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
@@ -685,13 +710,14 @@ private fun DetailSkeleton() {
 /** Marks the scrolling body, which is not the only thing on screen that scrolls. */
 internal const val STORY_LIST_TAG = "story_list"
 
-private val HEADER_HEIGHT = 200.dp
-
-/** Room above the title block for the back and help buttons. */
+/** Room above the title block for the top bar. */
 private val HEADER_TOP_CLEARANCE = 56.dp
 
-/** The back and help buttons, which sit over the list. */
+/** The top bar, which sits over the list. */
 private val TOP_BAR_HEIGHT = 48.dp
+
+private val TICKING_AGE: Duration = Duration.ofDays(7)
+private const val AGE_TAG = "story-age"
 
 /** Rounding room, so a section that was just jumped to counts as reached. */
 private val LINE_SLACK = 2.dp

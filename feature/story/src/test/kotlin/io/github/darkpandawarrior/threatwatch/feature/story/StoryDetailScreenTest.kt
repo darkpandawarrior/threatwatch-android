@@ -7,8 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -17,7 +17,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
@@ -25,6 +24,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
@@ -103,7 +103,30 @@ class StoryDetailScreenTest {
             onOpenSubscription = onOpenSubscription,
             // Fixed, so the dates do not depend on the machine.
             zone = ZoneId.of("Asia/Kolkata"),
+            clockNow = { now },
         )
+    }
+
+    private var now: Instant = inventedStory().publishedAt.plusSeconds(4_334)
+
+    @Test
+    fun aFreshStoryTicksItsAgeAndReadsItOnceWithoutSeconds() {
+        show(StoryDetailState.Loaded(inventedStory()))
+        rule.onNodeWithContentDescription("Published 1h ago").assertIsDisplayed()
+    }
+
+    @Test
+    fun aStoryOlderThanAWeekHasTheDateOnly() {
+        now = inventedStory().publishedAt.plusSeconds(9 * 86_400L)
+        show(StoryDetailState.Loaded(inventedStory()))
+        rule.onNodeWithTag("story-age").assertDoesNotExist()
+    }
+
+    @Test
+    fun theMarkingStaysInTheTopBarWhileTheReportScrolls() {
+        show(StoryDetailState.Loaded(longStory.copy(tlp = Tlp.Red)))
+        scrollTo(hasText("Source") and isHeading())
+        rule.onNodeWithContentDescription("Traffic light protocol: RED").assertIsDisplayed()
     }
 
     private val longStory =
@@ -156,7 +179,7 @@ class StoryDetailScreenTest {
     }
 
     @Test
-    fun aRestrictedStoryShowsTheScreenCaptureBlockedChipWithTheShushMini() {
+    fun aRestrictedStoryShowsTheScreenCaptureBlockedChipAndOneMovingScene() {
         val host = show(StoryDetailState.Loaded(inventedStory().copy(tlp = Tlp.Red)), protected = true)
         rule.waitForIdle()
         rule.onNodeWithText("Screen capture blocked").assertIsDisplayed()
