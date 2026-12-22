@@ -87,8 +87,6 @@ class PoseClip(
 /** The pose library: data only. Scenes compose these into timelines. */
 object Poses {
     val Idle = pose()
-    val IdleInhale = pose(lean = 2f, head = -3f, backArm = 9f, frontArm = -9f)
-    val Breathe = PoseClip(listOf(Idle, IdleInhale), 2400L)
 
     private val walk1 = pose(lean = 4f, backArm = 30f, backForearm = 18f, frontArm = -28f, frontForearm = 6f, backThigh = -22f, backKnee = 16f, frontThigh = 26f, frontKnee = 4f)
     private val walk2 = pose(lean = 4f, backArm = 8f, backForearm = 10f, frontArm = -6f, frontForearm = 8f, backThigh = 12f, backKnee = 50f, frontThigh = -4f, frontKnee = 0f, lift = 0.015f)
@@ -100,15 +98,10 @@ object Poses {
     private val run2 = pose(lean = 18f, head = -8f, backArm = -55f, backForearm = 70f, frontArm = 70f, frontForearm = 80f, backThigh = 55f, backKnee = 75f, frontThigh = -38f, frontKnee = 45f, lift = 0.05f)
     val Run = PoseClip(listOf(run1, run2), 440L)
 
-    val LookLeft = pose(head = -14f, frontArm = 150f, frontForearm = 105f, backArm = 4f)
-    val LookRight = pose(head = 16f, frontArm = 150f, frontForearm = 105f, backArm = 4f, lean = 3f)
-    val Shade = LookRight
     val Peer = pose(lean = 14f, head = 10f, frontArm = 82f, frontForearm = 14f, backArm = 30f, backForearm = 55f, frontThigh = 14f, frontKnee = 14f, backThigh = -10f, backKnee = 8f)
     val PeerLow = pose(lean = 30f, head = 14f, frontArm = 55f, frontForearm = 10f, backArm = 20f, backForearm = 60f, frontThigh = 24f, frontKnee = 26f, backThigh = -14f, backKnee = 12f)
-    val ShieldUp = pose(lean = 6f, frontArm = 98f, frontForearm = 8f, backArm = 80f, backForearm = 22f, frontThigh = 20f, frontKnee = 15f, backThigh = -18f, backKnee = 10f)
     val Brace = pose(lean = 16f, head = 8f, frontArm = 108f, frontForearm = 6f, backArm = 100f, backForearm = 14f, frontThigh = 34f, frontKnee = 40f, backThigh = -26f, backKnee = 24f)
     val BraceHit = pose(lean = 7f, head = 3f, frontArm = 102f, frontForearm = 6f, backArm = 94f, backForearm = 14f, frontThigh = 30f, frontKnee = 36f, backThigh = -26f, backKnee = 22f)
-    val Push = pose(lean = 25f, head = 4f, frontArm = 100f, frontForearm = 2f, backArm = 96f, backForearm = 4f, frontThigh = 30f, frontKnee = 42f, backThigh = -36f, backKnee = 4f)
 
     private val sweepA = pose(lean = 15f, head = 8f, frontArm = 62f, frontForearm = 22f, backArm = 46f, backForearm = 34f, frontThigh = 12f, frontKnee = 8f, backThigh = -10f)
     private val sweepB = pose(lean = 12f, head = 6f, frontArm = 26f, frontForearm = 14f, backArm = 14f, backForearm = 22f, frontThigh = 6f, backThigh = -6f)
@@ -127,7 +120,6 @@ object Poses {
     val Sleep = PoseClip(listOf(SleepSit, SleepSitBreath), 2600L)
     val Startle = pose(lean = -10f, head = -8f, frontArm = 120f, frontForearm = 30f, backArm = 110f, backForearm = 26f, frontThigh = 8f, backThigh = -14f, lift = 0.1f)
     val Stretch = pose(lean = -8f, head = -10f, frontArm = 150f, frontForearm = 22f, backArm = 130f, backForearm = 26f, frontThigh = 8f, backThigh = -8f)
-    val Yawn = pose(lean = -3f, head = -6f, frontArm = 150f, frontForearm = 120f, backArm = 6f)
 
     private val waveA = pose(frontArm = 138f, frontForearm = 30f)
     private val waveB = pose(frontArm = 138f, frontForearm = -24f)
@@ -138,8 +130,6 @@ object Poses {
     val Shush = pose(head = 4f, frontArm = 34f, frontForearm = 128f, backArm = 12f, backForearm = 14f)
     val Point = pose(lean = 3f, frontArm = 96f, frontForearm = 0f, backArm = 6f)
     val Shrug = pose(head = -6f, frontArm = 36f, frontForearm = 62f, backArm = 40f, backForearm = 58f)
-    val Cower = pose(lean = 22f, head = 18f, frontArm = 140f, frontForearm = 120f, backArm = 130f, backForearm = 110f, frontThigh = 30f, frontKnee = 50f, backThigh = 18f, backKnee = 44f)
-    val Binoculars = pose(lean = 4f, head = 4f, frontArm = 150f, frontForearm = 118f, backArm = 142f, backForearm = 120f)
     val ShelterHold = pose(head = -4f, frontArm = 138f, frontForearm = -6f, backArm = 8f, backForearm = 10f)
     val FixKneel = pose(lean = 32f, head = 16f, frontArm = 48f, frontForearm = 42f, backArm = 34f, backForearm = 54f, frontThigh = 60f, frontKnee = 85f, backThigh = 24f, backKnee = 95f)
     val FixPull = pose(lean = 38f, head = 18f, frontArm = 62f, frontForearm = 30f, backArm = 40f, backForearm = 48f, frontThigh = 60f, frontKnee = 85f, backThigh = 24f, backKnee = 95f)
@@ -149,8 +139,6 @@ object Poses {
     val SwingNetBack = pose(lean = -6f, frontArm = 146f, frontForearm = 30f, backArm = 130f, backForearm = 40f, frontThigh = 18f, frontKnee = 12f, backThigh = -16f, backKnee = 10f)
     val SwingNetFwd = pose(lean = 24f, frontArm = 66f, frontForearm = 8f, backArm = 56f, backForearm = 12f, frontThigh = 30f, frontKnee = 24f, backThigh = -22f, backKnee = 10f)
     val Reach = pose(lean = 4f, head = -8f, frontArm = 122f, frontForearm = 10f, backArm = 8f)
-    val Heave = pose(lean = 10f, head = 4f, frontArm = 70f, frontForearm = 60f, backArm = 60f, backForearm = 60f)
-    val HeaveBack = pose(lean = 2f, head = 2f, frontArm = 100f, frontForearm = 50f, backArm = 90f, backForearm = 55f)
 }
 
 /**
@@ -253,7 +241,6 @@ object Skeleton {
     private fun rad(deg: Float) = deg * 0.017453292f
 
     /** Height of a standing figure from foot to top of head, in figure heights. */
-    const val STAND = THIGH + SHIN + TORSO + NECK + 2 * HEAD_R
 
     fun solve(
         pose: Pose,
