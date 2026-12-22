@@ -4,9 +4,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.time.DateTimeException
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -104,31 +105,77 @@ internal fun <T> paginate(all: List<T>, limit: Int, offset: Int): Paged<T> =
 private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss")
 
 /**
- * The server's state, for the process lifetime only. A story never changes, and new ones are published about
- * every [PUBLISH_EVERY] from the first time the list is read. Subscriptions, windows and devices change under
- * [lock] because requests arrive on MockWebServer's connection threads.
+ * The server's state. A story never changes, and new ones are published about every [PUBLISH_EVERY] from the first
+ * time the list is read. What has been published is written to [publishedLog], because the app keeps those stories:
+ * the next process goes on from there. Everything else is for the process lifetime only. Subscriptions, windows and
+ * devices change under [lock] because requests arrive on MockWebServer's connection threads.
  */
-internal class FakeStore(private val clock: Clock) {
+internal class FakeStore(private val clock: Clock, private val publishedLog: File? = null) {
     private val lock = Any()
     private val seeded: List<FakeStory> = seedStories(clock.instant())
     private val toPublish by lazy { storiesToPublish(seeded) }
-    private var inUseSince: Instant? = null
-    private var published = emptyList<FakeStory>()
 
-    /** Newest first: what has been published since first use, then the seed. */
+    /** When each story went out, oldest first. Its place here says which story it was. */
+    // ponytail: grows by one line per story and is rewritten whole; a demo install never gets big enough to care.
+    private val publishedAt: MutableList<Instant> by lazy { readLog().toMutableList() }
+    private var nextDue: Instant? = null
+    private var all: List<FakeStory>? = null
+
+    /** Newest first: everything published so far and the seed. */
     val stories: List<FakeStory>
         get() =
             synchronized(lock) {
-                val now = clock.instant()
-                val since = inUseSince ?: now.also { inUseSince = it }
-                // ponytail: the set is 56 stories, about 42 minutes of use; a longer demo would need it to cycle.
-                val due = (Duration.between(since, now).toMillis() / PUBLISH_EVERY.toMillis()).toInt().coerceAtMost(toPublish.size)
-                if (due > published.size) {
-                    val more = (published.size until due).map { toPublish[it].copy(publishedAt = since.plus(PUBLISH_EVERY.multipliedBy(it + 1L))) }
-                    published = more.asReversed() + published
-                }
-                published + seeded
+                publishDue()
+                all ?: (publishedAt.mapIndexed(::published) + seeded)
+                    .sortedWith(compareByDescending<FakeStory> { it.publishedAt }.thenBy { it.key })
+                    .also { all = it }
             }
+
+    private fun publishDue() {
+        val now = clock.instant()
+        // Never more than one round behind, so a process left asleep does not wake to hundreds of stories.
+        var due = maxOf(nextDue ?: now.plus(PUBLISH_EVERY), now.minus(PUBLISH_EVERY.multipliedBy(toPublish.size - 1L)))
+        val before = publishedAt.size
+        while (!due.isAfter(now)) {
+            publishedAt += due
+            due = due.plus(PUBLISH_EVERY)
+        }
+        nextDue = due
+        if (publishedAt.size > before) {
+            all = null
+            writeLog()
+        }
+    }
+
+    /** The set goes round: after its last story it starts again, under new keys. */
+    private fun published(index: Int, at: Instant): FakeStory {
+        val story = toPublish[index % toPublish.size]
+        val round = index / toPublish.size
+        return story.copy(key = if (round == 0) story.key else "${story.key}-r$round", publishedAt = at)
+    }
+
+    /** A missing or damaged record reads as far as it can be read. */
+    private fun readLog(): List<Instant> =
+        try {
+            publishedLog?.takeIf { it.isFile }?.readLines().orEmpty()
+                .map { it.toLongOrNull() }
+                .takeWhile { it != null }
+                .map { Instant.ofEpochMilli(it!!) }
+        } catch (_: IOException) {
+            emptyList()
+        }
+
+    private fun writeLog() {
+        val log = publishedLog ?: return
+        try {
+            val next = File(log.path + ".next")
+            next.writeText(publishedAt.joinToString("") { "${it.toEpochMilli()}\n" })
+            next.renameTo(log)
+        } catch (_: IOException) {
+            // The server still answers; after a restart it repeats the last few stories.
+        }
+    }
+
     private val subscriptions = LinkedHashMap<String, FakeSubscription>()
     private val windows = mutableListOf<FakeWindow>()
     private val devices = LinkedHashMap<String, FakeDevice>()

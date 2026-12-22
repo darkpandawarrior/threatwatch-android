@@ -13,6 +13,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -45,8 +46,10 @@ fun JsonElement.s(name: String): String = jsonObject.getValue(name).jsonPrimitiv
 internal class Harness(
     val clock: MutableClock = MutableClock(),
     readTimeoutMs: Long = 10_000,
+    /** Where the publishing position is kept; two harnesses on one file are one install restarted. */
+    publishedLog: File? = null,
 ) {
-    val backend = FakeBackend(clock, refreshDelayMs = 0)
+    val backend = FakeBackend(clock, refreshDelayMs = 0, publishedLog = publishedLog)
     init {
         backend.update { it.copy(latencyMs = 0) } // the 300 ms default would make every test slow
     }

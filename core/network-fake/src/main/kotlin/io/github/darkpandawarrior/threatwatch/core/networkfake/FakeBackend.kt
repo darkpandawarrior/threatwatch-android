@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.networkfake
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
 import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
 import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlProvider
@@ -17,6 +19,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl
+import java.io.File
 import java.net.InetAddress
 import java.time.Clock
 import javax.inject.Inject
@@ -33,9 +36,14 @@ import javax.inject.Singleton
 class FakeBackend internal constructor(
     clock: Clock,
     private val refreshDelayMs: Long,
+    publishedLog: File? = null,
 ) : BaseUrlProvider, BackendControls, TokenSource {
 
     @Inject
+    constructor(@ApplicationContext context: Context) :
+        this(Clock.systemUTC(), refreshDelayMs = 1_000, publishedLog = File(context.filesDir, "fake_published"))
+
+    /** For tests in other modules: nothing is kept after the process. */
     constructor() : this(Clock.systemUTC(), refreshDelayMs = 1_000)
 
     private val _config = MutableStateFlow(BackendConfig())
@@ -44,7 +52,7 @@ class FakeBackend internal constructor(
     private val startLock = Mutex()
     private var baseUrl: HttpUrl? = null
 
-    internal val store = FakeStore(clock)
+    internal val store = FakeStore(clock, publishedLog)
 
     override val isFake: Boolean = true
     override val config: StateFlow<BackendConfig> = _config.asStateFlow()

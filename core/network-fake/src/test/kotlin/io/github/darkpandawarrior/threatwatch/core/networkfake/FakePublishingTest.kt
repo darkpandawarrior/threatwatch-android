@@ -3,13 +3,18 @@ package io.github.darkpandawarrior.threatwatch.core.networkfake
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** The server publishes a new story about every 45 seconds, counted from the first time it is used. */
 class FakePublishingTest {
     private val h = Harness()
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     @After
     fun tearDown() = h.close()
@@ -70,6 +75,92 @@ class FakePublishingTest {
         assertEquals(all, titlesAfter(45L * 40))
         assertEquals(all.size, all.toSet().size)
         assertEquals(all.drop(20), titlesAfter(45L * 20))
+    }
+
+    @Test
+    fun `after a restart the server holds what it published and goes on from there`() {
+        val log = folder.root.resolve("published")
+        val clock = MutableClock()
+        val first = Harness(clock, publishedLog = log)
+        first.store.stories
+        clock.advanceSeconds(45L * 10)
+        val published = first.store.stories.take(10)
+        first.close()
+
+        clock.advanceSeconds(3_600)
+        val second = Harness(clock, publishedLog = log)
+        try {
+            val atStart = second.store.stories
+            assertTrue(atStart.containsAll(published), "same keys and the same times")
+            assertEquals(published.first().title, second.get("cyber-news/${published.first().key}").str("title"))
+
+            clock.advanceSeconds(45)
+            val next = second.store.stories
+            assertEquals(atStart.size + 1, next.size)
+            assertTrue(atStart.none { it.key == next.first().key })
+            assertEquals(clock.now, next.first().publishedAt)
+        } finally {
+            second.close()
+        }
+    }
+
+    @Test
+    fun `days after a restart the feed is still newest first`() {
+        val log = folder.root.resolve("published")
+        val clock = MutableClock()
+        val first = Harness(clock, publishedLog = log)
+        first.store.stories
+        clock.advanceSeconds(45L * 5)
+        first.store.stories
+        first.close()
+
+        clock.advanceSeconds(3L * 24 * 3_600)
+        val second = Harness(clock, publishedLog = log)
+        try {
+            val times = second.store.stories.map { it.publishedAt }
+            assertEquals(times.sortedDescending(), times)
+        } finally {
+            second.close()
+        }
+    }
+
+    @Test
+    fun `after the last story a new round starts with new keys and times`() {
+        val seeded = h.store.stories
+        later(45L * 56)
+        val round = h.store.stories
+        assertEquals(seeded.size + 56, round.size)
+
+        later(45)
+        val again = h.store.stories
+        assertEquals(round.size + 1, again.size)
+        assertEquals(h.clock.now, again.first().publishedAt)
+        assertEquals(round[55].title, again.first().title, "the second round starts where the first did")
+        later(45L * 55)
+        val two = h.store.stories
+        assertEquals(seeded.size + 112, two.size)
+        assertEquals(two.size, two.map { it.key }.toSet().size)
+        assertTrue(two.containsAll(seeded))
+    }
+
+    @Test
+    fun `a server left alone overnight publishes one round at most, ending now`() {
+        val seeded = h.store.stories
+        later(10L * 3_600)
+        val woken = h.store.stories
+        assertEquals(seeded.size + 56, woken.size)
+        assertEquals(h.clock.now, woken.first().publishedAt)
+    }
+
+    @Test
+    fun `a damaged publishing record starts again instead of failing`() {
+        val log = folder.root.resolve("published").apply { writeText("not a time\n") }
+        val damaged = Harness(publishedLog = log)
+        try {
+            assertEquals(200, damaged.get("cyber-news").code)
+        } finally {
+            damaged.close()
+        }
     }
 
     @Test
