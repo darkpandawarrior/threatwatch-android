@@ -68,14 +68,15 @@ class SubscriptionsScreenTest {
         onPausedChange = onPausedChange,
         onDelete = onDelete,
         categoryLabels = categoryLabels,
+        lastCheckAt = now.minusSeconds(12),
     )
 
     @Test
-    fun aListWithRowsShowsNoSceneAndTheCreateButton() {
+    fun aListWithRowsShowsOneSleepingGuardAndTheCreateButton() {
         val host = rule.setScreen { Screen(pagingItemsOf(subs)) }
         rule.waitForIdle()
         rule.onNodeWithText("Incident alert").assertIsDisplayed()
-        assertEquals(0, rule.sketchCount("sketch:full"), "no scene under a list that has rows")
+        assertEquals(1, rule.sketchCount("sketch:full"), "one guard, asleep on the paused card")
         rule.onNodeWithContentDescription("Create subscription").assertIsDisplayed()
         assertEquals(0, rule.sketchCount("sketch:mini"))
         rule.assertSketchBudget()
@@ -131,7 +132,8 @@ class SubscriptionsScreenTest {
         rule.onNodeWithContentDescription("Alerts for Incident alert").performClick()
         rule.waitForIdle()
         assertEquals(listOf("a" to true), calls)
-        assertEquals(1, rule.sketchCount("sketch:mini"), "the toggled row shows the sleeping guard")
+        assertEquals(1, rule.sketchCount("sketch:full"), "the guard moves to the toggled row")
+        assertEquals(0, rule.sketchCount("sketch:mini"))
         rule.assertSketchBudget()
     }
 

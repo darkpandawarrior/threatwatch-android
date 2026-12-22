@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -69,7 +71,9 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.container
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.WakeMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OnboardSubscribe
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SweepToBin
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStateContent
@@ -103,6 +107,8 @@ fun SubscriptionsDestination(
     val listControls by viewModel.listControls.collectAsStateWithLifecycle()
     val now by viewModel.now.collectAsStateWithLifecycle()
     val categoryLabels by viewModel.categoryLabels.collectAsStateWithLifecycle()
+    val live by viewModel.live.collectAsStateWithLifecycle()
+    WakeMotion(live.revision)
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -159,6 +165,8 @@ fun SubscriptionsDestination(
         onOrder = viewModel::onOrder,
         onRefresh = viewModel::onRefresh,
         categoryLabels = categoryLabels,
+        clockNow = Instant::now,
+        lastCheckAt = live.lastSuccessAt,
     )
 }
 
@@ -181,6 +189,8 @@ fun SubscriptionsScreen(
     onOrder: (SubscriptionOrder) -> Unit = {},
     onRefresh: () -> Unit = {},
     categoryLabels: Map<String, String> = emptyMap(),
+    clockNow: () -> Instant = { now },
+    lastCheckAt: Instant? = null,
 ) {
     LoadEveryPage(items)
     Scaffold(
@@ -230,6 +240,8 @@ fun SubscriptionsScreen(
             onOrder = onOrder,
             onRefresh = onRefresh,
             categoryLabels = categoryLabels,
+            clockNow = clockNow,
+            lastCheckAt = lastCheckAt,
             modifier = Modifier.padding(inner),
         )
     }
@@ -252,6 +264,8 @@ private fun SubscriptionsBody(
     onOrder: (SubscriptionOrder) -> Unit,
     onRefresh: () -> Unit,
     categoryLabels: Map<String, String>,
+    clockNow: () -> Instant,
+    lastCheckAt: Instant?,
     modifier: Modifier,
 ) {
     val pullState = rememberPullToRefreshState()
@@ -323,6 +337,20 @@ private fun SubscriptionsBody(
             val complete = append.endOfPaginationReached && items.loadState.refresh !is LoadState.Loading
             val listState = rememberLazyListState()
             val reducedMotion = LocalReducedMotion.current
+            // One guard on the screen: asleep on the first paused card, or on his rounds when every watch is on. He
+            // gives way to large text and to a short window.
+            val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+            val room = miniFree && window >= SHORT_WINDOW && LocalDensity.current.fontScale < LARGE_TEXT
+            val sleeper = rows.firstOrNull { pauseStates[it.id]?.desired ?: it.isPaused }?.id
+            val toggled = transient
+
+            fun guardOn(id: String): RowGuard =
+                when {
+                    !room -> RowGuard.None
+                    toggled != null -> if (toggled.id != id) RowGuard.None else if (toggled.paused) RowGuard.Asleep else RowGuard.Waking
+                    id == sleeper -> RowGuard.Asleep
+                    else -> RowGuard.None
+                }
             Column(Modifier.fillMaxSize()) {
                 ListControlsBar(
                     controls = controls,
@@ -366,10 +394,15 @@ private fun SubscriptionsBody(
                                     onPausedChange(sub.id, paused)
                                 },
                                 onDelete = { onDelete(sub.id) },
-                                transientMini = transient?.takeIf { it.id == sub.id && miniFree },
+                                guard = guardOn(sub.id),
                                 categoryLabels = categoryLabels,
+                                clockNow = clockNow,
+                                lastCheckAt = lastCheckAt,
                             )
                         }
+                    }
+                    if (room && rows.isNotEmpty() && complete && sleeper == null && toggled == null) {
+                        item(key = "patrol") { SentinelPatrol(description = null) }
                     }
                     // Only once everything is loaded: until then a later page may still hold a match.
                     if (rows.isEmpty() && complete) item(key = "no-match") { NoMatch(controls.filter, onShowAll = { onFilter(SubscriptionFilter.All) }) }
@@ -480,3 +513,7 @@ private val SCENE_MAX_WIDTH = 360.dp
 private const val TRANSIENT_MINI_MS = 2_500L
 private const val SKELETON_COUNT = 5
 private const val PULL_TIMEOUT_MS = 20_000L
+
+private val SHORT_WINDOW = 600.dp
+
+private const val LARGE_TEXT = 2f

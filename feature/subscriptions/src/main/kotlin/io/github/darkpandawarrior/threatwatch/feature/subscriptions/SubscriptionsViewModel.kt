@@ -15,6 +15,8 @@ import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -81,7 +83,11 @@ class SubscriptionsViewModel
         private val labels: CategoryLabels,
         ticker: MinuteTicker,
         savedState: SavedStateHandle,
+        check: LiveCheck,
     ) : ViewModel() {
+        /** When the live check last got an answer, and how many finds it has made. */
+        val live: StateFlow<LiveState> = check.state
+
         private val _ui = MutableStateFlow(SubscriptionsUiState())
         val ui: StateFlow<SubscriptionsUiState> = _ui.asStateFlow()
 

@@ -54,4 +54,10 @@
     <string name="subs_field_techniques">Techniques</string>
     <string name="subs_field_sectors">Sectors</string>
     <string name="subs_field_countries">Countries</string>
+    <string name="subs_nobody_watching">Paused. Nobody is watching this.</string>
+    <string name="subs_as_it_happens">As it happens</string>
+    <string name="subs_checked_seconds">Checked %1$d s ago</string>
+    <string name="subs_checked_minutes">Checked %1$d min ago</string>
+    <string name="subs_last_check">Last check at %1$s</string>
+    <string name="subs_countdown_days">%1$d d %2$s</string>
 </resources>
