@@ -90,7 +90,7 @@ class PushTokenStoreTest {
     private class Enqueued : DeviceWorkScheduler {
         var count = 0
 
-        override fun enqueueRegister() {
+        override fun enqueueRegister(replace: Boolean) {
             count++
         }
     }

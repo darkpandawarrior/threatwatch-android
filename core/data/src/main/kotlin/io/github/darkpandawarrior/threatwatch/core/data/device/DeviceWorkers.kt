@@ -14,6 +14,7 @@ import androidx.work.Constraints
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.darkpandawarrior.threatwatch.core.database.BackendId
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -44,6 +45,7 @@ class WorkManagerDeviceWorkScheduler
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        private val backend: BackendId,
     ) : DeviceWorkScheduler {
         private fun request(worker: Class<out ListenableWorker>): OneTimeWorkRequest =
             OneTimeWorkRequest.Builder(worker)
@@ -51,8 +53,10 @@ class WorkManagerDeviceWorkScheduler
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
 
-        override fun enqueueRegister() {
+        override fun enqueueRegister(replace: Boolean) {
+            val policy = if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+            // Named per backend: a run left waiting by a build for another one must not hold this one's back.
             WorkManager.getInstance(context)
-                .enqueueUniqueWork(REGISTER_WORK, ExistingWorkPolicy.REPLACE, request(RegisterDeviceWorker::class.java))
+                .enqueueUniqueWork("$REGISTER_WORK ${backend.value}", policy, request(RegisterDeviceWorker::class.java))
         }
     }

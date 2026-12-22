@@ -12,7 +12,6 @@ import io.github.darkpandawarrior.threatwatch.core.security.CrashReportKeys
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -24,8 +23,11 @@ import javax.inject.Singleton
 
 /** Hands work to the OS scheduler. An interface so the registrar can be tested without WorkManager. */
 interface DeviceWorkScheduler {
-    /** Unique, REPLACE: a newer token supersedes a run that has not finished. */
-    fun enqueueRegister()
+    /**
+     * One registration at a time. [replace] drops a run that has not finished, for a newer token or a new sign-in.
+     * Without it a waiting run stays, with its attempts and backoff, so that it can reach its last one and give up.
+     */
+    fun enqueueRegister(replace: Boolean)
 }
 
 /**
@@ -41,11 +43,15 @@ class DeviceRegistrar
         /** Persist first (the callback may not repeat), then schedule: the work reads the token from the store. */
         suspend fun onNewToken(token: String) {
             store.setLatestToken(token)
-            scheduler.enqueueRegister()
+            scheduler.enqueueRegister(replace = true)
         }
 
-        suspend fun onSignedIn() {
-            if (store.snapshot().isPending) scheduler.enqueueRegister()
+        /**
+         * [afterSignOut] when the session was seen signed out first: a waiting run is from before, and may be about
+         * to finish as signed out. A process that starts signed in is not a new sign-in.
+         */
+        suspend fun onSignedIn(afterSignOut: Boolean = false) {
+            if (store.snapshot().isPending) scheduler.enqueueRegister(replace = afterSignOut)
         }
     }
 
@@ -125,7 +131,7 @@ class DeviceRegistrationRunner
             }
     }
 
-/** Re-registers a pending token whenever the session becomes signed in (not on every token refresh). */
+/** Registers a pending token whenever the session is found, or becomes, signed in (not on every token refresh). */
 @Singleton
 class SessionObserver
     @Inject
@@ -140,11 +146,13 @@ class SessionObserver
         fun start() {
             if (!started.compareAndSet(false, true)) return
             scope.launch {
+                var signedOutSeen = false
                 session.state
                     .map { it is SessionState.SignedIn }
                     .distinctUntilChanged()
-                    .filter { it }
-                    .collect { registrar.onSignedIn() }
+                    .collect { signedIn ->
+                        if (signedIn) registrar.onSignedIn(afterSignOut = signedOutSeen) else signedOutSeen = true
+                    }
             }
         }
     }

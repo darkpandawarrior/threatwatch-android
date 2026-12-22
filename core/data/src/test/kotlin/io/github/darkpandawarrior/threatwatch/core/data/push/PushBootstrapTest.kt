@@ -31,7 +31,7 @@ class PushBootstrapTest {
             val store = InMemoryPushTokenStore(PushTokenState(latestToken = "old"))
             bootstrap(store) { "new" }.run()
             assertEquals("new", store.current.latestToken)
-            assertEquals(listOf("register"), scheduler.calls.toList())
+            assertEquals(listOf("replace"), scheduler.calls.toList())
         }
 
     @Test

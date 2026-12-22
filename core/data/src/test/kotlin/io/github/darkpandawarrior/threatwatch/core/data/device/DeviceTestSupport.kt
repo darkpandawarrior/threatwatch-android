@@ -33,8 +33,8 @@ class InMemoryPushTokenStore(initial: PushTokenState = PushTokenState()) : PushT
 class RecordingScheduler : DeviceWorkScheduler {
     val calls = CopyOnWriteArrayList<String>()
 
-    override fun enqueueRegister() {
-        calls += "register"
+    override fun enqueueRegister(replace: Boolean) {
+        calls += if (replace) "replace" else "keep"
     }
 }
 

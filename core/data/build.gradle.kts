@@ -30,5 +30,6 @@ dependencies {
     // The seeded backend, for the one test that pins the numbers the demo data gives the radar.
     testImplementation(projects.core.networkFake)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(libs.robolectric)
 }

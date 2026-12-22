@@ -19,7 +19,7 @@ class DeviceRegistrarTest {
         runTest {
             registrar.onNewToken("t1")
             assertEquals("t1", store.current.latestToken)
-            assertEquals(listOf("register"), scheduler.calls.toList())
+            assertEquals(listOf("replace"), scheduler.calls.toList())
         }
 
     @Test
@@ -31,7 +31,7 @@ class DeviceRegistrarTest {
             registrar.onSignedIn()
             store.markRegistered("t1", "d1")
             registrar.onSignedIn()
-            assertEquals(listOf("register"), scheduler.calls.toList())
+            assertEquals(listOf("keep"), scheduler.calls.toList())
         }
 
     private fun TestScope.session(signedOut: Boolean) = SessionManager(FixedTokenSource(), FlagStore(signedOut), appScope())
@@ -49,17 +49,26 @@ class DeviceRegistrarTest {
 
             session.signIn(AccessToken("a"))
             advanceUntilIdle()
-            assertEquals(listOf("register"), scheduler.calls.toList())
+            assertEquals(listOf("replace"), scheduler.calls.toList(), "a sign-in after a sign-out starts afresh")
 
             session.signIn(AccessToken("b")) // a token refresh is not a new sign-in
             advanceUntilIdle()
-            assertEquals(listOf("register"), scheduler.calls.toList())
+            assertEquals(listOf("replace"), scheduler.calls.toList())
 
             session.signOut()
             advanceUntilIdle() // the observer must see the signed-out state, StateFlow conflates
             session.signIn(AccessToken("c"))
             advanceUntilIdle()
-            assertEquals(listOf("register", "register"), scheduler.calls.toList())
+            assertEquals(listOf("replace", "replace"), scheduler.calls.toList())
+        }
+
+    @Test
+    fun `a process that starts signed in keeps the waiting registration`() =
+        runTest {
+            store.setLatestToken("t1")
+            SessionObserver(session(signedOut = false), registrar, appScope()).start()
+            advanceUntilIdle()
+            assertEquals(listOf("keep"), scheduler.calls.toList())
         }
 
     @Test
