@@ -5,7 +5,9 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
 import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
+import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailDao
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedCacheStatus
@@ -81,6 +83,26 @@ class NewsRepositoryImpl
 
         override suspend fun sections(): Outcome<List<Section>> =
             reporter.outcome("sections", { api.getSections() }) { dto -> dto.items.map { it.toModel() } }
+
+        override suspend fun cachedHead(limit: Int): List<StoryCard> = feedDao.head(limit).map { it.toModel() }
+
+        override suspend fun refreshHead(): Boolean {
+            val stamp = System.currentTimeMillis()
+            val keys = feedDao.remoteKeys(FEED_KEY)
+            if (keys != null && stamp - keys.lastRefreshedAt in 0 until FeedRemoteMediator.FRESH_FOR_MS) return true
+            return when (val result = apiCall { api.getFeed(limit = PAGE_SIZE, offset = 0) }) {
+                is NetworkResult.Failure -> false
+                is NetworkResult.Success -> {
+                    val page = result.value
+                    val next = if (page.hasNext && page.items.isNotEmpty()) page.items.size else null
+                    val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = i, cachedAt = stamp) }
+                    // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens.
+                    feedDao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
+                    total.value = page.count
+                    true
+                }
+            }
+        }
 
         override suspend fun story(key: String): Outcome<Story> =
             when (val result = apiCall { api.getStory(key) }) {

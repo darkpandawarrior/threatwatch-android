@@ -11,6 +11,7 @@ import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionState
 import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
+import io.github.darkpandawarrior.threatwatch.launch.LaunchTarget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -93,6 +94,22 @@ class ShellViewModel
         val alertToOpen: StateFlow<AlertTarget?> =
             combine(alertLinks.target, session.state) { target, state -> target.takeIf { state is SessionState.SignedIn } }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        private val launchLink = MutableStateFlow<LaunchTarget?>(null)
+
+        /** Where a shortcut or the widget asked to land, once the session gate is open (the same rule as [alertToOpen]). */
+        val launchToOpen: StateFlow<LaunchTarget?> =
+            combine(launchLink, session.state) { target, state -> target.takeIf { state is SessionState.SignedIn } }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        fun onLaunchTarget(target: LaunchTarget) {
+            launchLink.value = target
+        }
+
+        /** Clears only the target that was acted on, so a newer tap that arrived meanwhile is kept. */
+        fun onLaunchHandled(target: LaunchTarget) {
+            launchLink.compareAndSet(target, null)
+        }
 
         fun onDestination(
             route: String?,

@@ -99,4 +99,27 @@ class NewsRepositoryCacheTest {
         assertFalse(FeedQuery(sectionKey = "ransomware").isCacheable)
         assertFalse(FeedQuery(text = "qilin").isCacheable)
     }
+
+    @Test
+    fun `refreshing the head fills the saved copy and the widget reads its first three in order`() = runTest {
+        assertEquals(emptyList<Any>(), repo.cachedHead(3))
+        api.stories = (0 until 5).map(::cardDto)
+        assertTrue(repo.refreshHead())
+        assertEquals(listOf("story-0", "story-1", "story-2"), repo.cachedHead(3).map { it.activityKey })
+        assertEquals(5, db.feedDao().count())
+    }
+
+    @Test
+    fun `a fresh saved copy is not fetched again and a failed fetch says so`() = runTest {
+        api.stories = (0 until 2).map(::cardDto)
+        assertTrue(repo.refreshHead())
+        api.failure = IOException("down")
+        assertTrue("fresh: no call is made, so the failure is never seen", repo.refreshHead())
+        assertEquals(1, api.feedCalls.size)
+
+        val cold = inMemoryDatabase()
+        val offlineRepo = NewsRepositoryImpl(api, reporter, cold.feedDao(), cold.storyDetailDao())
+        assertFalse("nothing saved and the server is down", offlineRepo.refreshHead())
+        cold.close()
+    }
 }

@@ -48,10 +48,14 @@ class ManifestPolicyTest {
     }
 
     @Test
-    fun `only the launcher activity is exported and nothing forces cleartext or debuggable`() {
+    fun `only the launcher activity and the widget receiver are exported and nothing forces cleartext or debuggable`() {
         val components = application.childNodes.let { n -> (0 until n.length).map { n.item(it) }.filterIsInstance<Element>() }
         val exported = components.filter { it.getAttributeNS(ns, "exported") == "true" }
-        assertEquals(listOf(".MainActivity"), exported.map { it.getAttributeNS(ns, "name") })
+        assertEquals(listOf(".MainActivity", ".widget.ThreatsWidgetReceiver"), exported.map { it.getAttributeNS(ns, "name") })
+        // A widget host has to be able to reach the receiver; it may answer APPWIDGET_UPDATE and nothing else.
+        val widget = exported.single { it.getAttributeNS(ns, "name") == ".widget.ThreatsWidgetReceiver" }
+        val actions = widget.children("intent-filter").flatMap { it.children("action") }.map { it.getAttributeNS(ns, "name") }
+        assertEquals(listOf("android.appwidget.action.APPWIDGET_UPDATE"), actions)
         // Every component with an intent-filter must say exported explicitly (required on API 31+).
         components.filter { it.children("intent-filter").isNotEmpty() }.forEach {
             assertTrue(it.hasAttributeNS(ns, "exported"), "${it.getAttributeNS(ns, "name")} needs an explicit android:exported")
@@ -110,5 +114,23 @@ class ManifestPolicyTest {
         listOf("v", "d", "i").forEach { assertTrue("int $it(...)" in rules, "Log.$it must be stripped") }
         assertFalse("-dontobfuscate" in rules || "-dontoptimize" in rules || "-dontshrink" in rules)
         assertFalse(Regex("""-keep\s+class\s+\*\*""").containsMatchIn(rules), "no blanket keep rules")
+    }
+
+    @Test
+    fun `shortcuts, per-app language and predictive back are declared`() {
+        assertEquals("@xml/locales_config", application.getAttributeNS(ns, "localeConfig"))
+        assertEquals("true", application.getAttributeNS(ns, "enableOnBackInvokedCallback"))
+        val locales = xml("src/main/res/xml/locales_config.xml").children("locale").map { it.getAttributeNS(ns, "name") }
+        assertEquals(listOf("en"), locales)
+        val main = application.children("activity").single { it.getAttributeNS(ns, "name") == ".MainActivity" }
+        assertEquals("@xml/shortcuts", main.children("meta-data").single { it.getAttributeNS(ns, "name") == "android.app.shortcuts" }.getAttributeNS(ns, "resource"))
+        val shortcuts = xml("src/main/res/xml/shortcuts.xml").children("shortcut")
+        assertEquals(listOf("search", "new_subscription", "alerts"), shortcuts.map { it.getAttributeNS(ns, "shortcutId") })
+        // Every shortcut is an explicit intent at our own activity with a link the app whitelists.
+        shortcuts.forEach {
+            val intent = it.children("intent").single()
+            assertEquals("io.github.darkpandawarrior.threatwatch", intent.getAttributeNS(ns, "targetPackage"))
+            assertTrue(intent.getAttributeNS(ns, "data").startsWith("threatwatch://open/"))
+        }
     }
 }

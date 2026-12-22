@@ -125,6 +125,8 @@ fun FeedDestination(
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
     onOpenSettings: (() -> Unit)? = null,
+    searchRequested: Boolean = false,
+    onSearchRequestHandled: () -> Unit = {},
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -147,6 +149,8 @@ fun FeedDestination(
         modifier = modifier,
         scopes = scopes,
         onOpenSettings = onOpenSettings,
+        searchRequested = searchRequested,
+        onSearchRequestHandled = onSearchRequestHandled,
     )
 }
 
@@ -166,6 +170,8 @@ fun FeedScreen(
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
     onOpenSettings: (() -> Unit)? = null,
+    searchRequested: Boolean = false,
+    onSearchRequestHandled: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -176,6 +182,13 @@ fun FeedScreen(
     val searchBarState = rememberSearchBarState()
     val queryText = textState.text.toString()
     val searchExpanded = searchBarState.currentValue == SearchBarValue.Expanded
+    // The Search app shortcut: open the search bar once, then tell the host it was handled.
+    LaunchedEffect(searchRequested) {
+        if (searchRequested) {
+            searchBarState.animateToExpanded()
+            onSearchRequestHandled()
+        }
+    }
 
     // The hero is the screen's one full scene while there are stories to show. When the list brings its own (the first
     // load's bug hunt, the empty search's detective, a failure's wire fixer), the stage steps aside and the masthead shrinks.

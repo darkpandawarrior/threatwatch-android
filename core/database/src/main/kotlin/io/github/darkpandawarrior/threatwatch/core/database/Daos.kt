@@ -13,6 +13,10 @@ abstract class FeedDao {
     @Query("SELECT * FROM story_cards ORDER BY position ASC")
     abstract fun pagingSource(): PagingSource<Int, StoryCardEntity>
 
+    /** The first [limit] cached rows in server order: what a home-screen widget shows. */
+    @Query("SELECT * FROM story_cards ORDER BY position ASC LIMIT :limit")
+    abstract suspend fun head(limit: Int): List<StoryCardEntity>
+
     @Query("SELECT COUNT(*) FROM story_cards")
     abstract suspend fun count(): Int
 

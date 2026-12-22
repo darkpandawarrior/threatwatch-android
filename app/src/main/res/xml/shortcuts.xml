@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static launcher shortcuts. Each is an explicit intent to MainActivity carrying a threatwatch://open/... link that
+     LaunchLinks whitelists; the app routes it through the shell like any other launch. The applicationId is written out
+     because resource XML is not manifest-merged. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="threatwatch://open/search"
+            android:targetClass="io.github.darkpandawarrior.threatwatch.MainActivity"
+            android:targetPackage="io.github.darkpandawarrior.threatwatch" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_subscription"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_new_short"
+        android:shortcutLongLabel="@string/shortcut_new_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="threatwatch://open/new-subscription"
+            android:targetClass="io.github.darkpandawarrior.threatwatch.MainActivity"
+            android:targetPackage="io.github.darkpandawarrior.threatwatch" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="alerts"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_alerts"
+        android:shortcutShortLabel="@string/shortcut_alerts_short"
+        android:shortcutLongLabel="@string/shortcut_alerts_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="threatwatch://open/subscriptions"
+            android:targetClass="io.github.darkpandawarrior.threatwatch.MainActivity"
+            android:targetPackage="io.github.darkpandawarrior.threatwatch" />
+    </shortcut>
+</shortcuts>

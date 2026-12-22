@@ -7,4 +7,15 @@
     <string name="nav_subscriptions">Subscriptions</string>
     <string name="nav_debug">Debug</string>
     <string name="session_refreshing">Refreshing your session</string>
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search threats</string>
+    <string name="shortcut_new_short">New</string>
+    <string name="shortcut_new_long">New subscription</string>
+    <string name="shortcut_alerts_short">Alerts</string>
+    <string name="shortcut_alerts_long">Manage alerts</string>
+    <string name="widget_title">Latest threats</string>
+    <string name="widget_description">The three newest threat stories, saved on this phone.</string>
+    <string name="widget_empty">Open ThreatWatch once to load the latest threats.</string>
+    <string name="widget_open_app">Open ThreatWatch</string>
+    <string name="widget_story_meta">%1$s \u00b7 %2$s</string>
 </resources>

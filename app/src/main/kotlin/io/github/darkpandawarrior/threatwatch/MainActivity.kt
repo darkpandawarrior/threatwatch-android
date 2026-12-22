@@ -16,11 +16,13 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertLinks
 import io.github.darkpandawarrior.threatwatch.core.designsystem.ThreatWatchTheme
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertLinkBus
+import io.github.darkpandawarrior.threatwatch.launch.LaunchLinks
 import javax.inject.Inject
 
 /**
  * `singleTop` so a notification tap while the app is open arrives in [onNewIntent] instead of stacking a second
- * activity. Every way a tap can arrive is reduced to one [AlertLinkBus] publish; the navigation host acts on it.
+ * activity. A notification tap is reduced to one [AlertLinkBus] publish and an app shortcut or widget tap to one
+ * [LaunchLinks] target; the navigation host acts on whichever arrived.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -68,5 +70,6 @@ class MainActivity : ComponentActivity() {
 
     private fun publish(intent: Intent?) {
         AlertLinks.from(intent)?.let(alertLinks::publish)
+        LaunchLinks.from(intent)?.let(shell::onLaunchTarget)
     }
 }

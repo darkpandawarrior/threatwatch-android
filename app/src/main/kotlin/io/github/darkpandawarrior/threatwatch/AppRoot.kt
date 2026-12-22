@@ -83,7 +83,9 @@ import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
+import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionEditorRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionsRoute
+import io.github.darkpandawarrior.threatwatch.launch.LaunchTarget
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.subscriptionsGraph
 import kotlin.reflect.KClass
 
@@ -130,6 +132,9 @@ fun AppRoot(
     val showPermissionBanner =
         destination?.hasRoute(SubscriptionsRoute::class) == true || destination?.hasRoute(AlertsRoute::class) == true
     val alertToOpen by shell.alertToOpen.collectAsStateWithLifecycle()
+    val launchToOpen by shell.launchToOpen.collectAsStateWithLifecycle()
+    // Set by the Search shortcut, cleared once the feed has opened its search bar.
+    var searchRequested by remember { mutableStateOf(false) }
 
     // Crash context: which screen (and subscription) the user is on, kept current so a fatal crash carries it.
     DisposableEffect(navController, shell) {
@@ -212,6 +217,8 @@ fun AppRoot(
                         composable<FeedRoute> {
                             FeedDestination(
                                 onOpenSettings = { showSettings = true },
+                                searchRequested = searchRequested,
+                                onSearchRequestHandled = { searchRequested = false },
                                 onOpenStory = { card ->
                                     navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
                                 },
@@ -249,6 +256,24 @@ fun AppRoot(
                         alertToOpen?.let { target ->
                             navController.navigate(AlertsRoute(target.subscriptionId, target.windowId)) { launchSingleTop = true }
                             shell.onAlertOpened(target)
+                        }
+                    }
+                    // Shortcuts and the widget land through the same navigation host, on existing routes only.
+                    LaunchedEffect(launchToOpen) {
+                        launchToOpen?.let { target ->
+                            when (target) {
+                                LaunchTarget.Search -> {
+                                    navController.navigateTopLevel(FeedRoute)
+                                    searchRequested = true
+                                }
+                                LaunchTarget.Subscriptions -> navController.navigateTopLevel(SubscriptionsRoute)
+                                LaunchTarget.NewSubscription -> {
+                                    navController.navigateTopLevel(SubscriptionsRoute)
+                                    navController.navigate(SubscriptionEditorRoute())
+                                }
+                                is LaunchTarget.Story -> navController.navigate(StoryRoute(activityKey = target.activityKey))
+                            }
+                            shell.onLaunchHandled(target)
                         }
                     }
                 }
