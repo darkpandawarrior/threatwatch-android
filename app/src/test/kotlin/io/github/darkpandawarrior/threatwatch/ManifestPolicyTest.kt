@@ -115,6 +115,8 @@ class ManifestPolicyTest {
     fun `the fake flavor config allows cleartext to loopback only`() {
         val cfg = xml("src/fake/res/xml/network_security_config.xml")
         assertEquals("false", cfg.children("base-config").single().getAttribute("cleartextTrafficPermitted"))
+        val transparency = cfg.children("base-config").single().children("certificateTransparency")
+        assertEquals(listOf("true"), transparency.map { it.getAttribute("enabled") }, "HTTPS keeps Certificate Transparency")
         val domains = cfg.children("domain-config").flatMap { it.children("domain") }.map { it.textContent.trim() }.toSet()
         assertEquals(setOf("127.0.0.1", "localhost"), domains)
         assertTrue(cfg.children("debug-overrides").isEmpty())
