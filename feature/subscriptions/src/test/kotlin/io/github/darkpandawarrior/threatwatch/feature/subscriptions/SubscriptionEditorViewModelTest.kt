@@ -438,4 +438,62 @@ class SubscriptionEditorViewModelTest {
             assertFalse(ui.isDirty)
         }
 
+    /** What the process leaves behind: a copy of the handle's values, read by a new ViewModel. */
+    private fun SavedStateHandle.afterDeath() = SavedStateHandle(keys().associateWith { get<Any>(it) })
+
+    @Test
+    fun `a restored edit sends only what the reader changed, not what changed on the server meanwhile`() =
+        runTest {
+            val handle = newHandle("s1")
+            val daily = original().copy(cadence = Cadence.Daily(LocalTime.of(9, 0)))
+            repo.getResult = { Outcome.Success(daily) }
+            viewModel("s1", handle).also { runCurrent() }.onNameChange("Renamed")
+
+            // Changed elsewhere while the process was dead: the schedule, the zone and the filters.
+            val elsewhere =
+                daily.copy(
+                    cadence = Cadence.Weekly(LocalTime.of(18, 0), DayOfWeek.FRIDAY),
+                    timezone = ZoneId.of("Europe/Paris"),
+                    filters = daily.filters.with(FilterField.Actors, listOf("qilin")),
+                )
+            repo.getResult = { Outcome.Success(elsewhere) }
+            val second = handle.afterDeath()
+            viewModel("s1", second).also { runCurrent() }
+            // A second death must not turn the server's earlier change into the reader's.
+            val restored = viewModel("s1", second.afterDeath())
+            assertEquals(listOf("qilin"), state(restored).draft.selected(FilterField.Actors), "the form shows the server's change")
+            restored.save()
+            runCurrent()
+
+            assertEquals(listOf("s1" to SubscriptionPatch(name = "Renamed")), repo.updateCalls)
+        }
+
+    @Test
+    fun `a restored edit of one filter and the schedule keeps both over the server's`() =
+        runTest {
+            val handle = newHandle("s1")
+            repo.getResult = { Outcome.Success(original()) }
+            viewModel("s1", handle).also { runCurrent() }.apply {
+                onTimeChange(LocalTime.of(7, 0))
+                onToggleOption(FilterField.Actors, FilterOption("qilin", "Qilin"))
+            }
+
+            repo.getResult = {
+                Outcome.Success(
+                    original("Renamed elsewhere").copy(
+                        cadence = Cadence.Daily(LocalTime.of(9, 0)),
+                        filters = original().filters.with(FilterField.Actors, listOf("akira")),
+                    ),
+                )
+            }
+            val restored = viewModel("s1", handle.afterDeath())
+            runCurrent()
+            restored.save()
+            runCurrent()
+
+            val patch = repo.updateCalls.single().second
+            assertNull(patch.name)
+            assertEquals(mapOf(FilterField.Actors to listOf("qilin")), patch.filters)
+            assertEquals(Cadence.Weekly(LocalTime.of(7, 0), DayOfWeek.MONDAY), patch.cadence)
+        }
 }

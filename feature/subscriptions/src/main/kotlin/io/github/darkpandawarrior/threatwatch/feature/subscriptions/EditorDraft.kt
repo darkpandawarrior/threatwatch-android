@@ -83,6 +83,37 @@ data class EditorDraft(
         )
     }
 
+    /**
+     * This draft, opened as [opened], moved onto the newer server copy [fresh]: what the reader left alone takes
+     * the newer value, so that saving sends only what the reader changed. The schedule's inputs move together,
+     * each filter on its own.
+     */
+    fun rebasedOnto(
+        opened: EditorDraft,
+        fresh: EditorDraft,
+    ): EditorDraft {
+        val schedule = if (schedule() == opened.schedule()) fresh else this
+        return copy(
+            name = if (name == opened.name) fresh.name else name,
+            filters =
+                FilterField.entries
+                    .mapNotNull { field ->
+                        val untouched = selected(field).toSet() == opened.selected(field).toSet()
+                        val values = if (untouched) fresh.selected(field) else selected(field)
+                        values.takeIf { it.isNotEmpty() }?.let { field.wireName to it }
+                    }.toMap(),
+            kind = schedule.kind,
+            minute = schedule.minute,
+            time = schedule.time,
+            dayOfWeek = schedule.dayOfWeek,
+            dayOfMonth = schedule.dayOfMonth,
+            month = schedule.month,
+            timezone = if (timezone == opened.timezone) fresh.timezone else timezone,
+        )
+    }
+
+    private fun schedule() = listOf(kind, minute, time, dayOfWeek, dayOfMonth, month)
+
     companion object {
         const val DEFAULT_TIME = "09:00"
         const val UTC = "UTC"
