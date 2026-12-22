@@ -5,10 +5,18 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.PauseCoordinator
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.PauseSender
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionCache
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionControlsImpl
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.appScope
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.model
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -118,6 +126,26 @@ class AlertActionReceiverTest {
             advanceUntilIdle()
             assertEquals("Could not confirm. Open the app to check.", shownText())
             assertEquals(listOf("Pause subscription"), alerts().single().actionTitles())
+            assertEquals(1, finished)
+        }
+
+    @Test
+    fun `a pause the server applied but never answered still says paused`() =
+        runTest {
+            val server =
+                object : PauseSender {
+                    override suspend fun send(
+                        id: String,
+                        paused: Boolean,
+                    ) = Outcome.Failure(DataError.Network.Timeout)
+
+                    override suspend fun read(id: String) = Outcome.Success(model(id, paused = true))
+                }
+            val coordinator = PauseCoordinator(server, SubscriptionCache(), appScope())
+            notifier().post(content())
+            tap(pauser(SubscriptionControlsImpl(coordinator, FakeSubscriptionRepository(), appScope())))
+            advanceUntilIdle()
+            assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
             assertEquals(1, finished)
         }
 
