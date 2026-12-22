@@ -19,6 +19,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.NotificationDevice
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionState
 import io.github.darkpandawarrior.threatwatch.core.network.dto.NotificationDeviceDto
@@ -170,5 +171,37 @@ class SessionActionsTest {
             assertEquals(listOf<String?>("Bearer a"), server.revokedWith, "with the token of the session that registered it")
             assertEquals(PushTokenState("t", null, null), pending.current)
             assertEquals(DeviceRun.SkippedSignedOut, runner.register(), "and the lock is free again")
+        }
+
+    @Test
+    fun `a registration that lands while the session is ending is still revoked`() =
+        runTest {
+            val server = SlowServer()
+            val pending = InMemoryPushTokenStore(PushTokenState("t"))
+            var landing: suspend () -> Unit = {}
+            val flags =
+                object : SessionFlagStore by FlagStore() {
+                    override suspend fun setSignedOut(value: Boolean) {
+                        if (value) landing()
+                    }
+                }
+            val session = SessionManager(FixedTokenSource(), flags, appScope())
+            session.signIn(AccessToken("a"))
+            val repository = DeviceRepositoryImpl(server, pending, { "Phone" }, RecordingSink())
+            val runner = DeviceRegistrationRunner(session, pending, repository, lock)
+            val registering = launch { runner.register() }
+            runCurrent()
+            // Past the wait for the lock, and in before the stored registration is cleared.
+            landing = {
+                server.registered.complete(Unit)
+                registering.join()
+            }
+
+            SessionActions(repository, pending, session, alerts, lock, appScope()).signOut()
+            runCurrent()
+
+            assertEquals(listOf("dev-9"), server.revoked, "the server must not keep a phone that signed out")
+            assertEquals(listOf<String?>("Bearer a"), server.revokedWith)
+            assertEquals(PushTokenState("t", null, null), pending.current)
         }
 }

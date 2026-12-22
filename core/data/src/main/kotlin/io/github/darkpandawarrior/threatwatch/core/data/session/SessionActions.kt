@@ -50,10 +50,14 @@ class SessionActions
                     }
                     val token = session.currentToken()
                     session.signOut()
-                    // Also after a failure, so the next sign-in registers again.
-                    store.clearRegistration()
                     alerts.clear()
-                    if (!registrations.mutex.holdsLock(owner)) revokeWhenRegistered(token)
+                    if (registrations.mutex.holdsLock(owner)) {
+                        // Also after a failure, so the next sign-in registers again.
+                        store.clearRegistration()
+                    } else {
+                        // The registration may have landed by now, and its id is what the revoke needs: leave it stored.
+                        revokeWhenRegistered(token)
+                    }
                 } finally {
                     if (registrations.mutex.holdsLock(owner)) registrations.mutex.unlock(owner)
                 }
