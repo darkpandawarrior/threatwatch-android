@@ -62,12 +62,9 @@ object NextFirePreview {
     ): Instant {
         val hour = local.toLocalDateTime().truncatedTo(ChronoUnit.HOURS).withMinute(minute)
         return (-1L..3L)
-            .flatMap { step ->
-                val at = hour.plusHours(step)
-                val offsets = local.zone.rules.getValidOffsets(at)
-                // A skipped time runs at the shifted one, as it does for the other cadences.
-                if (offsets.isEmpty()) listOf(at.atZone(local.zone).toInstant()) else offsets.map(at::toInstant)
-            }.filter { it.isAfter(local.toInstant()) }
+            // A skipped time has no offset and so no run: an hourly one waits for the clock to show its minute.
+            .flatMap { step -> hour.plusHours(step).let { at -> local.zone.rules.getValidOffsets(at).map(at::toInstant) } }
+            .filter { it.isAfter(local.toInstant()) }
             .min()
     }
 

@@ -30,8 +30,10 @@ internal fun nextFireAt(spec: CadenceSpec, zone: ZoneId, now: Instant): Instant 
         when (spec.kind) {
             "realtime" -> return now
             "hourly" -> {
-                val candidate = local.truncatedTo(ChronoUnit.HOURS).withMinute(spec.minute!!)
-                if (candidate.afterNow()) candidate else local.truncatedTo(ChronoUnit.HOURS).plusHours(1).withMinute(spec.minute)
+                // Minute by minute in real time until the local clock shows the minute: right whatever the offset does.
+                var at = local.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
+                while (at.minute != spec.minute!!) at = at.plusMinutes(1)
+                at
             }
             "daily" -> {
                 val candidate = local.toLocalDate().atTime(spec.time!!).atZone(zone)
