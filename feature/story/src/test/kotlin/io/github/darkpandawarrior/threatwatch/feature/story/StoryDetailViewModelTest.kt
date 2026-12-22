@@ -79,4 +79,13 @@ class StoryDetailViewModelTest {
             assertEquals(StoryDetailState.Failed(DataError.NotFound), awaitItem())
         }
     }
+
+    @Test
+    fun `a story starts with everything open, and folded sections are written to saved state`() {
+        val saved = SavedStateHandle(mapOf("activityKey" to "k1"))
+        val first = StoryDetailViewModel(repo, subs, DefaultSecurityPolicy(), saved)
+        assertEquals(emptySet(), first.collapsed.value)
+        first.setCollapsed(setOf("Summary"))
+        assertEquals(setOf("Summary"), StoryDetailViewModel(repo, subs, DefaultSecurityPolicy(), saved).collapsed.value)
+    }
 }
