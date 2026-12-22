@@ -24,6 +24,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalTime
+import java.util.UUID
 import javax.inject.Inject
 import kotlin.random.Random
 
@@ -88,6 +89,9 @@ class StressRun
             private val known = mutableListOf<String>()
             private val created = mutableListOf<String>()
             private val stories = mutableListOf<String>()
+
+            /** Starts the name of everything this run creates, and of nothing else. */
+            private val mark = "Stress ${UUID.randomUUID().toString().take(8)}"
 
             private fun <T> took(outcome: Outcome<T>): T? {
                 if (outcome is Outcome.Failure) errors++
@@ -190,7 +194,7 @@ class StressRun
 
             private fun draft(pick: Int) =
                 SubscriptionDraft(
-                    name = "$MARK ${pick % 10_000}",
+                    name = "$mark ${pick % 10_000}",
                     filters = SubscriptionFilters(mapOf(FilterField.Actors to listOf("LockBit"))),
                     cadenceKind = if (pick % 2 == 0) CadenceKind.Daily else CadenceKind.Realtime,
                     time = if (pick % 2 == 0) LocalTime.of(pick % 24, 0) else null,
@@ -227,8 +231,8 @@ class StressRun
             suspend fun putBack() {
                 // A create whose answer was lost is on the server without this run knowing its id.
                 val server = took(insights.allSubscriptions()).orEmpty()
-                (created + server.filter { it.name.startsWith(MARK) }.map { it.id }).distinct().forEach { step("deleting") { controls.delete(it) } }
-                server.forEach { if (pausedAtStart[it.id] == !it.isPaused && !it.name.startsWith(MARK)) controls.sendPaused(it.id, !it.isPaused) }
+                (created + server.filter { it.name.startsWith(mark) }.map { it.id }).distinct().forEach { step("deleting") { controls.delete(it) } }
+                server.forEach { if (pausedAtStart[it.id] == !it.isPaused && !it.name.startsWith(mark)) controls.sendPaused(it.id, !it.isPaused) }
                 settled()
             }
         }
@@ -237,7 +241,6 @@ class StressRun
             const val STEPS = 200
             private const val AT_ONCE = 4
             private const val MOST_CREATED = 5
-            private const val MARK = "Stress"
             private const val STEP_TIMEOUT_MS = 30_000L
             private const val SETTLE_TIMEOUT_MS = 30_000L
             private const val FOLLOW_TRIES = 100

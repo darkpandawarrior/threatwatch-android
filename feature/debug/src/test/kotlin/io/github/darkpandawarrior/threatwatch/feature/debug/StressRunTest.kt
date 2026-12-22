@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug
 
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
 import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
@@ -22,9 +23,10 @@ import kotlin.test.assertTrue
 class StressRunTest {
     private val insights = FakeInsightRepository()
     private val controls = FakeSubscriptionControls()
+    private val subscriptions = FakeSubscriptionRepository()
 
     private fun stress(backend: BackendControls) =
-        StressRun(backend, FakeNewsRepository(), FakeSubscriptionRepository(), insights, controls, FakeLiveCheck())
+        StressRun(backend, FakeNewsRepository(), subscriptions, insights, controls, FakeLiveCheck())
 
     private class Fake : BackendControls {
         override val isFake = true
@@ -59,5 +61,21 @@ class StressRunTest {
 
             assertTrue(report.problems.single().startsWith("1 switches differ from the server"), report.problems.toString())
             assertEquals(BackendConfig(latencyMs = 250, subscriptionCount = 50), backend.config.value)
+        }
+
+    @Test
+    fun `it deletes what it created, answers lost included, and nothing of the reader's own`() =
+        runTest {
+            // Every create reaches the server and its answer is lost, so the run learns no id.
+            subscriptions.createResult = { Outcome.Failure(DataError.Network.Timeout) }
+            val own = subscription("own", "Stress on our suppliers")
+            insights.subscriptions = {
+                Outcome.Success(listOf(own) + subscriptions.createCalls.mapIndexed { i, draft -> subscription("lost-$i", draft.name) })
+            }
+
+            stress(Fake()).run(seed = 1)
+
+            assertTrue(subscriptions.createCalls.isNotEmpty(), "this seed creates nothing")
+            assertEquals(List(subscriptions.createCalls.size) { "lost-$it" }, controls.deleteCalls)
         }
 }
