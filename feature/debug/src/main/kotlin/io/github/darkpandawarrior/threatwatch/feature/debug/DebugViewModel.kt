@@ -129,6 +129,8 @@ class DebugViewModel
         fun signIn() {
             viewModelScope.launch {
                 sessionActions.signIn()
+                // Sign-out emptied the saved feed: ask now, not at the next minute.
+                live.checkNow()
                 _notice.value = DebugNotice.SignedIn
             }
         }

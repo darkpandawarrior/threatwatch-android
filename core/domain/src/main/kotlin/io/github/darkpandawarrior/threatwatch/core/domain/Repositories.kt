@@ -55,6 +55,12 @@ interface NewsRepository {
 
     suspend fun story(key: String): Outcome<Story>
 
+    /**
+     * For sign-out, once the session has ended: deletes the saved feed, its resume key and the opened stories. A
+     * request already on its way when this is called saves nothing when its answer comes back.
+     */
+    suspend fun clearCache()
+
     /** [prefix] is the starts-with text typed so far; blank means unfiltered. */
     suspend fun filterOptions(
         field: FilterField,

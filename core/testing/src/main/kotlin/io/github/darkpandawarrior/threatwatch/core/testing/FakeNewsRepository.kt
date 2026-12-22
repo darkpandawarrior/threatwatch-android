@@ -32,6 +32,11 @@ class FakeNewsRepository : NewsRepository {
     var sectionsResults: ArrayDeque<Outcome<List<Section>>> = ArrayDeque(listOf(Outcome.Success(emptyList())))
     var storyResults: ArrayDeque<Outcome<Story>> = ArrayDeque()
     var storyCalls = 0
+    var cacheClears = 0
+
+    override suspend fun clearCache() {
+        cacheClears++
+    }
 
     private val total = MutableStateFlow<Int?>(null)
     override val feedTotal: StateFlow<Int?> = total

@@ -5,6 +5,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.RegistrationGivenUpExcep
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
+import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionState
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
@@ -138,6 +139,7 @@ class SessionObserver
     constructor(
         private val session: SessionManager,
         private val registrar: DeviceRegistrar,
+        private val news: NewsRepository,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val started = AtomicBoolean(false)
@@ -151,7 +153,13 @@ class SessionObserver
                     .map { it is SessionState.SignedIn }
                     .distinctUntilChanged()
                     .collect { signedIn ->
-                        if (signedIn) registrar.onSignedIn(afterSignOut = signedOutSeen) else signedOutSeen = true
+                        if (signedIn) {
+                            registrar.onSignedIn(afterSignOut = signedOutSeen)
+                        } else {
+                            signedOutSeen = true
+                            // Sign-out has done this already, unless the process died first.
+                            news.clearCache()
+                        }
                     }
             }
         }

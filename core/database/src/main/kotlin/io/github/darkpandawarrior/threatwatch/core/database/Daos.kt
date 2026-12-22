@@ -76,4 +76,7 @@ interface StoryDetailDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(detail: StoryDetailEntity)
+
+    @Query("DELETE FROM story_details")
+    suspend fun deleteAll()
 }

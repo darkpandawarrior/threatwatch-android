@@ -8,6 +8,8 @@ import io.github.darkpandawarrior.threatwatch.core.data.install.InstallIdSource
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
 import io.github.darkpandawarrior.threatwatch.core.data.push.PushContent
 import io.github.darkpandawarrior.threatwatch.core.data.session.SessionActions
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionCache
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
@@ -137,7 +139,7 @@ class DebugViewModelTest {
         }
         val store = MemoryStore()
         return DebugViewModel(
-            controls, session, SessionActions(devices, store, session, poster, RegistrationLock(), CoroutineScope(Dispatchers.Unconfined)), store, poster, reporter,
+            controls, session, SessionActions(devices, store, session, poster, RegistrationLock(), FakeNewsRepository(), SubscriptionCache(), CoroutineScope(Dispatchers.Unconfined)), store, poster, reporter,
             InstallIdSource { "install-1" }, policy, policy, RequestLog(), live,
         )
     }
@@ -205,6 +207,15 @@ class DebugViewModelTest {
             assertEquals(DebugNotice.SignedOut, vm.notice.value)
             vm.noticeShown()
             assertNull(vm.notice.value)
+        }
+
+    @Test
+    fun `signing in asks for the feed at once, as sign-out emptied the saved copy`() =
+        runTest {
+            val vm = viewModel(scope = backgroundScope)
+            vm.signIn()
+            advanceUntilIdle()
+            assertEquals(1, live.asked)
         }
 
     @Test
