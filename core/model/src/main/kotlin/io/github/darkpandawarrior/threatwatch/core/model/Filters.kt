@@ -36,7 +36,7 @@ data class FilterOption(
  */
 data class SubscriptionFilters(
     val values: Map<FilterField, List<String>> = emptyMap(),
-) {
+) : java.io.Serializable {
     /** True when no field has a value, i.e. the server would reject it. */
     val isEmpty: Boolean get() = values.values.all { it.isEmpty() }
 

@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.domain
 
 import androidx.paging.PagingData
+import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 data class FeedQuery(
     val sectionKey: String? = null,
     val text: String = "",
+    val filters: FeedFilters = FeedFilters(),
 )
 
 /** Stories matched by one sent push, with the window that produced them. */
