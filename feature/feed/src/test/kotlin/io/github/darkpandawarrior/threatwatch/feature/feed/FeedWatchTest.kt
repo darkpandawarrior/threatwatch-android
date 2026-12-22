@@ -155,6 +155,19 @@ class FeedWatchTest {
         assertTrue(top.bottom <= watch.top, "scroll to top $top sits above Watch $watch")
     }
 
+    /** The test theme has the app's reduced motion on and the system's off, as with the in-app setting. */
+    @Test
+    fun underReducedMotionWatchShrinksAtOnce() {
+        section = "ransomware_activity"
+        show()
+
+        rule.mainClock.autoAdvance = false
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(10)
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+
+        assertEquals(0, watchWords(), "no collapse left to play")
+    }
+
     @Test
     fun aFailedRefreshSaysNotUpdatedAndKeepsSayingItWhileReloading() {
         show()

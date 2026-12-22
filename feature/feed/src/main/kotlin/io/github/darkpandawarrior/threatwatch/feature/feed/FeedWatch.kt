@@ -15,12 +15,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.MorphingFab
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
@@ -86,13 +88,17 @@ internal fun FeedFabs(
         )
         if (watch?.seed != null) {
             val label = stringResource(R.string.feed_watch)
-            ExtendedFloatingActionButton(
-                text = { Text(label) },
-                // The button hides its own word from screen readers, and drops it when collapsed, so the icon names it.
-                icon = { Icon(Icons.Filled.Notifications, contentDescription = label) },
-                onClick = { onWatch(watch) },
-                expanded = expanded,
-            )
+            // The library animates a change of [expanded] by the system's motion setting only. Under the app's own,
+            // a new button for each state draws it at once.
+            key(if (LocalReducedMotion.current) expanded else Unit) {
+                ExtendedFloatingActionButton(
+                    text = { Text(label) },
+                    // The button hides its own word from screen readers, and drops it when collapsed, so the icon names it.
+                    icon = { Icon(Icons.Filled.Notifications, contentDescription = label) },
+                    onClick = { onWatch(watch) },
+                    expanded = expanded,
+                )
+            }
         }
     }
 }
