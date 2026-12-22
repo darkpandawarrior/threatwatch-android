@@ -52,16 +52,9 @@ class FakeNewsRepository : NewsRepository {
     override suspend fun sections(): Outcome<List<Section>> =
         if (sectionsResults.size > 1) sectionsResults.removeFirst() else sectionsResults.first()
 
-    var cachedStories: List<StoryCard> = emptyList()
-    var refreshHeadResult = true
-    var refreshHeadCalls = 0
+    var widgetStories: List<StoryCard>? = emptyList()
 
-    override suspend fun cachedHead(limit: Int): List<StoryCard> = cachedStories.take(limit)
-
-    override suspend fun refreshHead(): Boolean {
-        refreshHeadCalls++
-        return refreshHeadResult
-    }
+    override suspend fun widgetHead(limit: Int): List<StoryCard>? = widgetStories?.take(limit)
 
     override suspend fun story(key: String): Outcome<Story> {
         storyCalls++

@@ -189,32 +189,38 @@ class NewsRepositoryCacheTest {
     }
 
     @Test
-    fun `refreshing the head fills the saved copy and the widget reads its first three in order`() = runTest {
-        assertEquals(emptyList<Any>(), repo.cachedHead(3))
+    fun `the widget gets the first stories in order and the saved copy is filled`() = runTest {
         api.stories = (0 until 5).map(::cardDto)
-        assertTrue(repo.refreshHead())
-        assertEquals(listOf("story-0", "story-1", "story-2"), repo.cachedHead(3).map { it.activityKey })
+        assertEquals(listOf("story-0", "story-1", "story-2"), repo.widgetHead(3)?.map { it.activityKey })
         assertEquals(5, db.feedDao().count())
     }
 
     @Test
-    fun `a fresh saved copy is not fetched again and a failed fetch says so`() = runTest {
-        api.stories = (0 until 2).map(::cardDto)
-        assertTrue(repo.refreshHead())
-        api.failure = IOException("down")
-        assertTrue("fresh: no call is made, so the failure is never seen", repo.refreshHead())
-        assertEquals(1, api.feedCalls.size)
+    fun `the widget gets only stories marked CLEAR or GREEN`() = runTest {
+        api.stories = (0 until 8).map(::cardDto)
+        api.tlps.putAll(
+            mapOf(
+                "story-0" to "Red",
+                "story-1" to "Amber",
+                "story-2" to "Amber+Strict",
+                "story-3" to null,
+                "story-4" to "Purple",
+                "story-5" to "Green",
+            ),
+        )
+        assertEquals(listOf("story-5", "story-6", "story-7"), repo.widgetHead(3)?.map { it.activityKey })
+    }
 
-        val cold = inMemoryDatabase()
-        val offlineRepo = NewsRepositoryImpl(api, reporter, cold.feedDao(), cold.storyDetailDao(), Clock.systemUTC())
-        assertFalse("nothing saved and the server is down", offlineRepo.refreshHead())
-        cold.close()
+    @Test
+    fun `the widget's refresh says when the server cannot be reached`() = runTest {
+        api.failure = IOException("down")
+        assertEquals(null, repo.widgetHead(3))
     }
 
     @Test
     fun `the widget's refresh leaves the feed's total alone`() = runTest {
         api.stories = (0 until 5).map(::cardDto)
-        assertTrue(repo.refreshHead())
+        repo.widgetHead(3)
         assertEquals(null, repo.feedTotal.value)
     }
 
@@ -228,14 +234,13 @@ class NewsRepositoryCacheTest {
         )
         val reading = launch { repo.feed(FeedQuery()).collect {} }
         advanceUntilIdle()
-        db.feedDao().insertKeys(RemoteKeysEntity(FEED_KEY, nextOffset = null, total = 40, lastRefreshedAt = 0))
 
-        assertTrue("nothing to retry", repo.refreshHead())
+        repo.widgetHead(3)
         assertEquals(40, db.feedDao().count())
 
         reading.cancel()
         advanceUntilIdle()
-        assertTrue(repo.refreshHead())
+        repo.widgetHead(3)
         assertEquals("with nobody reading, the copy is replaced", 20, db.feedDao().count())
     }
 }

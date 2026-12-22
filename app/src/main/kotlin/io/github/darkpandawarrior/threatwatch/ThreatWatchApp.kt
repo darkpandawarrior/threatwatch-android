@@ -1,12 +1,20 @@
 package io.github.darkpandawarrior.threatwatch
 
 import android.app.Application
+import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import io.github.darkpandawarrior.threatwatch.core.data.device.SessionObserver
 import io.github.darkpandawarrior.threatwatch.core.data.push.NotificationChannelManager
 import io.github.darkpandawarrior.threatwatch.core.data.push.PushBootstrap
+import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
+import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
+import io.github.darkpandawarrior.threatwatch.widget.ThreatsWidget
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -25,6 +33,12 @@ class ThreatWatchApp : Application(), Configuration.Provider {
 
     @Inject lateinit var crashContext: CrashContext
 
+    @Inject lateinit var settings: AppSettings
+
+    @Inject
+    @field:ApplicationScope
+    lateinit var appScope: CoroutineScope
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
@@ -34,5 +48,9 @@ class ThreatWatchApp : Application(), Configuration.Provider {
         sessionObserver.start()
         pushBootstrap.start()
         crashContext.start(backend = BuildConfig.FLAVOR)
+        // Turning the app lock on must take the headlines off the home screen now, not at the widget's next refresh.
+        appScope.launch {
+            settings.prefs.map { it.appLock }.distinctUntilChanged().collect { ThreatsWidget().updateAll(this@ThreatWatchApp) }
+        }
     }
 }

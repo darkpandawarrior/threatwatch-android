@@ -29,6 +29,9 @@ class FakeThreatWatchApi(var stories: List<StoryCardDto> = emptyList()) : Threat
     var sections: List<SectionDto> = emptyList()
     var story: StoryDto? = null
 
+    /** The marking each story carries in the expanded feed; CLEAR where none is given. */
+    val tlps = mutableMapOf<String, String?>()
+
     override suspend fun getFeed(
         limit: Int?,
         offset: Int?,
@@ -85,7 +88,14 @@ class FakeThreatWatchApi(var stories: List<StoryCardDto> = emptyList()) : Threat
         q: String?,
         publishedFrom: String?,
         publishedTo: String?,
-    ): PageDto<StoryDto> = unused()
+    ): PageDto<StoryDto> {
+        val cards = getFeed(limit, offset, sectionKeys, null, null, null, null, null, null, null, null, null, null, null, null, null, null, publishedFrom, publishedTo, q)
+        val full =
+            cards.items.map {
+                StoryDto(activityKey = it.activityKey, title = it.title, sectionLabel = it.sectionLabel, publishedTs = it.publishedTs, tlp = tlps.getOrDefault(it.activityKey, "Clear"))
+            }
+        return PageDto(cards.count, cards.page, cards.size, cards.totalPages, cards.limit, cards.offset, cards.hasNext, cards.hasPrevious, items = full)
+    }
 
     override suspend fun getStoryCard(activityKey: String): StoryCardDto = unused()
 

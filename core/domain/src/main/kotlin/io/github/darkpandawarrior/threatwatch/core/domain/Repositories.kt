@@ -44,15 +44,13 @@ interface NewsRepository {
 
     suspend fun sections(): Outcome<List<Section>>
 
-    /** The first [limit] stories of the saved copy of the feed, newest first; empty when nothing is saved. Never touches the network. */
-    suspend fun cachedHead(limit: Int): List<StoryCard>
-
     /**
-     * Fetches the first page and replaces the saved copy, unless the copy is still fresh or an open list has read past
-     * its first page. False only when the server could not be reached, so there is something to retry. Never touches
-     * [feedTotal]. For the widget's worker.
+     * For the home screen widget, which anyone can read without unlocking the phone's app lock: fetches the first page
+     * and returns at most [limit] of its stories that are marked TLP CLEAR or GREEN. A missing or unknown marking is
+     * left out. The page also replaces the saved copy of the feed, unless an open list has read past its first page.
+     * Null when there is nothing new to draw, so there is something to retry. Never touches [feedTotal].
      */
-    suspend fun refreshHead(): Boolean
+    suspend fun widgetHead(limit: Int): List<StoryCard>?
 
     suspend fun story(key: String): Outcome<Story>
 

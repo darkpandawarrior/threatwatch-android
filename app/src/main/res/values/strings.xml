@@ -15,8 +15,11 @@
     <string name="shortcut_alerts_short">Alerts</string>
     <string name="shortcut_alerts_long">Manage alerts</string>
     <string name="widget_title">Latest threats</string>
-    <string name="widget_description">The three newest threat stories, saved on this phone.</string>
-    <string name="widget_empty">Open ThreatWatch once to load the latest threats.</string>
+    <string name="widget_description">The newest threat stories marked TLP CLEAR or GREEN.</string>
+    <string name="widget_empty">No headlines yet. They arrive with the next refresh, once the phone is online.</string>
+    <string name="widget_marking">TLP CLEAR and GREEN only</string>
+    <string name="widget_locked">Headlines are hidden while app lock is on.</string>
+    <string name="widget_none_allowed">The newest stories are restricted. Open ThreatWatch to read them.</string>
     <string name="widget_story_meta">%1$s \u00b7 %2$s</string>
     <string name="pane_pick_title">Pick a story</string>
     <string name="pane_pick_body">Choose a story from the feed to read it here.</string>
