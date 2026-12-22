@@ -19,6 +19,9 @@ import javax.inject.Singleton
 fun interface AlertPoster {
     /** True when a notification was handed to the system. */
     fun post(content: PushContent): Boolean
+
+    /** [post], then whatever more detail the alert can be given. The alert is out before anything slow starts. */
+    suspend fun deliver(content: PushContent): Boolean = post(content)
 }
 
 /**
