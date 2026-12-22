@@ -247,7 +247,10 @@ class RadarScreenTest {
     @Test
     fun tooFewToCompare() {
         val two = Half.Loaded(sample(quiet("p", 2)))
-        show(state(Comparison.TooFewBefore(2), emptyList(), RadarWindow.Day, previous = two))
+        // A day's worth, not the week's totals the other pictures use.
+        val day = Half.Loaded(sample(quiet("c", 3)))
+        val named = listOf(ValueCount("Akira", 2), ValueCount("Qilin", 1))
+        show(state(Comparison.TooFewBefore(2), emptyList(), RadarWindow.Day, current = day, previous = two, values = named))
         rule.captureScreen("radar_too_few_dark")
     }
 
