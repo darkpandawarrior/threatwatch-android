@@ -38,7 +38,7 @@ class AlertsViewModelTest {
 
     private val clock = Clock.fixed(Instant.parse("2026-12-22T20:00:00.750Z"), ZoneOffset.UTC)
 
-    private fun viewModel(savedState: SavedStateHandle = route()) = AlertsViewModel(repo, clock, savedState)
+    private fun viewModel(savedState: SavedStateHandle = route()) = AlertsViewModel(repo, savedState, clock)
 
     @Test
     fun `every section starts open and a folded one survives process death`() =

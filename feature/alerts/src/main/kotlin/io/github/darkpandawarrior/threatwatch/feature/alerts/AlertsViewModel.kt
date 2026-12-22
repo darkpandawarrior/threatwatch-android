@@ -51,8 +51,8 @@ class AlertsViewModel
     @Inject
     constructor(
         private val repository: SubscriptionRepository,
-        private val clock: Clock,
         savedState: SavedStateHandle,
+        private val clock: Clock = Clock.systemUTC(),
     ) : ViewModel() {
         val subscriptionId: String = checkNotNull(savedState.get<String>(AlertsRoute.Args.SUBSCRIPTION_ID)) { "AlertsRoute.subscriptionId missing" }
         val windowId: String = checkNotNull(savedState.get<String>(AlertsRoute.Args.WINDOW_ID)) { "AlertsRoute.windowId missing" }
