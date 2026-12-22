@@ -111,6 +111,72 @@ class ScreensScaleTest {
             node.config.getOrNull(SemanticsProperties.Text)?.joinToString("|") { it.text }
         }
 
+    // DIAGNOSTIC, removed before this is finished: what has to have happened for a search never to settle?
+    private fun begin() {
+        activity = Robolectric.buildActivity(MainActivity::class.java).setup()
+        await(hasText("Subscriptions"))
+        rule.mainClock.advanceTimeBy(SPLASH_OVER_MS)
+        await(CARD)
+    }
+
+    private fun scrollDown(steps: Int) =
+        repeat(steps) {
+            rule.onAllNodes(VERTICAL_LIST).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, STEP_PX) }
+            idle()
+            if (it % 25 == 0) {
+                val axis = rule.onAllNodes(VERTICAL_LIST).onFirst().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+                val on = rule.onAllNodes(SemanticsMatcher("anything") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+                    .flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text.take(24) } }
+                println("SCALE diag words=$on")
+                println("SCALE diag step=$it cards=${cards().size} at=${axis.value()} heapMb=${(Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) shr 20} first=${cards().firstOrNull()?.take(60)}")
+            }
+        }
+
+    private fun search() {
+        activity!!.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/search")))
+        rule.waitUntil("the open search bar", TIMEOUT) {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2
+        }
+        println("SCALE diag bar open")
+        try {
+            rule.onAllNodes(hasSetTextAction()).onLast().performTextInput("hospital network")
+            println("SCALE diag typed")
+            await(hasText(STORY) and hasClickAction())
+            println("SCALE diag found")
+        } catch (e: Throwable) {
+            rule.mainClock.autoAdvance = false
+            repeat(3) {
+                rule.mainClock.advanceTimeByFrame()
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            println("SCALE diag ${e.javaClass.simpleName} cards=${cards().take(6)}")
+            throw e
+        }
+    }
+
+    @Test
+    fun `diagnose 250 deep then search`() {
+        begin()
+        scrollDown(250)
+        fun words() =
+            rule.onAllNodes(SemanticsMatcher("anything") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+                .flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
+        fun heap() = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) shr 20
+        println("SCALE diag after deep cards=${cards().size} heapMb=${heap()} max=${Runtime.getRuntime().maxMemory() shr 20} words=${words().take(40)}")
+    }
+
+    @org.junit.Ignore
+    @Test
+    fun `diagnose a detail then search`() {
+        begin()
+        tab("Subscriptions")
+        await(hasText("All 500"))
+        tap(hasText("watch", substring = true) and hasClickAction())
+        await(hasContentDescription("Edit subscription"))
+        search()
+    }
+
     @Test
     fun `10,000 stories and 500 subscriptions through the real screens`() {
         val start =

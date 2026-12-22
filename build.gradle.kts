@@ -15,8 +15,10 @@ plugins {
 }
 
 // The long, seeded scale proofs are the classes named *ScaleTest. `./gradlew scaleTest` runs only those;
-// every other test task leaves them out. `-Pscale.seed=N` repeats a run with another seed.
-val scaleRun = gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "scaleTest" }
+// every other test task leaves them out. `-Pscale.seed=N` repeats a run with another seed, and one proof runs
+// alone with `-Pscale :module:testTask --tests '*TheScaleTest'`.
+val scaleRun =
+    gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "scaleTest" } || providers.gradleProperty("scale").isPresent
 val scaleSeed = providers.gradleProperty("scale.seed")
 
 subprojects {
