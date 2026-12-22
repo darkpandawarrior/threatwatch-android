@@ -847,7 +847,9 @@ internal fun StoryList(
                     val row = rows[index] as? FeedRow.Day ?: continue
                     storiesUpTo(index)
                     stickyHeader(key = row.key, contentType = CONTENT_DAY) {
-                        touch(index)
+                        // Only for a folded day, whose heading is all there is to read. A pinned heading is composed far
+                        // above the reader, and reading it there would reload the list around the heading.
+                        if (rows.getOrNull(index + 1) !is FeedRow.Story) touch(index)
                         CollapsibleHeader(
                             title = dayLabel(row.day, today),
                             expanded = row.day !in collapsedDays,
