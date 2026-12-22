@@ -152,23 +152,23 @@ class NewsRepositoryImpl
             if (saved.lastRefreshedAt <= clock.millis()) answered.compareAndSet(null, Instant.ofEpochMilli(saved.lastRefreshedAt))
         }
 
-        override suspend fun check(): HeadCheck =
-            headLock.withLock {
-                var retryAfter: Duration? = null
-                val result =
-                    apiCall {
-                        try {
-                            api.getFeed(limit = PAGE_SIZE, offset = 0)
-                        } catch (e: HttpException) {
-                            retryAfter = e.response()?.headers()?.get("Retry-After")?.let(::retryAfter)
-                            throw e
-                        }
+        // Locked only to sort the answer, so a slow request never makes [show] wait for it.
+        override suspend fun check(): HeadCheck {
+            var retryAfter: Duration? = null
+            val result =
+                apiCall {
+                    try {
+                        api.getFeed(limit = PAGE_SIZE, offset = 0)
+                    } catch (e: HttpException) {
+                        retryAfter = e.response()?.headers()?.get("Retry-After")?.let(::retryAfter)
+                        throw e
                     }
-                when (result) {
-                    is NetworkResult.Failure -> HeadCheck.Failed(retryAfter)
-                    is NetworkResult.Success -> HeadCheck.Answered(foundMore = look(result.value))
                 }
+            return when (result) {
+                is NetworkResult.Failure -> HeadCheck.Failed(retryAfter)
+                is NetworkResult.Success -> HeadCheck.Answered(foundMore = headLock.withLock { look(result.value) })
             }
+        }
 
         /** Sorts [page] into what is saved and what is not. True when a story turned up that was not waiting already. */
         private suspend fun look(page: PageDto<StoryCardDto>): Boolean {
@@ -176,7 +176,10 @@ class NewsRepositoryImpl
             var found = false
             if (saved.isEmpty()) {
                 // Nothing on screen to move: the page is the list.
-                if (page.items.isNotEmpty()) replaceHead(page)
+                if (page.items.isNotEmpty()) {
+                    replaceHead(page)
+                    total.compareAndSet(null, page.count)
+                }
                 waitingPage = null
                 newKeys.value = emptySet()
             } else {

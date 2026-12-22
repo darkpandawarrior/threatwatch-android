@@ -147,6 +147,17 @@ class LiveFeedCheckTest {
     }
 
     @Test
+    fun `a clock set back does not hold the checks until it catches up`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.check
+        seconds(30)
+        rig.head.answeredAt.value = start.plusSeconds(7_200)
+        seconds(90)
+        assertEquals(listOf(60L, 120L), rig.head.checkedAt)
+    }
+
+    @Test
     fun `an answer from elsewhere puts the next check off`() = runTest {
         val rig = Rig(this)
         rig.head.saved = start

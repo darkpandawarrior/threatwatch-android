@@ -59,7 +59,9 @@ internal class LiveFeedCheck(
         val firstDue = clock.instant().plus(LiveCheck.INTERVAL)
         while (true) {
             val answeredBefore = head.answeredAt.value
-            val due = maxOf(retryAt ?: answeredBefore?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore)
+            // An answer "from the future" means the clock was set back; waiting for it could take hours.
+            val last = answeredBefore?.takeUnless { it.isAfter(clock.instant()) }
+            val due = maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore)
             val wait = Duration.between(clock.instant(), due).toMillis()
             if (wait > 0) {
                 delay(wait)
