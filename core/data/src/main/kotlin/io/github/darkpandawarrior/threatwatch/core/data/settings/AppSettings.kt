@@ -2,10 +2,12 @@ package io.github.darkpandawarrior.threatwatch.core.data.settings
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -14,7 +16,13 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val APP_LOCK = booleanPreferencesKey("app_lock")
+
+// Whether the lock was on is lost with a damaged file, so it is taken to have been. A phone with no screen
+// lock is still let in.
+private val lockedIfDamaged = ReplaceFileCorruptionHandler { preferencesOf(APP_LOCK to true) }
+
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings", corruptionHandler = lockedIfDamaged)
 
 /**
  * What the user has chosen. [themeMode] and [startScreen] are stored names (the UI layer owns the enums); null means
@@ -100,7 +108,6 @@ class AppSettings internal constructor(
         val COMPACT_CARDS = booleanPreferencesKey("compact_cards")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val START_SCREEN = stringPreferencesKey("start_screen")
-        val APP_LOCK = booleanPreferencesKey("app_lock")
         val LOCK_AFTER_SECONDS = intPreferencesKey("lock_after_seconds")
     }
 }
