@@ -7,7 +7,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -16,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import io.github.darkpandawarrior.threatwatch.core.domain.WindowMatches
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.PushWindow
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
@@ -28,6 +34,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -50,34 +58,45 @@ class AlertsScreenTest {
             card("k3", "Akira lists a logistics firm", "Ransomware Activity"),
         )
 
-    private var category by mutableStateOf<String?>(null)
     private var collapsed by mutableStateOf(emptyList<String>())
 
     @Composable
-    private fun Screen(shown: List<StoryCard> = stories) =
-        AlertsScreen(
-            state = AlertsState.Loaded(WindowMatches(PushWindow("w1", at, at.plusSeconds(3_600), shown.size, at), shown)),
-            windowId = "w1",
-            onBack = {},
-            onRetry = {},
-            onOpenStory = {},
-            zone = ZoneOffset.UTC,
-            now = at.plusSeconds(3_600),
-            category = category,
-            collapsed = collapsed,
-            onCategory = { category = it },
-            onExpandedChange = { section, open -> collapsed = if (open) collapsed - section else collapsed + section },
-        )
+    private fun Screen(
+        shown: List<StoryCard> = stories,
+        matched: Int = shown.size,
+        sentAt: Instant? = at.plusSeconds(3_604),
+        now: Instant = at.plusSeconds(4 * 3_600L),
+        title: String? = null,
+        onOpenSubscription: () -> Unit = {},
+        onOpenSubscriptions: () -> Unit = {},
+        state: AlertsState = AlertsState.Loaded(WindowMatches(PushWindow("w1", at, at.plusSeconds(3_600), matched, sentAt), shown), now),
+    ) = AlertsScreen(
+        state = state,
+        windowId = "w1",
+        onBack = {},
+        onRetry = {},
+        onOpenStory = {},
+        zone = ZoneOffset.UTC,
+        title = title,
+        collapsed = collapsed,
+        onExpandedChange = { section, open -> collapsed = if (open) collapsed - section else collapsed + section },
+        onOpenSubscription = onOpenSubscription,
+        onOpenSubscriptions = onOpenSubscriptions,
+    )
 
     private fun scrollTo(text: String) = rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text))
 
+    private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+
+    private fun headerHeight() = rule.onNodeWithTag("alert-header").getUnclippedBoundsInRoot().let { it.bottom - it.top }
+
     @Test
-    fun byDefaultEveryStoryIsThereUnderItsCategory() {
-        val host = rule.setScreen { Screen() }
+    fun everyStoryIsThereUnderItsCategoryWithNoChips() {
+        val host = rule.setScreen { Screen(title = "Incident alert") }
         rule.waitForIdle()
-        rule.onNodeWithText("All 3").assertIsSelected()
-        rule.onNodeWithText("Ransomware Activity 2").assertExists()
-        rule.onNodeWithText("Notable Vulnerabilities 1").assertExists()
+        rule.onNodeWithText("All 3").assertDoesNotExist()
+        // The heading names the section, so the cards under it do not repeat it.
+        rule.onAllNodesWithText("Ransomware Activity").assertCountEquals(1)
         rule.captureVariants(host, "alerts_grouped")
         stories.forEach {
             scrollTo(it.title)
@@ -86,23 +105,11 @@ class AlertsScreenTest {
     }
 
     @Test
-    fun aCategoryChipNarrowsToItsStories() {
-        rule.setScreen { Screen() }
-        rule.waitForIdle()
-        rule.onNodeWithText("Notable Vulnerabilities 1").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText("Notable Vulnerabilities 1").assertIsSelected()
-        scrollTo("Edge device flaw under attack")
-        rule.onNodeWithText("Qilin hits a hospital network").assertDoesNotExist()
-        rule.onNodeWithText("Akira lists a logistics firm").assertDoesNotExist()
-    }
-
-    @Test
     fun aSectionHeaderCollapsesItsStoriesAndSaysSo() {
         rule.setScreen { Screen() }
         rule.waitForIdle()
         scrollTo("Ransomware Activity")
-        val header = rule.onNode(hasText("Ransomware Activity") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val header = rule.onNode(hasText("Ransomware Activity") and heading)
         header.performClick()
         rule.waitForIdle()
         header.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
@@ -112,9 +119,98 @@ class AlertsScreenTest {
     }
 
     @Test
-    fun oneCategoryNeedsNoChips() {
+    fun oneCategoryHasNoHeadingSoItsCardsNameTheSectionAndCannotStayFolded() {
+        collapsed = listOf("Ransomware Activity")
         rule.setScreen { Screen(stories.filter { it.sectionLabel == "Ransomware Activity" }) }
         rule.waitForIdle()
-        rule.onNodeWithText("All 2").assertDoesNotExist()
+        rule.onNode(hasText("Ransomware Activity") and heading).assertDoesNotExist()
+        rule.onNodeWithText("Qilin hits a hospital network").assertExists()
+        rule.onNodeWithText("Qilin hits a hospital network").assert(hasText("Ransomware Activity"))
+    }
+
+    @Test
+    fun theHeaderSaysWhenTheRangeEndedAndHowMuchThereIsToRead() {
+        rule.setScreen { Screen() }
+        rule.waitForIdle()
+        rule.onNodeWithText("22 Dec, 09:00 to 10:00 UTC, ended 3h ago").assertIsDisplayed()
+        rule.onNodeWithText("About 9 min to read all 3 stories").assertIsDisplayed()
+        rule.onNodeWithText("after this range ended", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aLatePushIsSaidAndTheHeaderStaysShortSoTheFirstStoryStartsInTheUpperHalf() {
+        rule.setScreen { Screen(sentAt = at.plusSeconds(3_600 + 3 * 3_600 + 50 * 60L)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Sent 3h 50m after this range ended.").assertIsDisplayed()
+        assertTrue(headerHeight() < 200.dp, "header is ${headerHeight()}")
+        val firstTop = rule.onNodeWithText("Qilin hits a hospital network").getUnclippedBoundsInRoot().top
+        assertTrue(firstTop < 426.dp, "first story starts at $firstTop")
+    }
+
+    @Test
+    fun anOldAlertShowsTheRangeOnly() {
+        rule.setScreen { Screen(now = at.plusSeconds(9 * 86_400L)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("22 Dec, 09:00 to 10:00 UTC").assertIsDisplayed()
+        rule.onNodeWithText("ended", substring = true).assertDoesNotExist()
+    }
+
+    private fun timed(vararg minutes: Int) = minutes.mapIndexed { i, m -> card("t$i", "Story $i", "Ransomware Activity").copy(readTimeMinutes = m) }
+
+    @Test
+    fun aStoryWithNoReadingTimeIsSaid() {
+        rule.setScreen { Screen(timed(3, 0, 5)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("About 8 min for 2 of 3 stories; the rest have no reading time").assertIsDisplayed()
+    }
+
+    @Test
+    fun aWindowPastTheCapCountsReadingForTheStoriesShown() {
+        rule.setScreen { Screen(List(200) { card("m$it", "Story $it", "Ransomware Activity") }, matched = 250) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Showing 200 of 250").assertIsDisplayed()
+        rule.onNodeWithText("About 10 h for the 200 stories shown").assertIsDisplayed()
+    }
+
+    @Test
+    fun aWholeHourReadsAsHoursAndOneStoryNeedsNoTotal() {
+        var shown by mutableStateOf(timed(30, 30))
+        rule.setScreen { Screen(shown) }
+        rule.waitForIdle()
+        rule.onNodeWithText("About 1 h to read all 2 stories").assertIsDisplayed()
+        shown = timed(4)
+        rule.waitForIdle()
+        rule.onNodeWithText("to read", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("new story").assertIsDisplayed()
+    }
+
+    @Test
+    fun theTitleIsTheSubscriptionsNameAndAlertUntilThen() {
+        var title by mutableStateOf<String?>(null)
+        rule.setScreen { Screen(title = title) }
+        rule.waitForIdle()
+        rule.onNode(hasText("Alert") and heading).assertIsDisplayed()
+        title = "Incident alert"
+        rule.waitForIdle()
+        rule.onNode(hasText("Incident alert") and heading).assertIsDisplayed()
+    }
+
+    @Test
+    fun theSubscriptionBehindTheAlertIsOneTapAway() {
+        var opened = 0
+        rule.setScreen { Screen(onOpenSubscription = { opened++ }) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Open subscription").performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun anAlertThatIsGoneOffersTheSubscriptions() {
+        var opened = 0
+        rule.setScreen { Screen(state = AlertsState.Failed(DataError.NotFound), onOpenSubscriptions = { opened++ }) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Try again").assertDoesNotExist()
+        rule.onNodeWithText("Open subscriptions").performClick()
+        assertEquals(1, opened)
     }
 }

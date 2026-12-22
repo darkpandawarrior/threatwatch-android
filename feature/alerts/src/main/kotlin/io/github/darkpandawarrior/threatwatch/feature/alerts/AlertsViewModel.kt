@@ -11,7 +11,11 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 sealed interface AlertsState {
@@ -21,7 +25,11 @@ sealed interface AlertsState {
      * [matches] holds at most 200 stories (the server caps a window); [isPartial] is true when the window matched
      * more than that, which the header says out loud ("showing 200 of 250") instead of implying completeness.
      */
-    data class Loaded(val matches: WindowMatches) : AlertsState {
+    data class Loaded(
+        val matches: WindowMatches,
+        /** When this was loaded: every age and countdown on screen is measured from here. */
+        val now: Instant,
+    ) : AlertsState {
         val shown: Int get() = matches.stories.size
         val total: Int get() = matches.window.matchedCount
         val isPartial: Boolean get() = shown < total
@@ -36,12 +44,14 @@ sealed interface AlertsState {
 /**
  * Loads one push window with all its matches (the repository pages through them), and reloads on [retry].
  * Opened from a notification, so it is deliberately self-contained: it needs only the two ids in the route.
+ * The subscription's name is read beside the stories and never holds them back.
  */
 @HiltViewModel
 class AlertsViewModel
     @Inject
     constructor(
         private val repository: SubscriptionRepository,
+        private val clock: Clock,
         savedState: SavedStateHandle,
     ) : ViewModel() {
         val subscriptionId: String = checkNotNull(savedState.get<String>(AlertsRoute.Args.SUBSCRIPTION_ID)) { "AlertsRoute.subscriptionId missing" }
@@ -50,10 +60,10 @@ class AlertsViewModel
         private val _state = MutableStateFlow<AlertsState>(AlertsState.Loading)
         val state: StateFlow<AlertsState> = _state.asStateFlow()
 
-        private val selected = savedState.getMutableStateFlow<String?>(KEY_CATEGORY, null)
+        private val name = MutableStateFlow<String?>(null)
 
-        /** The category the chips narrow to; null, the default, shows every story behind the push. */
-        val category: StateFlow<String?> = selected.asStateFlow()
+        /** The subscription's name, null until it is known (or when it cannot be read). */
+        val subscriptionName: StateFlow<String?> = name.asStateFlow()
 
         private val closed = savedState.getMutableStateFlow(KEY_CLOSED, arrayListOf<String>())
 
@@ -62,12 +72,10 @@ class AlertsViewModel
 
         init {
             load()
-        }
-
-        fun onCategory(value: String?) {
-            selected.value = value
-            // Narrowing to a collapsed section would show a header and nothing else.
-            if (value != null) onExpandedChange(value, expanded = true)
+            // A rename saved from the subscription screen above this one shows on the way back.
+            viewModelScope.launch {
+                repository.observe(subscriptionId).filterNotNull().collect { name.value = it.name }
+            }
         }
 
         fun onExpandedChange(
@@ -84,17 +92,21 @@ class AlertsViewModel
 
         private fun load() {
             _state.value = AlertsState.Loading
+            if (name.value == null) {
+                viewModelScope.launch {
+                    (repository.get(subscriptionId) as? Outcome.Success)?.let { name.value = it.value.name }
+                }
+            }
             viewModelScope.launch {
                 _state.value =
                     when (val result = repository.windowMatches(subscriptionId, windowId)) {
-                        is Outcome.Success -> AlertsState.Loaded(result.value)
+                        is Outcome.Success -> AlertsState.Loaded(result.value, clock.instant().truncatedTo(ChronoUnit.SECONDS))
                         is Outcome.Failure -> AlertsState.Failed(result.error)
                     }
             }
         }
 
         private companion object {
-            const val KEY_CATEGORY = "category"
             const val KEY_CLOSED = "collapsed_sections"
         }
     }

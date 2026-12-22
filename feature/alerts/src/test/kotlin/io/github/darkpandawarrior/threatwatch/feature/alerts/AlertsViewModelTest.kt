@@ -8,13 +8,16 @@ import io.github.darkpandawarrior.threatwatch.core.model.PushWindow
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
+import io.github.darkpandawarrior.threatwatch.core.testing.subscription
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -33,29 +36,37 @@ class AlertsViewModelTest {
 
     private fun route() = SavedStateHandle(mapOf(AlertsRoute.Args.SUBSCRIPTION_ID to "s1", AlertsRoute.Args.WINDOW_ID to "w1"))
 
-    private fun viewModel(savedState: SavedStateHandle = route()) = AlertsViewModel(repo, savedState)
+    private val clock = Clock.fixed(Instant.parse("2026-12-22T20:00:00.750Z"), ZoneOffset.UTC)
+
+    private fun viewModel(savedState: SavedStateHandle = route()) = AlertsViewModel(repo, clock, savedState)
 
     @Test
-    fun `every story shows by default and every section starts open`() =
-        runTest {
-            val vm = viewModel()
-            assertNull(vm.category.value)
-            assertTrue(vm.collapsed.value.isEmpty())
-        }
-
-    @Test
-    fun `the category and the collapsed sections survive process death`() =
+    fun `every section starts open and a folded one survives process death`() =
         runTest {
             val saved = route()
             val first = viewModel(saved)
+            assertTrue(first.collapsed.value.isEmpty())
             first.onExpandedChange("Ransomware", expanded = false)
             first.onExpandedChange("Vulnerabilities", expanded = false)
-            first.onCategory("Ransomware")
+            first.onExpandedChange("Ransomware", expanded = true)
 
             val restored = viewModel(SavedStateHandle(saved.keys().associateWith { saved.get<Any>(it) }))
-            assertEquals("Ransomware", restored.category.value)
-            // Picking a category opens its own section and leaves the others as they were.
             assertEquals(listOf("Vulnerabilities"), restored.collapsed.value)
+        }
+
+    @Test
+    fun `the stories do not wait for the subscription's name`() =
+        runTest {
+            val gate = CompletableDeferred<Unit>().also { repo.gates["get"] = it }
+            repo.getResult = { Outcome.Success(subscription("s1", "Incident alert")) }
+            repo.windowResult = { _, _ -> Outcome.Success(WindowMatches(window(3), cards(3))) }
+            val vm = viewModel()
+            advanceUntilIdle()
+            assertIs<AlertsState.Loaded>(vm.state.value)
+            assertNull(vm.subscriptionName.value)
+            gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals("Incident alert", vm.subscriptionName.value)
         }
 
     @Test
@@ -126,5 +137,26 @@ class AlertsViewModelTest {
             val vm = viewModel()
             advanceUntilIdle()
             assertEquals(0, assertIs<AlertsState.Loaded>(vm.state.value).shown)
+        }
+
+    @Test
+    fun `the name follows a rename and stays unknown when the subscription cannot be read`() =
+        runTest {
+            repo.getResult = { Outcome.Failure(DataError.Network.Timeout) }
+            val vm = viewModel()
+            advanceUntilIdle()
+            assertNull(vm.subscriptionName.value)
+            repo.list.value = listOf(subscription("s1", "Renamed"))
+            advanceUntilIdle()
+            assertEquals("Renamed", vm.subscriptionName.value)
+        }
+
+    @Test
+    fun `ages are measured from the load, to the whole second`() =
+        runTest {
+            repo.windowResult = { _, _ -> Outcome.Success(WindowMatches(window(1), cards(1))) }
+            val vm = viewModel()
+            advanceUntilIdle()
+            assertEquals(Instant.parse("2026-12-22T20:00:00Z"), assertIs<AlertsState.Loaded>(vm.state.value).now)
         }
 }

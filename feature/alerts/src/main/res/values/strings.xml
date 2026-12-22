@@ -1,15 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="alerts_title">New alert</string>
+    <string name="alerts_title">Alert</string>
     <string name="alerts_back">Back</string>
     <string name="alerts_scene_description">A figure rings an alarm bell while a radar pings: new matches arrived</string>
-    <string name="alerts_new_stories">new stories</string>
+    <plurals name="alerts_new_stories">
+        <item quantity="one">new story</item>
+        <item quantity="other">new stories</item>
+    </plurals>
     <string name="alerts_showing_of">Showing %1$d of %2$d</string>
-    <string name="alerts_window_label">Window</string>
-    <string name="alerts_timeline_description">%1$d stories published between %2$s</string>
-    <string name="alerts_category_all">All</string>
+    <string name="alerts_window_ended">%1$s, ended %2$s</string>
+    <string name="alerts_sent_after">Sent %1$s after this range ended.</string>
+    <string name="alerts_delay_minutes">%1$dm</string>
+    <string name="alerts_delay_hours">%1$dh</string>
+    <string name="alerts_delay_hours_minutes">%1$dh %2$dm</string>
+    <string name="alerts_reading_minutes">%1$d min</string>
+    <string name="alerts_reading_hours">%1$d h</string>
+    <string name="alerts_reading_hours_minutes">%1$d h %2$d min</string>
+    <plurals name="alerts_reading_all">
+        <item quantity="one">About %1$s to read %2$d story</item>
+        <item quantity="other">About %1$s to read all %2$d stories</item>
+    </plurals>
+    <plurals name="alerts_reading_some">
+        <item quantity="one">About %1$s for %2$d of %3$d story; the rest have no reading time</item>
+        <item quantity="other">About %1$s for %2$d of %3$d stories; the rest have no reading time</item>
+    </plurals>
+    <plurals name="alerts_reading_shown">
+        <item quantity="one">About %1$s for the %2$d story shown</item>
+        <item quantity="other">About %1$s for the %2$d stories shown</item>
+    </plurals>
+    <plurals name="alerts_timeline_description">
+        <item quantity="one">%1$d story published between %2$s</item>
+        <item quantity="other">%1$d stories published between %2$s</item>
+    </plurals>
+    <string name="alerts_open_subscription">Open subscription</string>
+    <string name="alerts_open_subscriptions">Open subscriptions</string>
     <string name="alerts_category_other">Other</string>
-    <string name="alerts_chip">%1$s %2$d</string>
     <string name="alerts_empty_title">No stories to show</string>
     <string name="alerts_empty_body">This window matched nothing that is still available.</string>
     <string name="alerts_gone_title">This alert is no longer available</string>
