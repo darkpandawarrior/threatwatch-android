@@ -36,7 +36,8 @@ fun PivotChip(
         label = {
             Text(
                 text,
-                style = if (monospace) style.copy(fontFamily = FontFamily.Monospace) else style,
+                // The theme's small label is monospaced, so a name has to ask for the reading face.
+                style = style.copy(fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = labelModifier.padding(vertical = DesignTokens.Spacing.xs),

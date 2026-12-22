@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.uitest
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -32,6 +34,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -82,6 +85,19 @@ class PivotAndStoryCardTest {
         val results = mutableListOf<TextLayoutResult>()
         rule.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         return results.single()
+    }
+
+    @Test
+    fun onlyIdentifiersAreMonospaced() {
+        rule.setScreen {
+            Column {
+                PivotChip("Qilin", {})
+                PivotChip("CVE-2026-0001", {}, monospace = true)
+            }
+        }
+
+        assertNotEquals(FontFamily.Monospace, layoutOf("Qilin").layoutInput.style.fontFamily)
+        assertEquals(FontFamily.Monospace, layoutOf("CVE-2026-0001").layoutInput.style.fontFamily)
     }
 
     @Test
