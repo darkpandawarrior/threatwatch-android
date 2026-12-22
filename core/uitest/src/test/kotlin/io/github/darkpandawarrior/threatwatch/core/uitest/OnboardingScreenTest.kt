@@ -70,10 +70,11 @@ class OnboardingScreenTest {
     fun theNotificationPageAsksAndAllowReportsIt() {
         val host = show(NotificationPermissionState.CanAsk, initialPage = 2)
         rule.onNodeWithText("Hear about it first").assertIsDisplayed()
+        rule.assertSketchBudget()
+        // Capture before the click: a pressed button mid ripple made this picture differ from run to run.
+        rule.captureVariants(host, "onboarding_p3")
         rule.onNodeWithText("Allow").performClick()
         assertEquals(1, allowed)
-        rule.assertSketchBudget()
-        rule.captureVariants(host, "onboarding_p3")
     }
 
     @Test
