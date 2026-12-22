@@ -10,7 +10,8 @@ test or check behind each control. Things the app does not do are under "Out of 
 | Access token | memory only (`SessionManager`). A developer token passed with `-Pthreatwatch.liveToken` is the exception: it is compiled into that live APK | grants API access as the user |
 | FCM registration token, server device id | the app's copy is in DataStore, sealed with an Android Keystore AES-256-GCM key (the Firebase SDK keeps its own token storage) | lets someone address or revoke this device |
 | TLP-restricted reports (AMBER, AMBER+STRICT, RED) | on screen; cached rows in the local database | sharing is limited to a named audience |
-| Firebase client config (`google-services.json`) | committed | identifies the Firebase project and grants no admin access. Its API key only works for Firebase APIs. I left it without a package and signing-key restriction so that a build signed with your own debug key still gets push |
+| Story titles on the home screen | the widget's own preferences file: title, section, publish time and key of up to three CLEAR or GREEN stories | readable by anyone who can see the home screen |
+| Firebase client config (`google-services.json`) | committed | identifies the Firebase project and grants no admin access. Its API key only works for Firebase APIs. It has no package or signing key restriction, so that a build signed with your own debug key still gets push |
 | Subscription definitions (actors, malware, sectors being watched) | server, mirrored in the cache | reveals what the analyst is tracking |
 
 ## Threats and controls
@@ -20,18 +21,49 @@ test or check behind each control. Things the app does not do are under "Out of 
 | **Spoofing / MITM** of API traffic | HTTPS only (`cleartextTrafficPermitted=false`; the fake flavor also allows cleartext to `127.0.0.1` and `localhost`), system CAs only, TLS 1.2+ (`ConnectionSpec.MODERN_TLS`), Certificate Transparency required (opt-in on Android 16, default on 17+). Optional SPKI pinning with a mandatory backup pin. | `TransportSecurityTest` (real TLS handshake: good pin connects, wrong pin refused; plain HTTP refused), `ManifestPolicyTest`. Certificate Transparency is set in `network_security_config.xml` and no test checks it |
 | User-installed CA used to intercept | trusted only in debug builds, via `<debug-overrides>` (so a reviewer can proxy `liveDebug` with mitmproxy or Charles). Release ignores it, and the fake flavor's config has no override. | `ManifestPolicyTest` (user CA only inside `debug-overrides`) |
 | **Token theft** from disk or backup | access token is memory-only; sealed values bound to this device's Keystore key; `allowBackup=false` plus explicit `dataExtractionRules` and `fullBackupContent` excluding every domain, because `allowBackup=false` alone still permits device-to-device transfer on some devices | `SecretBoxTest`, `PushTokenStoreSealedTest` (file on disk has no plaintext), `ManifestPolicyTest` |
-| **Screen capture** of restricted reports (screenshot, recording, recents thumbnail, casting) | `FLAG_SECURE` while the story screen shows TLP AMBER, AMBER+STRICT, RED or an unreadable marking; fails closed while loading; CLEAR and GREEN stay capturable. Headlines in lists and the widget are not covered. A switch in the debug console (`SecurityPolicyControls`), which only debug builds list, turns it off for demos. | `SecurityPolicyTest`, `StoryDetailSecureWindowTest` |
+| **Screen capture** of restricted reports (screenshot, recording, recents thumbnail, casting) | `FLAG_SECURE` while the story screen shows TLP AMBER, AMBER+STRICT, RED or an unreadable marking; fails closed while loading; CLEAR and GREEN stay capturable. Headlines in lists are not covered. A switch in the debug console (`SecurityPolicyControls`), which only debug builds list, turns it off for demos. | `SecurityPolicyTest`, `StoryDetailSecureWindowTest` |
 | **Restricted text read by another app's accessibility service** | the story screen marks the title, takeaway, prose, names and matched values of an AMBER, AMBER+STRICT, RED or unknown story as sensitive, so from Android 14 only accessibility tools can read them. Lists, alerts and older versions are not covered | `StoryDetailSensitiveTextTest`, `SensitiveStoryTest` |
 | **Passing on a restricted report** from the story screen | Share sends only the marking, title and safe source link; it asks first for AMBER and AMBER+STRICT and is off for RED and unknown. Listen is offered for CLEAR and GREEN only, with an offline voice; the text goes to the speech engine installed on the phone | `TlpSharingTest`, `StoryActionsBarTest` |
-| **Malicious deep link or push** (another app firing intents, forged payload) | the launcher activity and the widget receiver are the only exported components any app can reach (the Quick Settings tile service admits only the system); push extras are read in one place (`PushTarget.parse`) and must be canonical UUIDs; shortcut and widget links are read in one place (`LaunchLinks.from`) against a whitelist (four names, story key of `A-Za-z0-9._:~-` up to 128); `threatwatch://alerts` links need canonical UUIDs; everything else opens nothing | `PushTargetTest` (traversal, SQL, oversize, `1-1-1-1-1`), `LaunchLinksTest`, `AlertLinksTest`, `ManifestPolicyTest` |
+| **Malicious deep link or push** (another app firing intents, forged payload) | the launcher activity and the widget receiver are the only exported components any app can reach (the Quick Settings tile service admits only the system); push extras are read in one place (`PushTarget.parse`) and must be canonical UUIDs; shortcut and widget links are read in one place (`LaunchLinks.from`) against a whitelist (three names and a story link, key of `A-Za-z0-9._:~-` up to 128); `threatwatch://alerts` links need canonical UUIDs; everything else opens nothing | `PushTargetTest` (traversal, SQL, oversize, `1-1-1-1-1`), `LaunchLinksTest`, `AlertLinksTest`, `ManifestPolicyTest` |
 | **Hostile source link** inside a story | `ExternalLinks.sanitize`: https only, real host, no embedded credentials, no whitespace or control characters; opened in a Custom Tab, never a WebView | `ExternalLinksTest`; `ManifestPolicyTest` forbids `WebView` and JavaScript bridges in source |
-| Exported components from libraries | the merged release manifest exports five library components (FCM `FirebaseInstanceIdReceiver`, WorkManager `SystemJobService` and `DiagnosticsReceiver`, `ProfileInstallReceiver`, Glance `GlanceRemoteViewsService`); each is guarded by a permission (`SEND`, `BIND_JOB_SERVICE`, `DUMP`, `DUMP`, `BIND_REMOTEVIEWS`). The app declares exactly three exported components: `MainActivity`, the widget receiver, whose intent filter lists only `APPWIDGET_UPDATE`, and the Quick Settings tile service, which only the system can bind (`BIND_QUICK_SETTINGS_TILE`). The widget shows cached story titles on the home screen (no TLP is available to filter on). | `ManifestPolicyTest` (app and merged release manifest) |
+| Exported components from libraries | the merged release manifest exports five library components (FCM `FirebaseInstanceIdReceiver`, WorkManager `SystemJobService` and `DiagnosticsReceiver`, `ProfileInstallReceiver`, Glance `GlanceRemoteViewsService`); each is guarded by a permission (`SEND`, `BIND_JOB_SERVICE`, `DUMP`, `DUMP`, `BIND_REMOTEVIEWS`). The app declares exactly three exported components: `MainActivity`, the widget receiver, whose intent filter lists only `APPWIDGET_UPDATE`, and the Quick Settings tile service, which only the system can bind (`BIND_QUICK_SETTINGS_TILE`). | `ManifestPolicyTest` (app and merged release manifest) |
+| **Restricted headlines on the home screen** | the widget draws only its own copy, filled from the newest page of the feed with the stories marked CLEAR or GREEN (a missing or unknown marking is left out). While app lock is on it shows no title and says why. It is not emptied at sign-out: the last titles it fetched stay until the widget is removed or a later refresh succeeds | `NewsRepositoryCacheTest`, `WidgetStoriesTest`, `WidgetRowsTest` |
+| **A push after sign-out** | sign-out asks the server to revoke the device and takes down the alerts on screen. The app then drops any message it receives (`ThreatWatchMessagingService`) and the notifier refuses to post. Notification delegation is off so that Play services hands notification messages to the app. See the limits under this table | `AlertNotifierTest`, `SessionActionsTest`, `MessagingServiceTest`, `PushPolicyTest` |
 | **Someone holding the unlocked phone** opens the app | optional app lock, off by default: biometrics or the screen lock on a new process and after a chosen time in the background, and the app's card in Recents is blanked (before Android 13 with `FLAG_SECURE`, which also blocks screenshots). See "What the app lock does not do". | `AppLockTest`, `MainActivityScreenTest`, `ScreenProtectionTest` |
 | **Advertising access** added by a library | the three advertising permissions Firebase Analytics brings are removed in the manifest and ad ID collection is off; every remaining permission is listed with its reason on the "Privacy and permissions" page | `ManifestPolicyTest` (merged release manifest) |
 | Intent hijack of notification taps | every `PendingIntent` must carry `FLAG_IMMUTABLE` | `ManifestPolicyTest` source scan; lint `UnspecifiedImmutableFlag` is an error |
-| **Log leakage** | HTTP console logging only when the APK is debuggable, headers only with `Authorization` redacted, so no body and no push token reaches logcat; sharing the debug request log sends status, timing, method, path and redacted headers, never a body; R8 deletes `Log.v/d/i` in release; crash report custom keys are limited to `backend`, `screen`, `subscription_id`, `last_http_status`, `endpoint` and `error`, and the user id is an anonymous install id | `ManifestPolicyTest` (log stripping), `CrashReportKeysTest`, `AllowListedErrorReporterTest`, `DebugToolsTest` (shared log) |
+| **Log leakage** | HTTP console logging only when the APK is debuggable, headers only with `Authorization` redacted, so no body and no push token reaches logcat; sharing the debug request log sends status, timing, method, path and redacted headers, never a body; R8 deletes `Log.v/d/i` in release; a story cache that cannot be read or written is reported by endpoint and exception type only, never the decoder's message, which can quote the story; crash report custom keys are limited to `backend`, `screen`, `subscription_id`, `last_http_status`, `endpoint` and `error`, and the user id is an anonymous install id | `ManifestPolicyTest` (log stripping), `CrashReportKeysTest`, `AllowListedErrorReporterTest`, `DebugToolsTest` (shared log) |
 | **Reverse engineering** | R8 minify + obfuscate + shrink in release, full mode (AGP default; the opt-out property is banned by test), minimal keep rules | `ManifestPolicyTest` |
-| Dependency or build drift weakening any of the above | the policy tests read the real manifest, XML configs, proguard file and Gradle files; security-category lint checks are errors | `./gradlew :app:testFakeDebugUnitTest` (run by CI), `:app:lintFakeDebug` (not run by CI) |
+| Dependency or build drift weakening any of the above | the policy tests read the real manifest, XML configs, proguard file and Gradle files; security-category lint checks are errors | `./gradlew :app:testFakeDebugUnitTest :app:lintFakeDebug` (both in CI) |
+
+Limits of the sign-out rows:
+
+- If a registration is still in flight when the five seconds are up, the app revokes it after it lands, with the
+  token of the ended session. That wait is held in memory. If the process dies first, the server keeps the device.
+- A sign-out while offline does not revoke, and nothing retries it later. The server keeps sending and the app drops
+  what arrives.
+- Dropping a message depends on Android delivering it to the app, which is why delegation is off. `MessagingServiceTest`
+  drives that drop under Robolectric; none of it has been tried on a phone.
+
+The release build type is signed with the debug key so that it installs without signing setup. A real release needs
+its own key.
+
+## Analytics and crash reporting
+
+The app module applies Firebase Analytics and Crashlytics (`AndroidApplicationFirebaseConventionPlugin`). Analytics is
+there because Crashlytics breadcrumb logs, the trail of screens before a crash, need it.
+
+- The app's code never calls Analytics: no custom events and no user properties.
+- Analytics still does its automatic collection, which Google
+  [lists](https://support.google.com/firebase/answer/9234069): for example first open, app updates, sessions, screen
+  views and notification events, with app and device details under an app instance id.
+- The manifest sets `google_analytics_adid_collection_enabled` to false and removes the `AD_ID`,
+  `ACCESS_ADSERVICES_AD_ID` and `ACCESS_ADSERVICES_ATTRIBUTION` permissions. No other collection switch is set, so there
+  is no consent screen and no opt out in the app.
+- Crashlytics collects crash and non-fatal reports with the custom keys below and an anonymous install id.
+
+The privacy page in Settings says that crash reports and usage statistics go to Google Firebase. A real release would
+need a consent choice.
 
 ## What an alert shows
 
@@ -89,7 +121,7 @@ refuse a system-trusted but wrong certificate.
 - **Play Integrity / app attestation.** Needs a Play Console app and a server that verifies the verdict; a
   client-only check proves nothing. Next step once there is a backend that will enforce it.
 - **Root / emulator detection.** Anyone who controls the device can bypass it, and there is no server
-  here to check a verdict, so I left it out.
+  here to check a verdict, so it is left out.
 - **Pinning on by default.** See above: host unknown.
 - **A lock that protects the data itself.** The app lock is a gate on the screen. Tying it to a Keystore key with
   `setUserAuthenticationRequired` would make the data unreadable without the user, but the access token and the

@@ -18,6 +18,7 @@ graph TD
         story[":feature:story"]
         subs[":feature:subscriptions"]
         alerts[":feature:alerts"]
+        insights[":feature:insights (radar)"]
         debug[":feature:debug"]
     end
 
@@ -31,7 +32,7 @@ graph TD
     fake[":core:network-fake"]
     testing[":core:testing (JVM)"]
 
-    app --> feed & story & subs & alerts & debug
+    app --> feed & story & subs & alerts & insights & debug
     app --> data & net & sec & ds & domain & model
     app -. "fakeImplementation only" .-> fake
 
@@ -50,6 +51,7 @@ graph TD
     domain --> model
     ds --> model
     sec --> model
+    sec --> domain
     testing --> domain
     testing --> model
 ```
@@ -71,9 +73,9 @@ Facts the graph encodes:
 
 | Layer | Modules | Responsibility |
 |---|---|---|
-| UI | `:feature:*`, `:core:designsystem`, `:app` | Compose screens, ViewModels that expose `StateFlow` state, navigation (owned by `:app`), theme, motion, the sketch characters |
-| Domain | `:core:domain`, `:core:model` | Models, repository interfaces, cadence summary and next fire preview, PATCH diff, draft validation, `Outcome<T>` and `DataError`. No Android. |
-| Data | `:core:data`, `:core:database` | Repository implementations, mappers from DTOs to models, Paging sources and the `RemoteMediator`, Room cache, `PauseCoordinator`, device registration, `ErrorReporter` |
+| UI | `:feature:*`, `:core:designsystem`, `:app` | Compose screens, ViewModels that expose `StateFlow`, navigation (owned by `:app`), theme, motion clock, drawn scenes, and the settings, lock, intro and permission screens |
+| Domain | `:core:domain`, `:core:model` | Models, repository interfaces, cadence summary and next fire preview, PATCH diff, draft validation, radar comparison, match and estimate rules, `Outcome<T>` and `DataError`. No Android. |
+| Data | `:core:data`, `:core:database` | Repositories, mappers, Paging sources and the `RemoteMediator`, Room cache, `LiveFeedCheck`, `PauseCoordinator`, device registration, `ErrorReporter`, the notification code and the Quick Settings tile |
 | Network | `:core:network`, `:core:network-fake` | Retrofit API, DTOs, interceptors, `SessionManager` and `TokenAuthenticator`, error mapping, `BackendControls` interface, and the fake server |
 | Security | `:core:security` | `SecretBox`, `PushTarget`, `ExternalLinks`, `FLAG_SECURE` policy, crash key allow list |
 
@@ -93,6 +95,27 @@ flowchart LR
 
 ViewModels expose `StateFlow`, and the lists are `PagingData` flows. Errors travel as `Outcome.Failure(DataError)`, not as exceptions, so the
 screen can match them exhaustively. Of the network failures, only 5xx and serialization errors go to `ErrorReporter`.
+
+The last two rows of the table include Android components that are not strictly UI or data.
+[DECISIONS.md](../DECISIONS.md#module-placement-that-is-not-ideal) says why they sit there.
+
+## The live check
+
+`LiveFeedCheck` (in `:core:data`) is one loop for the whole app, so two checks never run at once. It runs while the app
+is on screen, online and signed in. A check is due 60 seconds after the last answer. Failures double the wait up to 10
+minutes, and a `Retry-After` from the server is obeyed.
+
+```mermaid
+flowchart LR
+    Gate["on screen, online, signed in"] --> Loop["LiveFeedCheck"]
+    Loop --> Head["FeedHead: first page of the feed"]
+    Head -- "answer time, waiting stories" --> State["LiveCheck.state (domain)"]
+    State --> Feed["feed: status text, 'N new stories'"]
+    State --> Subs["subscriptions: realtime rows"]
+    State --> Radar["radar: reads both windows again"]
+```
+
+New stories are held as "waiting" until the reader is shown them, so the list does not move under anyone.
 
 ## OkHttp chain
 
@@ -230,20 +253,26 @@ rotation or process restore does not reopen the alert. A tap that arrives while 
 The app builds its own notification (`AlertNotifier`) for a data message in any app state, for a notification message
 received in the foreground, and for the debug button. Its `PendingIntent` carries
 `threatwatch://alerts/{subscription}/{window}`, and its request code and notification id are the window id's hash.
+Once the user has signed out, the service drops the message and the notifier posts nothing.
+
 The messaging service posts that alert and returns. `AlertTitlesWorker` then posts it again with the story titles, if it
 is still showing.
 
-The diagram shows the system-tray case. What I have run end to end is a data message sent through the FCM HTTP v1 API to
-an API 37 emulator with the app process killed: the notification posted and the tap opened the 3 seeded stories. A push on
-a physical phone, and one sent from the Firebase console form, are untested.
+The diagram shows the system tray case. Which cases were run on a real phone is in
+[API_NOTES.md](../API_NOTES.md#push-payloads).
 
 ## Where state lives
 
 | State | Where | Survives |
 |---|---|---|
 | Access token | memory (`SessionManager`) | process only |
+| Widget titles | the widget's own `SharedPreferences` | restarts, not backup, not cleared at sign-out |
+| Fake server's publish times | a file in the app's storage (fake flavor) | restarts |
+| Subscription creates with no answer | memory (`SubscriptionRepositoryImpl`) | process only |
 | Signed out flag | DataStore | restarts |
 | FCM token and device id | DataStore, sealed with `SecretBox` | restarts, not backup |
 | Feed, remote keys, story detail | Room | restarts |
-| Search query, section, editor draft | `SavedStateHandle` | rotation and process death |
+| Search query, section, editor draft, radar picks | `SavedStateHandle` | rotation and process death |
+| Settings (theme, motion, app lock and so on) | DataStore | restarts |
+| Time of the last answer, waiting stories | `LiveCheck` | process only; the time is restored from the saved feed |
 | Undo window, pause desired state | ViewModel and app scope | rotation; not process death |

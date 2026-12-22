@@ -1,162 +1,141 @@
 # User manual
 
-What each part of the app does and how to use it. Most flows have a short GIF in `docs/images/`, recorded on an emulator
-with animations on.
+What each part of the app does.
 
-The app has three tabs at the bottom: Feed, Subscriptions and (in debug builds) Debug. The gear on the feed opens
-settings (theme, and the intro again). The round "i" on every screen opens help for that screen.
-
-## Sketch characters
-
-The app draws small stick figures in code, with a slightly shaky pencil line. They stop moving when you turn off animations in system settings, and then hold a still pose. Each screen shows at most
-one big scene and one small one, and they never block a tap or hold up the content. The sections below say where they appear.
-The Debug tab, under Sketches, shows them all.
+The bottom bar has Feed, Radar, Subscriptions and, in debug builds, Debug. With the phone on its side the same items
+are on a rail at the left. The gear on the feed opens Settings. The
+story, subscriptions, subscription detail, editor and Debug screens have an information button that explains them.
 
 ## First run
 
-![First run](images/first-run.gif)
+One page: what the app is for, and a button to allow notifications. "Not now" skips it. If Android will no longer show
+its permission dialog, the page offers system settings. It appears once; "Show intro again" in Settings brings it back.
+Opening the app from a push or a shortcut goes straight there.
 
-The first launch shows three pages: watch the feed (a sentinel on a watch tower), subscribe (a figure pinning notes to a
-board) and get notified (a paper plane landing in a figure's hands). The last page asks for the notification permission.
-Once Android will no longer show its permission dialog, the page offers system settings instead. "Get started" works
-whether or not you allow notifications, and Skip ends the intro from the first two pages. The intro appears once; "Show
-intro again" in settings brings it back. Opening the app from a push skips it.
+## Feed
 
-## Feed, search and filter
-
-![Feed](images/feed.gif)
-
-- The feed lists story cards, newest first, and loads the next page as you scroll. The fake backend has 80 stories.
-- Pull down to refresh.
-- The row of section chips filters by section. Tap "All" to clear the filter.
-- Tap the search icon to open the search bar. Results update as you type, after a short pause. A slow earlier search never
-  replaces the results of a later one. Clearing the box brings back the full feed at once.
-- Search and section filters always ask the server. Only the plain feed is kept for offline use.
-- A guard with a lantern patrols the header. He startles and points at the list when new stories arrive or you pull to
-  refresh. He steps aside when the screen has its own large scene (first load, empty search, failed load). While the app
-  renews your session, a small shield deflecting an arrow appears.
-- A search with no results shows a detective with question marks. The first load shows a figure chasing a bug with a net.
-  A failed load shows a figure repairing a cable, with a retry button.
+- **The watch dial.** 24 hours round, midnight at the top. Each dot is a listed story from the last day, at the hour it
+  was published, in its section's colour. It shows the local time, a mark at the next alert with a countdown under the
+  dial, and a guard pacing the top half of the rim. A new story pings its dot and he lifts his lantern. Offline he stands still and
+  there is no sweep. When you scroll, the dial folds into a slim bar.
+- **The status line** says how current the list is. LIVE means the server answered less than two minutes ago, with
+  "Checked N s ago" beside it. A saved copy says SAVED and its time. A searched or filtered list says when it was
+  loaded and is never called live. A failed check says NOT UPDATED.
+- **New stories.** While the app is on screen it checks every 60 seconds. At the top of the list, new stories slide
+  in. Further down, the list stays put and a button says how many are new; tap it to go up.
+- **The list.** The newest story leads and the rest are compact rows, grouped under day headings you can fold.
+- Pull down to refresh, also on an empty or error screen. Section chips filter by section; the filter button adds dates, ransomware, TLP, confidence,
+  actors, products, sectors and more.
+- Search covers stories, actors and CVEs. Results update as you type, and an older search never replaces a newer one.
+  Search and filters ask the server. Only the plain feed is saved for offline use.
 
 ## Story
 
-![Story](images/story.gif)
+- The title, marking and takeaway come first, then the actions, then one labelled row each for actor, malware,
+  exploits, technique, sector and country. Below are the summary, how the attack works, the analyst observation, and the
+  tools, vendors and products named. Tap a name to see the stories about it. On that list, Watch starts a subscription
+  with its filters filled in. A CVE cannot be watched, because subscriptions have no CVE filter.
+- When the report names an actor, the story has its own Watch button.
+- A story from the last week counts how long ago it was published.
+- A story opened from a subscription or an alert says why it matched.
+- The bar at the bottom jumps between sections. "Open source" opens the article in a browser tab inside the app; only
+  https links with a real host open.
 
-Tap a card to open the story. The title and section animate from the card into the page. The page shows the summary, a
-TLP badge, and chips for actors, malware, tools, techniques, CVEs, vendors, products, sectors and countries when the story
-has them. "Open source" opens the original article in a browser tab inside the app. Only web addresses starting with
-https and with a real host open.
+**Share** sends the marking, the title and the source link. It asks first for AMBER and AMBER+STRICT, and is off for
+RED and for a marking the app cannot read.
 
-Stories marked TLP AMBER, AMBER+STRICT or RED, or with an unreadable marking, block screenshots and screen recording
-while open. CLEAR and GREEN stories can be captured. A protected story shows a small figure shushing a security camera
-and the words "Screen capture blocked".
+**Listen** reads CLEAR and GREEN reports aloud with a voice installed on the phone, with pause, stop and speed. It stops
+when you leave the screen. Other reports have no Listen button.
 
-## Subscriptions list
+A story marked AMBER, AMBER+STRICT, RED or unreadable blocks screenshots while it is open.
 
-There is no separate recording; the pause and delete recordings below show the list.
+## Radar
 
-Each row shows the name, a plain English schedule such as "Weekly, Mondays 09:00, Asia/Kolkata", and when it fires next,
-for example "in 3h 12m". The countdown updates each minute. A paused row shows that it is paused instead. Below the list
-a guard patrols; when every subscription is paused he dozes on a bench. With no subscriptions yet you see a figure pinning
-a note to a board.
+Pick 24 hours, 7 days or 30 days. The radar shows one dot for each of the most reported names, sized by its stories,
+and the number of stories in the window beside the number before it. A dot is named where there is room, and a row
+with nothing in the earlier window says "new".
+
+- **New or up** lists a name that had no story in the window before and has at least two now, or has at least three now,
+  at least double, and grew faster than the window as a whole. It says when nothing watches that name, and offers Watch.
+- It compares only when both windows were read completely (up to 200 stories each) and the earlier one holds at least 5.
+  Otherwise it says why.
+- **Most reported** ranks actors, malware, CVEs, techniques, sectors or countries.
+- Tap a name to see its stories.
+
+These are counts of published reports. They are not a risk score.
+
+## Subscriptions
+
+- A row shows the name, what it watches and its schedule. A scheduled row counts down to the next alert with a draining
+  bar. A realtime row has a trace that beats once for each check the server answered. A paused row says nobody is
+  watching, and the guard sleeps on one of them.
+- Filter by All, Active, Paused or Due soon, and sort by newest, next to fire or name.
+- **Pause and resume** with the switch. It moves at once. If the server says no, it goes back.
+- **Delete** by swiping a row to the left. Undo is offered for 5 seconds, or longer if your accessibility settings give
+  you more time to act.
+- When a next run time passes, the app asks the server for the new one.
 
 ## Create and edit a subscription
 
-![Editor](images/editor.gif)
-
-- Use the plus button to create one, or tap a subscription and choose edit.
-- Name, filters, cadence and timezone are on one form. Categories come from the server. For the other eight filters, type
-  to search; suggestions arrive after a short pause.
-- You need at least one filter and a name. Save stays unavailable otherwise.
-- Pick a cadence: realtime, hourly, daily, weekly, monthly or yearly. The fields below change to match: minute for hourly,
-  time for daily, plus weekday for weekly, plus day of month (1 to 28) for monthly, plus month for yearly. Switching cadence
-  keeps what still applies and fills a sensible default for what is new.
-- A summary card shows the schedule in words with an estimated next fire time. It is an estimate; the server decides.
-- Saving an edit sends only the fields you changed.
-- What you typed survives rotation and the system closing the app in the background.
-
-## Pause and resume
-
-![Pause](images/pause.gif)
-
-Use the switch on a row. On means the subscription is active. The switch moves at once. If you tap it many times, the app
-sends the latest state and the screen ends up matching the server. If the request fails, the switch shakes and goes back
-to what the server last confirmed. For a moment the row shows a guard dozing beside a padlock when you pause it, and
-waking and stretching when you resume.
-
-## Delete and undo
-
-![Delete and undo](images/delete-undo.gif)
-
-Swipe a row to the side. The row disappears and a message offers Undo for 5 seconds. Undo brings the row back. If you do
-nothing, or delete another row, or leave the screen, the delete is sent. If the delete fails, the row comes back.
-The message carries a small figure sweeping a card into a bin.
+- One form: name, filters, schedule and time zone. You need a name and at least one filter.
+- Schedules are realtime, hourly, daily, weekly, monthly or yearly; the fields change to match.
+- The form says when it would next fire and what the draft would have sent. Both are estimates; the server decides.
+- Saving an edit sends only what changed. What you typed survives rotation and the system closing the app, and leaving
+  with unsaved changes asks first.
+- While a save is running, Back waits for it. If the system closes the app during a create whose answer never arrived,
+  saving again can make a second copy.
+- If the server rejects a field, its message shows on the form.
 
 ## Subscription detail
 
-There is no recording of this screen yet.
-
-Tap a row to see the subscription and a preview of the stories it matches now. Both load at the same time.
-
-- If the subscription fails to load, you get an error with a retry button.
-- If the subscription loads but the matches fail, you see the subscription and an error inside the matches section with
-  its own retry. Retry reloads only the part that failed.
-- Tap a match to open the story. The matches show section names, not the raw codes.
-- If nothing matches yet, a figure waves an all clear.
+The subscription and the stories it matches now load together. If only the matches fail, the subscription stays and
+the matches section has its own retry. Matches look like the story rows of the feed, later pages load as you scroll,
+and "Active" is written beside the switch when it is on.
 
 ## Push alert
 
-![Push alert](images/push-alert.gif)
+A notification shows the text sent with the push, then up to five story titles a moment later. **Pause subscription**
+pauses it from the notification; a locked phone asks you to unlock first. A lock screen set to hide private content
+shows a generic line.
 
-A notification shows the title and text sent with the push, and the number of new stories when the push includes it. On
-a locked screen the content is replaced by a generic line. Tapping it opens the stories behind that notification,
-including when the app was not running. The alerts header shows a figure ringing a bell, the story count and the time
-window in your own timezone. One alert loads at most 200 stories, and the header says so if the window matched more.
+Tapping it opens the stories behind that alert, including when the app was closed. The screen shows the time range, how
+late it was sent, the reading time, a link to the subscription, and the stories grouped by category.
+
+## App lock
+
+Settings, Security. Off by default. It asks for your fingerprint, face or screen lock when the app starts and after the
+time you choose away from it, and blanks the app in Recents. It does not encrypt data, and alerts still arrive.
+
+## Settings
+
+Theme (dark by default), wallpaper colours, compact story cards, reduced motion, start screen, notification settings,
+app lock, the Quick Settings tile, privacy and permissions, licences.
+
+## Outside the app
+
+- **Quick Settings tile:** how many subscriptions are active; a tap opens them. Over the lock screen it shows no count.
+- **Widget, "Latest threats":** up to three of the newest stories marked CLEAR or GREEN, refreshed about once an hour.
+  With app lock on it shows no titles. It keeps the last titles after sign out, so remove it if others can see your
+  screen.
+- **Shortcuts:** long press the icon for Search threats, New subscription or Manage alerts.
 
 ## Offline
 
-![Offline](images/offline.gif)
+The feed shows the saved stories under a banner with the time they were fetched. A story you opened before also opens.
+Search, filters and the radar need a connection.
 
-With no connection, the feed shows the stories saved on the device under a banner: "Offline: showing stories from" and the
-time they were fetched. A story you opened before also opens offline. Search and filters need a connection and show an
-error with a retry. The banner carries a small figure under an umbrella while broken messages fall.
+## The guard and reduced motion
 
-## Launcher shortcuts
+The stick figures are drawn in code. Moving parts run at up to 30 frames a second and drop to once a second after a
+minute without a touch. With animations removed, reduced motion picked in Settings, or battery saver on, there is no
+sweep or walking and the numbers still update.
 
-Long press the ThreatWatch icon on the home screen for three shortcuts: Search threats (opens the feed with the search
-open), New subscription (opens the subscription editor) and Manage alerts (opens the subscriptions list, where each
-subscription's alerts live). On Android 13 and later the icon follows your wallpaper colours when themed icons are on.
+## Debug screen (debug builds)
 
-## Latest threats widget
-
-Add it from the home screen: long press, Widgets, ThreatWatch, Latest threats. It lists the three newest stories saved on
-the phone, with their category and age. Tap a row to open that story. It updates about once an hour when the phone has a
-connection, and shows "Open ThreatWatch once to load the latest threats." until the app has saved some. It shows story titles on the home
-screen, so remove it if others can see your screen.
-
-## Tablets and large windows
-
-From 840dp wide the feed is on the left and the story on the right. Until you pick a story the right side says "Pick a
-story". Back closes the story and leaves the list in place. On a phone nothing changes.
-
-## Debug screen
-
-![Debug](images/debug.gif)
-
-The tab exists in debug builds. It has four pages: Tools, Requests, Motion and Sketches.
-
-- Tools: fake backend latency and failures (401, 500, timeout, offline), expire the token, sign out and in, copy the FCM
-  token and device id, post the seeded push locally, turn screenshot protection off for demos, record a non-fatal and
-  force a crash. A gremlin snipping a cable appears while a failure mode is on.
-- Requests: the last 50 requests with status and time, secrets redacted, with "copy as cURL". "Share" sends status, time,
-  method, path and headers, without bodies or query strings.
-- Motion: the animated parts of the design system.
-- Sketches: every character, with a roughness slider and a switch for the line wobble.
-
-## Theme
-
-![Theme](images/theme.gif)
-
-Settings (the gear on the feed) lets you pick System, Dark or Light. Dark is the default. The app uses its own colours and
-ignores the wallpaper palette. Headlines use a serif face and data uses a monospace face. TLP colours follow the TLP protocol. If you turn off animations in the
-system settings, motion in the app reduces to simple fades and the sketch characters hold still.
+- **Tools:** latency and failures (401, 500, timeout, offline), ready made scenarios, expire the token, sign out and
+  in, publish a new story now (fake build),
+  push token and device id, fire or compose a push, copy diagnostics, test crash reporting, and switch off
+  screenshot blocking for demos.
+- **Requests:** the last 50 requests, secrets redacted, with copy as cURL. Share leaves out bodies and query strings.
+- **Motion:** the watch dial, radar sweep, bars, countdown, check pulse and guard on sample data, with smaller motion
+  parts below. **Sketches:** the drawn scenes.
