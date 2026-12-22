@@ -99,6 +99,7 @@ dependencies {
     implementation(projects.feature.story)
     implementation(projects.feature.subscriptions)
     implementation(projects.feature.alerts)
+    implementation(projects.feature.insights)
     implementation(projects.feature.debug)
     // The fake backend exists only in the fake flavor; `:app:dependencies` for liveDebug must not list it.
     "fakeImplementation"(projects.core.networkFake)

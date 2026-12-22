@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +85,8 @@ import io.github.darkpandawarrior.threatwatch.feature.alerts.alertsGraph
 import io.github.darkpandawarrior.threatwatch.feature.debug.DebugDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
+import io.github.darkpandawarrior.threatwatch.feature.insights.RadarDestination
+import io.github.darkpandawarrior.threatwatch.feature.insights.RadarRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionEditorRoute
@@ -103,6 +106,7 @@ private data class TopLevel(
 private val topLevelDestinations: List<TopLevel> =
     buildList {
         add(TopLevel(FeedRoute, FeedRoute::class, R.string.nav_feed, Icons.Filled.Home))
+        add(TopLevel(RadarRoute, RadarRoute::class, R.string.nav_radar, Icons.Filled.Search))
         add(TopLevel(SubscriptionsRoute, SubscriptionsRoute::class, R.string.nav_subscriptions, Icons.Filled.Notifications))
         if (BuildConfig.DEBUG) add(TopLevel(DebugRoute, DebugRoute::class, R.string.nav_debug, Icons.Filled.Settings))
     }
@@ -264,6 +268,14 @@ fun AppRoot(
                             )
                         }
                         filteredFeedGraph(navController)
+                        composable<RadarRoute> {
+                            RadarDestination(
+                                onOpenValue = navController::openFiltered,
+                                onWatch = navController::openWatch,
+                                onOpenSubscription = navController::openSubscription,
+                                onOpenSubscriptions = { navController.navigateTopLevel(SubscriptionsRoute) },
+                            )
+                        }
                         subscriptionsGraph(
                             navController = navController,
                             sharedTransition = sharedTransition,

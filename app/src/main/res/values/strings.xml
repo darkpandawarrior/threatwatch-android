@@ -4,6 +4,7 @@
     <!-- Must equal ThreatWatchChannels.ALERTS in :core:data; PushPolicyTest checks it. -->
     <string name="channel_alerts_id" translatable="false">alerts</string>
     <string name="nav_feed">Feed</string>
+    <string name="nav_radar">Radar</string>
     <string name="nav_subscriptions">Subscriptions</string>
     <string name="nav_debug">Debug</string>
     <string name="session_refreshing">Refreshing your session</string>
