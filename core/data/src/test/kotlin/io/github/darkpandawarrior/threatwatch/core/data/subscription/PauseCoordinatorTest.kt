@@ -132,6 +132,18 @@ class PauseCoordinatorTest {
         }
 
     @Test
+    fun `a new failure is untold even when a screen marked the one before during the request`() =
+        runTest {
+            val c = coordinator(FakeServer(initial = mapOf("a" to false), failIds = setOf("a")))
+            c.setPaused("a", true)
+            // A screen still acting on the last failure, after the next tap has gone out.
+            c.markFailureReported("a")
+            advanceUntilIdle()
+            assertEquals(DataError.Network.Timeout, c.states.value["a"]?.lastError)
+            assertEquals(false, c.states.value["a"]?.reported)
+        }
+
+    @Test
     fun `a failure after the user tapped back is not an error to show`() =
         runTest {
             val server = FakeServer(initial = mapOf("a" to false), failIds = setOf("a"))
