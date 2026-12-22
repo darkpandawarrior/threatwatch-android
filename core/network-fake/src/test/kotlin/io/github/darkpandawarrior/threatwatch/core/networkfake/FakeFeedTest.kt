@@ -144,6 +144,34 @@ class FakeFeedTest {
     }
 
     @Test
+    fun `the filter set the app sends narrows count and pages together`() {
+        val stories = h.store.stories
+        val from = h.clock.now.minusSeconds(14L * 24 * 3600)
+        val expected =
+            stories.filter {
+                it.isRansomware && it.tlp in setOf("Clear", "Amber") && it.confidence in setOf("High", "Medium") && !it.publishedAt.isBefore(from)
+            }
+        assertTrue(expected.size in 1 until total, "fixture should narrow, not empty: ${expected.size}")
+        val r =
+            h.call(
+                "GET",
+                "cyber-news",
+                listOf(
+                    "is_ransomware" to "true",
+                    "tlp" to "Clear",
+                    "tlp" to "Amber",
+                    "tlp" to "Amber+Strict",
+                    "confidence" to "High",
+                    "confidence" to "Medium",
+                    "published_from" to from.toString(),
+                    "limit" to "50",
+                ),
+            )
+        assertEquals(expected.size, r.str("count")!!.toInt())
+        assertEquals(expected.map { it.key }.take(50), r.items.map { it.s("activity_key") })
+    }
+
+    @Test
     fun `q searches title, at a glance and summary, case-insensitively`() {
         val story = h.store.stories.first { it.sectionKey == "notable_vulnerabilities" }
         val byTitle = h.get("cyber-news", "q" to story.title.substring(0, 25).uppercase(), "limit" to "50")
