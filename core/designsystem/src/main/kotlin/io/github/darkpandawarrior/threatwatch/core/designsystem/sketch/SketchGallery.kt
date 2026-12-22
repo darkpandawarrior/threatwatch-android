@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpOffset
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.rememberHeartbeat
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 
@@ -42,8 +45,7 @@ private class GalleryEntry(
 private val entries =
     listOf(
         GalleryEntry("SentinelPatrol") { SentinelPatrol(it) },
-        GalleryEntry("SentinelPatrol (compact strip)") { SentinelPatrol(it, compact = true) },
-        GalleryEntry("SentinelPatrol (reacts)") { ReactingPatrol(it) },
+        GalleryEntry("SentinelHero (feed masthead, reacts)") { ReactingHero(it) },
         GalleryEntry("DetectiveSearch") { DetectiveSearch(it) },
         GalleryEntry("GuardAsleep") { GuardAsleep(it) },
         GalleryEntry("GuardAsleep (mini)", mini = true) { GuardAsleep(it, compact = true) },
@@ -69,13 +71,16 @@ private val entries =
     )
 
 @Composable
-private fun ReactingPatrol(modifier: Modifier) {
+private fun ReactingHero(modifier: Modifier) {
     var key by remember { mutableIntStateOf(0) }
+    val beat = rememberHeartbeat()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SentinelPatrol(Modifier, reactKey = key)
+        SentinelHero(beat, DpOffset(28.dp, 28.dp), Modifier.fillMaxWidth().height(HERO_PREVIEW_HEIGHT), key)
         OutlinedButton(onClick = { key++ }) { Text(stringResource(R.string.sketch_gallery_react)) }
     }
 }
+
+private val HERO_PREVIEW_HEIGHT = 200.dp
 
 /**
  * Every sketch scene on one scrollable page, with a boil switch and a roughness slider. Meant for the

@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,31 +28,38 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 
-/** A dot with a ring that pulses outward: "this is live". Decorative (hidden from TalkBack); static under reduced motion. */
+/**
+ * One shared heartbeat: a 0..1 phase that restarts every 1.4 s. The LIVE dot and the hero's pencil ping both read the
+ * same value, so the two pulse as one. Always 0 under reduced motion. Read it in a draw block, never in composition.
+ */
+@Composable
+fun rememberHeartbeat(): State<Float> {
+    if (LocalReducedMotion.current) return remember { mutableFloatStateOf(0f) }
+    val t = rememberInfiniteTransition(label = "heartbeat")
+    return t.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(PULSE_MS, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "heartbeatPhase",
+    )
+}
+
+/**
+ * A dot with a ring that pulses outward: "this is live". Decorative (hidden from TalkBack); static under reduced motion.
+ * Pass a shared [beat] (see [rememberHeartbeat]) to pulse in step with something else; by default it keeps its own.
+ */
 @Composable
 fun PulseDot(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
     size: Dp = 8.dp,
+    beat: State<Float> = rememberHeartbeat(),
 ) {
-    val reduced = LocalReducedMotion.current
-    val ring =
-        if (reduced) {
-            0f
-        } else {
-            val t = rememberInfiniteTransition(label = "pulse")
-            val v by t.animateFloat(
-                0f,
-                1f,
-                infiniteRepeatable(tween(PULSE_MS, easing = FastOutSlowInEasing), RepeatMode.Restart),
-                label = "pulseRing",
-            )
-            v
-        }
     Box(
         modifier
             .size(size * 3)
             .drawBehind {
+                val ring = beat.value
                 if (ring > 0f) {
                     drawCircle(color.copy(alpha = (1f - ring) * 0.45f), radius = this.size.minDimension / 2f * (0.35f + 0.65f * ring))
                 }

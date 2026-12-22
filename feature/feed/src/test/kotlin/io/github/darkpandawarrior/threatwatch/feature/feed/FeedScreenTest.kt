@@ -77,14 +77,14 @@ class FeedScreenTest {
     )
 
     @Test
-    fun contentShowsAtLeastThreeCardsTheHeroAndTheMiniStripWithinTheBudget() {
+    fun contentShowsAtLeastThreeCardsAndTheHeroStageAsTheOneFullScene() {
         val host = rule.setScreen { Screen(pagingItemsOf(stories)) }
         rule.waitForIdle()
         rule.onNodeWithText("Threat feed").assertIsDisplayed()
         val cards = rule.onAllNodesWithText("Hits healthcare organisations in India using Qilin.").fetchSemanticsNodes().size
         assertTrue(cards >= 3, "393x852dp shows $cards cards, the target is 3")
-        assertEquals(0, rule.sketchCount("sketch:full"), "content has no full scene")
-        assertEquals(1, rule.sketchCount("sketch:mini"), "the patrol strip is the one mini")
+        assertEquals(1, rule.sketchCount("sketch:full"), "the hero stage is the one full scene")
+        assertEquals(0, rule.sketchCount("sketch:mini"), "the mini slot is free")
         rule.assertSketchBudget()
         rule.captureVariants(host, "feed_content")
     }
@@ -158,7 +158,7 @@ class FeedScreenTest {
     }
 
     @Test
-    fun aSavedCopyShowsTheOfflineBannerWithTheUmbrellaMiniAndNoPatrolStrip() {
+    fun aSavedCopyShowsTheOfflineBannerWithTheUmbrellaMiniAndTheHeroStage() {
         val host =
             rule.setScreen {
                 Screen(
@@ -167,7 +167,8 @@ class FeedScreenTest {
                 )
             }
         rule.waitForIdle()
-        assertEquals(1, rule.sketchCount("sketch:mini"), "the umbrella replaces the patrol strip")
+        assertEquals(1, rule.sketchCount("sketch:mini"), "the umbrella is the one mini")
+        assertEquals(1, rule.sketchCount("sketch:full"), "the hero stage is still the one full scene")
         rule.assertSketchBudget()
         rule.captureVariants(host, "feed_offline")
     }

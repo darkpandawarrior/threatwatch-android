@@ -1,12 +1,23 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.State
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.CountUpCounter
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.rememberHeartbeat
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.PencilUnderline
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ProvideBoil
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelHero
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,9 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.BugHunt
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.DetectiveSearch
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalSessionRefreshing
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalFullSceneBusy
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SentinelPatrol
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -86,12 +95,10 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIt
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.AnimatedCounter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressiveLoadingIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.ExpressivePullToRefreshIndicator
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.MorphingFab
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.PulseDot
-import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.RadarPing
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenState
@@ -160,9 +167,6 @@ fun FeedScreen(
     scopes: SharedScopes? = null,
     onOpenSettings: (() -> Unit)? = null,
 ) {
-    val density = LocalDensity.current
-    val heroMaxPx = with(density) { HERO_HEIGHT.toPx() + WindowInsets.statusBars.getTop(density) }
-    val hero = rememberHeroCollapse(heroMaxPx)
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -171,10 +175,19 @@ fun FeedScreen(
     LaunchedEffect(textState) { snapshotFlow { textState.text.toString() }.collect(onQueryChange) }
     val searchBarState = rememberSearchBarState()
     val queryText = textState.text.toString()
+    val searchExpanded = searchBarState.currentValue == SearchBarValue.Expanded
+
+    // The hero is the screen's one full scene while there are stories to show. When the list brings its own (the first
+    // load's bug hunt, the empty search's detective, a failure's wire fixer), the stage steps aside and the masthead shrinks.
+    val stage = items.itemCount > 0 && !searchExpanded && !LocalFullSceneBusy.current
+    val density = LocalDensity.current
+    val heroTargetPx = with(density) { heroHeight(stage, density.fontScale).toPx() + WindowInsets.statusBars.getTop(density) }
+    val hero = rememberHeroCollapse(heroTargetPx)
+    val heroShownPx = animateFloatAsState(heroTargetPx, tween(HERO_RESIZE_MS), label = "heroHeight")
 
     val showTop by remember { derivedStateOf { listState.firstVisibleItemIndex > SHOW_TOP_AFTER } }
 
-    // The patrol guard looks up when the story count rises while the screen is on top.
+    // The guard reacts when the story count rises while the screen is on top, and when the user pulls to refresh.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var reactKey by remember { mutableIntStateOf(0) }
     var lastTotal by remember { mutableStateOf<Int?>(null) }
@@ -183,11 +196,10 @@ fun FeedScreen(
         lastTotal = total
     }
     val ransomwareLabel = remember(sections) { (sections as? SectionsState.Loaded)?.sections?.firstOrNull { it.key == RANSOMWARE_SECTION }?.label }
-    val searchExpanded = searchBarState.currentValue == SearchBarValue.Expanded
 
     Box(modifier.fillMaxSize().nestedScroll(hero.connection)) {
         Column(Modifier.fillMaxSize()) {
-            FeedHero(hero, total, reactKey, showStrip = offlineSince == null && !LocalSessionRefreshing.current, onOpenSettings = onOpenSettings)
+            FeedHero(hero, heroShownPx, total, reactKey, stage, onOpenSettings)
             val inputField =
                 @Composable {
                     SearchBarDefaults.InputField(
@@ -224,7 +236,7 @@ fun FeedScreen(
                 StoryList(items, queryText, offlineSince, rememberLazyListState(), { textState.clearText() }, onOpenStory, null, ransomwareLabel, true, Modifier)
             }
             SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
-            FeedBody(items, queryText, offlineSince, listState, hero, { textState.clearText() }, onOpenStory, scopes, ransomwareLabel, !searchExpanded, onRetrySections, Modifier.weight(1f))
+            FeedBody(items, queryText, offlineSince, listState, { textState.clearText() }, onOpenStory, scopes, ransomwareLabel, !searchExpanded, onRetrySections, { reactKey++ }, Modifier.weight(1f))
         }
         MorphingFab(
             visible = showTop,
@@ -239,37 +251,45 @@ fun FeedScreen(
     }
 }
 
-/** The masthead: radar rings behind, a live pulse, the title and a rolling story count. Collapses on scroll. */
+/**
+ * The masthead: the guard's stage behind, a live dot that pings in step with it, the title with a pencil rule drawn on
+ * under it, and a story count that counts up the first time. Collapses on scroll. [shownPx] is the animated open height
+ * (it glides when the stage comes or goes); [hero] holds the scroll offset on top of it.
+ */
 @Composable
 private fun FeedHero(
     hero: HeroCollapse,
+    shownPx: State<Float>,
     total: Int?,
     reactKey: Int,
-    showStrip: Boolean,
+    stage: Boolean,
     onOpenSettings: (() -> Unit)?,
 ) {
     val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+    val beat = rememberHeartbeat()
     Box(
         Modifier
             .fillMaxWidth()
             .clipToBounds()
             .layout { measurable, constraints ->
-                val full = measurable.measure(constraints.copy(minHeight = hero.maxPx.roundToInt(), maxHeight = hero.maxPx.roundToInt()))
-                val height = (hero.maxPx + hero.offsetPx).roundToInt().coerceAtLeast(0)
+                val open = shownPx.value.roundToInt()
+                val full = measurable.measure(constraints.copy(minHeight = open, maxHeight = open))
+                val height = (open + hero.offsetPx).roundToInt().coerceAtLeast(0)
                 layout(full.width, height) {
                     // Parallax: the content moves at half the speed of the scroll, so it seems to recede.
                     full.placeRelative(0, ((height - full.height) * 0.5f).roundToInt())
                 }
             }.graphicsLayer { alpha = 1f - hero.fraction * 1.3f },
     ) {
-        // Rings sit on the trailing edge, faint, and are clipped by the hero: never under the title or the counter.
-        RadarPing(Modifier.align(Alignment.CenterEnd).size(HERO_HEIGHT).offset(x = RADAR_OFFSET), color = MaterialTheme.colorScheme.primary, maxAlpha = RADAR_ALPHA)
+        if (stage) {
+            // The LIVE dot sits 16dp in plus its own 12dp radius, and half of a 48dp row below the status bar.
+            SentinelHero(beat, DpOffset(DesignTokens.Spacing.screen + LIVE_DOT_RADIUS, statusTop + LIVE_ROW_HALF), Modifier.matchParentSize(), reactKey)
+        }
         Column(
             Modifier.fillMaxSize().padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs, top = statusTop),
-            verticalArrangement = Arrangement.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PulseDot()
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(LIVE_ROW_HALF * 2)) {
+                PulseDot(beat = beat)
                 Text(
                     stringResource(R.string.feed_live),
                     style = MaterialTheme.typography.labelSmall,
@@ -292,28 +312,33 @@ private fun FeedHero(
                         ),
                 )
             }
-            Text(
-                stringResource(R.string.feed_title),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() },
-            )
+            Column(Modifier.width(IntrinsicSize.Max)) {
+                Text(
+                    stringResource(R.string.feed_title),
+                    style = MaterialTheme.typography.headlineLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
+                PencilUnderline(key = "feed_title")
+            }
             if (total != null) {
                 val description = stringResource(R.string.feed_stories_description, total)
+                var counted by rememberSaveable { mutableStateOf(false) }
                 Row(
                     verticalAlignment = Alignment.Bottom,
                     modifier = Modifier.clearAndSetSemantics { contentDescription = description },
                 ) {
-                    AnimatedCounter(total, style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.primary))
+                    CountUpCounter(
+                        total,
+                        firstShown = counted,
+                        onCountedUp = { counted = true },
+                        style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.primary),
+                    )
                     Text(
                         " " + pluralStringResource(R.plurals.feed_stories_suffix, total),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            // The one mini slot, lowest priority: the offline umbrella and the refreshing shield replace it.
-            if (showStrip) {
-                SentinelPatrol(Modifier.padding(top = DesignTokens.Spacing.xs, end = DesignTokens.Spacing.screen), compact = true, reactKey = reactKey, description = null)
             }
         }
     }
@@ -345,13 +370,13 @@ private fun FeedBody(
     query: String,
     offlineSince: Instant?,
     listState: LazyListState,
-    hero: HeroCollapse,
     onClearSearch: () -> Unit,
     onOpenStory: (StoryCardModel) -> Unit,
     scopes: SharedScopes?,
     ransomwareLabel: String?,
     showScenes: Boolean,
     onRetrySections: () -> Unit,
+    onPulled: () -> Unit,
     modifier: Modifier,
 ) {
     val pullState = rememberPullToRefreshState()
@@ -370,6 +395,7 @@ private fun FeedBody(
         isRefreshing = pulling,
         onRefresh = {
             pulling = true
+            onPulled()
             items.refresh()
             onRetrySections()
         },
@@ -436,6 +462,7 @@ private fun StoryList(
             }
         },
     ) {
+        ProvideBoil {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
             state = listState,
@@ -463,6 +490,7 @@ private fun StoryList(
                 is LoadState.Error -> item(key = "append-error") { AppendError(append.error.toDataError().userMessage(), items::retry) }
                 else -> Unit
             }
+        }
         }
     }
 }
@@ -505,9 +533,18 @@ private fun AppendError(
     }
 }
 
-private val HERO_HEIGHT = 180.dp
-private val RADAR_OFFSET = 44.dp
-private const val RADAR_ALPHA = 0.15f
+private val HERO_STAGE_HEIGHT = 232.dp
+private val HERO_PLAIN_HEIGHT = 128.dp
+private val HERO_LARGE_TEXT_EXTRA = 70.dp
+private val LIVE_DOT_RADIUS = 12.dp
+private val LIVE_ROW_HALF = 24.dp
+private const val HERO_RESIZE_MS = 350
+
+/** The open height of the masthead: the stage's, or just the text's; both grow with the user's font size. */
+private fun heroHeight(
+    stage: Boolean,
+    fontScale: Float,
+): Dp = (if (stage) HERO_STAGE_HEIGHT else HERO_PLAIN_HEIGHT) + HERO_LARGE_TEXT_EXTRA * (fontScale - 1f).coerceAtLeast(0f)
 private val SCENE_MAX_WIDTH = 360.dp
 private const val SHOW_TOP_AFTER = 4
 private const val SKELETON_COUNT = 4

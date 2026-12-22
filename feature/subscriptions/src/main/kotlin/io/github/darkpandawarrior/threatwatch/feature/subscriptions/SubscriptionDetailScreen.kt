@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.PencilUnderline
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -265,12 +267,15 @@ private fun SubscriptionHeader(
 
 @Composable
 private fun MatchesTitle(count: Int) {
-    Row(Modifier.padding(top = DesignTokens.Spacing.m), verticalAlignment = Alignment.Bottom) {
-        Text(stringResource(R.string.subs_matches_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        if (count > 0) {
-            Spacer(Modifier.width(DesignTokens.Spacing.s))
-            AnimatedCounter(count, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.primary))
+    Column(Modifier.padding(top = DesignTokens.Spacing.m).width(IntrinsicSize.Max)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(stringResource(R.string.subs_matches_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            if (count > 0) {
+                Spacer(Modifier.width(DesignTokens.Spacing.s))
+                AnimatedCounter(count, style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.primary))
+            }
         }
+        PencilUnderline(key = "subs_matches")
     }
 }
 

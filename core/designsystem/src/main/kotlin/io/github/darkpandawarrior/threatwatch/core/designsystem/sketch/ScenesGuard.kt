@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +17,6 @@ import kotlin.math.sin
 
 private const val PATROL_LOOP = 12000L
 private const val GROUND = 130f
-private const val REACT_MS = 1500L
 
 private val patrolPose =
     poseTrack(PATROL_LOOP) {
@@ -47,90 +45,14 @@ private val patrolFace =
         at(12000, -1f, Ease.Hold)
     }
 
-private const val TINY_LOOP = 6400L
-private val tinyPose =
-    poseTrack(TINY_LOOP) {
-        clip(0, 2800, Poses.Walk)
-        at(3000, Poses.LookLeft)
-        at(3200, Poses.LookLeft)
-        clip(3400, 3000, Poses.Walk)
-    }
-private val tinyX =
-    floatTrack(TINY_LOOP) {
-        at(0, 24f)
-        at(2800, 176f, Ease.Linear)
-        at(3400, 176f, Ease.Linear)
-        at(6400, 24f, Ease.Linear)
-    }
-private val tinyFace =
-    floatTrack(TINY_LOOP) {
-        at(0, 1f)
-        at(3100, -1f, Ease.Hold)
-        at(6400, -1f, Ease.Hold)
-    }
-
-private val REACT_LOOK = pose(lean = -3f, head = -18f, frontArm = 138f, frontForearm = 8f, backArm = 6f)
-
-/** Look-up-and-point when new stories arrive: held for [REACT_MS], then the patrol carries on. */
-private val reactPose =
-    poseTrack(REACT_MS) {
-        at(0, Poses.Idle)
-        at(260, REACT_LOOK)
-        at(REACT_MS - 300, REACT_LOOK)
-        at(REACT_MS, Poses.Idle)
-    }
-
-/** Bookkeeping for one patrol's reaction: the key last seen and the scene time it changed. Draw-phase only. */
-private class Reaction {
-    var seen = 0
-    var startMs = -REACT_MS - 1
-    var holdX = 0f
-    var holdRight = true
-}
-
-/**
- * X * strip for the feed header. Bump [reactKey] and the guard stops, looks up and points for about a second and a half.
- */
+/** The guard on his rounds past a padlocked gate: the subscriptions list's ambient scene. */
 @Composable
 fun SentinelPatrol(
     modifier: Modifier = Modifier,
     playing: Boolean = true,
-    compact: Boolean = false,
-    reactKey: Int = 0,
     description: String? = stringResource(R.string.sketch_patrol),
 ) {
     val guard = remember { Actor() }
-    val reaction = remember { Reaction().also { it.seen = reactKey } }
-    val key = rememberUpdatedState(reactKey)
-    // Returns the 0..1 progress of a running reaction, or -1 when the guard is on patrol.
-    fun SceneFrame.reacting(
-        x: Float,
-        right: Boolean,
-    ): Float {
-        if (reduced) return -1f
-        if (key.value != reaction.seen) {
-            reaction.seen = key.value
-            reaction.startMs = timeMs
-            reaction.holdX = x
-            reaction.holdRight = right
-        }
-        val since = timeMs - reaction.startMs
-        return if (since in 0L..REACT_MS) since.toFloat() / REACT_MS else -1f
-    }
-    if (compact) {
-        SketchStage(modifier.fillMaxWidth().height(40.dp), 200f, 48f, description, playing, staticAtMs = 800L, strokeScale = 1.1f, kind = SketchKind.Mini) { f ->
-            drawGround(f.pen, 46f, 4f, 196f)
-            val x = tinyX.sample(f.timeMs)
-            val right = tinyFace.sample(f.timeMs) > 0f
-            val r = f.reacting(x, right)
-            if (r >= 0f) {
-                drawReacting(f, guard, r, reaction, 46f, 40f, 0.5f)
-            } else {
-                drawActor(f, guard, tinyPose, x, 46f, 40f, right, Expression.Neutral, Hat.Cap)
-            }
-        }
-        return
-    }
     SketchStage(modifier.fillMaxWidth().height(106.dp), 360f, 106f, description, playing, staticAtMs = 3700L, designTop = 36f) { f ->
         val t = f.timeMs % PATROL_LOOP
         val p = f.palette
@@ -144,33 +66,8 @@ fun SentinelPatrol(
         if (tick > 0f) roughPathOn(f.pen, Shapes.Tick, tick, Offset(208f, 66f), 0.45f, p.success, f.pen.strokeWidth * 1.8f)
         val x = patrolX.sample(f.timeMs)
         val right = patrolFace.sample(f.timeMs) > 0f
-        val r = f.reacting(x, right)
-        if (r >= 0f) {
-            drawReacting(f, guard, r, reaction, GROUND, 78f, 1f)
-        } else {
-            drawActor(f, guard, patrolPose, x, GROUND, 78f, right, if (t in 3000L..4500L) Expression.Alert else Expression.Neutral, Hat.Cap)
-        }
+        drawActor(f, guard, patrolPose, x, GROUND, 78f, right, if (t in 3000L..4500L) Expression.Alert else Expression.Neutral, Hat.Cap)
     }
-}
-
-/** The look-up pose on the spot where the guard stopped, with a "!" popping over its head. */
-private fun DrawScope.drawReacting(
-    f: SceneFrame,
-    guard: Actor,
-    progress: Float,
-    reaction: Reaction,
-    groundY: Float,
-    h: Float,
-    unit: Float,
-) {
-    val since = (progress * REACT_MS).toLong()
-    // Sample the reaction track on its own clock but spring on the scene clock, so the pose blends in and out.
-    reactPose.sampleInto(since, guard.anim.target)
-    guard.anim.update(f.timeMs, f.reduced)
-    drawStickFigure(f.pen, guard.anim.current, guard.joints, reaction.holdX, groundY, h, reaction.holdRight, Expression.Alert, Hat.Cap, f.blink(), f.pen.color)
-    val j = guard.joints
-    val pop = bump(since, 120L, REACT_MS - 200L)
-    if (pop > 0f) drawExclaim(f.pen, j.headX, j.headY - 22f * unit, 18f * unit * pop.coerceAtMost(1f), f.palette.warning)
 }
 
 // ---- DetectiveSearch ----

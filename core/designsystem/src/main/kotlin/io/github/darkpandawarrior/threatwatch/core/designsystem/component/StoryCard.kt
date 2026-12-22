@@ -1,17 +1,20 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.LocalBoil
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.RoughPen
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.roughLine
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
@@ -73,7 +76,7 @@ fun StoryCard(
         interactionSource = interaction,
     ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(ACCENT_BAR_WIDTH).fillMaxHeight().background(sectionAccent(sectionLabel)))
+            AccentBar(sectionAccent(sectionLabel), Modifier.width(ACCENT_BAR_WIDTH).fillMaxHeight())
             Column(
                 Modifier.padding(horizontal = DesignTokens.Spacing.l, vertical = DesignTokens.Spacing.m),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
@@ -119,7 +122,33 @@ fun StoryCard(
     }
 }
 
-private val ACCENT_BAR_WIDTH = 4.dp
+private val ACCENT_BAR_WIDTH = 8.dp
+private val ACCENT_STROKE = 3.4.dp
+private val ACCENT_INSET = 10.dp
+
+/**
+ * The section's colour as a pencil stroke down the card's left edge. It boils gently (one shared tick from
+ * `ProvideBoil`, so a whole list costs one timer) and is still under reduced motion or when nothing provides a boil.
+ */
+@Composable
+private fun AccentBar(
+    color: Color,
+    modifier: Modifier,
+) {
+    val boil = LocalBoil.current
+    val pen = remember { RoughPen() }
+    Canvas(modifier.clearAndSetSemantics { }) {
+        val inset = ACCENT_INSET.toPx()
+        if (size.height <= 2f * inset) return@Canvas
+        pen.color = color
+        pen.roughness = ACCENT_ROUGHNESS
+        pen.strokeWidth = ACCENT_STROKE.toPx()
+        pen.variant = boil?.value ?: 0
+        roughLine(pen, Offset(size.width / 2f, inset), Offset(size.width / 2f, size.height - inset), color, pen.strokeWidth)
+    }
+}
+
+private const val ACCENT_ROUGHNESS = 0.45f
 private val CARD_TITLE_SIZE = 18.sp
 private val CARD_TITLE_LINE = 24.sp
 

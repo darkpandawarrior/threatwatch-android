@@ -102,5 +102,5 @@ fun Modifier.staggeredEnter(index: Int): Modifier {
 
 private const val SHIMMER_MS = 1200
 private const val MAX_STAGGERED = 8
-private const val STAGGER_STEP_MS = 45L
-private const val RISE_DP = 24
+private const val STAGGER_STEP_MS = 70L
+private const val RISE_DP = 32

@@ -73,6 +73,12 @@ class SceneFrame internal constructor() {
     var reduced: Boolean = false
         internal set
 
+    /** The visible design space in design units: the stage's own size for a [FILL_DP] stage, else the declared design size. */
+    var width: Float = 0f
+        internal set
+    var height: Float = 0f
+        internal set
+
     fun blink(offsetMs: Long = 0L): Boolean = !reduced && blinkClosed(timeMs, offsetMs)
 }
 
@@ -107,7 +113,13 @@ enum class SketchKind(
 ) {
     Full("sketch:full"),
     Mini("sketch:mini"),
+
+    /** A pencil flourish (an underline) that is not a scene: it sits outside the one-full-one-mini budget. */
+    Ornament("sketch:ornament"),
 }
+
+/** Pass as `designWidth` and `designHeight` to draw in dp units over the whole stage, with no letterboxing. */
+const val FILL_DP = -1f
 
 /** Pen width in design units for a stage drawn at scale [s], clamped so a tiny first measure never draws black blobs. */
 internal fun penWidthUnits(
@@ -156,9 +168,12 @@ fun SketchStage(
     Canvas(modifier.clipToBounds().testTag(kind.tag).then(a11y)) {
         // A stage measured at zero size (first frame of an expanding or transitioning parent) has nothing to draw.
         if (size.minDimension <= 0f) return@Canvas
-        val s = min(size.width / designWidth, size.height / designHeight)
-        val ox = (size.width - designWidth * s) / 2f
-        val oy = (size.height - designHeight * s) / 2f
+        val fill = designWidth == FILL_DP
+        val s = if (fill) density else min(size.width / designWidth, size.height / designHeight)
+        val ox = if (fill) 0f else (size.width - designWidth * s) / 2f
+        val oy = if (fill) 0f else (size.height - designHeight * s) / 2f
+        frame.width = if (fill) size.width / s else designWidth
+        frame.height = if (fill) size.height / s else designHeight
         pen.color = palette.ink
         pen.roughness = style.roughness
         pen.strokeWidth = penWidthUnits(style.strokeDp, strokeScale, density, s)

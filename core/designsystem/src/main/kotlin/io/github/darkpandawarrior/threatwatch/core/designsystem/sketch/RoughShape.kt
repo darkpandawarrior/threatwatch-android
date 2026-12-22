@@ -62,4 +62,7 @@ internal object Shapes {
     val DishBowl = RoughShape(floatArrayOf(-28f, -14f, -20f, 6f, 0f, 16f, 20f, 6f, 28f, -14f), ShapeKind.Curve)
     val Question = RoughShape(floatArrayOf(-6f, -10f, -6f, -16f, 0f, -20f, 6f, -16f, 5f, -8f, 0f, -4f, 0f, 2f), ShapeKind.Curve)
     val Note = RoughShape(floatArrayOf(-12f, -12f, 12f, -12f, 12f, 12f, -12f, 12f))
+
+    /** A hand-ruled underline, 300 wide, sagging a hair in the middle. */
+    val Underline = RoughShape(floatArrayOf(0f, 0f, 60f, -1f, 150f, 1.2f, 240f, -0.8f, 300f, 0.4f), ShapeKind.Polyline)
 }
