@@ -22,7 +22,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestThem
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.security.DefaultSecurityPolicy
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
-import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionMatches
 import io.github.darkpandawarrior.threatwatch.core.testing.story
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +44,7 @@ class StoryEntryPointsTest {
     @get:Rule val rule = createComposeRule()
 
     private val news = FakeNewsRepository()
-    private val matches = FakeSubscriptionMatches()
+    private val matches = StorySubscriptions()
 
     private val feed = arrayOf("activityKey" to "k1", "title" to "Title k1", "section" to "Ransomware")
     private val match = arrayOf("activityKey" to "k1", "subscriptionId" to "sub-7", "title" to "Title k1", "section" to "Ransomware")

@@ -6,7 +6,6 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.security.DefaultSecurityPolicy
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
-import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionMatches
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.story as fixtureStory
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -21,7 +20,7 @@ class StoryDetailSecureWindowTest {
     private val repo = FakeNewsRepository()
     private val policy = DefaultSecurityPolicy()
 
-    private fun viewModel() = StoryDetailViewModel(repo, FakeSubscriptionMatches(), policy, SavedStateHandle(mapOf("activityKey" to "k1")))
+    private fun viewModel() = StoryDetailViewModel(repo, StorySubscriptions(), policy, SavedStateHandle(mapOf("activityKey" to "k1")))
 
     @Test
     fun `restricted markings are secure and shareable ones are not`() {
@@ -39,7 +38,7 @@ class StoryDetailSecureWindowTest {
         val local = FakeNewsRepository().apply { storyResults.add(Outcome.Success(fixtureStory("k1").copy(tlp = tlp))) }
         var value = true
         runTest {
-            val vm = StoryDetailViewModel(local, FakeSubscriptionMatches(), policy, SavedStateHandle(mapOf("activityKey" to "k1")))
+            val vm = StoryDetailViewModel(local, StorySubscriptions(), policy, SavedStateHandle(mapOf("activityKey" to "k1")))
             advanceUntilIdle()
             value = vm.secureWindow.value
         }
@@ -49,7 +48,7 @@ class StoryDetailSecureWindowTest {
     @Test
     fun `turning protection off from the debug switch clears it, and back on restores it`() =
         runTest {
-            val vm = StoryDetailViewModel(repo.apply { storyResults.add(Outcome.Success(fixtureStory("k1").copy(tlp = Tlp.Red))) }, FakeSubscriptionMatches(), policy, SavedStateHandle(mapOf("activityKey" to "k1")))
+            val vm = StoryDetailViewModel(repo.apply { storyResults.add(Outcome.Success(fixtureStory("k1").copy(tlp = Tlp.Red))) }, StorySubscriptions(), policy, SavedStateHandle(mapOf("activityKey" to "k1")))
             advanceUntilIdle()
             assertEquals(true, vm.secureWindow.value)
             policy.setScreenProtectionEnabled(false)
