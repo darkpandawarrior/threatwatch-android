@@ -4,6 +4,7 @@ import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
 import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
+import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailDao
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
@@ -109,6 +110,39 @@ class NewsRepositoryCacheTest {
         api.failure = IOException("down")
         assertEquals(Outcome.Failure(DataError.Network.NoConnection), repo.story("a"))
         assertEquals("story-cache-read", reporter.recorded.single().second["endpoint"])
+    }
+
+    @Test
+    fun `an unreadable TLP RED story sends none of its text to the crash sink`() = runTest {
+        val sink = RecordingCrashSink()
+        val guarded = NewsRepositoryImpl(api, AllowListedErrorReporter(sink), db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
+        api.story = storyDto("a").copy(tlp = "Red", summary = "ZEBRA-SECRET victim list")
+        guarded.story("a")
+        // A row the decoder rejects right at the restricted text, which is what its message quotes.
+        val json = db.storyDetailDao().get("a")!!.json
+        db.storyDetailDao().upsert(StoryDetailEntity("a", json.replace("\"ZEBRA-SECRET victim list\"", "ZEBRA-SECRET"), 1L))
+
+        api.failure = IOException("down")
+        assertEquals(Outcome.Failure(DataError.Network.NoConnection), guarded.story("a"))
+
+        assertEquals("story-cache-read", sink.keys["endpoint"])
+        assertEquals(1, sink.recorded.size)
+        assertFalse(sink.everything(), "ZEBRA" in sink.everything())
+    }
+
+    @Test
+    fun `a failed cache write sends none of the story to the crash sink`() = runTest {
+        val sink = RecordingCrashSink()
+        val failing =
+            object : StoryDetailDao by db.storyDetailDao() {
+                override suspend fun upsert(detail: StoryDetailEntity) = throw IllegalStateException("could not bind ${detail.json}")
+            }
+        api.story = storyDto("a").copy(tlp = "Red", summary = "ZEBRA-SECRET victim list")
+        NewsRepositoryImpl(api, AllowListedErrorReporter(sink), db.feedDao(), failing, Clock.systemUTC()).story("a")
+
+        assertEquals("story-cache-write", sink.keys["endpoint"])
+        assertEquals(1, sink.recorded.size)
+        assertFalse(sink.everything(), "ZEBRA" in sink.everything())
     }
 
     @Test

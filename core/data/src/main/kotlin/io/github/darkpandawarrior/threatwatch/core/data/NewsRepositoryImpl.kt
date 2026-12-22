@@ -287,7 +287,7 @@ class NewsRepositoryImpl
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                reporter.recordNonFatal(e, mapOf("endpoint" to "story-cache-write"))
+                reporter.recordCacheFailure("story-cache-write", e)
             }
         }
 
@@ -298,7 +298,7 @@ class NewsRepositoryImpl
                 throw e
             } catch (e: Exception) {
                 // An unreadable row (e.g. written by a build with a different DTO) is a miss, not a crash.
-                reporter.recordNonFatal(e, mapOf("endpoint" to "story-cache-read"))
+                reporter.recordCacheFailure("story-cache-read", e)
                 null
             }
 
