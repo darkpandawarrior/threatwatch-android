@@ -2,6 +2,7 @@ package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,9 @@ import javax.inject.Singleton
  * A response only updates [PauseUiState.confirmed]: a success that lands after a newer tap never rewrites
  * the newer [PauseUiState.desired]; the loop then sends that newer value. Runs on the application scope so
  * leaving the screen mid-request neither cancels the request nor loses the result.
+ *
+ * A failure that does not say whether the write landed (timeout, dropped connection, 5xx) is settled by
+ * reading the subscription back. If that fails too and the user has tapped again, the last tap is sent.
  */
 @Singleton
 class PauseCoordinator
@@ -49,6 +53,21 @@ class PauseCoordinator
 
         private val locks = ConcurrentHashMap<String, Mutex>()
 
+        init {
+            // A switch with nothing in flight follows the server's copy. Without this, one that settled while the
+            // server could not be read would outrank every later list refresh.
+            scope.launch {
+                cache.state.collect { copies ->
+                    _states.update { all ->
+                        all.mapValues { (id, ui) ->
+                            val server = copies[id]?.isPaused
+                            if (ui.syncing || server == null || server == ui.confirmed) ui else PauseUiState(desired = server, confirmed = server, syncing = false)
+                        }
+                    }
+                }
+            }
+        }
+
         fun setPaused(
             id: String,
             paused: Boolean,
@@ -65,37 +84,49 @@ class PauseCoordinator
 
         private suspend fun drain(id: String): Unit =
             locks.getOrPut(id) { Mutex() }.withLock {
+                // A write may or may not have landed and the server could not say, so "desired == confirmed" proves nothing.
+                var unverified = false
                 while (true) {
                     val state = _states.value[id] ?: return
-                    if (state.desired == state.confirmed) {
+                    if (state.desired == state.confirmed && !unverified) {
                         update(id) { it.copy(syncing = false) }
                         return
                     }
                     val sending = state.desired
+                    unverified = false
                     update(id) { it.copy(syncing = true) }
-                    when (val result = sender.send(id, sending)) {
-                        is Outcome.Success -> {
-                            cache.put(result.value)
-                            val serverValue = result.value.isPaused
-                            update(id) {
-                                // A server that did not apply what we sent must not make us loop forever.
-                                val settle = serverValue != sending && it.desired == sending
-                                it.copy(confirmed = serverValue, desired = if (settle) serverValue else it.desired)
-                            }
+                    val result = sender.send(id, sending)
+                    val lost = result is Outcome.Failure && result.error.hidesTheOutcome()
+                    val server = if (lost) sender.read(id).getOrNull() else result.getOrNull()
+                    if (lost && server == null && _states.value[id]?.desired != sending) {
+                        // The user has tapped back since. Sending that is right whatever happened to the first write.
+                        unverified = true
+                        continue
+                    }
+                    server?.let(cache::put)
+                    if (result is Outcome.Failure && server?.isPaused != sending) {
+                        var finalChoiceRejected = false
+                        update(id) {
+                            // If the user already tapped back to the confirmed value there is nothing to complain about.
+                            finalChoiceRejected = it.desired == sending
+                            val confirmed = server?.isPaused ?: it.confirmed
+                            it.copy(desired = confirmed, confirmed = confirmed, syncing = false, lastError = result.error.takeIf { finalChoiceRejected })
                         }
-                        is Outcome.Failure -> {
-                            var finalChoiceRejected = false
-                            update(id) {
-                                // If the user already tapped back to the confirmed value there is nothing to complain about.
-                                finalChoiceRejected = it.desired == sending
-                                it.copy(desired = it.confirmed, syncing = false, lastError = result.error.takeIf { finalChoiceRejected })
-                            }
-                            if (finalChoiceRejected) _events.trySend(PauseEvent.Failed(id, result.error))
-                            return
-                        }
+                        if (finalChoiceRejected) _events.trySend(PauseEvent.Failed(id, result.error))
+                        return
+                    }
+                    // Applied: the response said so, or the read back after a lost one did.
+                    val serverValue = server?.isPaused ?: sending
+                    update(id) {
+                        // A server that did not apply what we sent must not make us loop forever.
+                        val settle = serverValue != sending && it.desired == sending
+                        it.copy(confirmed = serverValue, desired = if (settle) serverValue else it.desired)
                     }
                 }
             }
+
+        /** True when the request may have reached the server and been applied. */
+        private fun DataError.hidesTheOutcome(): Boolean = this is DataError.Network && this != DataError.Network.Unauthorized
 
         private fun update(
             id: String,

@@ -13,6 +13,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -24,6 +25,7 @@ import org.junit.After
 import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -99,8 +101,6 @@ class SubscriptionRepositoryTest {
         }
 
     @Test
-    fun `a malformed subscription is a serialization failure, reported`() =
-    @Test
     fun `a paging error keeps its kind for the screen, so offline is told from a fault`() =
         runTest {
             http.server.shutdown()
@@ -110,6 +110,8 @@ class SubscriptionRepositoryTest {
             assertEquals(DataError.Network.NoConnection, matches.throwable.toDataError())
         }
 
+    @Test
+    fun `a malformed subscription is a serialization failure, reported`() =
         runTest {
             http.enqueue(pageJson(listOf(subJson("a", cadence = """"cadence":"fortnightly"""")), hasNext = false))
             val result = repo.newListSource().load(refresh()) as LoadResult.Error
@@ -141,6 +143,60 @@ class SubscriptionRepositoryTest {
         runTest {
             http.enqueue(pageJson(listOf(subJson("x")), hasNext = false))
             assertEquals(Outcome.Failure(DataError.NotFound), repo.get("nope"))
+        }
+
+    // ---- writes reach the screens ----
+
+    private suspend fun loadedListSource(vararg items: String): OffsetPagingSource<io.github.darkpandawarrior.threatwatch.core.model.Subscription> {
+        val source = repo.newListSource()
+        http.enqueue(pageJson(items.toList(), hasNext = false))
+        source.load(refresh())
+        return source
+    }
+
+    @Test
+    fun `an edit reloads the list and reaches anyone observing the subscription`() =
+        runTest {
+            val source = loadedListSource(subJson("a", name = "Before"))
+            http.enqueue(subJson("a", name = "After", updatedAt = "2026-10-24T00:00:00Z"))
+
+            repo.update("a", SubscriptionPatch(name = "After"))
+
+            assertTrue(source.invalid, "the list refetches without a pull to refresh")
+            assertEquals("After", repo.observe("a").first()?.name)
+        }
+
+    @Test
+    fun `a pause that changes nothing else leaves the list where it is`() =
+        runTest {
+            val source = loadedListSource(subJson("a"))
+            http.enqueue(subJson("a", paused = true, updatedAt = "2026-10-24T00:00:00Z"))
+
+            repo.send("a", true)
+
+            assertFalse(source.invalid)
+        }
+
+    @Test
+    fun `a resume that moves the next fire time reloads the list`() =
+        runTest {
+            val source = loadedListSource(subJson("a", paused = true, nextFireAt = "2026-10-24T09:00:00Z"))
+            http.enqueue(subJson("a", updatedAt = "2026-10-24T10:00:00Z", nextFireAt = "2026-10-25T09:00:00Z"))
+
+            repo.send("a", false)
+
+            assertTrue(source.invalid)
+        }
+
+    @Test
+    fun `reading a subscription back asks the server even when a copy is cached`() =
+        runTest {
+            cache.put(model("a"))
+            http.enqueue(pageJson(listOf(subJson("a", paused = true, updatedAt = "2026-10-24T00:00:00Z")), hasNext = false))
+
+            assertEquals(true, (repo.read("a") as Outcome.Success).value.isPaused)
+            assertEquals(1, http.server.requestCount)
+            assertEquals(true, cache["a"]?.isPaused)
         }
 
     // ---- create ----

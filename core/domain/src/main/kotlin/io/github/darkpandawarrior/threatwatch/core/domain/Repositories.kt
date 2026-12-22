@@ -57,6 +57,9 @@ interface SubscriptionRepository {
 
     suspend fun get(id: String): Outcome<Subscription>
 
+    /** The newest known server copy, again after every write. Null until the subscription has been loaded. */
+    fun observe(id: String): Flow<Subscription?>
+
     suspend fun create(draft: SubscriptionDraft): Outcome<Subscription>
 
     suspend fun update(

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -77,6 +78,15 @@ class SubscriptionDetailViewModel
                 if (result is Outcome.Success) _categoryLabels.value = result.value.associate { it.value to it.label }
             }
             loadSubscription()
+            // The editor saves while this screen waits underneath it, and a resume moves the next fire time. Every
+            // write reaches the repository's copy, so what is shown follows it; new filters also reload the preview.
+            viewModelScope.launch {
+                repository.observe(id).filterNotNull().collect { latest ->
+                    val shown = (subscription.value as? Outcome.Success)?.value ?: return@collect
+                    subscription.value = Outcome.Success(latest)
+                    if (latest.filters != shown.filters) retryMatches()
+                }
+            }
             // A pager is lazy: collecting it here starts the matches load now, in parallel with `get`, and the
             // cache lets the screen replay it. The screen's own collector takes over the paging hints.
             viewModelScope.launch { matches.collect { } }

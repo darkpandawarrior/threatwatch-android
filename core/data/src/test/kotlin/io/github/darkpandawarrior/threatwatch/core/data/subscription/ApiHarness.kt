@@ -51,8 +51,9 @@ fun subJson(
     paused: Boolean = false,
     updatedAt: String = "2026-10-23T12:25:58Z",
     cadence: String = """"cadence":"daily","cadence_time":"09:00:00"""",
+    nextFireAt: String? = null,
 ) = """{"id":"$id","name":"$name","categories":["ransomware_activity"],"actors":[],"cadence_minute":null,$cadence,""" +
-    """"timezone":"UTC","next_fire_at":null,"is_paused":$paused,"created_at":"2026-10-23T12:25:58Z","updated_at":"$updatedAt"}"""
+    """"timezone":"UTC","next_fire_at":${nextFireAt?.let { "\"$it\"" }},"is_paused":$paused,"created_at":"2026-10-23T12:25:58Z","updated_at":"$updatedAt"}"""
 
 fun pageJson(
     items: List<String>,

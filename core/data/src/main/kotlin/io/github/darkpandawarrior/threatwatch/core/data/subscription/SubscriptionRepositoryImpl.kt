@@ -15,20 +15,23 @@ import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
+import io.github.darkpandawarrior.threatwatch.core.network.error.apiCallEmpty
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
-import retrofit2.HttpException
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Sends one pause or resume. [PauseCoordinator] depends on this, so it can be tested without HTTP. */
-fun interface PauseSender {
+interface PauseSender {
     suspend fun send(
         id: String,
         paused: Boolean,
     ): Outcome<Subscription>
+
+    /** The server's copy as it is now, never the cached one. For a [send] whose response was lost. */
+    suspend fun read(id: String): Outcome<Subscription>
 }
 
 /** A push window holds at most 200 stories (server cap). */
@@ -50,8 +53,8 @@ class SubscriptionRepositoryImpl
         private val liveSources: MutableSet<OffsetPagingSource<Subscription>> = ConcurrentHashMap.newKeySet()
 
         /**
-         * The list, paged. Each item is overlaid with the cache as the page is read, so a patch or pause that
-         * completed since the last load shows after the next one (writes invalidate the live sources). The overlay
+         * The list, paged. Each item is overlaid with the cache as the page is read. A write that changes what a row
+         * shows invalidates the live sources, so the list refetches without a pull to refresh. The overlay
          * must NOT be a `combine` with the cache: that re-emits the same PagingData on every cache write, and a
          * PagingData can only be collected once ("Attempt to collect twice from pageEventFlow").
          */
@@ -79,9 +82,17 @@ class SubscriptionRepositoryImpl
 
         private fun invalidateLists() = liveSources.toList().forEach { it.invalidate() }
 
-        override suspend fun get(id: String): Outcome<Subscription> {
-            cache[id]?.let { return Outcome.Success(it) }
-            // No GET-one endpoint: walk the list (which fills the cache) until it turns up.
+        override suspend fun get(id: String): Outcome<Subscription> = cache[id]?.let { Outcome.Success(it) } ?: fetch(id)
+
+        override fun observe(id: String): Flow<Subscription?> = cache.observe(id)
+
+        override suspend fun read(id: String): Outcome<Subscription> {
+            val held = cache[id]
+            return fetch(id).also { if (it is Outcome.Success && rowChanged(held, it.value)) invalidateLists() }
+        }
+
+        /** No GET-one endpoint: walk the list (which fills the cache) until it turns up. */
+        private suspend fun fetch(id: String): Outcome<Subscription> {
             var offset = 0
             repeat(MAX_LOOKUP_PAGES) {
                 when (val page = listPage(MAX_PAGE_LIMIT, offset)) {
@@ -123,7 +134,16 @@ class SubscriptionRepositoryImpl
             body: JsonObject,
         ): Outcome<Subscription> =
             errors.call("subscriptions.patch") { api.patchSubscription(id, body).toModel() }
-                .also { if (it is Outcome.Success) onWritten(it.value, listChanged = false) }
+                .also { if (it is Outcome.Success) onWritten(it.value, listChanged = rowChanged(cache[id], it.value)) }
+
+        /**
+         * Whether a row must be refetched to show [now]: its name, filters, cadence or next fire time differ. A pause
+         * that changed nothing else is drawn from the pause state, and refetching would move the list under the thumb.
+         */
+        private fun rowChanged(
+            held: Subscription?,
+            now: Subscription,
+        ): Boolean = held?.copy(isPaused = now.isPaused, updatedAt = now.updatedAt) != now
 
         private fun onWritten(
             subscription: Subscription,
@@ -134,11 +154,7 @@ class SubscriptionRepositoryImpl
         }
 
         override suspend fun delete(id: String): Outcome<Unit> {
-            val result =
-                errors.call("subscriptions.delete") {
-                    val response = api.deleteSubscription(id)
-                    if (!response.isSuccessful) throw HttpException(response)
-                }
+            val result = errors.outcomeOf("subscriptions.delete", apiCallEmpty { api.deleteSubscription(id) })
             // Already gone is what the caller wanted.
             if (result is Outcome.Failure && result.error != DataError.NotFound) return result
             cache.remove(id)

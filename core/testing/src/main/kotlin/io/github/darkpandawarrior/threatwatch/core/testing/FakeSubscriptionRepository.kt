@@ -54,6 +54,8 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         return getResult(id)
     }
 
+    override fun observe(id: String): Flow<Subscription?> = list.map { all -> all.firstOrNull { it.id == id } }
+
     override suspend fun create(draft: SubscriptionDraft): Outcome<Subscription> {
         log += "create"
         createCalls += draft

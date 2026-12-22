@@ -32,6 +32,8 @@ class FakeSubscriptionMatches : SubscriptionRepository {
 
     override suspend fun get(id: String): Outcome<Subscription> = unused()
 
+    override fun observe(id: String): Flow<Subscription?> = unused()
+
     override suspend fun create(draft: SubscriptionDraft): Outcome<Subscription> = unused()
 
     override suspend fun update(

@@ -4,6 +4,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -22,6 +23,9 @@ class PauseCoordinatorTest {
         private val latency: Long = 100,
         initial: Map<String, Boolean> = emptyMap(),
         private val failIds: Set<String> = emptySet(),
+        /** The write is applied and only the response is lost. */
+        private val lostReplyIds: Set<String> = emptySet(),
+        private val readFails: Boolean = false,
     ) : PauseSender {
         val paused = initial.toMutableMap()
         val sent = CopyOnWriteArrayList<Pair<String, Boolean>>()
@@ -36,8 +40,16 @@ class PauseCoordinatorTest {
             if (id in failIds) return Outcome.Failure(DataError.Network.Timeout)
             this.paused[id] = paused
             // updatedAt moves forward on every write, like the real server.
-            return Outcome.Success(model(id, paused, updatedAt = "2026-10-24T00:00:%02dZ".format(++revision)))
+            revision++
+            return if (id in lostReplyIds) Outcome.Failure(DataError.Network.Timeout) else Outcome.Success(copyOf(id))
         }
+
+        override suspend fun read(id: String): Outcome<io.github.darkpandawarrior.threatwatch.core.model.Subscription> {
+            delay(latency)
+            return if (readFails) Outcome.Failure(DataError.Network.NoConnection) else Outcome.Success(copyOf(id))
+        }
+
+        fun copyOf(id: String) = model(id, paused.getValue(id), updatedAt = "2026-10-24T00:00:%02dZ".format(revision))
     }
 
     private fun TestScope.coordinator(
@@ -136,6 +148,65 @@ class PauseCoordinatorTest {
         }
 
     @Test
+    fun `a lost response is read back, so a tap back to the old value still reaches the server`() =
+        runTest {
+            val server = FakeServer(initial = mapOf("a" to false), lostReplyIds = setOf("a"))
+            val c = coordinator(server)
+            c.setPaused("a", true)
+            delay(10)
+            c.setPaused("a", false) // the server is about to apply "paused" and lose the reply
+            advanceUntilIdle()
+            assertEquals(false, server.paused["a"], "UI == server")
+            assertEquals(false, c.states.value["a"]?.desired)
+            assertEquals(false, c.states.value["a"]?.syncing)
+        }
+
+    @Test
+    fun `a lost response for a write the server applied keeps the switch and says nothing`() =
+        runTest {
+            val server = FakeServer(initial = mapOf("a" to false), lostReplyIds = setOf("a"))
+            val c = coordinator(server)
+            val events = CopyOnWriteArrayList<PauseEvent>()
+            val collecting = appScope().also { it.launchCollect(c.events, events) }
+            c.setPaused("a", true)
+            advanceUntilIdle()
+            collecting.cancel()
+            assertEquals(PauseUiState(desired = true, confirmed = true, syncing = false), c.states.value["a"])
+            assertTrue(events.isEmpty())
+        }
+
+    @Test
+    fun `when the server cannot be read either, the last tap is sent again`() =
+        runTest {
+            val server = FakeServer(initial = mapOf("a" to false), lostReplyIds = setOf("a"), readFails = true)
+            val c = coordinator(server)
+            c.setPaused("a", true)
+            delay(10)
+            c.setPaused("a", false)
+            advanceUntilIdle()
+            assertEquals(listOf("a" to true, "a" to false), server.sent.toList())
+            assertEquals(false, server.paused["a"])
+            assertEquals(false, c.states.value["a"]?.desired)
+        }
+
+    @Test
+    fun `a switch left unverified takes the server value as soon as one arrives`() =
+        runTest {
+            val cache = SubscriptionCache().apply { put(model("a", paused = false)) }
+            val server = FakeServer(initial = mapOf("a" to false), lostReplyIds = setOf("a"), readFails = true)
+            val c = coordinator(server, cache)
+            c.setPaused("a", true)
+            advanceUntilIdle()
+            assertEquals(false, c.states.value["a"]?.desired, "not confirmed, so the switch snaps back")
+
+            cache.put(server.copyOf("a")) // the next list refresh
+            advanceUntilIdle()
+
+            assertEquals(true, c.states.value["a"]?.desired)
+            assertEquals(true, c.states.value["a"]?.confirmed)
+        }
+
+    @Test
     fun `two subscriptions do not wait for each other`() =
         runTest {
             val server = FakeServer(latency = 100, initial = mapOf("a" to false, "b" to false))
@@ -185,7 +256,15 @@ class PauseCoordinatorTest {
     fun `a server that ignores the request does not loop forever`() =
         runTest {
             var calls = 0
-            val stubborn = PauseSender { id, _ -> calls++.let { Outcome.Success(model(id, paused = false, updatedAt = "2026-10-24T00:00:%02dZ".format(calls))) } }
+            val stubborn =
+                object : PauseSender {
+                    override suspend fun send(
+                        id: String,
+                        paused: Boolean,
+                    ) = calls++.let { Outcome.Success(model(id, paused = false, updatedAt = "2026-10-24T00:00:%02dZ".format(calls))) }
+
+                    override suspend fun read(id: String) = Outcome.Success(model(id))
+                }
             val c = PauseCoordinator(stubborn, SubscriptionCache(), appScope())
             c.setPaused("a", true)
             advanceUntilIdle()
