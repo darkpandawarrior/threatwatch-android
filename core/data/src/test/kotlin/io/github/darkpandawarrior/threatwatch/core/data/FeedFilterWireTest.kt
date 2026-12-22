@@ -76,6 +76,7 @@ class FeedFilterWireTest {
                         FilterField.TargetSectors to listOf("Healthcare"),
                         FilterField.TargetCountries to listOf("India"),
                     ),
+                cves = listOf("CVE-2026-0001", "CVE-2026-0002"),
             )
         val url = source(FeedQuery(filters = filters)).requestUrl()
 
@@ -94,6 +95,7 @@ class FeedFilterWireTest {
         assertEquals(setOf("T1486"), sent("techniques"))
         assertEquals(setOf("Healthcare"), sent("target_sectors"))
         assertEquals(setOf("India"), sent("target_countries"))
+        assertEquals(setOf("CVE-2026-0001", "CVE-2026-0002"), sent("cves"))
         assertNull("the API has no sort parameter", url.queryParameter("sort"))
     }
 

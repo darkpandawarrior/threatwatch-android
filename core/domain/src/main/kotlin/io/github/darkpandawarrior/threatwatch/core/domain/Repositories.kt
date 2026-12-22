@@ -11,8 +11,10 @@ import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.Instant
 
 data class FeedQuery(
     val sectionKey: String? = null,
@@ -27,9 +29,16 @@ data class WindowMatches(
 )
 
 interface NewsRepository {
-    fun feed(query: FeedQuery): Flow<PagingData<StoryCard>>
+    /**
+     * The stories of [query], paged. With [onTotal], the server's `count` for this list goes there instead of to
+     * [feedTotal], so a second list on screen does not overwrite the main feed's total.
+     */
+    fun feed(
+        query: FeedQuery,
+        onTotal: ((Int) -> Unit)? = null,
+    ): Flow<PagingData<StoryCard>>
 
-    /** How many stories the latest [feed] query matches in total (the server's `count`), or null before the first page lands. */
+    /** How many stories the latest [feed] query without its own callback matches in total, or null before the first page lands. */
     val feedTotal: StateFlow<Int?>
 
     suspend fun sections(): Outcome<List<Section>>
@@ -69,8 +78,14 @@ interface SubscriptionRepository {
 
     suspend fun delete(id: String): Outcome<Unit>
 
-    /** Live preview of the stories matching the saved filters now. */
-    fun matches(id: String): Flow<PagingData<StoryCard>>
+    /**
+     * Live preview of the stories matching the saved filters now. [onTotal] receives the server's `count` with
+     * every page.
+     */
+    fun matches(
+        id: String,
+        onTotal: ((Int) -> Unit)? = null,
+    ): Flow<PagingData<StoryCard>>
 
     suspend fun match(
         id: String,
@@ -85,6 +100,22 @@ interface SubscriptionRepository {
         subscriptionId: String,
         windowId: String,
     ): Outcome<WindowMatches>
+}
+
+/** The first cards of a filtered range and how many stories the server says it holds. */
+data class CardSample(
+    val cards: List<StoryCard>,
+    val serverCount: Int,
+)
+
+/** Reads made to say something about stories, not to list them. */
+interface InsightRepository {
+    /** One request for the newest stories fitting [filters] that were published from [from] to [to]. */
+    suspend fun cardsIn(
+        filters: SubscriptionFilters,
+        from: Instant,
+        to: Instant,
+    ): Outcome<CardSample>
 }
 
 interface DeviceRepository {

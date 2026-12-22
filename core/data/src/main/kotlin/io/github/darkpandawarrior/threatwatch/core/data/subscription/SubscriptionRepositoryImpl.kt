@@ -77,7 +77,7 @@ class SubscriptionRepositoryImpl
                 val page = api.getSubscriptions(limit, offset)
                 val items = page.items.map { it.toModel() }
                 cache.putAll(items)
-                OffsetPage(items, page.hasNext)
+                OffsetPage(items, page.hasNext, page.count)
             }
 
         private fun invalidateLists() = liveSources.toList().forEach { it.invalidate() }
@@ -162,16 +162,22 @@ class SubscriptionRepositoryImpl
             return Outcome.Success(Unit)
         }
 
-        override fun matches(id: String): Flow<PagingData<StoryCard>> =
+        override fun matches(
+            id: String,
+            onTotal: ((Int) -> Unit)?,
+        ): Flow<PagingData<StoryCard>> =
             Pager(PagingConfig(pageSize = LIST_PAGE_SIZE, initialLoadSize = LIST_PAGE_SIZE, enablePlaceholders = false)) {
-                newMatchesSource(id)
+                newMatchesSource(id, onTotal)
             }.flow
 
-        internal fun newMatchesSource(id: String): OffsetPagingSource<StoryCard> =
-            OffsetPagingSource(key = { it.activityKey }) { limit, offset ->
+        internal fun newMatchesSource(
+            id: String,
+            onTotal: ((Int) -> Unit)? = null,
+        ): OffsetPagingSource<StoryCard> =
+            OffsetPagingSource(key = { it.activityKey }, onCount = onTotal) { limit, offset ->
                 errors.call("subscriptions.matches") {
                     val page = api.getMatches(id, limit, offset)
-                    OffsetPage(page.items.map { it.toMatchCard() }, page.hasNext)
+                    OffsetPage(page.items.map { it.toMatchCard() }, page.hasNext, page.count)
                 }
             }
 

@@ -101,7 +101,10 @@ class FeedInteractionTest {
             private val total = MutableStateFlow<Int?>(null)
             override val feedTotal: StateFlow<Int?> = total
 
-            override fun feed(query: FeedQuery): Flow<PagingData<StoryCard>> =
+            override fun feed(
+                query: FeedQuery,
+                onTotal: ((Int) -> Unit)?,
+            ): Flow<PagingData<StoryCard>> =
                 flow {
                     repo.feedCalls += query
                     val stories = repo.feedStories(query)

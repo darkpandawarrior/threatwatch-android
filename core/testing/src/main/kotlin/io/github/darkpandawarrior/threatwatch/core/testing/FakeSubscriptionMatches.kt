@@ -43,7 +43,10 @@ class FakeSubscriptionMatches : SubscriptionRepository {
 
     override suspend fun delete(id: String): Outcome<Unit> = unused()
 
-    override fun matches(id: String): Flow<PagingData<StoryCard>> = unused()
+    override fun matches(
+        id: String,
+        onTotal: ((Int) -> Unit)?,
+    ): Flow<PagingData<StoryCard>> = unused()
 
     override suspend fun windowMatches(
         subscriptionId: String,

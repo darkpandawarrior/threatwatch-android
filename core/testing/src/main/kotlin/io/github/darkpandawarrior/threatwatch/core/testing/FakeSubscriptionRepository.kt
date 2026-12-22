@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import java.time.Instant
 import java.time.ZoneId
 
@@ -44,6 +45,9 @@ class FakeSubscriptionRepository : SubscriptionRepository {
     var updateResult: (String, SubscriptionPatch) -> Outcome<Subscription> = { id, _ -> Outcome.Success(subscription(id)) }
     var deleteResult: (String) -> Outcome<Unit> = { Outcome.Success(Unit) }
     var matchesFlow: (String) -> Flow<PagingData<StoryCard>> = { flowOf(PagingData.from(emptyList())) }
+
+    /** The server's total for [matches]; null reports none, like a first page that has not landed. */
+    var matchesTotal: (String) -> Int? = { null }
 
     override fun subscriptions(): Flow<PagingData<Subscription>> = list.map { PagingData.from(it) }
 
@@ -82,10 +86,13 @@ class FakeSubscriptionRepository : SubscriptionRepository {
         return result
     }
 
-    override fun matches(id: String): Flow<PagingData<StoryCard>> {
+    override fun matches(
+        id: String,
+        onTotal: ((Int) -> Unit)?,
+    ): Flow<PagingData<StoryCard>> {
         log += "matches:$id"
         matchesCalls += id
-        return matchesFlow(id)
+        return matchesFlow(id).onStart { matchesTotal(id)?.let { onTotal?.invoke(it) } }
     }
 
     override suspend fun match(

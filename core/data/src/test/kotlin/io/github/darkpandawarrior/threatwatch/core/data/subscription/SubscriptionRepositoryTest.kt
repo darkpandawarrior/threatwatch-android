@@ -321,6 +321,16 @@ class SubscriptionRepositoryTest {
         }
 
     @Test
+    fun `matches report the server's total, not the size of the page`() =
+        runTest {
+            val page = pageJson(listOf(cardJson("k1")), hasNext = true).replace("\"count\":1", "\"count\":42")
+            http.enqueue(page)
+            val totals = mutableListOf<Int>()
+            repo.newMatchesSource("a", totals::add).load(refresh())
+            assertEquals(listOf(42), totals)
+        }
+
+    @Test
     fun `window matches load every page up to the 200 cap, with the window block`() =
         runTest {
             val window = """"window":{"id":"w1","window_start_at":"2026-10-23T00:00:00Z","window_end_at":"2026-10-23T01:00:00Z","matched_count":230,"sent_at":"2026-10-23T01:00:05Z"},"""

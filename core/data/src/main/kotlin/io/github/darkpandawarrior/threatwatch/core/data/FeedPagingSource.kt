@@ -9,6 +9,8 @@ import io.github.darkpandawarrior.threatwatch.core.model.PublishedRange
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
+import io.github.darkpandawarrior.threatwatch.core.network.dto.PageDto
+import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryCardDto
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
 import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
 import java.time.Clock
@@ -39,31 +41,7 @@ internal class FeedPagingSource(
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, StoryCard> {
         val offset = params.key ?: 0
-        val result =
-            apiCall {
-                val filters = query.filters
-
-                fun picked(field: FilterField) = filters.entities[field].ifEmpty { null }
-                api.getFeed(
-                    limit = params.loadSize,
-                    offset = offset,
-                    sectionKeys = query.sectionKey?.let(::listOf) ?: picked(FilterField.Categories),
-                    actorNames = picked(FilterField.Actors),
-                    malware = picked(FilterField.RansomwareFamilies),
-                    tools = picked(FilterField.Tools),
-                    techniques = picked(FilterField.Techniques),
-                    vendors = picked(FilterField.Vendors),
-                    products = picked(FilterField.Products),
-                    targetSectors = picked(FilterField.TargetSectors),
-                    targetCountries = picked(FilterField.TargetCountries),
-                    confidence = filters.confidence.map { it.wireName }.ifEmpty { null },
-                    tlp = filters.tlp.mapNotNull { it.wireName }.ifEmpty { null },
-                    isRansomware = filters.ransomware,
-                    publishedFrom = published.first?.toString(),
-                    publishedTo = published.second?.toString(),
-                    q = query.text.trim().ifEmpty { null },
-                )
-            }
+        val result = apiCall { api.feedCards(query, published.first, published.second, params.loadSize, offset) }
         return when (result) {
             is NetworkResult.Failure -> LoadResult.Error(DataException(reporter.convert(result.error, "feed")))
             is NetworkResult.Success -> {
@@ -82,6 +60,42 @@ internal class FeedPagingSource(
 
     /** Always from the top: there is no prepend, so stories above a later starting offset could not be scrolled back to. */
     override fun getRefreshKey(state: PagingState<Int, StoryCard>): Int? = null
+}
+
+/**
+ * The one mapping from a [FeedQuery] to the feed endpoint's parameters. The publish bounds are passed apart so
+ * that a caller decides once what a relative range means.
+ */
+internal suspend fun ThreatWatchApi.feedCards(
+    query: FeedQuery,
+    publishedFrom: Instant?,
+    publishedTo: Instant?,
+    limit: Int,
+    offset: Int,
+): PageDto<StoryCardDto> {
+    val filters = query.filters
+
+    fun picked(field: FilterField) = filters.entities[field].ifEmpty { null }
+    return getFeed(
+        limit = limit,
+        offset = offset,
+        sectionKeys = query.sectionKey?.let(::listOf) ?: picked(FilterField.Categories),
+        actorNames = picked(FilterField.Actors),
+        malware = picked(FilterField.RansomwareFamilies),
+        tools = picked(FilterField.Tools),
+        techniques = picked(FilterField.Techniques),
+        cves = filters.cves.ifEmpty { null },
+        vendors = picked(FilterField.Vendors),
+        products = picked(FilterField.Products),
+        targetSectors = picked(FilterField.TargetSectors),
+        targetCountries = picked(FilterField.TargetCountries),
+        confidence = filters.confidence.map { it.wireName }.ifEmpty { null },
+        tlp = filters.tlp.mapNotNull { it.wireName }.ifEmpty { null },
+        isRansomware = filters.ransomware,
+        publishedFrom = publishedFrom?.toString(),
+        publishedTo = publishedTo?.toString(),
+        q = query.text.trim().ifEmpty { null },
+    )
 }
 
 /** `from` and `to` as the server wants them. Relative ranges are cut to whole seconds. */

@@ -36,13 +36,16 @@ class FakeNewsRepository : NewsRepository {
     private val total = MutableStateFlow<Int?>(null)
     override val feedTotal: StateFlow<Int?> = total
 
-    override fun feed(query: FeedQuery): Flow<PagingData<StoryCard>> =
+    override fun feed(
+        query: FeedQuery,
+        onTotal: ((Int) -> Unit)?,
+    ): Flow<PagingData<StoryCard>> =
         flow {
             feedCalls += query
             delay(feedDelayMs(query))
             feedCompleted += query
             val stories = feedStories(query)
-            total.value = stories.size
+            if (onTotal == null) total.value = stories.size else onTotal(stories.size)
             emit(PagingData.from(stories))
         }
 

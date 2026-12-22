@@ -66,7 +66,12 @@ class NewsRepositoryImpl
         // initialLoadSize == pageSize keeps offset == position, which both feed sources rely on.
         private val config = PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH, enablePlaceholders = false)
 
-        override fun feed(query: FeedQuery): Flow<PagingData<StoryCard>> = if (query.isCacheable) cachedFeed() else networkFeed(query)
+        // A list with its own total is never the saved feed: that one reports into [feedTotal].
+        override fun feed(
+            query: FeedQuery,
+            onTotal: ((Int) -> Unit)?,
+        ): Flow<PagingData<StoryCard>> =
+            if (onTotal == null && query.isCacheable) cachedFeed() else networkFeed(query, onTotal ?: { total.value = it })
 
         @OptIn(ExperimentalPagingApi::class)
         private fun cachedFeed(): Flow<PagingData<StoryCard>> =
@@ -77,10 +82,13 @@ class NewsRepositoryImpl
                 pagingSourceFactory = feedDao::pagingSource,
             ).flow.map { data -> data.map { it.toModel() } }
 
-        private fun networkFeed(query: FeedQuery): Flow<PagingData<StoryCard>> =
+        private fun networkFeed(
+            query: FeedQuery,
+            onTotal: (Int) -> Unit,
+        ): Flow<PagingData<StoryCard>> =
             Pager(
                 config = config,
-                pagingSourceFactory = { FeedPagingSource(api, query, reporter, clock) { total.value = it } },
+                pagingSourceFactory = { FeedPagingSource(api, query, reporter, clock, onTotal) },
             ).flow
 
         override suspend fun sections(): Outcome<List<Section>> =

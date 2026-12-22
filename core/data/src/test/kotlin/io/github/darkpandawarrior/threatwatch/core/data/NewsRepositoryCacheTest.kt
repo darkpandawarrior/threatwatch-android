@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
+import androidx.paging.PagingDataEvent
+import androidx.paging.PagingDataPresenter
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
@@ -9,10 +11,16 @@ import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.PublishedRange
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.network.dto.SectionDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
@@ -30,6 +38,7 @@ import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class NewsRepositoryCacheTest {
@@ -116,8 +125,31 @@ class NewsRepositoryCacheTest {
             FeedFilters(confidence = setOf(Confidence.High)),
             FeedFilters(published = PublishedRange.Within(Duration.ofHours(24))),
             FeedFilters(entities = SubscriptionFilters().with(FilterField.Vendors, listOf("Fortinet"))),
+            FeedFilters(cves = listOf("CVE-2026-0001")),
         ).forEach { assertFalse("$it", FeedQuery(filters = it).isCacheable) }
         assertTrue(FeedQuery(filters = FeedFilters()).isCacheable)
+    }
+
+    @Test
+    fun `a list with its own total leaves the feed's total alone, even unfiltered`() = runTest {
+        api.stories = (0 until 3).map(::cardDto)
+        val presenter =
+            object : PagingDataPresenter<StoryCard>(Dispatchers.Unconfined) {
+                override suspend fun presentPagingDataEvent(event: PagingDataEvent<StoryCard>) = Unit
+            }
+        listOf(FeedQuery(), FeedQuery(sectionKey = "ransomware")).forEach { query ->
+            var own: Int? = null
+            val collecting = launch { repo.feed(query) { own = it }.collectLatest(presenter::collectFrom) }
+            advanceUntilIdle()
+            collecting.cancel()
+
+            assertEquals("$query", 3, own)
+            assertEquals("$query", null, repo.feedTotal.value)
+        }
+        val collecting = launch { repo.feed(FeedQuery(sectionKey = "ransomware")).collectLatest(presenter::collectFrom) }
+        advanceUntilIdle()
+        collecting.cancel()
+        assertEquals("without a callback the shared total is the list's", 3, repo.feedTotal.value)
     }
 
     @Test
