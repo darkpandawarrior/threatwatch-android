@@ -40,6 +40,8 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlin.time.measureTime
 
 /**
@@ -127,13 +129,30 @@ class ScreensScaleTest {
         var jumps = 0
         var moved = 0
         var mostCards = 0
+        // Steps that found the list at the end of what was loaded, and how long the next page then took.
+        var waits = 0
+        var waited = Duration.ZERO
         val scrolling =
             measureTime {
                 repeat(SCROLLS) {
                     val before = cards()
-                    rule.onAllNodes(VERTICAL_LIST).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, STEP_PX) }
-                    idle()
-                    val after = cards()
+                    fun scrolled(): List<String> {
+                        rule.onAllNodes(VERTICAL_LIST).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, STEP_PX) }
+                        idle()
+                        return cards()
+                    }
+                    var after = scrolled()
+                    // Until the next page arrives, on other threads, there is nothing to scroll to. A busy machine
+                    // must not count that as a list that is stuck.
+                    if (after == before) {
+                        waits++
+                        val since = TimeSource.Monotonic.markNow()
+                        while (after == before && since.elapsedNow() < NEXT_PAGE_WITHIN) {
+                            Thread.sleep(5)
+                            after = scrolled()
+                        }
+                        waited += since.elapsedNow()
+                    }
                     mostCards = maxOf(mostCards, after.size)
                     if (before.isNotEmpty() && after.none { it in before }) {
                         jumps++
@@ -183,7 +202,7 @@ class ScreensScaleTest {
         assertTrue(switches <= MOST_CARDS, "$switches rows built at once")
         scaleResult(
             "screens",
-            "stories=10000 subscriptions=500 start=$start scrollSteps=$SCROLLS moved=$moved jumps=$jumps differentCardsSeen=${seen.size} " +
+            "stories=10000 subscriptions=500 start=$start scrollSteps=$SCROLLS moved=$moved jumps=$jumps waitedForAPage=$waits for=$waited differentCardsSeen=${seen.size} " +
                 "mostCardsBuilt=$mostCards in $scrolling; subscriptionsAllLoaded=$loading rowsBuilt=$switches filter=$filtering " +
                 "sort=$sorting open=$opening search=$searching",
         )
@@ -195,6 +214,7 @@ class ScreensScaleTest {
         const val SCROLLS = 250
         const val STEP_PX = 400f
         const val MOST_CARDS = 30
+        val NEXT_PAGE_WITHIN = 5.seconds
         const val STORY = "Ransomware group claims breach of regional hospital network"
 
         /** A story card or compact row: one thing to tap that reads out a section, a time and a title. */
