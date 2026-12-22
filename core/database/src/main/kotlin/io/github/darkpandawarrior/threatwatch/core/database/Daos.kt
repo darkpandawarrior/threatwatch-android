@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
 
 /** The cached feed rows and their resume key. The multi-step writes are `@Transaction`s. */
 @Dao
@@ -22,6 +23,10 @@ abstract class FeedDao {
 
     @Query("SELECT * FROM remote_keys WHERE id = :id")
     abstract suspend fun remoteKeys(id: String): RemoteKeysEntity?
+
+    /** When the saved feed was last current, in epoch milliseconds, again after every write; null with nothing saved. */
+    @Query("SELECT last_refreshed_at FROM remote_keys WHERE id = :id")
+    abstract fun refreshedAt(id: String): Flow<Long?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertCards(cards: List<StoryCardEntity>)

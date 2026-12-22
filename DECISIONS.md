@@ -118,6 +118,8 @@ returns. An empty page with `has_next=true` ends the list.
 Room, filled by a Paging `RemoteMediator`. A cache under 15 minutes old is shown without a request. Only the plain feed
 is cached. Rejected: caching searches, because a wrong cached result is worse than an honest error. A story's detail is
 read back only when there is no connection, so a 404 or 5xx is never hidden. A corrupt row is a miss.
+With no network the header says the list is the saved copy, and from when, even if no request has failed: the phone's
+connectivity decides that, not the last answer. Rejected: asking the server to find out, which a fresh copy avoids.
 
 ### The saved feed keeps the reader's place
 

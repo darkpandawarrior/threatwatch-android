@@ -76,6 +76,8 @@ class LiveHeadTest {
 
         override suspend fun remoteKeys(id: String) = real.remoteKeys(id)
 
+        override fun refreshedAt(id: String) = real.refreshedAt(id)
+
         override suspend fun insertCards(cards: List<StoryCardEntity>) = real.insertCards(cards)
 
         override suspend fun insertKeys(keys: RemoteKeysEntity) = real.insertKeys(keys)

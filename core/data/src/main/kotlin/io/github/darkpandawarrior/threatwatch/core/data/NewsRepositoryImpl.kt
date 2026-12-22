@@ -86,7 +86,12 @@ class NewsRepositoryImpl
         private val savedListReaders = AtomicInteger()
 
         private val _freshness = MutableStateFlow<FeedFreshness>(FeedFreshness.Live)
+
+        /** What the last request for the saved feed came to. The screen is told [SavedFeedStatus], which knows the network too. */
         override val freshness: StateFlow<FeedFreshness> = _freshness.asStateFlow()
+
+        /** When the saved copy was last current; null with nothing saved. */
+        val savedAt: Flow<Instant?> = feedDao.refreshedAt(FEED_KEY).map { at -> at?.let(Instant::ofEpochMilli) }
 
         private val answered = MutableStateFlow<Instant?>(null)
         override val answeredAt: StateFlow<Instant?> = answered.asStateFlow()

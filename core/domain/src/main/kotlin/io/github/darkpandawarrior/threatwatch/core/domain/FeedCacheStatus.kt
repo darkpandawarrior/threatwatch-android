@@ -7,7 +7,7 @@ import java.time.Instant
 sealed interface FeedFreshness {
     data object Live : FeedFreshness
 
-    /** The last refresh failed with no connection; what is shown was fetched at [cachedAt]. */
+    /** There is no network, or the last refresh failed for want of one; what is shown was fetched at [cachedAt]. */
     data class Offline(val cachedAt: Instant) : FeedFreshness
 }
 

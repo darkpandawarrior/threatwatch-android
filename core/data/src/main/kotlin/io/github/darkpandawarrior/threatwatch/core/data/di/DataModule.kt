@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.darkpandawarrior.threatwatch.core.data.InsightRepositoryImpl
 import io.github.darkpandawarrior.threatwatch.core.data.NewsRepositoryImpl
+import io.github.darkpandawarrior.threatwatch.core.data.SavedFeedStatus
 import io.github.darkpandawarrior.threatwatch.core.data.live.LiveFeedCheck
 import io.github.darkpandawarrior.threatwatch.core.data.live.appOnScreen
 import io.github.darkpandawarrior.threatwatch.core.data.live.online
@@ -35,9 +36,6 @@ abstract class DataModule {
     abstract fun newsRepository(impl: NewsRepositoryImpl): NewsRepository
 
     @Binds
-    abstract fun feedCacheStatus(impl: NewsRepositoryImpl): FeedCacheStatus
-
-    @Binds
     abstract fun insightRepository(impl: InsightRepositoryImpl): InsightRepository
 
     companion object {
@@ -48,6 +46,14 @@ abstract class DataModule {
         @Provides
         @DefaultDispatcher
         fun defaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+        @Provides
+        @Singleton
+        internal fun feedCacheStatus(
+            repository: NewsRepositoryImpl,
+            @ApplicationScope scope: CoroutineScope,
+            @ApplicationContext context: Context,
+        ): FeedCacheStatus = SavedFeedStatus(repository.freshness, repository.savedAt, context.online(), scope)
 
         /** Checks while the app is on screen, online and signed in. Signed out, every request would only be refused. */
         @Provides
