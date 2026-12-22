@@ -356,6 +356,8 @@ class StoryDetailScreenTest {
     @Test
     fun foldedSectionsKeepTheirHeadingsAndSummaries() {
         val host = show(StoryDetailState.Loaded(inventedStory()), folded = StorySection.entries.map { it.name }.toSet())
+        // Past the lead, so that the picture is of the folded headings.
+        rule.onNodeWithTag(STORY_LIST_TAG).performScrollToKey(StorySection.HowItWorks.name)
         rule.waitForIdle()
         rule.captureVariants(host, "story_folded")
     }
