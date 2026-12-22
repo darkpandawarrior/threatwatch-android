@@ -1,8 +1,8 @@
 # Decisions
 
 One entry per significant decision: what I considered, what I chose, why. Where the brief or the API doc was unclear I
-say what I assumed. Gaps in the API doc itself are in [API_NOTES.md](API_NOTES.md). Things that are not built yet are
-marked "(lands with the push lane)" or "TODO".
+say what I assumed. Gaps in the API doc itself are in [API_NOTES.md](API_NOTES.md). Things that need the owner, such as a
+real Firebase project, are marked "TODO".
 
 ## Architecture and modules
 
@@ -156,9 +156,21 @@ The brief asks me to decide. The subscription and its matches load in parallel a
 This is a pure function, `reduceDetail(sub, matches)`, tested for both cases. The matches section has four states:
 loading, loaded, empty, inline error.
 
-## Push (lands with the push lane)
+## Push
 
-These are the decisions already made; the code is not on main yet.
+Built: the FCM service, the channel, the permission step in onboarding, tap routing, the alerts screen and the debug
+console. Real delivery from the Firebase console is the one thing I could not prove (it needs my own project), so it is
+listed as not verified in [AI_USAGE.md](AI_USAGE.md).
+
+- **One routing path.** Taps go through `AlertLinkBus`, not `navDeepLink`: both would navigate, so the screen opened
+  twice. `MainActivity` is `singleTop`, publishes a link only on a fresh launch, and navigation acts only when signed in.
+- **Both payload shapes.** A notification message and a data message are both accepted, and `matched_count` arrives as a
+  string. The manifest default channel equals the channel created in `onCreate`; `PushPolicyTest` keeps them equal.
+- **Token writes.** `onNewToken` uses `runBlocking` for a DataStore write and one unique work request. That is short and
+  bounded, and durability comes from DataStore and WorkManager, not from the service staying alive.
+- **Crashlytics.** Only an allow listed set of errors is reported, as `ServerErrorException` or `ContractBreakException`
+  with no response body in the message, so issues group by type. Keys are written as they change, so a fatal crash
+  carries them, and the user id is the install UUID.
 
 - Token registration: persist the pending token, then enqueue unique WorkManager work with a network constraint, so it
   completes even if the FCM service is torn down. A token that arrives before sign in is registered once signed in.
@@ -213,9 +225,13 @@ Full threat model in [SECURITY.md](SECURITY.md). The choices:
 - **Boil.** One `withFrameNanos` clock per scene redraws at 8 fps over four seeded variants. It is frozen under reduced
   motion and when the screen is below STARTED. Time is read inside `Canvas` only, so there is no recomposition per frame.
   The path cache is capped at 900 entries per pen.
-- **Placement.** Scenes live in `:core:designsystem`. They show in the debug tab
-  gallery today. Wiring each scene into its screen (empty search, paused subscription, offline banner and so on) is TODO.
-- **Known gap.** Scene descriptions are English constants, not string resources yet (TODO).
+- **Placement.** Scenes live in `:core:designsystem` and every screen that shows one is in the table in
+  [DESIGN.md](DESIGN.md). The rule is at most one full scene and one mini per screen, never blocking input or delaying
+  content. `sketch:full` and `sketch:mini` test tags make the rule a test, not a habit.
+- **Minis.** Six scenes have a compact form that crops the same drawing (guard asleep and waking, shield deflect, offline
+  umbrella, sweep to bin, shush camera), and the patrol has a 40dp strip that looks up when new stories arrive. When two
+  want the slot, the order is the offline banner umbrella, then the refreshing shield, then the patrol strip.
+- **Descriptions** are string resources (`strings_sketch.xml`), so a translator sees them.
 
 ## Testing
 
@@ -226,13 +242,18 @@ Full threat model in [SECURITY.md](SECURITY.md). The choices:
 - **Prove a test can fail.** For the guards that matter I removed the guard and watched the test fail: the single flight
   mutex, `flatMapLatest` in search, a mutable `PendingIntent`. The cadence PATCH keys are wire tested.
 - **Data tests use in memory Room.** Mediator, freshness and detail cache run against a real database, not mocks.
-- **Compose UI tests and screenshot tests** (Robolectric, Roborazzi) are TODO. CI runs `assembleDebug`, the unit tests and
-  the fake flavor tests (`.github/workflows/ci.yml`); a release build and APK artifact step is TODO.
+- **Compose UI tests and screenshot tests.** Robolectric with native graphics, and Roborazzi 1.82.0 for the pictures, at
+  SDK 35 because that is the Android jar Robolectric 4.17 ships. A new `:core:uitest` module holds the helpers (paging
+  items, the sketch budget assertion, the three screenshot variants) so the feature modules share them. Variants are
+  light, dark and dark at 2x font; reduced motion is on in all of them, so a dark reduced motion variant would repeat
+  dark. Baselines live in the repo at mdpi and stay under 3 MB in total. `verifyRoborazziDebug` is part of the gate.
+  CI runs `assembleDebug`, the unit tests and the fake flavor tests (`.github/workflows/ci.yml`); a release build and APK
+  artifact step is TODO.
 
 ## Assumptions where the brief was unclear
 
 - "Latest stable API level" is 37; compileSdk is 37.1 because the Compose BoM in use needs it.
-- Signed in is assumed. There is no login, so sign out lives in the debug screen (lands with the push lane).
+- Signed in is assumed. There is no login, so sign out lives in the debug console.
 - The same application id is used for both flavors so one Firebase Android app covers both. The live flavor differs by
   base URL and by the absent fake module.
 - `google-services.json` is committed so a plain `./gradlew assembleDebug` works. It is client configuration, not a secret.

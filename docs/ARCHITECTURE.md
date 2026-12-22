@@ -1,7 +1,7 @@
 # Architecture
 
-How the app is put together and why. The decisions behind it are in [../DECISIONS.md](../DECISIONS.md). Sections marked
-"(lands with the push lane)" describe code that is designed but not on main yet.
+How the app is put together and why. The decisions behind it are in [../DECISIONS.md](../DECISIONS.md). Everything
+described here is on main.
 
 ## Module graph
 

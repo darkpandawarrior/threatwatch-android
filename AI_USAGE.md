@@ -65,6 +65,13 @@ search (a slow old request can overwrite a newer one; I used `flatMapLatest`).
 ## What I did not verify
 
 - Certificate pinning has not been tested against a real host; the unit test uses a local TLS server.
-- A release build with R8 that is launched on a device or emulator is still TODO.
-- The push flow (FCM service, notification, tap routing, alerts screen, debug screen) is not on main yet. Its decisions
-  are in DECISIONS.md and are marked as not built.
+- Real push delivery from the Firebase console, and the Crashlytics console. Both need a Firebase project of my own;
+  the committed `google-services.json` is a placeholder. Everything up to the device was run on the emulator: the seeded
+  push fired from the debug console and tapped in the shade, and the links tested in the foreground, in the background
+  and force stopped.
+- The release build with R8 was launched on the emulator once, after the push work. I have not re-launched it since the
+  onboarding and sketch work; the debug builds were.
+- Animations were recorded on an emulator. Its GL renderer draws small stray rectangles on some of the pencil lines
+  (the Vulkan renderer does not), so I recorded with Vulkan. I have not seen the sketches on a physical phone.
+- The jank and ANR questions are not measured. No ANR dialog appeared in this round, but I did not capture a trace.
+- TalkBack was not walked by hand. Semantics are asserted in the UI tests (descriptions, roles, the scene budget).

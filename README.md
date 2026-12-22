@@ -7,7 +7,8 @@ point at a real backend by switching a build variant.
 
 ## Screenshots
 
-TODO: add screenshots under `docs/images/` (feed, story, subscriptions, editor, detail, alerts, debug).
+Short recordings of each flow are in [docs/MANUAL.md](docs/MANUAL.md) (`docs/images/`). The design rules and where each
+pencil character appears are in [DESIGN.md](DESIGN.md).
 
 ## Build and run
 
@@ -104,8 +105,10 @@ Screen recording (push while the app is not running): TODO
 ./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test
 ```
 
-CI (`.github/workflows/ci.yml`) runs `assembleDebug` and these tests on every push and pull request. Compose UI tests and
-screenshot tests are TODO. A map of requirement to test is in [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
+CI (`.github/workflows/ci.yml`) runs `assembleDebug` and these tests on every push and pull request. Compose UI tests
+and screenshot tests (Robolectric and Roborazzi) run with the module tests; `./gradlew verifyRoborazziDebug` checks the
+screenshots against the committed baselines and `recordRoborazziDebug` re-records them. A map of requirement to test is
+in [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
 
 ## Modules
 
@@ -128,10 +131,10 @@ screenshot tests are TODO. A map of requirement to test is in [docs/REVIEWER_GUI
 
 ## Status
 
-Not everything is built. The push flow, alerts screen, debug screen, Crashlytics reporter and the R8 release build are on
-main and were launched on an emulator against the fake backend. Real FCM delivery and the Crashlytics console need the
-owner's own `google-services.json` and are not proven here. Onboarding and Compose UI tests are marked TODO or "lands
-with ..." in the documents above, which still describe the push work in places as not built.
+The feed, story, subscriptions, push, alerts, debug console, onboarding, settings, Crashlytics reporter and the R8 release
+build are on main and were launched on an emulator against the fake backend. Real FCM delivery and the Crashlytics
+console need your own `google-services.json` and are not proven here. What is still open is listed under "What I did not
+verify" in [AI_USAGE.md](AI_USAGE.md).
 
 ## Licence
 
