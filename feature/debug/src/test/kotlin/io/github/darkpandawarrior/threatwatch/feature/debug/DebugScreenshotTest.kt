@@ -1,6 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug
 
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
@@ -39,14 +42,19 @@ class DebugScreenshotTest {
         val state =
             DebugUiState(true, BackendConfig(), true, PushTokenState("sample-fcm-token", "sample-fcm-token", "dev-1"), "install-1", true, true, seed)
         val actions = DebugActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, { 200 })
+        val passed = StressState.Done(StressReport(seed = 4711, steps = 200, errors = 31, problems = emptyList()))
         val host =
             rule.setScreen {
-                DebugScreen(state, actions, null, {}, log, {}, false, now = { Instant.parse("2026-12-22T10:00:00Z") }, zone = ZoneId.of("Asia/Kolkata"))
+                DebugScreen(state, actions, null, {}, log, {}, false, now = { Instant.parse("2026-12-22T10:00:00Z") }, zone = ZoneId.of("Asia/Kolkata"), stress = passed)
             }
         listOf("Tools" to "debug_tools", "Requests" to "debug_requests", "Motion" to "debug_motion", "Sketches" to "debug_sketches").forEach { (page, name) ->
             if (page != "Tools") rule.onNodeWithText(page).performClick()
             rule.waitForIdle()
             rule.captureVariants(host, name)
         }
+        rule.onNodeWithText("Tools").performClick()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Passed.", substring = true))
+        rule.waitForIdle()
+        rule.captureVariants(host, "debug_scale")
     }
 }

@@ -39,5 +39,7 @@ tasks.register("scaleTest") {
         ":core:network-fake:testDebugUnitTest",
         ":core:data:testDebugUnitTest",
         ":feature:feed:testDebugUnitTest",
+        ":feature:subscriptions:testDebugUnitTest",
+        ":app:testFakeDebugUnitTest",
     )
 }
