@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionCard
@@ -122,9 +123,13 @@ private fun StaggerDemo() {
 @Composable
 private fun CounterDemo() {
     var count by rememberSaveable { mutableIntStateOf(41) }
+    val minusLabel = stringResource(R.string.debug_motion_minus)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
         FilledTonalButton(onClick = { count = (count - 1).coerceAtLeast(0) }, modifier = Modifier.heightIn(min = 48.dp)) {
-            androidx.compose.material3.Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.debug_motion_minus), modifier = Modifier.size(20.dp))
+            Text(
+                stringResource(R.string.debug_motion_minus_sign),
+                modifier = Modifier.padding(horizontal = 4.dp).semantics { contentDescription = minusLabel },
+            )
         }
         AnimatedCounter(count, style = MaterialTheme.typography.displaySmall)
         FilledTonalButton(onClick = { count++ }, modifier = Modifier.heightIn(min = 48.dp)) {

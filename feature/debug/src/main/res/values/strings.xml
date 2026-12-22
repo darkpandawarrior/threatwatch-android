@@ -87,6 +87,7 @@
     <string name="debug_motion_counter">Animated counter</string>
     <string name="debug_motion_plus">Increase</string>
     <string name="debug_motion_minus">Decrease</string>
+    <string name="debug_motion_minus_sign">\u2212</string>
     <string name="debug_motion_live">Pulse dot and radar ping</string>
     <string name="debug_motion_fab">Morphing FAB</string>
     <string name="debug_motion_fab_toggle">Toggle</string>
