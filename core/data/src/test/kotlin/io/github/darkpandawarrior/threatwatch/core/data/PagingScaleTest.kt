@@ -127,8 +127,9 @@ class PagingScaleTest {
         suspend fun scroll(
             down: Boolean,
             from: List<String>,
+            limitMs: Long = 20_000,
         ): List<String> =
-            withTimeout(20_000) {
+            withTimeout(limitMs) {
                 var now = from
                 while (now == from || now.isEmpty()) {
                     withContext(main) { if (presenter.size > 0) presenter[if (down) presenter.size - 1 else 0] }
@@ -168,6 +169,7 @@ class PagingScaleTest {
             var database = database()
             var screen = Screen(repository(database))
             var window = screen.scroll(down = true, from = emptyList())
+            check(window, "first")
             var nextPublish = random.nextInt(100, 300)
             val down =
                 measureTime {
@@ -185,7 +187,7 @@ class PagingScaleTest {
             val bytesAtTarget = size()
             // Everything read so far is in the database, in the server's order, from the top without a hole.
             assertEquals(order.take(rowsAtTarget), database.feedDao().head(rowsAtTarget).map { it.activityKey }, "seed $seed: the saved list")
-            println("SCALE paging notSeenInAWindow=${(0 until TARGET).filter { order[it] !in everSeen }}")
+            assertEquals(emptyList(), (0 until TARGET).filter { order[it] !in everSeen }, "seed $seed: stories never on screen")
 
             val up =
                 measureTime {
@@ -217,8 +219,8 @@ class PagingScaleTest {
                     var stuck = 0
                     while (stuck < 3) {
                         val last = window.last()
-                        window =
-                            runCatching { screen.scroll(down = true, from = window) }.getOrElse { window }
+                        // A list that has ended stops changing.
+                        window = runCatching { screen.scroll(down = true, from = window, limitMs = 2_000) }.getOrElse { window }
                         check(window, "to the end")
                         if (window.last() == last) stuck++ else stuck = 0
                         if (place.getValue(window.last()) >= 10_000 - 1 - published) break
