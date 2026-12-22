@@ -77,9 +77,8 @@ internal class FeedPagingSource(
         }
     }
 
-    /** Positions equal offsets (pages are contiguous from 0), so restart a little above the anchor. */
-    override fun getRefreshKey(state: PagingState<Int, StoryCard>): Int? =
-        state.anchorPosition?.let { (it - state.config.initialLoadSize / 2).coerceAtLeast(0) }
+    /** Always from the top: there is no prepend, so stories above a later starting offset could not be scrolled back to. */
+    override fun getRefreshKey(state: PagingState<Int, StoryCard>): Int? = null
 }
 
 /** `from` and `to` as the server wants them. Relative ranges are cut to whole seconds. */

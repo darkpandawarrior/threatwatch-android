@@ -104,12 +104,10 @@ class FeedPagingSourceTest {
     }
 
     @Test
-    fun `refresh key restarts above the anchor and never goes negative`() = runTest {
+    fun `a refresh while scrolled down starts from the top, because nothing loads above a later offset`() = runTest {
         val src = source()
         val pages = listOf(src.load(refresh()) as LoadResult.Page)
-        val state = androidx.paging.PagingState(pages, anchorPosition = 15, config = androidx.paging.PagingConfig(20, initialLoadSize = 20), leadingPlaceholderCount = 0)
-        assertEquals(5, src.getRefreshKey(state))
-        assertEquals(0, src.getRefreshKey(androidx.paging.PagingState(pages, 3, androidx.paging.PagingConfig(20, initialLoadSize = 20), 0)))
-        assertNull(src.getRefreshKey(androidx.paging.PagingState(pages, null, androidx.paging.PagingConfig(20), 0)))
+        val state = androidx.paging.PagingState(pages, anchorPosition = 40, config = androidx.paging.PagingConfig(20, initialLoadSize = 20), leadingPlaceholderCount = 0)
+        assertNull(src.getRefreshKey(state))
     }
 }
