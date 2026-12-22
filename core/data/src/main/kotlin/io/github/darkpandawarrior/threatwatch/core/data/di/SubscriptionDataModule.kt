@@ -32,8 +32,7 @@ import javax.inject.Singleton
 private val Context.pushTokenDataStore: DataStore<Preferences> by preferencesDataStore(name = "push_token")
 
 /**
- * Bindings for the subscription and device data. Kept apart from the news `DataModule` so the two lanes
- * never edit one file.
+ * Bindings for the subscription and device data, separate from the news `DataModule`.
  */
 @Module
 @InstallIn(SingletonComponent::class)

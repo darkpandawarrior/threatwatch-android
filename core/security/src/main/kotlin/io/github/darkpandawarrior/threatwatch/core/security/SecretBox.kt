@@ -16,8 +16,8 @@ import javax.crypto.spec.GCMParameterSpec
  * What it protects against: another app or a file-level extraction (adb backup on an old device, a
  * rooted file copy, a forensic image of /data without the Keystore) reading the value from DataStore.
  * The AES key never leaves the Android Keystore (hardware-backed where the device has it), so the stored
- * blob is useless off the phone. What it does not protect against: code running as this app, which can
- * ask the Keystore to decrypt. That is the correct and honest ceiling for on-device secrets.
+ * blob is useless off the phone. It does not protect against code running as this app, which can ask the
+ * Keystore to decrypt.
  *
  * [purpose] is bound in as GCM associated data, so a blob sealed for one field cannot be pasted into
  * another and still open.
@@ -46,8 +46,8 @@ interface SecretBox {
  * AES-256-GCM over a key from [keyProvider]. Output is `v1:` + Base64(iv || ciphertext+tag). A fresh
  * random 96-bit IV is made per call by the cipher (never reuse an IV under one GCM key).
  *
- * Kept as a small hand-rolled helper rather than Tink: one algorithm, one call site, no extra
- * dependency. (The Jetpack `security-crypto` library is deprecated, so it is deliberately not used.)
+ * I wrote this small helper and did not add Tink: it needs one algorithm and no extra dependency. The
+ * Jetpack `security-crypto` library is deprecated, so it is not used.
  */
 class AesGcmSecretBox(
     private val keyProvider: () -> SecretKey,

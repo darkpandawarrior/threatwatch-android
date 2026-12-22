@@ -29,8 +29,8 @@ data class NotificationChannelSpec(
 
 /**
  * Registers [ThreatWatchChannels]. Idempotent (`createNotificationChannels` upserts by id), so it runs from
- * `Application.onCreate` and from the messaging service: a notification-payload push shown by the system
- * while the app is not running needs its channel to exist already, and only the first call can guarantee that.
+ * `Application.onCreate` and from the messaging service. A notification-payload push shown by the system
+ * while the app is not running needs its channel to exist already, so it has to be created on an earlier launch.
  */
 @Singleton
 class NotificationChannelManager

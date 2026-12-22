@@ -40,7 +40,7 @@ sealed interface SectionsState {
 }
 
 /**
- * The feed's brain: what the user typed, which section is selected, and the paged stories for that pair.
+ * Holds what the user typed, which section is selected, and the paged stories for that pair.
  *
  * Search is `query -> debounce -> distinctUntilChanged -> flatMapLatest { repository.feed }`:
  * keystrokes inside [SEARCH_DEBOUNCE_MS] collapse to one request, and `flatMapLatest` cancels the previous

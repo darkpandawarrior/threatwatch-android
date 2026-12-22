@@ -85,7 +85,7 @@ internal class FeedRemoteMediator(
         }
     }
 
-    /** Offline with something to show: say so and count what is cached. With nothing cached the screen's own error state speaks. */
+    /** Offline with cached rows: flag it and count them. With nothing cached the screen shows its own error state. */
     private suspend fun reportOffline() {
         val keys = dao.remoteKeys(FEED_KEY) ?: return
         val cached = dao.count()

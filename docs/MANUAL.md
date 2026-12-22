@@ -1,17 +1,16 @@
 # User manual
 
-What each part of the app does and how to use it. Most flows have a short GIF in `docs/images/`, recorded on the
-emulator with animations on. The two without one say so.
+What each part of the app does and how to use it. Most flows have a short GIF in `docs/images/`, recorded on an emulator
+with animations on.
 
 The app has three tabs at the bottom: Feed, Subscriptions and (in debug builds) Debug. The gear on the feed opens
 settings (theme, and the intro again). The round "i" on every screen opens help for that screen.
 
 ## Sketch characters
 
-The app uses small pencil style stick figures drawn in code. They redraw in a slightly shaky way, like a pencil sketch.
-They stop moving when you turn off animations in system settings, and then hold a still pose. Each screen shows at most
-one big scene and one small one, and they never block a tap or hold up the content. Where each one appears is under the
-flows below, and every scene can still be seen together in the Debug tab, under Sketches.
+The app draws small stick figures in code, with a slightly shaky pencil line. They stop moving when you turn off animations in system settings, and then hold a still pose. Each screen shows at most
+one big scene and one small one, and they never block a tap or hold up the content. The sections below say where they appear.
+The Debug tab, under Sketches, shows them all.
 
 ## First run
 
@@ -19,9 +18,9 @@ flows below, and every scene can still be seen together in the Debug tab, under 
 
 The first launch shows three pages: watch the feed (a sentinel on a watch tower), subscribe (a figure pinning notes to a
 board) and get notified (a paper plane landing in a figure's hands). The last page asks for the notification permission.
-If you say no, or have said no before, it offers the system settings instead, and "Get started" works either way. Skip
-ends the intro from the first two pages. The intro appears once; "Show intro again" in settings brings it back. A push that opens the app skips
-it. The app then opens on the feed.
+Once Android will no longer show its permission dialog, the page offers system settings instead. "Get started" works
+whether or not you allow notifications, and Skip ends the intro from the first two pages. The intro appears once; "Show
+intro again" in settings brings it back. Opening the app from a push skips it.
 
 ## Feed, search and filter
 
@@ -29,12 +28,13 @@ it. The app then opens on the feed.
 
 - The feed lists story cards, newest first, and loads the next page as you scroll. The fake backend has 80 stories.
 - Pull down to refresh.
-- The row of section chips filters by section. Tap a chip to filter; tap it again to clear.
+- The row of section chips filters by section. Tap "All" to clear the filter.
 - Tap the search icon to open the search bar. Results update as you type, after a short pause. A slow earlier search never
   replaces the results of a later one. Clearing the box brings back the full feed at once.
 - Search and section filters always ask the server. Only the plain feed is kept for offline use.
-- The header has a small guard patrolling a line. It looks up when new stories arrive. It steps aside for the offline
-  banner (a figure under an umbrella) and while the app is renewing your session (a shield deflecting an arrow).
+- A guard with a lantern patrols the header. He startles and points at the list when new stories arrive or you pull to
+  refresh. He steps aside when the screen has its own large scene (first load, empty search, failed load). While the app
+  renews your session, a small shield deflecting an arrow appears.
 - A search with no results shows a detective with question marks. The first load shows a figure chasing a bug with a net.
   A failed load shows a figure repairing a cable, with a retry button.
 
@@ -53,9 +53,7 @@ and the words "Screen capture blocked".
 
 ## Subscriptions list
 
-![Subscriptions](images/subscriptions.gif)
-
-No separate recording yet; the pause and delete recordings below show the list.
+There is no separate recording; the pause and delete recordings below show the list.
 
 Each row shows the name, a plain English schedule such as "Weekly, Mondays 09:00, Asia/Kolkata", and when it fires next,
 for example "in 3h 12m". The countdown updates each minute. A paused row shows that it is paused instead. Below the list
@@ -96,9 +94,7 @@ The message carries a small figure sweeping a card into a bin.
 
 ## Subscription detail
 
-![Detail](images/detail.gif)
-
-No recording yet.
+There is no recording of this screen yet.
 
 Tap a row to see the subscription and a preview of the stories it matches now. Both load at the same time.
 
@@ -112,9 +108,10 @@ Tap a row to see the subscription and a preview of the stories it matches now. B
 
 ![Push alert](images/push-alert.gif)
 
-When a subscription fires, you get a notification with the subscription name and the first story title. Tapping it opens
-the stories behind that notification, including when the app was not running. The alerts header shows a figure ringing
-a bell with a radar ping behind it, the story count, and the time window in your own timezone, named in words.
+A notification shows the title and text sent with the push, and the number of new stories when the push includes it. On
+a locked screen the content is replaced by a generic line. Tapping it opens the stories behind that notification,
+including when the app was not running. The alerts header shows a figure ringing a bell, the story count and the time
+window in your own timezone. One alert loads at most 200 stories, and the header says so if the window matched more.
 
 ## Offline
 
@@ -126,7 +123,7 @@ error with a retry. The banner carries a small figure under an umbrella while br
 
 ## Launcher shortcuts
 
-Long press the ThreatWatch icon on the home screen. Three shortcuts show: Search threats (opens the feed with the search
+Long press the ThreatWatch icon on the home screen for three shortcuts: Search threats (opens the feed with the search
 open), New subscription (opens the subscription editor) and Manage alerts (opens the subscriptions list, where each
 subscription's alerts live). On Android 13 and later the icon follows your wallpaper colours when themed icons are on.
 
@@ -148,19 +145,17 @@ story". Back closes the story and leaves the list in place. On a phone nothing c
 
 The tab exists in debug builds. It has four pages: Tools, Requests, Motion and Sketches.
 
-- Fake backend controls: latency, force a 401, a 500, a timeout or an offline response, and expire the token now.
-- The FCM token and registered device id, copyable.
-- A button to force a test crash for Crashlytics.
-- A button to post the seeded push locally, and a sign out button.
-
-A gremlin snips a cable on the Tools page. The Sketches page shows every character, with a roughness slider and a switch
-for the line wobble.
+- Tools: fake backend latency and failures (401, 500, timeout, offline), expire the token, sign out and in, copy the FCM
+  token and device id, post the seeded push locally, turn screenshot protection off for demos, record a non-fatal and
+  force a crash. A gremlin snipping a cable appears while a failure mode is on.
+- Requests: the last 50 requests with status and time, secrets redacted, with "copy as cURL".
+- Motion: the animated parts of the design system.
+- Sketches: every character, with a roughness slider and a switch for the line wobble.
 
 ## Theme
 
 ![Theme](images/theme.gif)
 
-Settings (the gear on the feed) lets you pick System, Dark or Light. Dark is the default. The app uses its own hand tuned
-colours, not the wallpaper colours. Headlines
-use a serif face and data uses a monospace face. TLP colours follow the TLP protocol. If you turn off animations in the
+Settings (the gear on the feed) lets you pick System, Dark or Light. Dark is the default. The app uses its own colours and
+ignores the wallpaper palette. Headlines use a serif face and data uses a monospace face. TLP colours follow the TLP protocol. If you turn off animations in the
 system settings, motion in the app reduces to simple fades and the sketch characters hold still.

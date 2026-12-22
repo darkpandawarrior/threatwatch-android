@@ -16,8 +16,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The [SubscriptionControls] seam: pause is [PauseCoordinator] as is; delete is the repository call made
- * un-cancellable, so a screen that leaves inside its undo window still commits the delete it promised.
+ * [SubscriptionControls]: pause delegates to [PauseCoordinator]. Delete is the repository call made
+ * non-cancellable, so a screen that leaves inside its undo window still commits the delete.
  */
 @Singleton
 class SubscriptionControlsImpl

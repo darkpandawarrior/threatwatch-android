@@ -51,7 +51,7 @@ fun rememberBoilTick(enabled: Boolean = true): State<Int> {
     return tick
 }
 
-/** The boil a list shares with its cards, so forty pencil marks tick from one loop instead of forty. Null means still. */
+/** The boil a list shares with its cards, so all their pencil marks tick from one loop. Null means still. */
 val LocalBoil = staticCompositionLocalOf<State<Int>?> { null }
 
 /** Gives every pencil mark under [content] one shared boil (see [rememberBoilTick]). */

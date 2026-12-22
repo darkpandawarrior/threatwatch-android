@@ -10,9 +10,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * What this phone knows about its push registration. [isPending] is derived, not stored, so it cannot
- * disagree with the two tokens: a token the server has not been given yet is exactly "latest differs
- * from registered".
+ * What this phone knows about its push registration. [isPending] is derived from the two tokens (latest
+ * differs from registered), so it cannot disagree with them.
  */
 data class PushTokenState(
     val latestToken: String? = null,

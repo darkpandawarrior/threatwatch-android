@@ -12,7 +12,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
 /**
  * The app theme with the three knobs a UI or screenshot test turns: which face, how large the user's font is, and
  * whether motion is reduced. Reduced motion is the default so every sketch holds its key pose and a screenshot is
- * stable. It sits beside the previews on purpose: one wrapper, used by tests, previews and the Roborazzi galleries.
+ * stable. The UI and screenshot tests share this one wrapper.
  */
 @Composable
 fun TestTheme(

@@ -277,7 +277,7 @@ fun AppRoot(
                             composable<DebugRoute> { DebugDestination(notificationPermissionRequested = permissionRequested == true) }
                         }
                     }
-                    // The ONE route from a notification tap to the alerts screen (no navDeepLink on the NavHost, or
+                    // The only route from a notification tap to the alerts screen (no navDeepLink on the NavHost, or
                     // Navigation would handle intent.data too and navigate twice). After the NavHost so the graph exists.
                     LaunchedEffect(alertToOpen) {
                         alertToOpen?.let { target ->

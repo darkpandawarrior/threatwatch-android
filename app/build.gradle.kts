@@ -58,7 +58,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so a reviewer can install the release build as-is.
+            // Signed with the debug key so the release build installs without any signing setup.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -67,7 +67,7 @@ android {
 // The profile is recorded on the fake flavor (no server needed) and shipped in both: the classes are the same.
 baselineProfile {
     mergeIntoMain = true
-    // Our code and the libraries that ship no profile of their own. Compose, the lifecycle and the other AndroidX UI
+    // Our code and a fixed list of libraries. Compose, the lifecycle and the other AndroidX UI
     // libraries carry theirs, and listing them again would only grow this file. In my runs the plugin did not apply this
     // filter to the merged file, so `baselineprofile/trim-profile.py` applies the same list after generating.
     filter {

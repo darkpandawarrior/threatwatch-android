@@ -1,78 +1,82 @@
 # AI usage
 
-I used AI coding tools heavily on this project, and I am responsible for every line in it. This file says how I used
-them and lists places where I rejected or corrected what they produced. The examples come from my working logs and the
-commit history, not from memory.
+I used AI coding tools heavily on this project. They wrote most of the code, tests and docs, and I am responsible for
+every line. Below is how I used them and where their output, or an early design, was rejected or corrected. The examples
+come from working logs and the commit history.
 
 ## How I worked
 
-- **Planning first.** Before any code I wrote a plan: the module layout, the hard parts (token refresh, search, pause,
-  PATCH diffing, partial failure, push routing), what test would prove each one, and a requirement table that maps every
-  line of the brief to a lane and a proof. I made the module and stack decisions myself.
-- **Parallel implementation lanes.** I split the work into lanes (network and fake backend, domain, feed and design
-  system, offline cache, subscription data, subscription UI, security, sketch characters) and gave each lane its own git
-  worktree, so lanes could not overwrite each other's files. Each lane had a written brief with the decisions already made
-  and the tests it had to add.
-- **Review before merge.** No lane's report was taken on trust: every diff was reviewed before it went to main, and its
-  tests were rerun on main before the merge. Decisions and API gaps were logged as the work went. DECISIONS.md and API_NOTES.md are built from that log.
-- **Proving tests can fail.** For the behaviours the brief cares about most, I removed or broke the guard on purpose and
-  checked that the test fails (listed below).
-- **Reuse of my own code.** Some design system and test helper code is adapted from my own earlier projects. That
-  provenance is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), along with the Apache and MIT sources I adapted.
+- Work started from a written plan: the module layout, the hard parts (token refresh, search, pause, PATCH diffing,
+  partial failure, push routing), the test that would prove each one, and a table mapping every line of the brief to a
+  part of the work and a proof. I made the module and stack decisions.
+- Several AI agents worked in parallel on separate parts: network and fake backend, domain, feed and design system,
+  offline cache, subscription data, subscription UI, security and the sketch characters. Each had its own copy of the
+  checkout, so they could not overwrite each other's files, and a written brief with the decisions already made and the
+  tests to add.
+- An agent's report of its own work was not accepted as proof. Diffs were reviewed before they went to main, mostly by a
+  second AI pass, and the tests were rerun instead of trusting the first agent's result.
+- Decisions and API gaps were logged as the work went. [DECISIONS.md](DECISIONS.md) and [API_NOTES.md](API_NOTES.md)
+  are built from that log.
+- For behaviours the brief cares most about, the guard was broken or removed on purpose, by an agent, to check that a
+  test fails (table below).
+- Some design system, ViewModel and test helper code is adapted from my own earlier projects.
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) records that, along with the Apache and MIT sources.
 
-## Where generated output was wrong and got corrected
+## Where output was rejected or corrected
 
-1. **Interceptor based fake backend, rejected.** The first design for the fake was an OkHttp interceptor returning canned
-   responses. A short circuited 401 never reaches OkHttp's `Authenticator`, so the real refresh path would not have run,
-   and timeouts would have been faked. I moved the fake to an in process `MockWebServer`, so the real interceptors,
-   `Authenticator`, serialization and read timeouts all run.
-2. **"Offline" mode that never failed.** My first offline fake closed the connection before sending a response. OkHttp
-   retried it transparently, so a `Once` failure never reached the app. A test caught it, and the fix closes the socket
-   mid response.
-3. **Paging tests that hung.** `asSnapshot` combined with `cachedIn(viewModelScope)` hung under the main dispatcher rule.
-   I switched the tests to a small `AsyncPagingDataDiffer` based collector.
-4. **Subscriptions tab crash on a device.** The first repository version combined the cache flow with `Pager.flow`.
-   That re emitted `PagingData` and crashed the tab on a device. I changed it to overlay the cache per item, and added a
-   regression test (commit "Fix subscriptions list crash").
-5. **A story screen inside the design system, rejected.** A proposal put the story detail screen in `:core:designsystem`.
-   I rejected it: a design system should not hold a domain screen, and three entry points (feed, matches, push) share it.
-   It became its own `:feature:story` module.
-## Alternatives I considered and ruled out by design
+1. The first design for the fake backend was rejected: an OkHttp interceptor returning canned responses. A short-circuited
+   401 never reaches OkHttp's `Authenticator`, so the real refresh path would not have run, and timeouts would have been
+   faked. The fake is now an in-process `MockWebServer`, so the real interceptors, `Authenticator`, serialization and
+   read timeouts all run.
+2. The first "offline" fake closed the connection before sending a response. OkHttp retried it transparently, so a
+   `Once` failure never reached the app. A test caught it, and the fix closes the socket mid-response.
+3. Paging tests hung: `asSnapshot` combined with `cachedIn(viewModelScope)` never finished under the main dispatcher
+   rule. They now use a small collector based on `AsyncPagingDataDiffer`.
+4. The Subscriptions tab crashed on the emulator. The first repository version combined the cache flow with `Pager.flow`,
+   which re-emitted `PagingData`. The cache is now overlaid per item, with a regression test (commit "Fix subscriptions
+   list crash").
+5. A proposal to put the story detail screen in `:core:designsystem` was rejected. A design system should not hold a
+   domain screen, and feed, matches and push all open it. It became its own `:feature:story` module.
 
-These were decided before or while writing the code, not fixed after the fact.
+## Alternatives ruled out by design
 
-6. **Deprecated `security-crypto`.** I did not use it to seal the push token. I wrote `SecretBox`
-   (AES-256-GCM, Android Keystore key, field name as associated data) and a test that the file on disk has no plaintext.
-7. **`UUID.fromString` for push parsing.** It accepts strings like `1-1-1-1-1`. `PushTarget.parse` uses a
-   canonical UUID pattern, and `PushTargetTest` includes that case.
-8. **A `SupervisorJob` in a ViewModel for delete.** It dies when the ViewModel clears, so a pending delete
-    could be lost. The commit goes through `SubscriptionControls` on the app scope.
-9. **A PATCH that could carry `is_paused`.** The editor must not send it. I made the diff never write it
-    and forced the original paused value before diffing, with a wire test.
+These were decided before or while the code was written, so they were never bugs to fix.
 
-Two patterns I also avoided on purpose, because they are common and wrong here: reverting a failed toggle to `!enabled`
-(wrong under rapid taps; `PauseCoordinator` reverts to the last server confirmed value), and debounce then collect for
-search (a slow old request can overwrite a newer one; I used `flatMapLatest`).
+- The deprecated `security-crypto` library is not used. `SecretBox` seals the push token (AES-256-GCM, Android Keystore
+  key, field name as associated data), and a test checks that the file on disk has no plaintext.
+- `UUID.fromString` is not used to parse push ids, because it accepts strings like `1-1-1-1-1`. `PushTarget.parse` uses
+  a canonical UUID pattern, and `PushTargetTest` includes that case.
+- A pending delete must not be lost when the ViewModel clears. The normal commit is non-cancellable, and on clear
+  `SubscriptionControls.deleteDetached` sends it on the app scope.
+- The editor's PATCH must never carry `is_paused`. The editor puts the original value back before diffing, the patch
+  serializer never writes the key, and a wire test checks that.
+- A failed pause toggle does not revert to `!enabled`, which is wrong under rapid taps. `PauseCoordinator` reverts to the
+  last value the server confirmed.
+- Search does not debounce and then collect, because a slow old request can overwrite a newer one. It uses
+  `flatMapLatest`.
 
-## Tests I deliberately broke
+## Tests broken on purpose
 
-| Guard I removed or changed | What failed |
+| Guard removed or changed | What failed |
 |---|---|
-| The single flight guard in `SessionManager` | three tests, including the 10 parallel call test |
+| The single-flight guard in `SessionManager` | three tests, including the 10 parallel calls test |
 | `flatMapLatest` swapped for `flatMapMerge` in search | the stale result test |
 | A `PendingIntent` made mutable | `ManifestPolicyTest` |
-| One colour changed in the dark palette (`primaryContainer`) | `verifyRoborazziDebug`, with the screens that use it listed as failures |
+| One colour changed in the dark palette (`primaryContainer`) | `verifyRoborazziDebug`, listing the screens that use it |
 
 ## What I did not verify
 
-- Certificate pinning has not been tested against a real host; the unit test uses a local TLS server.
-- Push on a physical phone. I sent real FCM data messages to an emulator with the app process killed; I did not send one
-  from the Firebase console's own form.
-- The release build with R8 was launched on the emulator once, after the push work. I have not re-launched it since the
-  onboarding and sketch work; the debug builds were.
-- Animations were recorded on an emulator. Its GL renderer draws small stray rectangles on some of the pencil lines
-  (the Vulkan renderer does not), so I recorded with Vulkan. I have not seen the sketches on a physical phone.
-- The jank and ANR questions are not measured. No ANR dialog appeared in this round, but I did not capture a trace.
-- The undo bug (an undone delete deleting itself again) was found on a device. I could not make a Robolectric test fail on
-  it, so it has no regression test. I checked the fix on the emulator, with the debug logs showing no second delete.
+- Certificate pinning has not been tested against a real host. The unit test uses a local TLS server.
+- Push on a physical phone, and a push sent from the Firebase console's own form. What was run, by an agent driving
+  the emulator: a real FCM data message through the HTTP v1 API, to API 37, with the app process killed. The notification posted, and tapping it
+  opened the three seeded stories.
+- The R8 release build was run on the emulator, including for the Crashlytics check. I have not walked every screen of it
+  since the onboarding and sketch work.
+- Animations were recorded on an emulator. Its GL renderer draws small stray rectangles on some of the pencil lines (the
+  Vulkan renderer does not), so I recorded with Vulkan. I have not seen the sketches on a physical phone.
+- Jank and ANRs are not measured. No ANR dialog appeared in this round, but I did not capture a trace.
+- The undo bug (an undone delete deleting itself again) was found on the emulator. No Robolectric test could be made to
+  fail on it, so it has no regression test. The fix was checked on the emulator, where the debug logs showed no second delete.
+- Device revoke on sign out. The job is scheduled, but it probably runs after the session has ended and gets 401. I read
+  this from the code and have not reproduced it. See [DECISIONS.md](DECISIONS.md#sign-out-and-device-revoke).
 - TalkBack was not walked by hand. Semantics are asserted in the UI tests (descriptions, roles, the scene budget).

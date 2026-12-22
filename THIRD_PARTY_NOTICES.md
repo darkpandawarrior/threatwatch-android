@@ -1,8 +1,8 @@
 # Third-party notices
 
-Code adapted from other projects, and libraries this app ships. Each entry names the source, the licence and what
-was changed. Code from the author's own repositories (kmp-toolkit, Doori) is listed for provenance only; it carries
-no third-party licence.
+Code adapted from other projects, and two libraries added for the UI. Each entry names the source, the licence and what
+was changed. Code from the author's own repositories (kmp-toolkit, Doori, HireSignal, PaymentsLab-KMP, Mileway) is
+listed for provenance only; it carries no third-party licence.
 
 ## Adapted source files
 
@@ -19,16 +19,20 @@ Licence text: https://www.apache.org/licenses/LICENSE-2.0
 
 | File here | Source | Change |
 |---|---|---|
-| `core/designsystem/.../DesignTokens.kt`, `motion/MotionTokens.kt`, `component/Skeleton.kt`, `component/Primitives.kt`, `component/StatusPill.kt`, `component/StatusTone.kt`, `theme/ThreatColors.kt` | kmp-toolkit `designsystem` | Package renamed, KMP removed, trimmed to used tokens, expressive springs, resource strings |
+| `core/designsystem/.../DesignTokens.kt`, `motion/MotionTokens.kt`, `component/Skeleton.kt`, `component/Primitives.kt`, `component/StatusPill.kt`, `component/PageIndicator.kt`, `theme/ThreatColors.kt` | kmp-toolkit `designsystem` | Package renamed, KMP removed, trimmed to used tokens, expressive springs, resource strings |
+| `core/designsystem/.../component/StatusTone.kt` | PaymentsLab-KMP | Ported |
+| `core/data/.../push/NotificationChannelManager.kt` | kmp-toolkit feedback module (channel manager) | Ported |
 | `core/designsystem/.../motion/ReducedMotion.kt` | kmp-toolkit `designsystem` (`ReducedMotion` + android actual) | Live `ANIMATOR_DURATION_SCALE` observer, expect/actual removed |
 | `core/designsystem/.../state/ScreenStateContent.kt` | Doori `ScreenStateContent` and kmp-toolkit `ScreenState` | Kind-keyed cross-fade, Android string resources, trimmed states |
-| `core/designsystem/.../motion/SharedBounds.kt`, `app/.../AppRoot.kt` (shared transition layout) | Doori `WhatsNewSharedBounds`, `MilewayAppRoot` | Story keys, `SharedScopes` holder, reduced-motion no-op |
+| `core/designsystem/.../motion/SharedBounds.kt`, `app/.../AppRoot.kt` (shared transition layout) | Mileway `WhatsNewSharedBounds`, `MilewayAppRoot` | Story keys, `SharedScopes` holder, reduced-motion no-op |
 | `core/testing/.../MainDispatcherRule.kt` | Doori `MainDispatcherRule` | Package renamed |
 | `core/designsystem/.../component/SearchPickerSheet.kt` | Doori `SearchablePickerSheet` (`PickerScaffold`) | Made public and stateless (the ViewModel owns the query), local-filter and async variants dropped, resource strings |
 | `feature/subscriptions/.../SubscriptionsViewModel.kt` (undo window) | HireSignal `PipelineViewModel` (`beginPendingTriage`) | The commit goes through `SubscriptionControls` so it survives the ViewModel; the snackbar is a function of the pending state; failure restores the row |
 | `feature/subscriptions/.../SubscriptionEditorViewModel.kt` (type-ahead `options`) | Doori `MasterSearchViewModel` | One query flow per filter field, `flatMapLatest` over `NewsRepository.filterOptions`, per-field failure and retry |
 
-## Libraries added in this lane
+## Libraries added for the UI
+
+The other dependencies are listed in `gradle/libs.versions.toml`.
 
 | Library | Version | Licence |
 |---|---|---|

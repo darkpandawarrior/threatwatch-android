@@ -97,15 +97,15 @@ sealed interface OptionsState {
 /**
  * Create or edit one subscription.
  *
- * **Draft**: an [EditorDraft], written to the [SavedStateHandle] as JSON on every change. A draft already in the
+ * Draft: an [EditorDraft], written to the [SavedStateHandle] as JSON on every change. A draft already in the
  * handle ALWAYS wins: the late answer of `get(id)` only supplies the original (for diffing) and seeds the form
  * when there is no draft yet.
  *
- * **Type-ahead** per filter field: `query -> debounce(300) -> distinctUntilChanged -> flatMapLatest { lookup }`, so
+ * Type-ahead per filter field: `query -> debounce(300) -> distinctUntilChanged -> flatMapLatest { lookup }`, so
  * keystrokes inside the window cost one call and an old slow answer can never replace a newer one. A failed
  * lookup is that field's own state with its own retry; it never blocks the form.
  *
- * **Save**: create sends the draft; edit sends only what changed ([diff]) and sends nothing when nothing did.
+ * Save: create sends the draft; edit sends only what changed ([diff]) and sends nothing when nothing did.
  * `is_paused` is NEVER in an editor PATCH: the draft's flag is forced to the original's before diffing.
  */
 @HiltViewModel

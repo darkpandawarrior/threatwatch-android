@@ -24,8 +24,8 @@ import javax.inject.Singleton
  *
  * [setPaused] only records the intent and returns. Per subscription, one sender at a time (a [Mutex])
  * sends the LATEST desired value once the request in flight is done, and sends nothing when desired already
- * equals what the server confirmed. So five taps cost at most two PATCHes (the first one that was already
- * in flight, then the final value), not five, and requests can never be reordered on the wire.
+ * equals what the server confirmed. So five quick taps cost at most two PATCHes (the one already in
+ * flight, then the final value), and requests for one subscription are never reordered.
  *
  * A response only updates [PauseUiState.confirmed]: a success that lands after a newer tap never rewrites
  * the newer [PauseUiState.desired]; the loop then sends that newer value. Runs on the application scope so

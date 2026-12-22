@@ -6,9 +6,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Sign in and out as the app means them. Signing out revokes this phone's push registration FIRST: the
- * revoke needs the signed-in session to authorise the call, and once the session is gone there is no way
- * to tell the server to stop sending. Features call this, never [SessionManager] directly.
+ * App-level sign in and sign out. Signing out revokes this phone's push registration first: the revoke
+ * call needs the session to authorise it, and without it the server cannot be told to stop sending.
+ * Features sign in and out through this, not through [SessionManager].
  */
 @Singleton
 class SessionActions

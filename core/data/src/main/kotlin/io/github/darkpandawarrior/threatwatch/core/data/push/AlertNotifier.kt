@@ -15,7 +15,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** What posts an alert. The seam the debug screen's tests use instead of a real notification manager. */
+/** Posts an alert. The debug screen's tests fake it instead of using a real notification manager. */
 fun interface AlertPoster {
     /** True when a notification was handed to the system. */
     fun post(content: PushContent): Boolean
@@ -23,7 +23,7 @@ fun interface AlertPoster {
 
 /**
  * Shows the notification for one push. The FCM service and the debug screen's "fire a seeded push" button
- * both call [post], so what is tested by hand is what ships.
+ * both call [post], so testing by hand runs the shipping code.
  *
  * The tap opens the app's launcher activity with `threatwatch://alerts/{subscription}/{window}` as data, so
  * this module needs no `:app` class. The notification id AND the PendingIntent request code come from the

@@ -32,7 +32,7 @@ interface SecurityPolicy {
         }
 }
 
-/** The debug lane's handle on the master switch; kept separate so ordinary code cannot reach it. */
+/** The debug screen's handle on the master switch, separate from [SecurityPolicy] so ordinary code does not get it. */
 interface SecurityPolicyControls {
     fun setScreenProtectionEnabled(enabled: Boolean)
 }

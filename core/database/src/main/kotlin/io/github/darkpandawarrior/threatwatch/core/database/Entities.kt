@@ -22,10 +22,10 @@ data class StoryCardEntity(
 )
 
 /**
- * A story opened in full. The body is one serialized text column rather than a column per field: the
- * story has eight list fields, nothing ever queries or filters by them, and a detail is always read and
- * written whole, so eight type converters and a wide table would buy nothing. The format is the data
- * layer's business (it stores the wire DTO's JSON, which already tolerates missing fields).
+ * A story opened in full. The body is one serialized text column: the story has nine list fields that
+ * nothing queries or filters by, and it is always read and written whole, so type converters and a wide
+ * table would buy nothing. The data layer picks the format (the wire DTO's JSON, which tolerates missing
+ * fields).
  */
 @Entity(tableName = "story_details")
 data class StoryDetailEntity(

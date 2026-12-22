@@ -18,7 +18,7 @@ interface BaseUrlProvider {
 }
 
 /**
- * Why a rewriting interceptor instead of building Retrofit lazily: `ThreatWatchApi` is then an ordinary
+ * I rewrite in an interceptor so that Retrofit need not be built lazily: `ThreatWatchApi` is then an ordinary
  * singleton that every repository injects directly, with no async accessor to thread through the app.
  * Retrofit is built once against a placeholder host; this interceptor swaps in the real base URL per
  * request. `runBlocking` is safe because interceptors run on OkHttp's worker threads, never on main,
@@ -51,8 +51,8 @@ class LiveBaseUrlProvider(url: String) : BaseUrlProvider {
 
 /**
  * Dev token source for the live flavor: the token is supplied at build time (`-Pthreatwatch.liveToken`)
- * and "refreshing" re-reads it. This is the seam where a real identity-provider exchange (refresh token
- * grant, then access token) goes; nothing else in the app changes when it does.
+ * and "refreshing" re-reads it. A real identity-provider exchange (refresh token grant, then access token)
+ * would replace this class.
  */
 class LiveTokenSource(private val devToken: String?) : TokenSource {
     override suspend fun refresh(): AccessToken {

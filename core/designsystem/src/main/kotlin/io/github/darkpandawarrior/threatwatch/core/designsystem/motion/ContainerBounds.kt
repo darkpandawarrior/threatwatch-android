@@ -8,9 +8,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
 /**
- * Generic sibling of [storySharedBounds] for a container that morphs into another screen (the list's FAB into the
+ * Like [storySharedBounds], but for any container that morphs into another screen (the list's FAB into the
  * editor): both ends carry the same [key] and the bounds grow from one to the other, clipped to [shape] while in
- * flight. Null-safe and a no-op under reduced motion, like its sibling.
+ * flight. It is also null-safe and a no-op under reduced motion.
  */
 @Composable
 fun Modifier.containerBounds(

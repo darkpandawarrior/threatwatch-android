@@ -10,8 +10,8 @@ import java.util.TimeZone
 
 /**
  * "22 Dec, 09:00 to 15:00 IST" (same day) or "21 Dec 22:00 to 22 Dec 04:00 IST". Always in the device's zone and
- * always labelled with it: the server's window is UTC, and an unlabelled local time is a bug waiting to be
- * filed. 24-hour clock on purpose: it is unambiguous across locales.
+ * always labelled with it: the server's window is UTC, and an unlabelled local time would be easy to
+ * misread. 24-hour clock on purpose: it is unambiguous across locales.
  */
 fun formatWindowRange(
     start: Instant,
@@ -24,7 +24,7 @@ fun formatWindowRange(
     val day = DateTimeFormatter.ofPattern("d MMM", locale)
     val time = DateTimeFormatter.ofPattern("HH:mm", locale)
     // java.util.TimeZone names first: on Android they carry "IST" and "India Standard Time" where the java.time
-    // ZoneId names for the same zone can come back as a bare offset (seen on a device, en-US, Asia/Kolkata).
+    // ZoneId names for the same zone can come back as a bare offset (seen on the emulator, en-US, Asia/Kolkata).
     val tz = TimeZone.getTimeZone(zone)
     val label =
         zoneLabel(

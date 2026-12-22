@@ -58,7 +58,7 @@ class DtoRoundTripTest {
     }
 
     @Test
-    fun `full story maps the vendor's observation key to a neutral property`() {
+    fun `full story maps a renamed wire key to a neutral property`() {
         val story =
             json.decodeFromString<StoryDto>(
                 """{"activity_key":"k:1","title":"T","summary":"S","source":"rss_feed","source_url":"https://example.com/a",

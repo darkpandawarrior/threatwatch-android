@@ -17,8 +17,8 @@ import javax.inject.Singleton
 
 /**
  * The live flavor's backend bindings: the real API URL and a dev token from the build, and fault controls
- * that do nothing. The fake flavor gets the same three bindings from `:core:network-fake` instead, which
- * is the whole "pick a backend by choosing a build variant" seam: no code edit, no runtime switch.
+ * that do nothing. The fake flavor gets the same three bindings from `:core:network-fake`, so choosing the
+ * build variant chooses the backend, with no code edit and no runtime switch.
  */
 @Module
 @InstallIn(SingletonComponent::class)

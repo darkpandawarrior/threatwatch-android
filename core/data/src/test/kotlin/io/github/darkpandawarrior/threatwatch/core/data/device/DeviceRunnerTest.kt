@@ -117,7 +117,7 @@ class DeviceRunnerTest {
         }
 
     @Test
-    fun `work results`() {
+    fun `each run result maps to a WorkManager result, giving up after the last attempt`() {
         assertEquals(Result.success(), DeviceRun.Done.toWorkResult(0))
         assertEquals(Result.success(), DeviceRun.SkippedSignedOut.toWorkResult(0))
         assertEquals(Result.failure(), DeviceRun.GaveUp.toWorkResult(0))

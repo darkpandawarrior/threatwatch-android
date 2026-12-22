@@ -43,8 +43,8 @@ import java.time.Instant
 
 /**
  * One subscription: name, cadence in words, a one-line strip of filter counts and the live countdown, and the
- * pause switch. Realtime rows carry a pulsing dot that freezes while paused. Dense on purpose (three rows fit a
- * phone screen). TalkBack gets "Delete" and "Pause/Resume" as custom actions, since it cannot swipe.
+ * pause switch. Realtime rows carry a pulsing dot that freezes while paused. Dense on purpose.
+ * TalkBack gets "Delete" and "Pause/Resume" as custom actions, since it cannot swipe.
  */
 @Composable
 fun SubscriptionRow(

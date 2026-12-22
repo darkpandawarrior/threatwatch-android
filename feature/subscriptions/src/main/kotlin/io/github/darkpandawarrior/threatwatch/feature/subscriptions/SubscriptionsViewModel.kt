@@ -60,12 +60,12 @@ sealed interface SubscriptionsEvent {
 }
 
 /**
- * The list's brain.
+ * The list screen's state.
  *
- * **Pause** is delegated: a tap calls [SubscriptionControls.setPaused] and the switch draws `pauseStates[id]`.
+ * Pause is delegated: a tap calls [SubscriptionControls.setPaused] and the switch draws `pauseStates[id]`.
  * This ViewModel is the ONLY collector of `pauseEvents` (a single-consumer channel).
  *
- * **Delete** hides the row at once and opens one undo window ([UNDO_WINDOW_MS]). The window closes, and the
+ * Delete hides the row at once and opens one undo window ([UNDO_WINDOW_MS]). The window closes, and the
  * delete is committed through [SubscriptionControls.delete], on: timeout, the next delete (the earlier one
  * commits first), or the ViewModel clearing ([SubscriptionControls.deleteDetached], because this scope is gone).
  * Undo closes it with no request at all. The snackbar is a function of [SubscriptionsUiState.pending], so it can

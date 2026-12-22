@@ -19,7 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 
-// Adapted from kmp-toolkit's PageIndicator (own code): the active dot stretches into a pill. Takes an Int, not a
+// Adapted from my kmp-toolkit's PageIndicator: the active dot stretches into a pill. Takes an Int, not a
 // PagerState, so it works for any stepper. Decorative: the pager's content is what a screen reader tracks.
 @Composable
 fun PageIndicator(

@@ -37,7 +37,7 @@ fun AdaptiveListDetail(
         // panes showing means leaving the screen.
         defaultBackBehavior = BackNavigationBehavior.PopUntilContentChange,
         modifier = modifier,
-        // The panes are plain, not AnimatedPane: inside the app's shared-transition host that drew garbage on a tablet window.
+        // The panes are plain, not AnimatedPane: inside the app's shared-transition host it drew garbage on a tablet window.
         // AnimatedPane is also what drops the hidden pane in a one-pane window, so that is done here by hand.
         listPane = {
             val selected = navigator.currentDestination?.contentKey

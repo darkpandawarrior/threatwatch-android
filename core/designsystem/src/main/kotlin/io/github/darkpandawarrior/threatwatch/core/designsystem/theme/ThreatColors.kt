@@ -10,7 +10,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 
 /**
  * Colours that have no Material role slot: status states and the ransomware marker. Provided once by `ThreatWatchTheme`, read through [ThreatColors] so screens never hard-code a hex.
- * Shape adapted from the toolkit's `SemanticColors`; the multi-variant machinery stayed behind.
+ * Shape adapted from kmp-toolkit's `SemanticColors`, without its multi-variant machinery.
  */
 @Immutable
 data class SemanticColors(
@@ -41,7 +41,7 @@ internal val LightSemanticColors =
 
 val LocalSemanticColors: ProvidableCompositionLocal<SemanticColors> = staticCompositionLocalOf { DarkSemanticColors }
 
-/** `ThreatColors.warning` mirrors the ergonomics of `MaterialTheme.colorScheme.primary`. */
+/** Read as `ThreatColors.warning`, the way you read `MaterialTheme.colorScheme.primary`. */
 object ThreatColors {
     val warning: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.warning
     val ransomware: Color @Composable @ReadOnlyComposable get() = LocalSemanticColors.current.ransomware

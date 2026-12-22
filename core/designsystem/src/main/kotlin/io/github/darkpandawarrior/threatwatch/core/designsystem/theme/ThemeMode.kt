@@ -3,7 +3,7 @@ package io.github.darkpandawarrior.threatwatch.core.designsystem.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 
-/** Which face the app wears. Dark is the default: it is the analyst look the app is designed around. */
+/** Which theme the app uses. Dark is the default because the app is designed around it. */
 enum class ThemeMode {
     System,
     Dark,

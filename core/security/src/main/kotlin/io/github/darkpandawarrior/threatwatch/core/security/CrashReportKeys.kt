@@ -1,9 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.core.security
 
 /**
- * The only custom keys a crash report may carry. A key outside this list is dropped, so a future caller
- * cannot put an email, a token or a story title into Crashlytics by accident. Values are identifiers and
- * codes, never content: `subscription_id` is a UUID, `last_http_status` a number.
+ * The only custom keys a crash report may carry. A key outside this list is dropped, so a new field such as
+ * an email or a story title cannot be added by accident. The list checks keys, not values: callers must pass
+ * identifiers and codes (`subscription_id` is a UUID, `last_http_status` a number), never content.
  */
 object CrashReportKeys {
     const val BACKEND = "backend"

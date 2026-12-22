@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 /**
  * Plays the part of the UI's `LazyPagingItems` (the same approach as the feed's tests): collects the paging flow,
  * taking only the latest PagingData like `collectAsLazyPagingItems`, and exposes what would be on screen as [keys].
- * `asSnapshot` was tried first and hangs against `cachedIn(viewModelScope)` on the test Main dispatcher.
+ * It does not use `asSnapshot`, which hangs against `cachedIn(viewModelScope)` on the test Main dispatcher.
  */
 class PagingCollector<T : Any>(
     private val scope: CoroutineScope,

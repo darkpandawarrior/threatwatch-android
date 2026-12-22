@@ -36,14 +36,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * [NewsRepository] over Retrofit, with a Room cache behind two reads. No `withContext(Dispatchers.IO)`
- * anywhere: Retrofit's suspend functions and Room's are main-safe, and the mapping is cheap.
+ * [NewsRepository] over Retrofit, with a Room cache behind two reads. There is no `withContext(Dispatchers.IO)`:
+ * Retrofit's and Room's suspend functions are main-safe, and the mapping is cheap.
  *
- * What is cached, and what deliberately is not:
+ * What is cached:
  *  - The UNFILTERED, UNSEARCHED feed is offline-first: Room is the list, a [FeedRemoteMediator] fills it.
- *  - A filtered or searched feed stays network-only. The cache holds one ordered list; making it answer
- *    arbitrary section/search combinations correctly (and evicting them) costs far more than an offline
- *    search is worth, and a wrong cached search result is worse than an honest error.
+ *  - A filtered or searched feed stays network-only. The cache holds one ordered list. Answering arbitrary
+ *    section and search combinations from it, and evicting them, costs more than offline search is worth,
+ *    and an error is better than a wrong cached result.
  *  - A story opened in full is written through on success and served from the cache when the server is unreachable.
  */
 @Singleton

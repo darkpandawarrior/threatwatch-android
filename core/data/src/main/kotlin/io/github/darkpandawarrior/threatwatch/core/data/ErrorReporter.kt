@@ -3,12 +3,12 @@ package io.github.darkpandawarrior.threatwatch.core.data
 import io.github.darkpandawarrior.threatwatch.core.security.CrashReportKeys
 
 /**
- * Where non-fatal problems and crash context go. The repositories call [recordNonFatal] only for the failures
- * worth a report (5xx and a body that no longer matches the DTO: see [ServerErrorException] and
- * [ContractBreakException]); the Crashlytics implementation lives in `:app`, and [NoOpErrorReporter] serves tests.
+ * Where non-fatal problems and crash context go. For API calls the repositories call [recordNonFatal] only on
+ * a 5xx or a body that no longer matches the DTO ([ServerErrorException], [ContractBreakException]); a failed
+ * story cache read or write is recorded too. Crashlytics lives in `:app`, and [NoOpErrorReporter] serves tests.
  *
  * [setKey], [setUserId] and [log] describe the session a crash happened in. Keys are limited to the allow list
- * in `CrashReportKeys` (the implementation drops anything else) and the user id is an anonymous install id.
+ * in `CrashReportKeys` (the implementation drops anything else). The user id is an anonymous install id.
  */
 interface ErrorReporter {
     fun recordNonFatal(
@@ -46,9 +46,9 @@ interface CrashSink {
 }
 
 /**
- * The production [ErrorReporter]: every call is filtered through the crash-key allow list (`CrashReportKeys`),
- * and nothing it does can throw into the caller, because a reporter that crashes the app it watches is worse
- * than none. Keys outside the list are dropped silently.
+ * The production [ErrorReporter]. Custom keys go through the allow list in `CrashReportKeys` and others are
+ * dropped silently; the user id and breadcrumbs pass through as given. An exception from the sink is swallowed,
+ * so reporting never crashes the caller.
  */
 class AllowListedErrorReporter(private val sink: CrashSink) : ErrorReporter {
     override fun recordNonFatal(

@@ -4,9 +4,9 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 /**
- * The offline cache. Nothing here is the source of truth (the server is), but the schema is still
- * exported and versioned: a future change ships an explicit `Migration`, never a destructive fallback,
- * so an app update can never silently wipe a user's offline feed or crash on open.
+ * The offline cache. The server is the source of truth, but the schema is still exported and versioned.
+ * No destructive fallback is configured: a schema change needs an explicit `Migration`, so that an update
+ * does not wipe the offline feed.
  */
 @Database(
     entities = [StoryCardEntity::class, StoryDetailEntity::class, RemoteKeysEntity::class],

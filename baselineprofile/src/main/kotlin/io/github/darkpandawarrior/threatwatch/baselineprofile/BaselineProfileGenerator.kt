@@ -6,7 +6,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** `./gradlew :app:generateFakeReleaseBaselineProfile` runs this on the connected device and writes the profile into :app. */
+/** `./gradlew :app:generateBaselineProfile` runs this on the connected device and writes the profile into :app. */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
     @get:Rule val rule = BaselineProfileRule()

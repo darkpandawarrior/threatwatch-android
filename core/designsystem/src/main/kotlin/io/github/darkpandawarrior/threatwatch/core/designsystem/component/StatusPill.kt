@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 
 /**
  * The one status pill: a dot in the pure [tone] and a label on a 14% tint of it. The label is
- * darkened toward `onSurface` ([asLabelOn]) so it clears 4.5:1 in light and dark. Status is always
+ * shifted toward `onSurface` ([asLabelOn]) so it clears 4.5:1 in light and dark. Status is always
  * dot plus word, never colour alone.
  */
 @Composable

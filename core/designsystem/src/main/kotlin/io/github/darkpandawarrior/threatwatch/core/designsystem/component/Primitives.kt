@@ -45,12 +45,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Reusable primitives adapted from the toolkit's designsystem `Primitives.kt`; string defaults come from resources.
+// Reusable primitives adapted from kmp-toolkit's designsystem `Primitives.kt`; string defaults come from resources.
 
 /**
- * Bordered surface card — the fundamental container: optional leading icon in a tinted rounded
- * container, title + subtitle, and a trailing action slot, with the body rendered below in a
- * Column.
+ * Bordered surface card: an optional leading icon in a tinted rounded container, title and subtitle,
+ * a trailing action slot, and the body below in a Column.
  */
 @Composable
 fun SectionCard(
@@ -124,7 +123,7 @@ fun SectionCard(
     }
 }
 
-/** Section label — the "// SECTION" mono caption idiom above grouped content. */
+/** Section label: a "// SECTION" monospace caption above grouped content. */
 @Composable
 fun SectionLabel(
     text: String,
@@ -167,7 +166,7 @@ fun TagChip(
     if (onClick == null) {
         Box(modifier.then(pill)) { Text(text, style = MaterialTheme.typography.labelSmall, color = fg) }
     } else {
-        // Clickable chips get a 48dp touch box (DESIGN.md minTouch) around the unchanged pill.
+        // Clickable chips get a 48dp touch box (see DESIGN.md) around the unchanged pill.
         Box(
             modifier
                 .minimumInteractiveComponentSize().clickable(role = Role.Button, onClick = onClick)
@@ -180,7 +179,7 @@ fun TagChip(
 }
 
 /**
- * The failed state. Retry is optional — a permanently failed screen (404, revoked
+ * The failed state. Retry is optional: a permanently failed screen (404, revoked
  * access) should not offer a button that will fail again.
  *
  * Colours come from `MaterialTheme.colorScheme.error`, never a literal.

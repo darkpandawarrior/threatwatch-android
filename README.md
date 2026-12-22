@@ -5,124 +5,123 @@ subscriptions that send a push on a schedule you choose, and opens exactly the s
 tap it. It is built with Jetpack Compose and Material 3, runs against an in process fake backend by default, and can
 point at a real backend by switching a build variant.
 
-## Screenshots
-
-Short recordings of each flow are in [docs/MANUAL.md](docs/MANUAL.md) (`docs/images/`). The design rules and where each
-pencil character appears are in [DESIGN.md](DESIGN.md).
-
 ## What it does
 
-- **Feed.** Paged, searchable, filterable by category, cached in Room so it works offline. The masthead is a small pencil
-  stage: a guard walks the width with a lantern, stops to look through a spyglass, and startles and points at the list
-  when new stories arrive or you pull to refresh. Under reduced motion it holds one pose.
-- **Subscriptions.** Save filters, pick a schedule, pause, edit, delete with undo. Each one can send a push.
-- **Alerts.** A push opens exactly the stories behind it (ids are checked as canonical UUIDs before anything opens).
-- **Launcher shortcuts.** Long press the icon: Search threats, New subscription, Manage alerts. They open the same
-  screens as the in-app buttons.
-- **Home-screen widget.** "Latest threats" lists the three newest saved stories; a tap opens the story. It refreshes
-  hourly in the background.
+- **Feed.** Paged, searchable and filterable by category. The plain feed is cached in Room, so it works offline; search
+  and filters need the server. A guard drawn in pencil style patrols the masthead and reacts to new stories and to pull
+  to refresh. With system animations off he holds one pose.
+- **Subscriptions.** Save filters, pick a schedule, pause, edit, delete with undo.
+- **Alerts.** Tapping a push opens the stories behind it. Both ids must be canonical UUIDs before anything opens.
+- **Launcher shortcuts.** Long press the icon for Search threats, New subscription or Manage alerts.
+- **Home-screen widget.** "Latest threats" lists the three newest saved stories and refreshes about once an hour.
 - **Tablets and unfolded foldables.** From 840dp wide the feed and the story sit side by side.
-- **Also:** themed (monochrome) launcher icon, predictive back, per-app language declaration (English only), a baseline
-  profile and a startup benchmark in `:baselineprofile` (see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)).
+- A themed (monochrome) launcher icon, predictive back, a per-app language declaration (English only), and a baseline
+  profile with a startup benchmark in `:baselineprofile` ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)).
+
+Short recordings of most flows are in [docs/MANUAL.md](docs/MANUAL.md). Design rules and the pencil characters are in
+[DESIGN.md](DESIGN.md).
 
 ## Build and run
 
-Requirements: the latest stable Android Studio, or JDK 17 on the command line, and the Android SDK with platform 37.
-`minSdk` is 26 and `targetSdk` is 37.
+You need JDK 17 (or a current Android Studio) and the Android SDK with platform 37. `minSdk` is 26, `targetSdk` is 37.
 
 ```
-./gradlew assembleDebug            # builds both flavors
-./gradlew installFakeDebug         # installs the fake backend build on a connected device or emulator
+./gradlew assembleDebug      # both flavors
+./gradlew installFakeDebug   # fake backend build, on a connected device or emulator
 ```
 
-`google-services.json` is committed on purpose so a plain `assembleDebug` works. It is client configuration, not a secret.
+`google-services.json` is committed so a plain `assembleDebug` works. It is client configuration, not a secret
+([SECURITY.md](SECURITY.md)).
 
-## Flavors: fake and live
+## Switch backend
 
-| Flavor | Backend | Use |
+The backend is chosen by build variant, with no code change.
+
+| Flavor | Backend | Use it for |
 |---|---|---|
-| `fake` | an in process `MockWebServer` seeded with 80 stories, subscriptions and one push window | demos, tests, review |
+| `fake` (default) | in-process `MockWebServer` seeded with 80 stories, subscriptions and one push window | demos, tests, review |
 | `live` | a real host over HTTPS | pointing at the real API |
 
-The fake module is linked into the `fake` flavor only; the `live` APK contains none of it. Check with
-`./gradlew :app:dependencies`.
-
-Point `live` at a real backend with Gradle properties, with no code change:
-
 ```
-./gradlew :app:assembleLiveDebug \
+./gradlew :app:installLiveDebug \
   -Pthreatwatch.liveBaseUrl=https://your.host/api/v1/ \
   -Pthreatwatch.liveToken=<dev access token> \
   -Pthreatwatch.livePins=sha256/PRIMARY=,sha256/BACKUP=
 ```
 
-`livePins` is optional and needs at least two pins. See [SECURITY.md](SECURITY.md) for how pinning works and why it is off
-by default.
+`livePins` is optional. If you set it, give at least two pins. [SECURITY.md](SECURITY.md) explains pinning and why it is
+off by default. Only the `fake` flavor depends on the fake backend module; `./gradlew :app:dependencies` shows this.
 
-## Seeded push window
+## Send a test push
 
-The fake backend always contains this subscription and push window, so a real push can open real data:
+Use a `fake` build, because the seeded window exists only there. The window ends 3 hours before the fake backend starts
+and holds three hand-written stories.
 
-| Field | Value |
+| Data key | Value |
 |---|---|
 | `subscription_id` | `8127922c-a1f5-47c1-ac3e-9886058a9dce` |
 | `window_id` | `0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10` |
+| `matched_count` | `3` (a string, since FCM data values are strings) |
 
-The window ends 3 hours before the app starts and holds three hand written stories.
+Allow notifications first (Android 13 and later asks on the third intro page, and a banner on the Subscriptions tab asks
+again if needed).
 
-### Send a test push
+**1. From the app, no network.** Open the Debug tab, Tools, "Fire seeded push locally". It runs the same parser and
+notifier as a real data message. To try the killed case, swipe the app from recents, then tap the notification.
 
-The seeded window exists only in the **fake** flavor, so use a `fake` build. Its ids (also in `FakeSeed`):
+**2. With adb, no Firebase.** This tests the tap routing alone. Both commands should open the alerts screen with 3 stories.
 
-| Key | Value |
-|---|---|
-| `subscription_id` | `8127922c-a1f5-47c1-ac3e-9886058a9dce` |
-| `window_id` | `0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10` |
-| `matched_count` | `3` (a string: FCM data values are all strings) |
+```
+# the link our own notification carries
+adb shell am start -a android.intent.action.VIEW \
+  -d threatwatch://alerts/8127922c-a1f5-47c1-ac3e-9886058a9dce/0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10
+# the launcher extras the system tray sends for a notification message
+adb shell am start -n io.github.darkpandawarrior.threatwatch/.MainActivity \
+  --es subscription_id 8127922c-a1f5-47c1-ac3e-9886058a9dce --es window_id 0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10
+```
 
-Three ways, easiest first. Android 13 and up asks for the notification permission on first use; accept it, or use the
-banner on the Subscriptions tab.
+**3. A real FCM data message.** The Firebase project id is `threatwatch-sp26` and the reviewer account has the Editor
+role. Copy the token from Debug, Tools, press Home, kill the process with
+`adb shell am kill io.github.darkpandawarrior.threatwatch`, then call the FCM HTTP v1 API:
 
-1. **Debug screen, no network.** Debug tab, Tools, "Fire seeded push locally". It builds the same data payload and posts
-   the same notification a real FCM message would (same parser, same notifier). To test the killed case, swipe the app
-   from recents first, then tap the notification.
-2. **adb, no Firebase.** The tap target is a plain link, so the routing is testable on its own:
+```
+curl -X POST https://fcm.googleapis.com/v1/projects/threatwatch-sp26/messages:send \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "x-goog-user-project: threatwatch-sp26" \
+  -H "Content-Type: application/json" \
+  -d '{"message":{"token":"<FCM token>","android":{"priority":"high"},"data":{
+        "title":"Ransomware activity","body":"New stories matched your subscription.",
+        "subscription_id":"8127922c-a1f5-47c1-ac3e-9886058a9dce",
+        "window_id":"0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10","matched_count":"3"}}}'
+```
 
-   ```
-   adb shell am start -a android.intent.action.VIEW \
-     -d threatwatch://alerts/8127922c-a1f5-47c1-ac3e-9886058a9dce/0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10
-   adb shell am start -n io.github.darkpandawarrior.threatwatch/.MainActivity \
-     --es subscription_id 8127922c-a1f5-47c1-ac3e-9886058a9dce --es window_id 0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10
-   ```
+I checked a real data message sent through this API to an API 37 emulator with the app process killed: the notification
+posted and the tap opened the 3 seeded stories. I have not tried a push on a physical phone.
 
-   The first is what our own notification carries; the second is what the system tray puts in the launcher intent for a
-   notification message in the background or killed. Both must open the alerts screen with 3 new stories.
-3. **Firebase console, real push.** Use the `threatwatch-sp26` project; the committed `google-services.json` points at it.
-   Messaging, new campaign, Notification, "Send test message", paste the token copied from Debug, Tools (the copy button
-   marks it sensitive). Under additional options add the three custom data keys above. The console sends a
-   *notification* message: with the app in the background or killed the system shows it and the tap arrives as launcher
-   extras; in the foreground the app builds the notification itself. "Killed" means swiped from recents, **not** Force
-   stop: a force-stopped app receives nothing until it is opened once.
+The Firebase console form (Messaging, new campaign, "Send test message", with the three keys as custom data) should also
+work, but I have not sent one from it. It sends a notification message: in the background the system shows it and the tap
+arrives as launcher extras; in the foreground the app builds the notification itself. A force-stopped app receives
+nothing until you open it again, so swipe it from recents instead.
 
-To check Crashlytics: Debug, Tools, "Force crash" (confirm), relaunch the app,
-then look in the Firebase console, Crashlytics. The issue carries `backend`, `screen`, `last_http_status` and, on a
-subscription screen, `subscription_id`; the user id is the install id shown on the same card. "Record test non-fatal"
-sends a non-fatal without ending the process.
+Screen recording of a push arriving with the app not running: TODO.
 
-Firebase project id: `threatwatch-sp26`
+## Check Crashlytics
 
-Screen recording (push while the app is not running): TODO
+In Debug, Tools, tap "Record test non-fatal", or "Force crash" and relaunch. Then open Crashlytics in the Firebase
+console. Reports carry `backend`, `screen`, `last_http_status` and, on subscription screens, `subscription_id`; the user
+id is the install id shown on the same card. Both a non-fatal and a fatal have arrived, including from an R8 build
+with its mapping file uploaded. Upload is off unless you build release with `-Pthreatwatch.uploadMapping=true`.
 
 ## Tests
 
 ```
-./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test
+./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test
 ```
 
-CI (`.github/workflows/ci.yml`) runs `assembleDebug` and these tests on every push and pull request. Compose UI tests
-and screenshot tests (Robolectric and Roborazzi) run with the module tests; `./gradlew verifyRoborazziDebug` checks the
-screenshots against the committed baselines and `recordRoborazziDebug` re-records them. A map of requirement to test is
-in [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
+CI (`.github/workflows/ci.yml`) runs `assembleDebug` and these tests on pull requests and on pushes to `main`. Compose UI
+and screenshot tests (Robolectric, Roborazzi) run with the module tests. `./gradlew verifyRoborazziDebug` compares against
+the committed screenshots and `recordRoborazziDebug` re-records them. I run that comparison locally; CI does not. [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md)
+maps each requirement to its files and tests.
 
 ## Modules
 
@@ -141,16 +140,16 @@ in [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | module graph, layers, sequence diagrams |
 | [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md) | ten minute tour, requirement to file and test |
 | [docs/MANUAL.md](docs/MANUAL.md) | user guide per flow |
-| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | how to generate the baseline profile and run the benchmark, with the numbers I got |
-| [DESIGN.md](DESIGN.md) | design rules, the pencil characters, the feed masthead choreography |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | baseline profile, startup benchmark and the numbers I got |
+| [DESIGN.md](DESIGN.md) | design rules, pencil characters, feed masthead animation |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | adapted code and libraries, with licences |
 
 ## Status
 
-The feed, story, subscriptions, push, alerts, debug console, onboarding, settings, Crashlytics reporter and the R8 release
-build are on main and were launched on an emulator against the fake backend. A real FCM push and a crash from the
-minified build were both checked against the Firebase project above. What is still open is listed under "What I did not
-verify" in [AI_USAGE.md](AI_USAGE.md).
+The app runs on an emulator against the fake backend, and FCM and Crashlytics have been checked against the Firebase
+project as described above. Checks I have not done are under
+"What I did not verify" in [AI_USAGE.md](AI_USAGE.md). Unfinished items are marked TODO or Partial in
+[docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
 
 ## Licence
 

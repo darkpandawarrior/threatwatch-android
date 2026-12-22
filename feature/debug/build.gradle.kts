@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    // DELIBERATE EXCEPTION to "features see only :core:domain and :core:designsystem". The debug console exists to
+    // A deliberate exception to "features see only :core:domain and :core:designsystem". The debug console exists to
     // drive the backend (BackendControls), the session, the push token, the request log and the reporter, none of
     // which have a domain abstraction because nothing in production needs one. It is the only feature allowed
     // here, and it is shown only in debuggable builds (see the bottom bar in :app).

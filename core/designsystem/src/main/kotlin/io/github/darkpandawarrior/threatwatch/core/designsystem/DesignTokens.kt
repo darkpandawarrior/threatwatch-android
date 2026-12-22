@@ -4,9 +4,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 /**
- * Design tokens: the single source of spacing, shape and size values (a 4dp scale). Screens consume
- * these instead of hard-coded dp so the app keeps one visual rhythm. Trimmed from the toolkit's set to
- * what this app uses; add a token here when a second screen needs it, not before.
+ * Shared spacing (a 4dp scale), shape and size values. Trimmed from kmp-toolkit's set to what this app
+ * uses. Add a token here once a second screen needs it.
  */
 object DesignTokens {
     object Spacing {

@@ -20,7 +20,7 @@ internal fun MacrobenchmarkScope.firstMinute() = withAnimations { journey() }
 private val ANIMATION_SETTINGS = listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")
 
 /**
- * Runs [block] with the system animation scales at 1, then puts them back. The harness emulator ships with animations
+ * Runs [block] with the system animation scales at 1, then puts them back. Test emulators often have animations
  * off, which is reduced motion to this app: the profile would then miss the sketch clock, the boil and the counters,
  * which are the code a real user's first minute is spent in.
  */

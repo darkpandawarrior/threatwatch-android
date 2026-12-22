@@ -51,7 +51,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OfflineUm
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 
 /**
- * What a data screen is showing. Ported from the toolkit's `ScreenState` and Doori's `ScreenStateContent`,
+ * What a data screen is showing. Ported from kmp-toolkit's `ScreenState` and Doori's `ScreenStateContent`,
  * trimmed to the five cases this app has: loading, empty, offline, error, content (optionally stale or
  * partly failed).
  */
@@ -80,7 +80,7 @@ sealed interface ScreenState<out T> {
 }
 
 /**
- * The one switchboard for a data screen: skeleton while loading, an empty state with a call to action,
+ * The shared host for a data screen: skeleton while loading, an empty state with a call to action,
  * an offline or error state with retry, and the content, cross-fading between them. The cross-fade is
  * keyed on the state KIND, so new data inside [ScreenState.Content] updates in place without re-animating.
  */

@@ -8,10 +8,9 @@ data class AccessToken(val value: String, val expiresAt: Instant? = null) {
 }
 
 /**
- * Where tokens come from. The task says "assume the user is already signed in and the app gets an
- * access token from a component you design": this is that seam. A real build would implement it with
- * a refresh-token exchange against the identity provider; the fake and the live dev source below
- * implement it without one.
+ * Where tokens come from. The assignment assumes a signed-in user and leaves the token component to me.
+ * A real build would implement this with a refresh-token exchange against the identity provider; the fake
+ * backend and the live dev source implement it without one.
  */
 interface TokenSource {
     /** Obtain a fresh access token. May take a while (the fake takes ~1 s) and may throw. */

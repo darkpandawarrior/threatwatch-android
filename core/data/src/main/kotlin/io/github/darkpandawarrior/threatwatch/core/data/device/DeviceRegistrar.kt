@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Hands work to the OS scheduler. The seam that keeps the registrar testable without WorkManager. */
+/** Hands work to the OS scheduler. An interface so the registrar can be tested without WorkManager. */
 interface DeviceWorkScheduler {
     /** Unique, REPLACE: a newer token supersedes a run that has not finished. */
     fun enqueueRegister()

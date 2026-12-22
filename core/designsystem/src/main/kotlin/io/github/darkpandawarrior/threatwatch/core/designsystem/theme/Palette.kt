@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/** The designed-first face: a near-black blue-grey canvas, cyan primary, amber secondary, indigo tertiary. */
+/** The dark palette, designed first: a near-black blue-grey canvas, cyan primary, amber secondary, indigo tertiary. */
 internal val ThreatDarkColors: ColorScheme =
     darkColorScheme(
         primary = Color(0xFF5CE1E6),
@@ -46,7 +46,7 @@ internal val ThreatDarkColors: ColorScheme =
         surfaceContainerHighest = Color(0xFF223140),
     )
 
-/** The day face, hand-tuned rather than inverted: deep saturated accents on a cool daylight canvas. */
+/** The light palette, tuned by hand: deep saturated accents on a cool daylight canvas. */
 internal val ThreatLightColors: ColorScheme =
     lightColorScheme(
         primary = Color(0xFF006874),

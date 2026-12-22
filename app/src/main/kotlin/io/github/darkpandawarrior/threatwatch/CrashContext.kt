@@ -20,7 +20,7 @@ import javax.inject.Singleton
  * - `screen` and `subscription_id`: from the navigation destination listener, cleared when not applicable;
  * - the user id: the anonymous install id, never the push token, device id or an account value.
  *
- * Features never see the reporter: only `:app` knows where the user is.
+ * It lives in `:app` because only `:app` knows where the user is.
  */
 @Singleton
 class CrashContext

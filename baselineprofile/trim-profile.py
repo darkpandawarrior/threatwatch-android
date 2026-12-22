@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keeps only our code and the libraries that ship no profile of their own (the same list as `filter {}` in
+"""Keeps only our code and a fixed list of libraries (the same list as `filter {}` in
 app/build.gradle.kts, which the plugin did not apply to the merged file in my runs). Run after generating:
     python3 baselineprofile/trim-profile.py
 Raw output is about 4.8 MB per file; trimmed it is about 1.3 MB."""

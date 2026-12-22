@@ -27,9 +27,9 @@ sealed interface PauseEvent {
 
 
 /**
- * What a subscription screen may do that outlives the screen: pause and delete. Features see this seam
- * (not the repository and not `PauseCoordinator`), so a ViewModel that clears inside an undo window cannot
- * lose a request: the work runs on the application scope behind this interface.
+ * The subscription actions that outlive a screen: pause and delete. Features use this instead of the
+ * repository or `PauseCoordinator`. Pause and [deleteDetached] run on the application scope and [delete] is
+ * non-cancellable, so a ViewModel that is cleared inside an undo window does not lose the request.
  */
 interface SubscriptionControls {
     /** Per subscription id, what its pause switch should show. Missing id: nothing pending, trust the list. */

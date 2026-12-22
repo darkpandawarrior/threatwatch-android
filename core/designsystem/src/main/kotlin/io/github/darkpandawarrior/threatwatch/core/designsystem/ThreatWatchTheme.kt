@@ -32,7 +32,7 @@ private val ThreatShapes =
 /**
  * App-wide theme: Material 3 Expressive (springy `MotionScheme.expressive()`), dark first ([ThemeMode.Default]).
  *
- * [dynamicColor] is off by default so the brand palette is what a reviewer sees; flip it for wallpaper
+ * [dynamicColor] is off by default so the app shows its own palette; turn it on for wallpaper
  * colours on Android 12+. Threat-semantic colours (TLP, ransomware) are brand-fixed and unaffected.
  * Reduced motion follows the OS "Remove animations" switch.
  */

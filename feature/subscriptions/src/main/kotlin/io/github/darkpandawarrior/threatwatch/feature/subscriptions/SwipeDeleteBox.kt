@@ -61,7 +61,7 @@ fun SwipeDeleteBox(
 ) {
     val reduced = LocalReducedMotion.current
     // Not rememberSwipeToDismissBoxState: that one is saveable, and a lazy list keeps the saved state of a row that
-    // left it. An undone delete would come back already swiped away and delete itself again (found on a device).
+    // left it. An undone delete would come back already swiped away and delete itself again (found on the emulator).
     val threshold = SwipeToDismissBoxDefaults.positionalThreshold
     val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
     SwipeToDismissBox(

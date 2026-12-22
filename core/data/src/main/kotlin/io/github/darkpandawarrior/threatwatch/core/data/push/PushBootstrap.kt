@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Reads the current FCM token. The seam that keeps Firebase out of this module and out of unit tests. */
+/** Reads the current FCM token. An interface, which keeps Firebase out of this module and its unit tests. */
 fun interface FcmTokenFetcher {
     suspend fun fetch(): String
 }

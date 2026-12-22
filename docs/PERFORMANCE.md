@@ -1,24 +1,24 @@
 # Performance: baseline profile and startup benchmark
 
-The `:baselineprofile` module holds one recorded journey and one startup benchmark. Both need a device or an emulator.
+The `:baselineprofile` module holds one scripted journey and one startup benchmark. Both need a device or an emulator.
 
 ## What the journey does
 
-`Journey.kt` runs the first minute of a reader: launch (skipping the intro the first time), scroll the feed down and up,
+`Journey.kt` covers a reader's first minute: launch (skipping the intro the first time), scroll the feed down and up,
 pull to refresh so the guard reacts, open a story and go back, open the Subscriptions tab and return to Feed. It turns the
-system animation scales on for the run and puts them back after, because the emulator I used ships with them off, which the
-app treats as reduced motion and so would leave the animated drawing code out of the profile.
+system animation scales on for the run and restores them afterwards. My emulator had them off, which the app treats as
+reduced motion, so the animated drawing code would have been missing from the profile.
 
 ## Generate the profile
 
 ```
-./gradlew :app:generateBaselineProfile        # about 10 minutes the first time, emulator running
+./gradlew :app:generateBaselineProfile        # needs a running device or emulator
 python3 baselineprofile/trim-profile.py       # keeps our code and libraries without their own profile
 ```
 
 The result is committed at `app/src/main/generated/baselineProfiles/` (`baseline-prof.txt` and `startup-prof.txt`, about
-1.3 MB each after trimming, 11,574 lines; the raw output was 43,914 lines and 4.8 MB). It ships in both flavors because the
-classes are the same; the journey runs on the fake flavor so no server is needed.
+1.3 MB and 11,574 lines each after trimming; about 4.8 MB before). It ships in both flavors because the classes are the
+same. The journey runs on the fake flavor, so it needs no server.
 
 ## Run the benchmark
 
@@ -32,14 +32,14 @@ check; leave it off on a real device.
 
 ## What I measured
 
-Emulator `harness_api37` (API 37, arm64, host Mac), release build, cold start, `timeToInitialDisplayMs`, 5 iterations each:
+API 37 arm64 emulator on a Mac, release build, cold start, `timeToInitialDisplayMs`, 5 iterations each:
 
 | Run | Without profile (median / min / max) | With profile (median / min / max) |
 |---|---|---|
 | Profile from the journey with animations off (first recording) | 267.2 / 243.7 / 277.8 ms | 267.3 / 246.6 / 461.0 ms |
 | Profile from the final journey (animations on, pull to refresh) | 311.4 / 287.8 / 369.7 ms | 254.7 / 225.0 / 356.2 ms |
 
-I do not claim a speed-up from this. The first pair is a tie. The second pair shows the profile about 18% faster at the
-median, but the spread inside each set (up to 100 ms) is larger than I can separate with five runs, and the without
-profile median moved 44 ms between the two sessions with no change to that build. An emulator is not a phone. Treat the
-profile as in place and the gain as unproven until it is run on a real device with more iterations.
+I do not claim a speed-up from this. The first pair is a tie. In the second, the profile's median is about 18% lower, but
+the 57 ms gap is smaller than the spread inside each set (82 ms without, 131 ms with). The median without a profile also
+moved 44 ms between the two sessions. The profile is in place; the gain is unproven until it is measured on a real device
+with more iterations.

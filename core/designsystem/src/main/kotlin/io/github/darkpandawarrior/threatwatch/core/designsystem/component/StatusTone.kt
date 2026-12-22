@@ -4,11 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
 /**
- * Semantic status tones for pills, badges and timelines. Theme-independent on purpose, so previews
- * and non-composable code can reach them; tuned to read on both light and dark surfaces. Ported
- * from PaymentsLab-KMP, whose `StatusContrastTest` pins the contrast below.
- *
- * A [StatusTone] is a fixed five-way status vocabulary, the same in every theme.
+ * Status tones for pills, badges and timelines. Theme-independent on purpose, so previews and
+ * non-composable code can reach them. Ported from PaymentsLab-KMP.
  */
 object StatusColors {
     val Success = Color(0xFF1E9E6A) // done / ready
@@ -33,8 +30,8 @@ enum class StatusTone(
 private const val LabelBlend = 0.5f
 
 /**
- * The tone shifted toward [onSurface] so small label text reaches WCAG 4.5:1 on its own 14% tint
- * in both schemes (the raw tones measure 2.8 to 4.6 light and 3.4 to 4.6 dark; at 0.5 the worst
- * pair is 5.4 light, 5.7 dark). The dot and tint keep the pure tone.
+ * The tone shifted toward [onSurface] so small label text reaches WCAG 4.5:1 on its own 14% tint,
+ * which the raw tones miss. `PaletteContrastTest` checks this on `surface` in both schemes. The dot
+ * and tint keep the pure tone.
  */
 fun Color.asLabelOn(onSurface: Color): Color = lerp(this, onSurface, LabelBlend)

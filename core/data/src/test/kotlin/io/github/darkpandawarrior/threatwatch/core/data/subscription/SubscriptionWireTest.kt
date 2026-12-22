@@ -210,7 +210,7 @@ class SubscriptionWireTest {
     }
 
     @Test
-    fun `timezone alone`() {
+    fun `a timezone change sends only the timezone`() {
         val body = SubscriptionPatch(timezone = ZoneId.of("Europe/Paris")).toJson()
         assertEquals(setOf("timezone"), body.keys)
         assertEquals("Europe/Paris", body.getValue("timezone").jsonPrimitive.content)

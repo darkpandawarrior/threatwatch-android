@@ -1,13 +1,13 @@
 # Architecture
 
-How the app is put together and why. The decisions behind it are in [../DECISIONS.md](../DECISIONS.md). Everything
-described here is on main.
+How the app is put together. The reasons are in [../DECISIONS.md](../DECISIONS.md).
 
 ## Module graph
 
-Derived from each module's `build.gradle.kts`. An arrow means "depends on". The feature modules also depend on
-`:core:designsystem`, `:core:domain` and `:core:model` through the `threatwatch.android.feature` convention plugin, and on
-`:core:testing` for tests; those arrows are drawn once as the "all features" box to keep the picture readable.
+Taken from each module's `build.gradle.kts`. An arrow means "depends on". The `threatwatch.android.feature` convention
+plugin gives every feature `:core:designsystem`, `:core:domain` and `:core:model`, plus `:core:testing` for tests, so
+those arrows are drawn once from the "all features" box. `:baselineprofile` and the test-only `:core:uitest` are left
+out.
 
 ```mermaid
 graph TD
@@ -37,6 +37,7 @@ graph TD
 
     features --> ds & domain & model
     story --> sec
+    debug --> net & data & sec
 
     data --> domain
     data --> net
@@ -57,19 +58,20 @@ Facts the graph encodes:
 
 - `:core:network-fake` is reachable only through `fakeImplementation` in `:app`. Run `./gradlew :app:dependencies` and
   compare `liveDebugRuntimeClasspath` with `fakeDebugRuntimeClasspath`.
-- Features do not depend on each other and do not depend on `:core:data` or `:core:network`. They see repository
-  interfaces from `:core:domain`; `:app` binds the implementations with Hilt.
+- Features do not depend on each other. Apart from `:feature:debug` they do not depend on `:core:data` or
+  `:core:network`. They see repository interfaces from `:core:domain`, and Hilt modules in `:core:data` bind the
+  implementations.
 - `:core:model` and `:core:domain` are plain Kotlin/JVM (`threatwatch.jvm.library`), so nothing from Android can leak
   into the rules.
 - `:core:database` has no project dependencies. It stores primitives and JSON, so it does not know the domain model.
-- `:feature:debug` is the one feature allowed to depend on `:core:network` and `:core:data` (it drives the backend, the
-  session and the push token, and has no production caller). `:feature:alerts` depends on domain and designsystem only.
+- `:feature:debug` may use `:core:network`, `:core:data` and `:core:security` because it drives the backend, the session
+  and the push token. Its screen is listed only in debug builds.
 
 ## Layers
 
 | Layer | Modules | Responsibility |
 |---|---|---|
-| UI | `:feature:*`, `:core:designsystem`, `:app` | Compose screens, ViewModels that expose one state per screen, navigation (owned by `:app`), theme, motion, the sketch characters |
+| UI | `:feature:*`, `:core:designsystem`, `:app` | Compose screens, ViewModels that expose `StateFlow` state, navigation (owned by `:app`), theme, motion, the sketch characters |
 | Domain | `:core:domain`, `:core:model` | Models, repository interfaces, cadence summary and next fire preview, PATCH diff, draft validation, `Outcome<T>` and `DataError`. No Android. |
 | Data | `:core:data`, `:core:database` | Repository implementations, mappers from DTOs to models, Paging sources and the `RemoteMediator`, Room cache, `PauseCoordinator`, device registration, `ErrorReporter` |
 | Network | `:core:network`, `:core:network-fake` | Retrofit API, DTOs, interceptors, `SessionManager` and `TokenAuthenticator`, error mapping, `BackendControls` interface, and the fake server |
@@ -85,18 +87,23 @@ flowchart LR
     Repo --> Impl["Repository impl (data)"]
     Impl --> Api["ThreatWatchApi (Retrofit)"]
     Impl --> Room[("Room cache")]
-    Api --> Ok["OkHttp: BaseUrl, Auth, logging, Authenticator"]
+    Api --> Ok["OkHttp: BaseUrl, Auth, logging, request log, Authenticator"]
     Ok --> Server["fake server (fake flavor) or live host"]
 ```
 
-The ViewModel owns one `StateFlow` per screen. Errors travel as `Outcome.Failure(DataError)`, not as exceptions, so the
-screen can match them exhaustively. Only 5xx and serialization errors go to `ErrorReporter`.
+ViewModels expose `StateFlow`, and the lists are `PagingData` flows. Errors travel as `Outcome.Failure(DataError)`, not as exceptions, so the
+screen can match them exhaustively. Of the network failures, only 5xx and serialization errors go to `ErrorReporter`.
 
 ## OkHttp chain
 
-`BaseUrlInterceptor` (rewrites the host per request) then `AuthInterceptor` (adds the bearer token) then a logging
-interceptor (body logging only when the APK is debuggable, `Authorization` redacted). `TokenAuthenticator` sits on the
-client as the `Authenticator`. Connect and read timeouts are 10 s.
+Interceptors run in this order:
+
+1. `BaseUrlInterceptor` rewrites the host of each request.
+2. `AuthInterceptor` adds the bearer token.
+3. A body logger, added only when the APK is debuggable, with `Authorization` redacted.
+4. `RequestLogInterceptor` records the request in memory for the debug console.
+
+`TokenAuthenticator` is the client's `Authenticator`. Connect and read timeouts are 10 s.
 
 ## Sequence: token expiry, 401, single flight refresh, retry
 
@@ -184,8 +191,9 @@ sequenceDiagram
     Note over PC: on failure: revert to the last confirmed value, emit PauseEvent.Failed (unless the user already tapped back)
 ```
 
-Only responses move the confirmed state. Spaced taps that end on the original value can cost two PATCHes; back to back
-taps cost none.
+During a request, only responses move the confirmed state. Spaced taps that end on the original value can cost two
+PATCHes. If the taps all
+land before the first request starts and end on the original value, no PATCH is sent.
 
 ## Sequence: push tap, killed app, validated PushTarget, alerts screen
 
@@ -201,7 +209,7 @@ sequenceDiagram
     participant AS as :feature:alerts
     participant Srv as Server
 
-    FCM->>Sys: notification message (app killed, shown by the system)
+    FCM->>Sys: notification message (app in background, shown by the system)
     U->>Sys: tap
     Sys->>MA: launcher intent, data map as extras (onCreate, savedInstanceState null)
     MA->>AL: from(intent): data link first, then extras
@@ -214,13 +222,18 @@ sequenceDiagram
     Srv-->>AS: window and stories
 ```
 
-There is ONE route from a tap to the screen: the bus. The NavHost declares no `navDeepLink`, so Navigation does not
-also handle `intent.data` and navigate a second time. `MainActivity` is `singleTop`: a tap while the app is open
-arrives in `onNewIntent` and takes the same path. The activity publishes the launcher intent only when
-`savedInstanceState == null`, so a rotation or process restore does not re-open the alert. A data-only message (any
-app state) and the debug button build our own notification (`AlertNotifier`): its PendingIntent carries
-`threatwatch://alerts/{subscription}/{window}` and its request code and id come from the window id, so two windows
-never share a PendingIntent. A tap that arrives while signed out waits in the bus (it is not lost) until sign-in.
+A tap reaches the screen by one route, the bus. The NavHost declares no `navDeepLink`, so Navigation does not also
+handle `intent.data` and navigate a second time. `MainActivity` is `singleTop`, so a tap while the app is open arrives in
+`onNewIntent` and takes the same path. The launcher intent is published only when `savedInstanceState == null`, so a
+rotation or process restore does not reopen the alert. A tap that arrives while signed out waits in the bus until sign in.
+
+The app builds its own notification (`AlertNotifier`) for a data message in any app state, for a notification message
+received in the foreground, and for the debug button. Its `PendingIntent` carries
+`threatwatch://alerts/{subscription}/{window}`, and its request code and notification id are the window id's hash.
+
+The diagram shows the system-tray case. What I have run end to end is a data message sent through the FCM HTTP v1 API to
+an API 37 emulator with the app process killed: the notification posted and the tap opened the 3 seeded stories. A push on
+a physical phone, and one sent from the Firebase console form, are untested.
 
 ## Where state lives
 

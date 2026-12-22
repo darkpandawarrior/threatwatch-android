@@ -14,7 +14,7 @@ import java.net.SocketTimeoutException
 
 /**
  * Runs one API call and turns every failure into a [NetworkError]. Retrofit's suspend functions are
- * main-safe (the call runs on OkHttp's dispatcher), so there is deliberately no `withContext(IO)` here.
+ * main-safe (the call runs on OkHttp's dispatcher), so there is no `withContext(IO)` here.
  *
  * [CancellationException] is rethrown untouched: swallowing it would break structured concurrency,
  * and a cancelled search must stay cancelled.

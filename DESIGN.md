@@ -19,8 +19,7 @@ spacing: { xs: 4px, s: 8px, m: 12px, l: 16px, xxl: 24px, huge: 32px }
 
 # ThreatWatch DESIGN.md
 
-> Inherits: house design standard (AgentHarness skill `design-md`). This file wins on conflict.
-> Agents: read this before creating or changing UI. Token source of truth: `core/designsystem/src/main/kotlin/.../theme/`
+> Read this before creating or changing UI. Token source of truth: `core/designsystem/src/main/kotlin/.../theme/`
 > (`Palette.kt`, `ThreatColors.kt`, `Type.kt`, `ThemeMode.kt`), `DesignTokens.kt`, `motion/MotionTokens.kt`.
 > Reuse components in `core/designsystem/.../component/` and scenes in `.../sketch/` before adding new ones.
 
@@ -30,7 +29,6 @@ A threat-intelligence feed for people who read a lot of it: dense serif headline
 data (CVE ids, counters, TLP), and a dark control-room surface. Over that sits a hand drawn layer: pencil stick figures
 (the Sentinels) that patrol, search, sleep, sweep and ring bells, so the app feels watched over instead of busy. The
 figures are the personality; the cards are the product. Dark is the default theme, light is complete.
-Dial: ENERGY 3 / RHYTHM 2 / MOTION 3
 
 ## Colors
 
@@ -55,12 +53,11 @@ Story card titles are `titleLarge`; the at-a-glance line is two lines at most.
 
 4dp scale in `DesignTokens.Spacing`; a 16dp screen gutter. Cards and rows fill the width. Touch targets are 48dp; the
 section chips are drawn 36dp tall inside a 48dp target. Edge to edge with system bar insets handled once in the shell.
-The feed shows at least three cards on a 393x852dp screen with the hero, the strip and the chips above them.
 
 ## Elevation & Depth
 
-Tonal layers and borders, no shadows. Cards are `surfaceContainerLow` with a 1dp `outlineVariant` border; sheets and the
-snackbar use `surfaceContainerHighest` (the sketch ink is drawn for surfaces, never on `inverseSurface`).
+Tonal layers and borders. Cards are `surfaceContainerLow` with a 1dp `outlineVariant` border; the delete snackbar uses
+`surfaceContainerHighest` (the sketch ink is drawn for surfaces, never on `inverseSurface`).
 
 ## Shapes
 
@@ -79,7 +76,7 @@ Use these before writing anything new (all in `core/designsystem`):
 
 ### The Sentinels (`sketch/`)
 
-A figure is a 12 joint skeleton with about 45 poses, drawn with a rough.js style double stroke on a `Canvas` and redrawn
+A figure is an 11 joint skeleton with about 50 poses, drawn with a rough.js style double stroke on a `Canvas` and redrawn
 on an 8 fps "boil" clock over four seeded variants. Under reduced motion the clock stops and the scene holds a key pose.
 
 Rules, enforced by the `sketch:full` and `sketch:mini` test tags:
@@ -99,14 +96,14 @@ Rules, enforced by the `sketch:full` and `sketch:mini` test tags:
 | Feed, offline with a saved copy | SentinelHero | OfflineUmbrella in the banner |
 | Feed, no search results | DetectiveSearch (the masthead shrinks to its text) | none |
 | Feed, failed load or no network and nothing saved | WireFixer (the masthead shrinks to its text) | none |
-| Story, protected (TLP amber or red) | none | ShushCamera chip |
+| Story, protected (TLP amber, red or unreadable) | none | ShushCamera chip |
 | Story, failed load | WireFixer | none |
 | Subscriptions, list | SentinelPatrol, or GuardAsleep when all paused | row toggle: GuardAsleep or GuardWakes for 2.5 s |
 | Subscriptions, empty | OnboardSubscribe | none |
 | Subscriptions, delete | none | SweepToBin in the snackbar |
 | Subscription detail, no matches | AllClearWave | none |
 | Alerts header | AlarmBell | none |
-| Debug, Tools page | ChaosMonkey | none |
+| Debug, Tools page while a failure mode is on | ChaosMonkey | none |
 | Debug, Sketches page | every scene | every mini |
 | Session refreshing (any screen) | none | ShieldDeflect, after 300 ms |
 | Home-screen widget | none (a static drawn guard, no animation) | none |
@@ -134,7 +131,7 @@ the list, then the patrol resumes from the spot where it stopped (`PatrolClock`,
 side of the head that is clear of the title.
 
 The LIVE dot and the pencil ping rings under the title read one shared `rememberHeartbeat()` value, so they pulse
-together. Four pencil stars twinkle in the sky. Under reduced motion nothing moves and the stage holds one key pose
+together. Three pencil stars twinkle in the sky. Under reduced motion nothing moves and the stage holds one key pose
 (spyglass up, lantern on the ground, no rings).
 
 Ambient life that sits outside the stage: a pencil underline draws on under the feed title and the subscription
@@ -173,12 +170,11 @@ story on the right in a Material 3 `ListDetailPaneScaffold`; before a story is p
 story". Below 840dp nothing changes: the story is its own route and the card flies into it. The panes are plain
 (no `AnimatedPane`): inside the app's shared-transition host it drew garbage on an emulator tablet window.
 
-## Agent notes
+## Working on the UI
 
 - Check after UI edits: `./gradlew verifyRoborazziDebug` (screenshots), `:feature:<x>:testDebugUnitTest`, and the grep
-  `grep -rn 'Text("' --include=*.kt feature core/designsystem app/src/main` must print nothing.
+  `grep -rn 'Text("' --include=*.kt feature/*/src/main core/designsystem/src/main app/src/main` must print nothing.
 - Re-record baselines with `recordRoborazziDebug` only after looking at the new picture.
-- Unsure about a token? Propose it, do not invent it.
 
 ## Known Gaps
 
@@ -191,7 +187,7 @@ story". Below 840dp nothing changes: the story is its own route and the card fli
 
 ## Changelog
 
-- 2026-12-22 | First DESIGN.md, with the sketch placement table and the screenshot gate | placement, onboarding, settings and theme landed | session
+- 2026-12-22 | First DESIGN.md, with the sketch placement table and the screenshot gate | placement, onboarding, settings and theme landed
 
 ## Open questions
 

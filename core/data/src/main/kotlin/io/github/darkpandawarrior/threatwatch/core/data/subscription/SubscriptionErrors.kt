@@ -12,8 +12,8 @@ import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
 import javax.inject.Inject
 
 /**
- * Where non-fatal failures go (5xx and contract breaks; not the user's own 4xx or being offline). Kept as
- * the subscription calls' narrow seam so their tests can record reports; [ReporterSubscriptionErrorSink]
+ * Where non-fatal failures go (5xx and contract breaks; not the user's own 4xx or being offline). A narrow
+ * interface so the subscription tests can record reports; [ReporterSubscriptionErrorSink]
  * binds it to the app-wide [ErrorReporter]. Public only because Hilt binds it from `SubscriptionDataModule`.
  */
 fun interface SubscriptionErrorSink {

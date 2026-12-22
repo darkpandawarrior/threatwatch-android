@@ -6,9 +6,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Three voices, all system fonts so the APK ships no font files and renders identically offline:
- * a heavy serif for headlines (the newsroom masthead voice that makes a feed feel editorial),
- * the default sans for reading, and monospace for data (TLP labels, CVE ids, counters).
+ * System fonts only, so the APK ships no font files and text renders the same offline: a heavy serif
+ * for headlines (a newspaper masthead look), the default sans for reading, and monospace for data
+ * (TLP labels, CVE ids, counters).
  */
 private val Display = FontFamily.Serif
 private val Data = FontFamily.Monospace

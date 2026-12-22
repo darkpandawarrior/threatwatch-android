@@ -98,7 +98,7 @@ class FeedScreenTest {
         assertEquals("k0", opened?.activityKey)
     }
 
-    /** POLISH 7: Back with the search open closes the search and leaves the feed up; it is not a second exit. */
+    /** Back with the search open closes the search and leaves the feed up. */
     @Test
     fun backWithTheSearchOpenCollapsesItAndKeepsTheFeed() {
         rule.setScreen { Screen(pagingItemsOf(stories)) }

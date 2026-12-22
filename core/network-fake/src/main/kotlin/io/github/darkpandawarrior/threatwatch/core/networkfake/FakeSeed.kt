@@ -4,7 +4,7 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.random.Random
 
-/** Fixed ids the README documents so a real FCM push can open real data. */
+/** Fixed ids, so a hand-sent push can open seeded data. The README documents the subscription and window ids. */
 object FakeSeed {
     const val SUBSCRIPTION_ID = "8127922c-a1f5-47c1-ac3e-9886058a9dce"
     const val WINDOW_ID = "0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10"

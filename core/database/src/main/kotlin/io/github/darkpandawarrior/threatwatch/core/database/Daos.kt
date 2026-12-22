@@ -7,7 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 
-/** The cached feed rows and their resume key. Abstract (not an interface) so the multi-step writes can be `@Transaction`s. */
+/** The cached feed rows and their resume key. The multi-step writes are `@Transaction`s. */
 @Dao
 abstract class FeedDao {
     @Query("SELECT * FROM story_cards ORDER BY position ASC")

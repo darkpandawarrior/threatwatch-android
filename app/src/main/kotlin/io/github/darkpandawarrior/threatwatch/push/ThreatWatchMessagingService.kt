@@ -12,7 +12,7 @@ import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 /**
- * Receives FCM callbacks (`exported=false`: only Google Play services may bind it).
+ * Receives FCM callbacks (`exported=false`: other apps cannot start or bind it).
  *
  * [onNewToken] blocks on purpose: FCM calls it on a background thread and may not call it again, and
  * [DeviceRegistrar.onNewToken] only writes the token to DataStore and enqueues unique work, so it is local and

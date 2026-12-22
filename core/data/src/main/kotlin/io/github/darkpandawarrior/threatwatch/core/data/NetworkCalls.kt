@@ -6,7 +6,7 @@ import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
 import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
 
-/** Reports what is worth reporting, then converts to the domain error. The only place a [NetworkError] leaves the data layer. */
+/** Records a non-fatal for a 5xx or a body that no longer parses, then converts to the domain error. */
 internal fun ErrorReporter.convert(
     error: NetworkError,
     endpoint: String,

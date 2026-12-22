@@ -11,9 +11,9 @@ import javax.inject.Inject
  * OkHttp calls this on a 401. It asks [SessionManager] for a token newer than the one that failed and
  * retries the request with it, exactly once.
  *
- * `runBlocking` is acceptable here, and only here: `Authenticator.authenticate` is a blocking API that
- * OkHttp invokes on its own dispatcher thread (never the main thread), and blocking that thread while
- * the single-flight refresh runs is the contract. Calls awaiting the same refresh simply park.
+ * `runBlocking` is acceptable here: `Authenticator.authenticate` is a blocking API that OkHttp invokes on
+ * its own dispatcher thread (never the main thread), so that thread has to wait while the single-flight
+ * refresh runs. Calls awaiting the same refresh wait with it.
  */
 class TokenAuthenticator @Inject constructor(private val session: SessionManager) : Authenticator {
     override fun authenticate(route: Route?, response: Response): Request? {

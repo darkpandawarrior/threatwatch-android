@@ -47,10 +47,12 @@ object NetworkFactory {
     /**
      * The transport settings, apart from interceptors, so tests can exercise exactly what ships.
      *
-     * - TLS: only [ConnectionSpec.MODERN_TLS] (TLS 1.3 and 1.2, forward-secret AEAD suites); no TLS 1.0/1.1.
+     * - TLS: only [ConnectionSpec.MODERN_TLS], which allows TLS 1.3 and 1.2 and no 1.0/1.1. For 1.2 OkHttp's
+     *   list still includes some CBC and non forward secret suites.
      * - [allowCleartext] adds the plain-HTTP spec. Production (`NetworkModule`) passes what the platform's
      *   network security config says about loopback, so only the fake flavor, which serves over
-     *   127.0.0.1, ever gets it; the default is `true` only to keep in-process test harnesses terse.
+     *   127.0.0.1, ever gets it. It defaults to `false` here; [okHttpClient] defaults it to `true` to keep
+     *   in-process test harnesses short.
      * - [pins] adds a [okhttp3.CertificatePinner]; it is checked against the REAL host after
      *   [BaseUrlInterceptor] rewrote the URL, because pinning happens per connection.
      */

@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Sends one pause or resume. The seam [PauseCoordinator] depends on, so it can be tested without HTTP. */
+/** Sends one pause or resume. [PauseCoordinator] depends on this, so it can be tested without HTTP. */
 fun interface PauseSender {
     suspend fun send(
         id: String,
