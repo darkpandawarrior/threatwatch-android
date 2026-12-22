@@ -32,6 +32,14 @@ class AppLockTest {
     }
 
     @Test
+    fun `an unlock reported before the activity is back is not undone by that return`() {
+        lock.onStop(now = 0, lockAfterMillis = 0)
+        lock.unlock()
+        lock.onStart(now = 1)
+        assertTrue(lock.unlocked)
+    }
+
+    @Test
     fun `a start that no stop preceded changes nothing`() {
         lock.unlock()
         lock.onStart(now = Long.MAX_VALUE)

@@ -24,6 +24,8 @@ class AppLock
 
         fun unlock() {
             unlocked = true
+            // The device credential screen can report success before the activity starts again.
+            lockAt = null
         }
 
         fun onStop(
