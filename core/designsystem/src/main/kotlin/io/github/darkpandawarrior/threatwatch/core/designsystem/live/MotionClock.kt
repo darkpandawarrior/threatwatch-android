@@ -38,8 +38,14 @@ const val MOTION_FRAME_MS = 34L
 /** The time between two frames once nobody has touched the screen for a while, and whenever nothing may move. */
 const val MOTION_REST_MS = 1_000L
 
-/** How long the screen stays at full rate after a touch or new data. */
+/** How long the screen stays at full rate after a touch. */
 const val MOTION_AWAKE_MS = 60_000L
+
+/**
+ * How long new data moves things on its own: the ping, the slide in and the lantern. Stories arrive about once a
+ * minute, so a full [MOTION_AWAKE_MS] for each would mean the screen never rests.
+ */
+const val MOTION_NEWS_MS = 6_000L
 
 /**
  * The one clock every moving part of a screen shares. Read [frame] or [playMs] inside a draw block only: they are
@@ -47,7 +53,7 @@ const val MOTION_AWAKE_MS = 60_000L
  *
  *  - [frame] goes up on every tick, so numbers read in the draw phase stay current.
  *  - [playMs] is the time movement has run for. It stands while [still] is true.
- *  - After [MOTION_AWAKE_MS] with no [wake] it ticks once a second.
+ *  - It ticks once a second once the time [wake] gave has run out.
  */
 @Stable
 class MotionClock {
@@ -65,21 +71,21 @@ class MotionClock {
     var users: Int by mutableIntStateOf(0)
         private set
 
-    private var idleMs = 0L
+    private var awakeMs = MOTION_AWAKE_MS
 
     val periodMs: Long get() = if (still || resting) MOTION_REST_MS else MOTION_FRAME_MS
 
-    /** A touch, or data that changed: full rate again for another minute. */
-    fun wake() {
-        idleMs = 0L
+    /** Full rate for at least [forMs] from now: a minute for a touch. A longer time already running stays. */
+    fun wake(forMs: Long = MOTION_AWAKE_MS) {
+        awakeMs = maxOf(awakeMs, forMs)
         resting = false
     }
 
     internal fun tick(elapsedMs: Long) {
         frame++
         if (!still) playMs += elapsedMs
-        idleMs += elapsedMs
-        if (idleMs >= MOTION_AWAKE_MS) resting = true
+        awakeMs = (awakeMs - elapsedMs).coerceAtLeast(0L)
+        if (awakeMs == 0L) resting = true
     }
 
     internal fun attach() {
@@ -157,11 +163,11 @@ fun rememberMotionClock(active: Boolean = true): MotionClock {
     return clock
 }
 
-/** Wakes the clock of this screen each time [revision] changes. */
+/** Wakes the clock of this screen for a moment each time [revision] changes. */
 @Composable
 fun WakeMotion(revision: Int) {
     val clock = LocalMotionClock.current ?: return
-    LaunchedEffect(clock, revision) { clock.wake() }
+    LaunchedEffect(clock, revision) { clock.wake(MOTION_NEWS_MS) }
 }
 
 /** Whether the battery saver is on, followed live. */

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -53,6 +54,7 @@ class MotionClockTest {
     private var focused by mutableStateOf(true)
     private var reduced by mutableStateOf(false)
     private var showing by mutableStateOf(true)
+    private var revision by mutableIntStateOf(0)
     private val window =
         object : WindowInfo {
             override val isWindowFocused: Boolean get() = focused
@@ -69,6 +71,7 @@ class MotionClockTest {
             TestTheme(reduced = reduced) {
                 CompositionLocalProvider(LocalWindowInfo provides window, LocalLifecycleOwner provides owner) {
                     ProvideMotionClock(clock) {
+                        WakeMotion(revision)
                         if (showing) {
                             val motion = rememberMotionClock()
                             Canvas(Modifier.size(100.dp).testTag("part")) { motion.frame }
@@ -115,6 +118,50 @@ class MotionClockTest {
         rule.onNodeWithTag("part").performTouchInput { click() }
         rule.mainClock.advanceTimeBy(100)
 
+        assertFalse(clock.resting)
+        assertTrue(ticksPerSecond() > 20)
+    }
+
+    /** Ticks while [seconds] pass. */
+    private fun ticksOver(seconds: Int): Long {
+        val before = clock.frame
+        rule.mainClock.advanceTimeBy(seconds * 1_000L)
+        return clock.frame - before
+    }
+
+    @Test
+    fun `a new story moves things for a few seconds and then it rests again`() {
+        show()
+        rule.mainClock.advanceTimeBy(61_000)
+        change { revision++ }
+        assertTrue(ticksOver(5) > 120, "it moves for the ping and the lantern")
+        rule.mainClock.advanceTimeBy(1_500)
+        assertTrue(clock.resting)
+        assertTrue(ticksPerSecond() in 0.8..1.1)
+    }
+
+    @Test
+    fun `with a story every 45 seconds and no touch it still rests`() {
+        show()
+        rule.mainClock.advanceTimeBy(61_000)
+        var ticks = 0L
+        repeat(6) {
+            ticks += ticksOver(45)
+            change { revision++ }
+        }
+        ticks += ticksOver(30)
+        // Five minutes: six stories at 6 s of 30 a second, and once a second otherwise. It was about 8,800.
+        assertTrue(ticks < 1_600, "$ticks frames in five minutes")
+    }
+
+    @Test
+    fun `a story does not cut short the minute a touch gives`() {
+        show()
+        rule.mainClock.advanceTimeBy(61_000)
+        rule.onNodeWithTag("part").performTouchInput { click() }
+        rule.mainClock.advanceTimeBy(1_000)
+        change { revision++ }
+        rule.mainClock.advanceTimeBy(20_000)
         assertFalse(clock.resting)
         assertTrue(ticksPerSecond() > 20)
     }
