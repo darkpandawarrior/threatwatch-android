@@ -1,0 +1,120 @@
+# AGENTS.md
+
+Instructions for AI coding tools that work in this repository. People start at [README.md](README.md).
+
+ThreatWatch is an Android app for security analysts, written in Kotlin with Jetpack Compose and Material 3.
+It shows cyber threat news and saves filters as subscriptions, which send a push on a schedule.
+The default `fake` flavor runs against a server inside the app, and the `live` flavor calls a real host.
+
+Requirement by requirement evidence is in [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md).
+The same rows, for machines, are in [docs/requirements.json](docs/requirements.json).
+
+## Commands
+
+All Gradle commands need JDK 17 and the Android SDK (compileSdk 37.1). No build or test durations are recorded.
+
+| Task | Command | Also needs |
+|---|---|---|
+| Build | `./gradlew assembleDebug` | nothing |
+| Run | `./gradlew installFakeDebug` | a device or emulator |
+| All tests | `./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test` | nothing |
+| One test, Android module | `./gradlew :feature:feed:testDebugUnitTest --tests '*FeedViewModelTest'` | nothing |
+| One test, JVM module | `./gradlew :core:domain:test --tests '*DiffTest'` | nothing |
+| One test, app | `./gradlew :app:testFakeDebugUnitTest --tests '*ManifestPolicyTest'` | nothing |
+| Compare pictures | `./gradlew verifyRoborazziDebug` | nothing; CI does not run it |
+| Record pictures | `./gradlew recordRoborazziDebug` | only for an intended visual change |
+| Scale proofs | `./gradlew scaleTest` (seed: `-Pscale.seed=1234`) | nothing; CI does not run them |
+| Lint | `./gradlew :app:lintFakeDebug` | nothing |
+| Release (R8) | `./gradlew :app:assembleFakeRelease` | nothing; signed with the debug key |
+| Docs check | `python3 scripts/check-docs.py` | Python 3 |
+
+The live flavor takes `-Pthreatwatch.liveBaseUrl`, `-Pthreatwatch.liveToken` and `-Pthreatwatch.livePins`
+([README.md](README.md#fake-and-live-flavors)).
+
+## Modules
+
+| Module | Holds | May depend on |
+|---|---|---|
+| `:app` | navigation, Android entry points, flavor wiring | any `:core` and `:feature`; the fake server in `fake` only |
+| `:feature:feed`, `:feature:story`, `:feature:subscriptions`, `:feature:alerts`, `:feature:insights` | screens and ViewModels | `:core:designsystem`, `:core:domain`, `:core:model`; story also `:core:security` |
+| `:feature:debug` | debug screen | also `:core:network`, `:core:data`, `:core:security` |
+| `:core:data` | repositories, live check, push code | domain, model, network, database, security |
+| `:core:network` | Retrofit, auth, error mapping | domain, model |
+| `:core:network-fake` | the fake server | network |
+| `:core:database` | Room | no project module |
+| `:core:security` | push ids, links, TLP policy, crash keys | domain, model |
+| `:core:designsystem` | theme, components, some screens | model |
+| `:core:domain`, `:core:model` | rules and types, plain JVM | domain depends on model only |
+| `:core:testing`, `:core:uitest`, `:baselineprofile` | test fakes, UI tests, profile and benchmark | tests only |
+
+A feature never depends on another feature. The full graph is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Where to look
+
+Paths are under `src/main/kotlin/`; `...` stands for the package folders.
+
+- Auth refresh: `core/network/.../auth/TokenAuthenticator.kt`, `SessionManager.kt`.
+- Paging: `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `KeepPlacePagingSource.kt`.
+- Live check: `core/data/.../live/LiveFeedCheck.kt`, `core/domain/.../LiveCheck.kt`.
+- Pause: `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt`.
+- Editor and PATCH: `SubscriptionEditorViewModel.kt`, `EditorDraft.kt`, `core/domain/.../SubscriptionDraft.kt`,
+  `SubscriptionPatch.kt`, `core/data/.../subscription/SubscriptionWire.kt`.
+- Push, message to screen: `ThreatWatchMessagingService.kt`, `PushContent.kt`, `AlertNotifier.kt`,
+  `AlertTitlesWorker.kt`, `AlertLinks.kt`, `PushTarget.kt`, `AlertNavigation.kt`, `AlertsViewModel.kt`.
+- Fake backend: `core/network-fake/.../FakeBackend.kt`, `FakeDispatcher.kt`, `FakeStore.kt`, `FakeSeed.kt`,
+  `FakeAuth.kt`; its controls are `core/network/.../BackendControls.kt`.
+- Crash reporting: `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt`,
+  `FirebaseCrashSink.kt`, `CrashContext.kt`.
+- App lock and TLP: `app/.../lock/AppLock.kt`, `core/security/.../SecurityPolicy.kt`, `SecureWindow.kt`,
+  `TlpSharing.kt`, `SensitiveStory.kt`, `WidgetStories.kt`.
+
+## Invariants
+
+Keep each rule. Run the named test after a change near it.
+
+| Rule | Guard |
+|---|---|
+| Parallel 401 responses cause one token refresh, and a request retries once | `TokenAuthenticatorConcurrencyTest` |
+| Results of an older search never replace results of a newer one | `FeedViewModelTest` |
+| After rapid pause taps, the switch and the server agree | `PauseCoordinatorTest` |
+| A PATCH holds only changed fields, and the editor never sends `is_paused` | `DiffTest`, `SubscriptionWireTest` |
+| Features stay independent; `:core:model` and `:core:domain` import no Android | `ModuleBoundaryTest` |
+| Push and alert links accept canonical UUIDs only | `PushTargetTest`, `AlertLinksTest` |
+| Immutable `PendingIntent`, no `WebView`, only the listed exported components | `ManifestPolicyTest` |
+| Crash reports carry only allow-listed keys | `CrashReportKeysTest`, `AllowListedErrorReporterTest` |
+| AMBER, RED and unknown stories block screenshots and limit Share | `SecurityPolicyTest`, `StoryDetailSecureWindowTest`, `TlpSharingTest` |
+| The widget shows only CLEAR and GREEN stories | `WidgetStoriesTest`, `NewsRepositoryCacheTest` |
+| No alert shows after sign-out | `MessagingServiceTest`, `AlertNotifierTest` |
+| Fake builds have the debug menu; a live release does not | `DebugMenuTest` |
+| The `live` APK holds no fake server code | no test; compare `./gradlew :app:dependencies` for both flavors |
+
+`DebugMenuTest` on release variants needs `-Pandroid.onlyEnableUnitTestForTheTestedBuildType=false`.
+
+## Conventions
+
+- Put shared build setup in `build-logic/convention`, and versions in `gradle/libs.versions.toml`.
+- Return `Outcome<T>` with a `DataError` from the data layer. Do not throw errors to the UI.
+- Expose screen state from a ViewModel as `StateFlow`, and collect it with `collectAsStateWithLifecycle`.
+- Name a long seeded proof `*ScaleTest`, so only `scaleTest` runs it.
+- Write commit subjects as `type(scope): what changed`.
+- When code changes a requirement, update the reviewer guide and `docs/requirements.json` together.
+
+## Do not
+
+- Do not add a feature to feature dependency, or a data layer dependency to a feature other than debug.
+- Do not reach `:core:network-fake` from anything other than `fakeImplementation` or tests.
+- Do not log response bodies, access tokens or push tokens.
+- Do not record pictures only to make a failing comparison pass.
+- Do not state that something ran on a device unless the documents record the run.
+
+## Known limits
+
+- Nothing has run against a real backend ([API_NOTES.md](API_NOTES.md)).
+- A live build cannot get a new access token ([README.md](README.md#fake-and-live-flavors)).
+- TalkBack, some push cases and the newest builds have not run on a phone
+  ([not verified](AI_USAGE.md#not-verified)).
+- CI has not run on GitHub yet, and it compares no pictures ([guide, row O6](docs/REVIEWER_GUIDE.md#optional)).
+- The app caches restricted stories unencrypted ([SECURITY.md](SECURITY.md#out-of-scope-and-why)).
+- Alert titles carry no TLP marking ([SECURITY.md](SECURITY.md#what-an-alert-shows)).
+- Some screens and Android entry points sit in the wrong module
+  ([DECISIONS.md](DECISIONS.md#module-placement-that-is-not-ideal)).
