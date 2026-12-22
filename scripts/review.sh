@@ -97,7 +97,7 @@ else
     echo "+ $adb devices"
     listing=$("$adb" devices)
     echo "$listing"
-    ready=$(echo "$listing" | awk '$2 == "device" { print $1 }')
+    ready=$(echo "$listing" | awk -F'\t' '$2 == "device" { print $1 }')
     count=$(echo "$ready" | grep -c . || true)
     [ "$count" -eq 1 ] || fail "Need exactly one device or emulator in state 'device', found $count."
     serial=$ready

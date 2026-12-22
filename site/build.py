@@ -20,7 +20,6 @@ ROOT = SITE.parent
 DIST = SITE / "dist"
 REPO = "https://github.com/darkpandawarrior/threatwatch-android"
 WALKTHROUGH = SITE / "media" / "threatwatch-push-demo.mp4"
-TOUR = ROOT / "docs" / "images" / "tour.gif"
 
 # The requirement ids carry the area in their letters.
 AREAS = {
@@ -36,17 +35,21 @@ AREAS = {
     "Sub": "Submission",
 }
 
-# title, module, screenshot name, what the picture shows
+# title, module, screenshot name, text beside the picture, alternative text of the picture
 JOURNEY = [
     ("Push", "subscriptions", "subs_content",
      "A subscription is a saved filter with a schedule, and the schedule is what sends the push. "
-     "These are the subscription rows. There is no test screenshot of the system notification itself."),
+     "These are the subscription rows. There is no test screenshot of the system notification itself.",
+     "Subscriptions list: three saved filters with their schedules, two switched on and one paused"),
     ("Alert", "alerts", "alerts_grouped",
-     "Tapping the push opens the stories behind it."),
+     "Tapping the push opens the stories behind it.",
+     "Incident alert screen: three new stories grouped under Ransomware Activity and Notable Vulnerabilities"),
     ("Story", "story", "story_from_alert",
-     "A story opened from the alert: the takeaway first, then the names involved."),
+     "A story opened from the alert: the takeaway first, then the names involved.",
+     "A TLP:AMBER story about Qilin affiliates, with a summary, Watch and Share buttons, and actor, malware, exploit and technique chips"),
     ("Subscription", "subscriptions", "editor_prefilled",
-     "Watching a name opens the editor with that name already filled in."),
+     "Watching a name opens the editor with that name already filled in.",
+     "New subscription form with LockBit filled in as the name and as a ransomware filter"),
 ]
 
 
@@ -108,16 +111,12 @@ def media():
     else:
         video = (f'<p class="note">The walkthrough video is not on this page yet. Look for it on the '
                  f'<a href="{REPO}/releases">releases page</a>.</p>')
-    if TOUR.is_file():
-        clip = f'<img src="{copy(TOUR, "media")}" alt="Tour of the app, screen by screen">'
-    else:
-        clip = '<p class="note">The tour clip is not in the repository yet.</p>'
-    return video, clip
+    return video
 
 
 def journey():
     steps, panels = [], []
-    for number, (title, module, name, words) in enumerate(JOURNEY, 1):
+    for number, (title, module, name, words, alt) in enumerate(JOURNEY, 1):
         folder = ROOT / "feature" / module / "src" / "test" / "screenshots"
         dark = copy(folder / f"{name}_dark.png", "img")
         light = copy(folder / f"{name}_light.png", "img")
@@ -127,7 +126,7 @@ def journey():
         panels.append(
             f'<div class="panel" id="step-{number}"><picture>'
             f'<source media="(prefers-color-scheme: light)" srcset="{light}">'
-            f'<img src="{dark}" width="{width}" height="{height}" alt="{title} step: test screenshot"></picture>'
+            f'<img src="{dark}" width="{width}" height="{height}" alt="{esc(alt)}"></picture>'
             f"<div><h3>{title}</h3><p>{words}</p></div></div>")
     return "".join(steps), "".join(panels)
 
@@ -275,7 +274,7 @@ def main():
     DIST.mkdir(parents=True)
     rows, values = requirements(args.requirements)
     values["steps"], values["panels"] = journey()
-    values["walkthrough"], values["tour"] = media()
+    values["walkthrough"] = media()
     values.update(repo=REPO, intro=intro(), dial=dial(rows), scale=scale(), limits=limits(rows),
                   documents=documents())
     page = string.Template((SITE / "index.html").read_text(encoding="utf-8")).substitute(values)

@@ -27,11 +27,33 @@ gh attestation verify threatwatch-v1.0.0-fake-release.apk \
   --deny-self-hosted-runners
 ```
 
-Run it again for `fake-debug.apk`. For the bill of materials of the release APK (`*.cdx.json`, CycloneDX, the runtime
-dependencies Gradle resolved), add `--predicate-type https://cyclonedx.org/bom` to the same command.
+Run it again for `fake-debug.apk`. That APK is debuggable and exports two activities with no permission
+(the PreviewActivity of Compose tooling and ComponentActivity), so install it only to test.
+
+To print the commit the attestation names, add this to the command:
+
+```
+--format json --jq '.[0].verificationResult.signature.certificate.sourceRepositoryDigest'
+```
 
 **It proves** that a file with exactly these bytes was signed for by `release.yml` of this repository, running on a
-GitHub runner for that tag, and shows the commit.
+GitHub runner for that tag, from that commit.
+
+The bill of materials of the release APK (the cdx.json file, CycloneDX, the runtime dependencies Gradle resolved) has its
+own attestation. The command below checks it for the APK and writes out the list that was signed. The second one
+compares that with the file you downloaded, and prints nothing when they are the same (it needs `jq`).
+
+```
+gh attestation verify threatwatch-v1.0.0-fake-release.apk \
+  -R darkpandawarrior/threatwatch-android \
+  --signer-workflow darkpandawarrior/threatwatch-android/.github/workflows/release.yml \
+  --source-ref refs/tags/v1.0.0 \
+  --deny-self-hosted-runners \
+  --predicate-type https://cyclonedx.org/bom \
+  --format json --jq '.[0].verificationResult.statement.predicate' > attested.cdx.json
+
+diff <(jq -S . attested.cdx.json) <(jq -S . threatwatch-v1.0.0-fake-release.cdx.json)
+```
 
 **It does not prove** that the code is safe or was reviewed, that the dependencies it downloaded are what their authors
 published (their checksums are not recorded), that the build can be reproduced byte for byte, or anything about the
@@ -46,7 +68,7 @@ run again does not add one; a tag pushed after the repository is public does.
 "$ANDROID_HOME"/build-tools/<version>/apksigner verify --print-certs threatwatch-v1.0.0-fake-release.apk
 ```
 
-The SHA-256 digest should match `SIGNER.txt`. The certificate name is `CN=Android Debug`: the key is a debug key that
+The SHA-256 digest should match SIGNER.txt. The certificate name is `CN=Android Debug`: the key is a debug key that
 the build machine makes, not a publisher's key. It does not say who built the APK, and it can differ from one release to
 the next, so Android may refuse to install one over another. Uninstall the old one first. The two APKs share an
 application id, so only one can be installed at a time.
