@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -109,12 +110,22 @@ class RadarScreenTest {
     @Test
     fun aRowSaysBothNumbersOrThatThereWereNone() {
         show()
-        assertShown("T1190: 5 stories, up from 1 in the 7 days before")
+        assertShown("Technique T1190: 5 stories, up from 1 in the 7 days before")
         assertShown("None of these 5 stories fits a subscription.")
         assertShown("Akira: 3 stories, none in the 7 days before")
         assertShown("The same stories also name Megazord")
         assertShown("Only \"All\" fits these stories, and it is paused.")
         assertShown("Check Point: 2 stories, none in the 7 days before")
+    }
+
+    @Test
+    fun theButtonsStartWhereTheTextAboveThemStarts() {
+        show()
+        fun left(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().left
+        scrollTo("Watch")
+        assertEquals(left("None of these 5 stories fits a subscription.").value, left("Watch").value, 0.5f)
+        scrollTo("Open subscription")
+        assertEquals(left("Only \"All\" fits these stories, and it is paused.").value, left("Open subscription").value, 0.5f)
     }
 
     @Test
@@ -128,8 +139,8 @@ class RadarScreenTest {
                     onOpenSubscription = { asked += "subscription $it" },
                 ),
         )
-        scrollTo("T1190: 5 stories, up from 1 in the 7 days before")
-        rule.onNodeWithText("T1190: 5 stories, up from 1 in the 7 days before").performClick()
+        scrollTo("Technique T1190: 5 stories, up from 1 in the 7 days before")
+        rule.onNodeWithText("Technique T1190: 5 stories, up from 1 in the 7 days before").performClick()
         rule.onNodeWithContentDescription("Watch T1190").performClick()
         scrollTo("Open subscription")
         rule.onNodeWithText("Open subscription").performClick()
@@ -141,7 +152,7 @@ class RadarScreenTest {
     @Test
     fun aRowIsOneButtonThatSaysWhatItOpensAndIsTallEnough() {
         show()
-        val row = "T1190: 5 stories, up from 1 in the 7 days before"
+        val row = "Technique T1190: 5 stories, up from 1 in the 7 days before"
         scrollTo(row)
         rule.onNode(
             hasText(row) and
