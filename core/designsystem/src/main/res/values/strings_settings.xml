@@ -3,8 +3,6 @@
 <resources>
     <string name="settings_title">Settings</string>
     <string name="settings_back">Back</string>
-    <string name="settings_help_heading">Settings</string>
-    <string name="settings_help_body">Changes apply as you make them. The start screen applies the next time the app opens.</string>
 
     <string name="settings_group_appearance">Appearance</string>
     <string name="settings_group_start">Start screen</string>
@@ -18,7 +16,7 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_wallpaper">Wallpaper colours</string>
-    <string name="settings_wallpaper_detail">Match the app to your phone\'s colours. Severity and TLP colours stay the same.</string>
+    <string name="settings_wallpaper_detail">Match the app to your phone\'s colours. Warning, error and TLP colours stay the same.</string>
     <string name="settings_density">Story cards</string>
     <string name="settings_density_comfortable">Comfortable</string>
     <string name="settings_density_compact">Compact</string>

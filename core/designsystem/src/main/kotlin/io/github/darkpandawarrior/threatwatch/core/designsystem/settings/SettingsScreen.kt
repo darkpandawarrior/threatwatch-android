@@ -34,8 +34,6 @@ import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleSection
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
 
 private enum class Group { Appearance, Start, Notifications, Security, Privacy, About }
@@ -103,12 +101,6 @@ fun SettingsScreen(
         title = stringResource(R.string.settings_title),
         onBack = onBack,
         modifier = modifier,
-        actions = {
-            HelpIconButton(
-                title = stringResource(R.string.settings_title),
-                items = listOf(HelpItem(stringResource(R.string.settings_help_heading), stringResource(R.string.settings_help_body))),
-            )
-        },
     ) {
         group(Group.Appearance, R.string.settings_group_appearance, themes.first { it.first == ui.themeMode }.second) {
             SegmentedChoice(stringResource(R.string.settings_theme), themes, ui.themeMode) { onAction(SettingsAction.Theme(it)) }

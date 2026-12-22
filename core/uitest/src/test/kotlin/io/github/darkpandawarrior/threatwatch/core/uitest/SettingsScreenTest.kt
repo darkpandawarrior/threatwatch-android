@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -96,6 +97,14 @@ class SettingsScreenTest {
         ui = defaults
         rule.waitForIdle()
         rule.captureVariants(host, "settings")
+    }
+
+    @Test
+    fun theTextPromisesNoSeverityAndThePageNeedsNoHelpButton() {
+        show()
+        rule.onNodeWithText("severity", substring = true, ignoreCase = true).assertDoesNotExist()
+        rule.onNodeWithText("Warning, error and TLP colours stay the same.", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Help", substring = true).assertDoesNotExist()
     }
 
     @Test
