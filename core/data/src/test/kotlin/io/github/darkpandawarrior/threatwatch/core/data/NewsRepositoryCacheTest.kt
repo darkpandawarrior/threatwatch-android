@@ -2,6 +2,8 @@ package io.github.darkpandawarrior.threatwatch.core.data
 
 import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
+import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
+import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
@@ -173,5 +175,33 @@ class NewsRepositoryCacheTest {
         val offlineRepo = NewsRepositoryImpl(api, reporter, cold.feedDao(), cold.storyDetailDao(), Clock.systemUTC())
         assertFalse("nothing saved and the server is down", offlineRepo.refreshHead())
         cold.close()
+    }
+
+    @Test
+    fun `the widget's refresh leaves the feed's total alone`() = runTest {
+        api.stories = (0 until 5).map(::cardDto)
+        assertTrue(repo.refreshHead())
+        assertEquals(null, repo.feedTotal.value)
+    }
+
+    @Test
+    fun `the widget's refresh does not cut a list read past its first page`() = runTest {
+        api.stories = (0 until 40).map(::cardDto)
+        // A fresh copy two pages deep, so opening the feed fetches nothing.
+        db.feedDao().replaceAll(
+            (0 until 40).map { cardDto(it).toEntity(position = it, cachedAt = 0) },
+            RemoteKeysEntity(FEED_KEY, nextOffset = null, total = 40, lastRefreshedAt = System.currentTimeMillis()),
+        )
+        val reading = launch { repo.feed(FeedQuery()).collect {} }
+        advanceUntilIdle()
+        db.feedDao().insertKeys(RemoteKeysEntity(FEED_KEY, nextOffset = null, total = 40, lastRefreshedAt = 0))
+
+        assertTrue("nothing to retry", repo.refreshHead())
+        assertEquals(40, db.feedDao().count())
+
+        reading.cancel()
+        advanceUntilIdle()
+        assertTrue(repo.refreshHead())
+        assertEquals("with nobody reading, the copy is replaced", 20, db.feedDao().count())
     }
 }
