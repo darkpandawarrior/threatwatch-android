@@ -17,4 +17,6 @@
     <string name="ds_error_unauthorized">Your session expired. Reopen the app to sign in again.</string>
     <string name="ds_error_not_found">This story is no longer available.</string>
     <string name="ds_error_generic">Something went wrong.</string>
+    <string name="ds_day_watch">Day watch</string>
+    <string name="ds_night_watch">Night watch</string>
 </resources>

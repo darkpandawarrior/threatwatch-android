@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.MotionClock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.LocalSemanticColors
 import kotlin.math.min
 
@@ -157,13 +158,15 @@ fun SketchStage(
     designLeft: Float = 0f,
     designTop: Float = 0f,
     kind: SketchKind = SketchKind.Full,
+    motion: MotionClock? = null,
     content: DrawScope.(SceneFrame) -> Unit,
 ) {
     val style = LocalSketchStyle.current
     val palette = rememberSketchPalette()
     // Scrolled away but still composed (a plain scroll container keeps its children): nothing to animate.
     var onScreen by remember { mutableStateOf(true) }
-    val clock = rememberSketchClock(playing && onScreen, style.boil)
+    // A scene on the screen's motion clock has no clock of its own and does not come to rest after a while.
+    val clock = rememberSketchClock(playing && onScreen && motion == null, style.boil)
     val pen = remember { RoughPen() }
     val frame = remember { SceneFrame() }
     val a11y =
@@ -185,11 +188,15 @@ fun SketchStage(
         pen.roughness = style.roughness
         pen.strokeWidth = penWidthUnits(style.strokeDp, strokeScale, density, s)
         pen.hachureGap = 5f
-        pen.variant = if (style.boil) clock.boil else 0
+        motion?.frame
+        val still = motion?.still ?: clock.reduced
+        val playMs = motion?.playMs ?: clock.timeMs
+        val boil = if (motion != null) (playMs * BOIL_FPS / 1_000L % BOIL_VARIANTS).toInt() else clock.boil
+        pen.variant = if (style.boil) boil else 0
         frame.pen = pen
         frame.palette = palette
-        frame.reduced = clock.reduced
-        frame.timeMs = if (clock.reduced) staticAtMs else clock.timeMs
+        frame.reduced = still
+        frame.timeMs = if (still) staticAtMs else playMs
         translate(ox, oy) {
             scale(s, Offset.Zero) { translate(-designLeft, -designTop) { content(frame) } }
         }

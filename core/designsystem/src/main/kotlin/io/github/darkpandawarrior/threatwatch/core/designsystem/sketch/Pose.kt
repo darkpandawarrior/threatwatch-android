@@ -87,6 +87,7 @@ class PoseClip(
 /** The pose library: data only. Scenes compose these into timelines. */
 object Poses {
     val Idle = pose()
+    val LookLeft = pose(head = -14f, frontArm = 150f, frontForearm = 105f, backArm = 4f)
 
     private val walk1 = pose(lean = 4f, backArm = 30f, backForearm = 18f, frontArm = -28f, frontForearm = 6f, backThigh = -22f, backKnee = 16f, frontThigh = 26f, frontKnee = 4f)
     private val walk2 = pose(lean = 4f, backArm = 8f, backForearm = 10f, frontArm = -6f, frontForearm = 8f, backThigh = 12f, backKnee = 50f, frontThigh = -4f, frontKnee = 0f, lift = 0.015f)

@@ -567,3 +567,29 @@ fun DrawScope.drawGround(
         x += 46f
     }
 }
+/**
+ * A hand lantern whose body is centred on (cx, cy): a ring handle, a caged box and a flame. [flicker] 0..1 breathes
+ * the flame and the three soft halos, which are filled discs in [glow] (a lit patch of ground, not a drawn outline).
+ */
+fun DrawScope.drawLantern(
+    pen: RoughPen,
+    cx: Float,
+    cy: Float,
+    size: Float,
+    flicker: Float,
+    glow: Color,
+    color: Color = pen.color,
+) {
+    val w = size * 0.46f
+    val h = size * 0.62f
+    val breathe = 0.85f + 0.3f * flicker
+    drawCircle(glow.fade(0.07f), size * 1.9f * breathe, Offset(cx, cy))
+    drawCircle(glow.fade(0.11f), size * 1.15f * breathe, Offset(cx, cy))
+    drawCircle(glow.fade(0.2f), size * 0.62f * breathe, Offset(cx, cy))
+    roughRect(pen, Offset(cx - w / 2f, cy - h / 2f), Size(w, h), color, pen.strokeWidth)
+    roughLine(pen, Offset(cx - w * 0.3f, cy - h / 2f), Offset(cx, cy - h / 2f - size * 0.2f), color)
+    roughLine(pen, Offset(cx, cy - h / 2f - size * 0.2f), Offset(cx + w * 0.3f, cy - h / 2f), color)
+    roughLine(pen, Offset(cx - w / 2f - 1f, cy + h / 2f), Offset(cx + w / 2f + 1f, cy + h / 2f), color, pen.strokeWidth * 1.4f)
+    drawCircle(glow, size * 0.1f * breathe, Offset(cx, cy + h * 0.1f))
+}
+

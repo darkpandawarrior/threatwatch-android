@@ -21,4 +21,5 @@
     <string name="sketch_gallery_title">Sketch sentinels</string>
     <string name="sketch_gallery_boil">Line boil</string>
     <string name="sketch_gallery_roughness">Roughness %1$s</string>
+    <string name="sketch_patrol">A security guard patrols and checks a padlock</string>
 </resources>
