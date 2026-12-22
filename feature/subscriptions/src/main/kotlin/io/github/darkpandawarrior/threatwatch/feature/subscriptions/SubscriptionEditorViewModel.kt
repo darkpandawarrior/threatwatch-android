@@ -223,7 +223,7 @@ class SubscriptionEditorViewModel
         val estimate: StateFlow<EstimateState>
 
         init {
-            val restored = savedState.get<String>(KEY_DRAFT)?.let { runCatching { json.decodeFromString<EditorDraft>(it) }.getOrNull() }
+            val restored = saved(KEY_DRAFT)
             val start = if (id != null) null else prefill?.let { EditorDraft.from(it) } ?: EditorDraft.seed()
             core =
                 MutableStateFlow(
@@ -294,11 +294,22 @@ class SubscriptionEditorViewModel
                 when (val result = repository.get(id)) {
                     is Outcome.Success -> {
                         val original = result.value
+                        val fresh = EditorDraft.from(original)
+                        val opened = saved(KEY_OPENED)
+                        val edited = savedState.contains(KEY_DRAFT)
                         core.update { c ->
-                            // A draft in the handle wins: the original only seeds a form that has no draft yet.
-                            val seed = if (savedState.contains(KEY_DRAFT)) c.draft else EditorDraft.from(original)
-                            c.copy(original = original, start = EditorDraft.from(original), load = EditorLoad.Ready, draft = seed)
+                            // A draft in the handle wins: the original only seeds a form that has no draft yet. What
+                            // that draft left as it was opened follows the newer copy, so it is not sent back.
+                            val seed =
+                                when {
+                                    !edited -> fresh
+                                    opened != null -> c.draft.rebasedOnto(opened, fresh)
+                                    else -> c.draft
+                                }
+                            c.copy(original = original, start = fresh, load = EditorLoad.Ready, draft = seed)
                         }
+                        savedState[KEY_OPENED] = json.encodeToString(fresh)
+                        if (edited) persist()
                     }
                     is Outcome.Failure -> core.update { it.copy(load = EditorLoad.Failed(result.error)) }
                 }
@@ -379,6 +390,9 @@ class SubscriptionEditorViewModel
             }
             persist()
         }
+
+        private fun saved(key: String): EditorDraft? =
+            savedState.get<String>(key)?.let { runCatching { json.decodeFromString<EditorDraft>(it) }.getOrNull() }
 
         private fun persist() {
             savedState[KEY_DRAFT] = json.encodeToString(core.value.draft)
@@ -482,6 +496,9 @@ class SubscriptionEditorViewModel
             const val TYPE_AHEAD_DEBOUNCE_MS = 300L
             const val ESTIMATE_DEBOUNCE_MS = 300L
             private const val KEY_DRAFT = "editor_draft"
+
+            /** The server copy the draft is an edit of, as a form. */
+            private const val KEY_OPENED = "editor_opened"
             private const val STOP_TIMEOUT_MS = 5_000L
             private val TIME_KINDS = setOf(CadenceKind.Daily, CadenceKind.Weekly, CadenceKind.Monthly, CadenceKind.Yearly)
 

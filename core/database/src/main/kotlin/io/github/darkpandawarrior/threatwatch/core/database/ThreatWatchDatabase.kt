@@ -19,6 +19,7 @@ abstract class ThreatWatchDatabase : RoomDatabase() {
     abstract fun storyDetailDao(): StoryDetailDao
 
     companion object {
+        /** The file before there was one per backend. */
         const val NAME = "threatwatch.db"
     }
 }

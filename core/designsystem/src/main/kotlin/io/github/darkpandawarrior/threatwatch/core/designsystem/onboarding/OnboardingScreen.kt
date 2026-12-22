@@ -47,6 +47,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.NotificationPermissionState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.notificationSettingsIntent
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.rememberNotificationPermissionState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.wasAnswered
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.OnboardNotify
 
 /** Below this height the drawing would leave the words no room. */
@@ -161,8 +162,8 @@ fun OnboardingDestination(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val state = rememberNotificationPermissionState(wasRequested, channelId, refresh)
     val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            onRequested()
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (wasAnswered(context, granted)) onRequested()
             refresh++
         }
     OnboardingScreen(

@@ -78,6 +78,12 @@ class AllowListedErrorReporter(private val sink: CrashSink) : ErrorReporter {
     }
 }
 
+/** This phone's push registration was refused, or its last attempt failed: no push will reach it. */
+class RegistrationGivenUpException(
+    kind: String,
+    status: Int?,
+) : Exception("Push registration given up: $kind" + status?.let { " $it" }.orEmpty())
+
 /** A 5xx from [endpoint]. Its own type so Crashlytics groups server faults apart from contract breaks. */
 class ServerErrorException(
     val code: Int,

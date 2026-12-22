@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data.session
 
+import io.github.darkpandawarrior.threatwatch.core.data.NoOpErrorReporter
 import io.github.darkpandawarrior.threatwatch.core.data.FakeThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceRegistrationRunner
 import io.github.darkpandawarrior.threatwatch.core.data.device.DeviceRepositoryImpl
@@ -134,7 +135,7 @@ class SessionActionsTest {
             val pending = InMemoryPushTokenStore(PushTokenState("t"))
             val session = session()
             val repository = DeviceRepositoryImpl(server, pending, { "Phone" }, RecordingSink())
-            val runner = DeviceRegistrationRunner(session, pending, repository, lock)
+            val runner = DeviceRegistrationRunner(session, pending, repository, lock, NoOpErrorReporter)
             val registering = launch { runner.register() }
             runCurrent()
             val signingOut = launch { SessionActions(repository, pending, session, alerts, lock, appScope()).signOut() }
@@ -156,7 +157,7 @@ class SessionActionsTest {
             val session = session()
             session.signIn(AccessToken("a"))
             val repository = DeviceRepositoryImpl(server, pending, { "Phone" }, RecordingSink())
-            val runner = DeviceRegistrationRunner(session, pending, repository, lock)
+            val runner = DeviceRegistrationRunner(session, pending, repository, lock, NoOpErrorReporter)
             val registering = launch { runner.register() }
             runCurrent()
 
@@ -188,7 +189,7 @@ class SessionActionsTest {
             val session = SessionManager(FixedTokenSource(), flags, appScope())
             session.signIn(AccessToken("a"))
             val repository = DeviceRepositoryImpl(server, pending, { "Phone" }, RecordingSink())
-            val runner = DeviceRegistrationRunner(session, pending, repository, lock)
+            val runner = DeviceRegistrationRunner(session, pending, repository, lock, NoOpErrorReporter)
             val registering = launch { runner.register() }
             runCurrent()
             // Past the wait for the lock, and in before the stored registration is cleared.

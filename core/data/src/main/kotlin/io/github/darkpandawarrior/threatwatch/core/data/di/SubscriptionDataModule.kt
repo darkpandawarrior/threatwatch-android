@@ -23,6 +23,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.subscription.ReporterSub
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionControlsImpl
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionErrorSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionRepositoryImpl
+import io.github.darkpandawarrior.threatwatch.core.database.BackendId
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
@@ -58,6 +59,7 @@ abstract class SubscriptionDataModule {
         fun pushTokenStore(
             @ApplicationContext context: Context,
             secretBox: SecretBox,
-        ): PushTokenStore = DataStorePushTokenStore(context.pushTokenDataStore, secretBox)
+            backend: BackendId,
+        ): PushTokenStore = DataStorePushTokenStore(context.pushTokenDataStore, secretBox, backend.value)
     }
 }

@@ -109,7 +109,10 @@ internal fun StoryDto.toModel() =
         readTimeMinutes = readTimeMinutes ?: 0,
     )
 
-/** 404 is "not found", other 4xx are the server rejecting the request (with the field when it names one). */
+/**
+ * 404 is "not found". 408 and 429 say "not now", so they are faults of the moment like a 5xx. Other 4xx are the
+ * server rejecting the request (with the field when it names one).
+ */
 internal fun NetworkError.toDataError(): DataError =
     when (this) {
         NetworkError.Unauthorized -> DataError.Network.Unauthorized
@@ -117,7 +120,11 @@ internal fun NetworkError.toDataError(): DataError =
         NetworkError.NoConnection -> DataError.Network.NoConnection
         is NetworkError.Server -> DataError.Network.Server(code)
         is NetworkError.Client ->
-            if (code == HTTP_NOT_FOUND) DataError.NotFound else DataError.Validation(field, message ?: "HTTP $code")
+            when (code) {
+                HTTP_NOT_FOUND -> DataError.NotFound
+                HTTP_REQUEST_TIMEOUT, HTTP_TOO_MANY_REQUESTS -> DataError.Network.Server(code)
+                else -> DataError.Validation(field, message ?: "HTTP $code")
+            }
         is NetworkError.Serialization -> DataError.Network.Unknown
         is NetworkError.Unknown -> DataError.Network.Unknown
     }
@@ -126,3 +133,5 @@ internal fun NetworkError.toDataError(): DataError =
 internal fun NetworkError.isReportable(): Boolean = this is NetworkError.Server || this is NetworkError.Serialization
 
 private const val HTTP_NOT_FOUND = 404
+private const val HTTP_REQUEST_TIMEOUT = 408
+private const val HTTP_TOO_MANY_REQUESTS = 429

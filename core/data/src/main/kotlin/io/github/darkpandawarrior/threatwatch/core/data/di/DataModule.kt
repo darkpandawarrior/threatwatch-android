@@ -11,6 +11,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.NewsRepositoryImpl
 import io.github.darkpandawarrior.threatwatch.core.data.live.LiveFeedCheck
 import io.github.darkpandawarrior.threatwatch.core.data.live.appOnScreen
 import io.github.darkpandawarrior.threatwatch.core.data.live.online
+import io.github.darkpandawarrior.threatwatch.core.domain.DefaultDispatcher
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedCacheStatus
 import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
@@ -21,7 +22,9 @@ import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionState
 import java.time.Clock
 import javax.inject.Singleton
 import android.content.Context
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 
 /** The `ErrorReporter` is bound by `:app` (Crashlytics lives there); tests use `NoOpErrorReporter`. */
@@ -41,6 +44,10 @@ abstract class DataModule {
         /** What "the last 24 hours" is counted back from. */
         @Provides
         fun clock(): Clock = Clock.systemUTC()
+
+        @Provides
+        @DefaultDispatcher
+        fun defaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
         /** Checks while the app is on screen, online and signed in. Signed out, every request would only be refused. */
         @Provides

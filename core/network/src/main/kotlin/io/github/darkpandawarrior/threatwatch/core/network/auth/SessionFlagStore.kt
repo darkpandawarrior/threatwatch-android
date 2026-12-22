@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
 
 /** Persists the one bit that must survive process death: has the user signed out. */
 interface SessionFlagStore {
-    /** True once the user signed out; false (the default) means "signed in", per the take-home's premise. */
+    /** True once the user signed out. False, the default, means signed in: a new install needs no sign-in step. */
     val signedOut: Flow<Boolean>
 
     suspend fun setSignedOut(value: Boolean)

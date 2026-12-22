@@ -108,8 +108,8 @@ fun NotificationPermissionBanner(
     var explaining by rememberSaveable { mutableStateOf(false) }
 
     val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            onRequested()
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (wasAnswered(context, granted)) onRequested()
             refresh++
         }
     val reduced = LocalReducedMotion.current
@@ -175,6 +175,18 @@ fun NotificationPermissionBanner(
 }
 
 private val MIN_TARGET = 48.dp
+
+/**
+ * Whether the dialog ended in a choice. Closing it (Back, or a tap outside) answers "not granted" as Deny does,
+ * but leaves no rationale to show, so it must not be remembered as having asked: the next state would read as a
+ * permanent refusal.
+ */
+internal fun wasAnswered(
+    context: Context,
+    granted: Boolean,
+): Boolean =
+    granted ||
+        context.findActivity()?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS) } == true
 
 /**
  * The settings page that can actually fix it: the alerts channel's page when only that channel is silenced,

@@ -139,4 +139,16 @@ class InsightRepositoryTest {
             harness.enqueue(pageJson(emptyList(), hasNext = true))
             assertEquals(Outcome.Failure(DataError.Network.Unknown), repository.allSubscriptions())
         }
+
+    @Test
+    fun `a list longer than a thousand rows is read to its end`() =
+        runTest {
+            repeat(21) { page ->
+                harness.enqueue(pageJson((0 until 50).map { subJson("s${page * 50 + it}") }, hasNext = page < 20))
+            }
+
+            val all = repository.allSubscriptions()
+
+            assertEquals(1050, (all as Outcome.Success).value.size)
+        }
 }

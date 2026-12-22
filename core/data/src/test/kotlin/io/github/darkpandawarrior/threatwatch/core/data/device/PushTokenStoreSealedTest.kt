@@ -21,6 +21,7 @@ class PushTokenStoreSealedTest {
         DataStorePushTokenStore(
             PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.root.resolve(name) },
             AesGcmSecretBox { key },
+            "A",
         )
 
     @Test
@@ -39,8 +40,8 @@ class PushTokenStoreSealedTest {
     fun `a value sealed by another key reads as empty instead of crashing`() =
         runTest {
             val ds = PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.root.resolve("a.preferences_pb") }
-            DataStorePushTokenStore(ds, AesGcmSecretBox { key }).setLatestToken("t")
+            DataStorePushTokenStore(ds, AesGcmSecretBox { key }, "A").setLatestToken("t")
             val other = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
-            assertEquals(PushTokenState(), DataStorePushTokenStore(ds, AesGcmSecretBox { other }).snapshot())
+            assertEquals(PushTokenState(), DataStorePushTokenStore(ds, AesGcmSecretBox { other }, "A").snapshot())
         }
 }

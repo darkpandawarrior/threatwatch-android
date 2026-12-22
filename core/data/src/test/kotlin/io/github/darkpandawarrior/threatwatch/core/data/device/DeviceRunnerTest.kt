@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data.device
 
+import io.github.darkpandawarrior.threatwatch.core.data.RecordingErrorReporter
 import androidx.work.ListenableWorker.Result
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.ApiHarness
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.RecordingSink
@@ -21,13 +22,14 @@ class DeviceRunnerTest {
     private val http = ApiHarness()
     private val store = InMemoryPushTokenStore(PushTokenState(latestToken = "tok-1"))
     private val sink = RecordingSink()
+    private val reporter = RecordingErrorReporter()
 
     @After fun tearDown() = http.close()
 
     private fun TestScope.runner(signedOut: Boolean = false): DeviceRegistrationRunner {
         val session = SessionManager(FixedTokenSource(), FlagStore(signedOut), appScope())
         advanceUntilIdle() // let the persisted sign-out flag apply
-        return DeviceRegistrationRunner(session, store, DeviceRepositoryImpl(http.api, store, { "Acme Phone 1" }, sink), RegistrationLock())
+        return DeviceRegistrationRunner(session, store, DeviceRepositoryImpl(http.api, store, { "Acme Phone 1" }, sink), RegistrationLock(), reporter)
     }
 
     private val deviceJson =
@@ -68,7 +70,7 @@ class DeviceRunnerTest {
         runTest {
             val empty = InMemoryPushTokenStore()
             val session = SessionManager(FixedTokenSource(), FlagStore(false), appScope())
-            val r = DeviceRegistrationRunner(session, empty, DeviceRepositoryImpl(http.api, empty, { "x" }, sink), RegistrationLock())
+            val r = DeviceRegistrationRunner(session, empty, DeviceRepositoryImpl(http.api, empty, { "x" }, sink), RegistrationLock(), reporter)
             assertEquals(DeviceRun.Done, r.register())
         }
 
@@ -127,4 +129,45 @@ class DeviceRunnerTest {
         assertEquals(Result.retry(), DeviceRun.Retry.toWorkResult(MAX_ATTEMPTS - 2))
         assertEquals(Result.failure(), DeviceRun.Retry.toWorkResult(MAX_ATTEMPTS - 1))
     }
+
+    @Test
+    fun `408 and 429 are retried`() =
+        runTest {
+            val runner = runner()
+            // OkHttp repeats a 408 once by itself, so it is answered twice.
+            for ((code, answers) in listOf(408 to 2, 429 to 1)) {
+                repeat(answers) { http.enqueue("""{"detail":"later"}""", code = code) }
+                assertEquals(DeviceRun.Retry, runner.register(), "HTTP $code")
+            }
+            assertTrue(reporter.recorded.isEmpty(), "another run is coming")
+        }
+
+    @Test
+    fun `a refused registration leaves one non-fatal with the kind and status and nothing else`() =
+        runTest {
+            val runner = runner()
+            for (code in listOf(403, 422)) {
+                reporter.recorded.clear()
+                http.enqueue("""{"detail":"token tok-1 is not allowed"}""", code = code)
+
+                assertEquals(DeviceRun.GaveUp, runner.register())
+
+                val (throwable, keys) = reporter.recorded.single()
+                assertEquals(mapOf("endpoint" to "devices.register", "error" to "Client", "last_http_status" to "$code"), keys)
+                assertTrue("tok-1" !in "$throwable $keys")
+                assertEquals(null, throwable.cause)
+            }
+        }
+
+    @Test
+    fun `running out of attempts leaves one non-fatal too`() =
+        runTest {
+            val runner = runner()
+            http.enqueue("{}", code = 429)
+            assertEquals(DeviceRun.Retry, runner.register(attempt = MAX_ATTEMPTS - 2))
+            assertTrue(reporter.recorded.isEmpty())
+            http.enqueue("{}", code = 429)
+            assertEquals(DeviceRun.Retry, runner.register(attempt = MAX_ATTEMPTS - 1))
+            assertEquals("429", reporter.recorded.single().second["last_http_status"])
+        }
 }
