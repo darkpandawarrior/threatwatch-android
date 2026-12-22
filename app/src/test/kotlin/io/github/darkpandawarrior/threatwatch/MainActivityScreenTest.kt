@@ -99,7 +99,7 @@ class MainActivityScreenTest {
 
         activity.unlock()
 
-        awaitText("New alert") // the alerts screen's title
+        awaitText("Open subscription") // only the alerts screen offers it
         assertNull(activity.get().alertLinks.target.value, "opened, so no longer waiting")
         assertGone("ThreatWatch is locked")
     }
@@ -144,7 +144,7 @@ class MainActivityScreenTest {
         awaitText("ThreatWatch is locked")
         assertEquals(alert, activity.get().alertLinks.target.value, "the alert waits")
         activity.unlock()
-        awaitText("New alert")
+        awaitText("Open subscription")
     }
 
     @Test
