@@ -1,5 +1,10 @@
 package io.github.darkpandawarrior.threatwatch
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -10,6 +15,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.encode
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
+import io.github.darkpandawarrior.threatwatch.feature.feed.FeedViewModel
 import io.github.darkpandawarrior.threatwatch.feature.feed.FilteredFeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FilteredFeedRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryRoute
@@ -18,6 +24,8 @@ import io.github.darkpandawarrior.threatwatch.feature.subscriptions.Subscription
 import io.github.darkpandawarrior.threatwatch.feature.subscriptions.SubscriptionsRoute
 
 // The moves from one feature's screen to another's. Features only ask; the routes are joined here.
+
+private const val SHOWN_FILTERS = "shownFilters"
 
 /** Goes to [route], or back to it when it is the screen directly below, so two screens cannot pile up in a loop. */
 private inline fun <reified T : Any> NavController.navigateOrReturn(route: T) {
@@ -29,7 +37,19 @@ private inline fun <reified T : Any> NavController.navigateOrReturn(route: T) {
     }
 }
 
-internal fun NavController.openFiltered(filters: FeedFilters) = navigateOrReturn(FilteredFeedRoute(FeedFiltersCodec.encode(filters)))
+/**
+ * Opens the stories for [filters]. The list directly below is gone back to only while it still shows exactly these:
+ * its filters can be edited on screen, so what it opened with says nothing about what it lists now.
+ */
+internal fun NavController.openFiltered(filters: FeedFilters) {
+    val below = previousBackStackEntry?.takeIf { it.destination.hasRoute<FilteredFeedRoute>() }
+    val shown = below?.let { it.savedStateHandle.get<String>(SHOWN_FILTERS) ?: it.toRoute<FilteredFeedRoute>().encodedFilters }
+    if (shown != null && FeedFiltersCodec.decode(shown) == filters) {
+        popBackStack()
+    } else {
+        navigate(FilteredFeedRoute(FeedFiltersCodec.encode(filters)))
+    }
+}
 
 internal fun NavController.openSubscription(id: String) = navigateOrReturn(SubscriptionDetailRoute(id))
 
@@ -60,9 +80,15 @@ internal fun NavController.openSubscriptions() {
 internal fun NavGraphBuilder.filteredFeedGraph(
     navController: NavController,
     onUnreadableFilters: () -> Unit = {},
+    viewModel: @Composable () -> FeedViewModel = { hiltViewModel() },
 ) {
-    composable<FilteredFeedRoute> {
+    composable<FilteredFeedRoute> { entry ->
+        val feed = viewModel()
+        val shown by feed.filters.collectAsStateWithLifecycle()
+        // Kept on the entry, where a name tapped further up can read it.
+        LaunchedEffect(shown) { entry.savedStateHandle[SHOWN_FILTERS] = FeedFiltersCodec.encode(shown) }
         FilteredFeedDestination(
+            viewModel = feed,
             onBack = { navController.navigateUp() },
             onOpenStory = { card ->
                 navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
