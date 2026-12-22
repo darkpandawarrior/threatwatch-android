@@ -35,5 +35,8 @@ subprojects {
 tasks.register("scaleTest") {
     group = "verification"
     description = "Runs the seeded scale proofs."
-    dependsOn(":core:network-fake:testDebugUnitTest")
+    dependsOn(
+        ":core:network-fake:testDebugUnitTest",
+        ":core:data:testDebugUnitTest",
+    )
 }
