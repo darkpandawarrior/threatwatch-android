@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.core.data.push
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Intent
+import io.github.darkpandawarrior.threatwatch.core.data.device.FlagStore
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import io.github.darkpandawarrior.threatwatch.core.network.dto.WindowMatchesDto
 import java.io.IOException
@@ -128,7 +129,7 @@ class AlertNotifierTest {
         runTest {
             allowNotifications()
             val n =
-                AlertNotifier(context, { error("no network stack") }).apply {
+                AlertNotifier(context, { error("no network stack") }, FlagStore()).apply {
                     launchIntent = { Intent(Intent.ACTION_MAIN).setClassName(context.packageName, "x.Main") }
                 }
             assertTrue(n.postThenAddTitles(content()))
@@ -146,6 +147,34 @@ class AlertNotifierTest {
             }
             notifier(api).postThenAddTitles(content())
             assertEquals(0, alerts().size)
+        }
+
+    @Test
+    fun `nothing is posted or asked for once the user has signed out`() {
+        allowNotifications()
+        val queued = mutableListOf<AlertTarget>()
+        val session = FlagStore(signedOut = true)
+        val n = notifier(session = session).apply { queueTitles = { queued += it } }
+
+        assertFalse(n.deliver(content()))
+        assertFalse(n.post(content()))
+
+        assertEquals(0, notificationManager.activeNotifications.size)
+        assertEquals(emptyList(), queued)
+    }
+
+    @Test
+    fun `a push after signing in again is shown`() =
+        runTest {
+            allowNotifications()
+            val session = FlagStore(signedOut = true)
+            val n = notifier(session = session)
+            assertFalse(n.post(content()))
+
+            session.setSignedOut(false)
+
+            assertTrue(n.post(content()))
+            assertEquals(1, alerts().size)
         }
 
     @Test

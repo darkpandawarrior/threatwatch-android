@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.Intent
 import android.os.Looper
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.firebase.messaging.RemoteMessage
@@ -13,6 +14,8 @@ import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.networkfake.FakeSeed
 import io.github.darkpandawarrior.threatwatch.push.ThreatWatchMessagingService
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -39,6 +42,9 @@ class MessagingServiceTest {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         WorkManagerTestInitHelper.initializeTestWorkManager(app, app.workManagerConfiguration)
     }
+
+    @After
+    fun signBackIn() = runBlocking { service().session.setSignedOut(false) }
 
     private fun service() = Robolectric.buildService(ThreatWatchMessagingService::class.java).create().get()
 
@@ -104,7 +110,7 @@ class MessagingServiceTest {
     fun `five pushes in a burst are all posted while the backend does not answer`() {
         val windows = (1..5).map { "0d6b5c0e-9d57-4c8a-bd5a-00000000000$it" }
         val service = service()
-        service.notifier = AlertNotifier(app, { AlertTitles(silentBackend()) { _, _ -> } })
+        service.notifier = AlertNotifier(app, { AlertTitles(silentBackend()) { _, _ -> } }, service.session)
 
         val start = System.nanoTime()
         windows.forEachIndexed { i, window -> service.onMessageReceived(push(window, "Alert $i")) }
@@ -116,6 +122,46 @@ class MessagingServiceTest {
             windows.mapIndexed { i, window -> "Alert $i" to link(window) }.toSet(),
             alerts().map { it.text(Notification.EXTRA_TITLE) to it.opens().dataString }.toSet(),
         )
+    }
+
+    /** What FCM broadcasts for a notification message, which the SDK shows itself while the app is not on screen. */
+    private fun notificationMessage(window: String) =
+        Intent("com.google.android.c2dm.intent.RECEIVE")
+            .putExtra("google.message_id", "id-$window")
+            .putExtra("gcm.n.e", "1")
+            .putExtra("gcm.n.title", "Incident alert")
+            .putExtra("gcm.n.body", "Three new stories matched")
+            .putExtra("subscription_id", FakeSeed.SUBSCRIPTION_ID)
+            .putExtra("window_id", window)
+
+    private fun signedOut(service: ThreatWatchMessagingService) = runBlocking { service.session.setSignedOut(true) }
+
+    @Test
+    fun `a data message is dropped once the user has signed out`() {
+        val service = service()
+        signedOut(service)
+
+        service.onMessageReceived(push(FakeSeed.WINDOW_ID))
+
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun `a notification message the SDK would show itself is dropped once the user has signed out`() {
+        val service = service()
+        signedOut(service)
+
+        service.handleIntent(notificationMessage("0d6b5c0e-9d57-4c8a-bd5a-000000000011"))
+
+        assertEquals(0, manager.activeNotifications.size)
+    }
+
+    /** The control for the test above: signed in, the same broadcast is shown. */
+    @Test
+    fun `a notification message is shown to a signed in user`() {
+        service().handleIntent(notificationMessage("0d6b5c0e-9d57-4c8a-bd5a-000000000012"))
+
+        assertEquals(1, manager.activeNotifications.size)
     }
 
     /** Every call suspends for good, as a request to a server that accepts and then says nothing does. */

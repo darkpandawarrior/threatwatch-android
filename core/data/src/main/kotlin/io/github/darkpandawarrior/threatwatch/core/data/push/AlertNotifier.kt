@@ -17,8 +17,11 @@ import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.darkpandawarrior.threatwatch.core.data.R
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,6 +60,7 @@ class AlertNotifier
         @ApplicationContext private val context: Context,
         // Lazy: nothing of the network stack is built until the alert is already out.
         private val titles: Lazy<AlertTitles>,
+        private val session: SessionFlagStore,
     ) : AlertPoster {
         /** Where a tap goes. Overridable in tests, which have no launcher activity to resolve. */
         internal var launchIntent: () -> Intent? = { context.packageManager.getLaunchIntentForPackage(context.packageName) }
@@ -69,16 +73,19 @@ class AlertNotifier
         /** Where each alert's Pause action got to, so adding the titles later cannot undo it. Also the post lock. */
         private val pauseStatuses = mutableMapOf<Int, PauseStatus>()
 
-        /** False when it could not be shown (permission off, no launcher). */
+        /** False when it could not be shown (signed out, permission off, no launcher). */
         override fun post(content: PushContent): Boolean {
             if (!permitted()) return false
             val id = idFor(content.target)
             synchronized(pauseStatuses) {
+                // Read under the lock clear() takes. Sign-out saves the flag before it clears, so a push that
+                // races it is either refused here or taken down there.
+                if (runBlocking { session.signedOut.first() }) return false
                 pauseStatuses.remove(id)
                 show(id, build(content) ?: return false)
+                // Grouping is cosmetic: it must never cost the alert.
+                runCatching { updateSummary(id) }
             }
-            // Grouping is cosmetic: it must never cost the alert.
-            runCatching { updateSummary(id) }
             return true
         }
 
