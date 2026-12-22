@@ -110,7 +110,9 @@ fun SubscriptionEditorDestination(
                 is EditorEvent.Created -> onCreated(event.id)
                 is EditorEvent.Failed -> {
                     val validation = event.error as? DataError.Validation
-                    snackbar.showSnackbar(validation?.message ?: event.error.message(context))
+                    // A save given up on may still have reached the server, and the reader needs to know that.
+                    val unsure = context.getString(R.string.subs_save_timeout).takeIf { event.error == DataError.Network.Timeout }
+                    snackbar.showSnackbar(validation?.message ?: unsure ?: event.error.message(context))
                 }
             }
         }

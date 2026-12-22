@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -162,7 +164,7 @@ class SubscriptionRepositoryImpl
         override suspend fun create(draft: SubscriptionDraft): Outcome<Subscription> {
             draft.validate().firstOrNull()?.let { return Outcome.Failure(it.toValidation()) }
             val body = draft.toCreateRequest() ?: return Outcome.Failure(DataError.Validation("cadence", "Incomplete cadence"))
-            return outliveCaller { createOnce(draft, body) }
+            return boundedWrite { createOnce(draft, body) }
         }
 
         /**
@@ -183,11 +185,14 @@ class SubscriptionRepositoryImpl
                 }
             }
             val known = earlier ?: cache.state.value.keys
+            // Noted before it goes: a send that is given up on leaves no result to note it from.
+            unanswered[draft] = known
             val result = errors.call("subscriptions.create") { api.createSubscription(body).toModel() }
             if (result is Outcome.Success) return settled(draft, result.value)
             if (result is Outcome.Failure && result.error.hidesTheOutcome()) {
                 findCreated(draft, known).getOrNull()?.let { return settled(draft, it) }
-                unanswered[draft] = known
+            } else if (earlier == null) {
+                unanswered.remove(draft)
             }
             return result
         }
@@ -218,8 +223,16 @@ class SubscriptionRepositoryImpl
                 timezone == draft.timezone &&
                 FilterField.entries.all { filters[it].toSet() == draft.filters[it].toSet() }
 
-        /** A write runs in the app's scope: a screen that is left cannot cancel it half way. */
-        private suspend fun <T> outliveCaller(write: suspend () -> T): T = scope.async { write() }.await()
+        /** How long a save may take, everything it asks the server for included. Tests shorten it. */
+        internal var writeLimit = 20.seconds
+
+        /**
+         * A write runs in the app's scope: a screen that is left cannot cancel it half way. It is given up after
+         * [writeLimit] whatever the transport is doing, since the read timeout never fires on a reply that trickles
+         * in, and the editor holds Back until this answers. The server may still have applied it.
+         */
+        private suspend fun <T> boundedWrite(write: suspend () -> Outcome<T>): Outcome<T> =
+            scope.async { withTimeoutOrNull(writeLimit) { write() } ?: Outcome.Failure(DataError.Network.Timeout) }.await()
 
         override suspend fun update(
             id: String,
@@ -228,7 +241,7 @@ class SubscriptionRepositoryImpl
             val body = patch.toJson()
             // Nothing to send (an editor save with no changes, or only the ignored pause flag).
             if (body.isEmpty()) return get(id)
-            return outliveCaller { patchWith(id, body) }
+            return boundedWrite { patchWith(id, body) }
         }
 
         override suspend fun send(

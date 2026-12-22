@@ -36,6 +36,7 @@
     <string name="subs_summary_missing">Still needed: %1$s</string>
     <string name="subs_save_changes">Save changes</string>
     <string name="subs_saving">Saving</string>
+    <string name="subs_save_timeout">No answer in time, so this may or may not be saved. Saving it again unchanged will not make a copy.</string>
     <string name="subs_error_name">Give the subscription a name.</string>
     <string name="subs_error_filters">Choose at least one filter.</string>
     <string name="subs_error_cadence_missing">Choose the %1$s.</string>

@@ -1,5 +1,11 @@
 package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
+import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
+import io.github.darkpandawarrior.threatwatch.core.network.dto.CreateSubscriptionRequest
+import io.github.darkpandawarrior.threatwatch.core.network.dto.SubscriptionDto
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.serialization.json.JsonObject
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.paging.PagingSource.LoadParams
 import androidx.paging.PagingSource.LoadResult
 import io.github.darkpandawarrior.threatwatch.core.data.RecordingErrorReporter
@@ -583,5 +589,46 @@ class SubscriptionRepositoryTest {
             assertEquals(io.github.darkpandawarrior.threatwatch.core.model.Tlp.AmberStrict, story.tlp)
             assertEquals(listOf("LockBit"), story.actorNames)
             assertEquals("/news-subscriptions/a/matches/k1?is_expand=true", http.server.takeRequest().path)
+        }
+
+    // ---- a save that the server does not answer ----
+
+    @Test
+    fun `a save is given up after twenty seconds, and saving again looks before it sends`() =
+        runTest {
+            val silent =
+                object : ThreatWatchApi by http.api {
+                    override suspend fun createSubscription(body: CreateSubscriptionRequest): SubscriptionDto = awaitCancellation()
+
+                    override suspend fun patchSubscription(
+                        id: String,
+                        body: JsonObject,
+                    ): SubscriptionDto = awaitCancellation()
+                }
+            val repo = SubscriptionRepositoryImpl(silent, cache, sink, appScope())
+
+            assertEquals(Outcome.Failure(DataError.Network.Timeout), repo.create(daily))
+            assertEquals(20_000, testScheduler.currentTime)
+            assertEquals(Outcome.Failure(DataError.Network.Timeout), repo.update("a", SubscriptionPatch(name = "Renamed")))
+            assertEquals(40_000, testScheduler.currentTime)
+
+            // It had reached the server after all: the next save finds it and sends nothing.
+            http.enqueue(pageJson(listOf(subJson("new")), hasNext = false))
+            assertEquals("new", assertIs<Outcome.Success<Subscription>>(repo.create(daily)).value.id)
+            assertEquals(listOf("GET"), requestMethods())
+        }
+
+    @Test
+    fun `a reply that arrives a few bytes at a time is given up on too`() =
+        runBlocking {
+            repo.writeLimit = 500.milliseconds
+            cache.put(model("a"))
+            http.server.enqueue(
+                MockResponse().setHeader("Content-Type", "application/json").setBody(subJson("a")).throttleBody(8, 200, TimeUnit.MILLISECONDS),
+            )
+
+            val result = withTimeout(5_000) { repo.update("a", SubscriptionPatch(name = "Renamed")) }
+
+            assertEquals(Outcome.Failure(DataError.Network.Timeout), result)
         }
 }
