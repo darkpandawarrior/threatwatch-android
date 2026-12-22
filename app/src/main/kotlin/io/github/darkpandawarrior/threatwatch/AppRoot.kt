@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandHorizontally
@@ -61,6 +62,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -208,6 +210,7 @@ fun AppRoot(
                                 onClick = { navController.navigateTopLevel(top.route) },
                                 icon = { Icon(top.icon, contentDescription = null) },
                                 label = { Text(stringResource(top.labelRes)) },
+                                colors = NavigationRailItemDefaults.colors(selectedIconColor = selectedTeal(), selectedTextColor = selectedTeal()),
                             )
                         }
                     }
@@ -242,6 +245,7 @@ fun AppRoot(
                                             onClick = { navController.navigateTopLevel(top.route) },
                                             icon = { Icon(top.icon, contentDescription = null) },
                                             label = { Text(stringResource(top.labelRes)) },
+                                            colors = NavigationBarItemDefaults.colors(selectedIconColor = selectedTeal(), selectedTextColor = selectedTeal()),
                                         )
                                     }
                                 }
@@ -406,6 +410,10 @@ fun AppRoot(
 }
 
 private const val SPLASH_MAX_MS = 1_500L
+
+/** The section in view: its icon and its name in one colour, as selected is everywhere else. */
+@Composable
+private fun selectedTeal() = MaterialTheme.colorScheme.primary
 
 /** A window this short and this wide is a phone on its side. */
 private val RAIL_BELOW_HEIGHT = 480.dp
