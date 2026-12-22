@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.CheckPulse
-import io.github.darkpandawarrior.threatwatch.core.designsystem.live.CountingNumber
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.DialDot
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.DrainBar
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.GrowBar
@@ -227,8 +226,6 @@ private fun CounterDemo() {
             )
         }
         AnimatedCounter(count, style = MaterialTheme.typography.displaySmall)
-        // The same value, counting to it instead of rolling.
-        CountingNumber(count, style = MaterialTheme.typography.displaySmall)
         FilledTonalButton(onClick = { count++ }, modifier = Modifier.heightIn(min = 48.dp)) {
             androidx.compose.material3.Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.debug_motion_plus), modifier = Modifier.size(20.dp))
         }

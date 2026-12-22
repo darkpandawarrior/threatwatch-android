@@ -1,10 +1,17 @@
 package io.github.darkpandawarrior.threatwatch.feature.insights
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -102,6 +109,30 @@ class RadarScreenTest {
     private fun assertShown(text: String) {
         scrollTo(text)
         rule.onNodeWithText(text).assertExists()
+    }
+
+    /** Screens are shown still in tests. This one moves, in a window that has the focus. */
+    private val focused =
+        object : WindowInfo {
+            override val isWindowFocused = true
+        }
+
+    @Composable
+    private fun Moving(content: @Composable () -> Unit) =
+        CompositionLocalProvider(LocalReducedMotion provides false, LocalWindowInfo provides focused, content = content)
+
+    /** A total on its way up would read "1 stories reported". The number drawn first is the number. */
+    @Test
+    fun theTotalIsDrawnWholeFromTheFirstFrame() {
+        rule.mainClock.autoAdvance = false
+        rule.setScreen { Moving { RadarScreen(state(), zone, RadarActions()) } }
+        rule.mainClock.advanceTimeByFrame()
+        fun drawn() = rule.onNodeWithContentDescription("21 stories").captureToImage().toPixelMap().let { it.buffer.toList() }
+        val first = drawn()
+
+        rule.mainClock.advanceTimeBy(3_000)
+
+        assertTrue("the total changed after it was first drawn", first == drawn())
     }
 
     @Test

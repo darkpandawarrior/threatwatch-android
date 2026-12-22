@@ -1,5 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.feature.alerts
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
+import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,6 +14,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -85,6 +91,30 @@ class AlertsScreenTest {
         onOpenSubscription = onOpenSubscription,
         onOpenSubscriptions = onOpenSubscriptions,
     )
+
+    /** Screens are shown still in tests. This one moves, in a window that has the focus. */
+    private val focused =
+        object : WindowInfo {
+            override val isWindowFocused = true
+        }
+
+    @Composable
+    private fun Moving(content: @Composable () -> Unit) =
+        CompositionLocalProvider(LocalReducedMotion provides false, LocalWindowInfo provides focused, content = content)
+
+    /** A count on its way up would read "1 new stories". The number drawn first is the number. */
+    @Test
+    fun theCountIsDrawnWholeFromTheFirstFrame() {
+        rule.mainClock.autoAdvance = false
+        rule.setScreen { Moving { Screen() } }
+        rule.mainClock.advanceTimeByFrame()
+        fun drawn() = rule.onNodeWithContentDescription("3").captureToImage().toPixelMap().let { it.buffer.toList() }
+        val first = drawn()
+
+        rule.mainClock.advanceTimeBy(3_000)
+
+        assertTrue(first == drawn(), "the count changed after it was first drawn")
+    }
 
     private fun scrollTo(text: String) = rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text))
 

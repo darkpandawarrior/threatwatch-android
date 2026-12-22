@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,7 +52,6 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LeadSt
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryRow
-import io.github.darkpandawarrior.threatwatch.core.designsystem.live.CountingNumber
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.SharedScopes
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.staggeredEnter
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.AlarmBell
@@ -64,6 +64,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.alertTiming
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.readingTime
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import java.text.NumberFormat
 import java.time.ZoneId
 
 /**
@@ -315,7 +316,9 @@ private fun AlertHeader(
 private fun AlertCount(loaded: AlertsState.Loaded) {
     Column {
         Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-            CountingNumber(loaded.total, MaterialTheme.typography.displayMedium, modifier = Modifier.align(Alignment.Bottom))
+            // Shown at once, never counted up to: "1 new stories" is not true on the way to three.
+            val total = NumberFormat.getIntegerInstance().format(loaded.total)
+            Text(total, style = MaterialTheme.typography.displayMedium, modifier = Modifier.align(Alignment.Bottom).semantics { contentDescription = total })
             Text(
                 pluralStringResource(R.plurals.alerts_new_stories, loaded.total),
                 style = MaterialTheme.typography.titleMedium,
