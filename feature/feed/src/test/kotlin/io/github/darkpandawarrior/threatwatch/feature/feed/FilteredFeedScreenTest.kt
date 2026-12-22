@@ -27,6 +27,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.card
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
@@ -108,7 +109,7 @@ class FilteredFeedScreenTest {
         vararg values: String,
     ) = FeedFilters(entities = SubscriptionFilters().with(field, values.toList()))
 
-    private fun viewModel(encoded: String) = FeedViewModel(news, FakeFeedCacheStatus(), SavedStateHandle(mapOf("encodedFilters" to encoded)))
+    private fun viewModel(encoded: String) = FeedViewModel(news, FakeFeedCacheStatus(), SavedStateHandle(mapOf("encodedFilters" to encoded)), FakeLiveCheck())
 
     private fun open(filters: FeedFilters) = openEncoded(FeedFiltersCodec.encode(filters))
 
@@ -236,5 +237,16 @@ class FilteredFeedScreenTest {
         val host = rule.setScreen { FilteredFeedDestination(onBack = {}, onOpenStory = {}, onWatch = {}, viewModel = viewModel, now = atOneMoment) }
         rule.waitForIdle()
         rule.captureVariants(host, "feed_pivot_cve")
+    }
+
+    @Test
+    fun `opened from the subscription editor it offers no Watch`() {
+        val viewModel = viewModel(FeedFiltersCodec.encode(filters(FilterField.Actors, "Akira")))
+        rule.setScreen {
+            FilteredFeedDestination(onBack = {}, onOpenStory = {}, onWatch = {}, viewModel = viewModel, now = atOneMoment, showWatch = false)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Akira").assertExists()
+        assertEquals(0, rule.onAllNodes(hasContentDescription("Watch")).fetchSemanticsNodes().size)
     }
 }

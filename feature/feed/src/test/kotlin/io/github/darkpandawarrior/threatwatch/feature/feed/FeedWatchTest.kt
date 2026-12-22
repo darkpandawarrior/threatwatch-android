@@ -17,6 +17,7 @@ import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataException
@@ -80,6 +81,7 @@ class FeedWatchTest {
                     filters = filters,
                     onFiltersChange = { filters = it },
                     now = { day },
+                    live = LiveState(lastSuccessAt = day),
                     onWatch = { watched = it },
                 )
             }

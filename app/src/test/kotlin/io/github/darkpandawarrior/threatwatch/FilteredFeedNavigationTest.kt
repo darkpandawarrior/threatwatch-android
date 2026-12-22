@@ -16,6 +16,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedViewModel
 import org.junit.Before
@@ -54,7 +55,9 @@ class FilteredFeedNavigationTest {
                 filteredFeedGraph(
                     nav,
                     viewModel = {
-                        viewModel { FeedViewModel(FakeNewsRepository(), FakeFeedCacheStatus(), createSavedStateHandle()) }
+                        viewModel {
+                            FeedViewModel(FakeNewsRepository(), FakeFeedCacheStatus(), createSavedStateHandle(), FakeLiveCheck())
+                        }
                             .also { onScreen = it }
                     },
                 )

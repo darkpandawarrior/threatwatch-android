@@ -328,8 +328,11 @@ private fun slug(title: String): String = title.lowercase().replace(Regex("[^a-z
  * [now], plus the three hand-written incidents behind the seeded push window. The same seed gives the
  * same stories; only `published_ts` moves with the clock. Returned newest first.
  */
-internal fun seedStories(now: Instant): List<FakeStory> {
-    val rnd = Random(20261221)
+internal fun seedStories(
+    now: Instant,
+    seed: Int = 20261221,
+): List<FakeStory> {
+    val rnd = Random(seed)
     val generated = mutableListOf<FakeStory>()
     var index = 0
     val rounds = TEMPLATES.getValue("general_threat_activity").size
@@ -410,6 +413,19 @@ internal fun seedStories(now: Instant): List<FakeStory> {
     }
     return (generated + windowStories(windowEnd(now), rnd))
         .sortedWith(compareByDescending<FakeStory> { it.publishedAt }.thenBy { it.key })
+}
+
+/** How often the server publishes while it is in use. */
+internal val PUBLISH_EVERY: Duration = Duration.ofSeconds(45)
+
+/**
+ * The stories the server publishes while the app is in use, in the order they appear: one section after another.
+ * They are the seed's own templates drawn a second time, so they read like the rest, less every headline the seed
+ * already has. Their publish times are set when they go out.
+ */
+internal fun storiesToPublish(seeded: List<FakeStory>): List<FakeStory> {
+    val taken = seeded.mapTo(HashSet()) { it.title }
+    return seedStories(Instant.EPOCH, seed = 45).filter { taken.add(it.title) }
 }
 
 /** The seeded push window ends three hours before the clock's "now"; its three stories sit inside it. */

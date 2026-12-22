@@ -63,6 +63,22 @@ import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import java.time.Duration
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.State
+import androidx.compose.material3.ElevatedAssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -99,6 +115,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.state.ScreenStat
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.userMessage
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard as StoryCardModel
@@ -159,6 +177,10 @@ fun FeedDestination(
         picker = PickerUi(pickerField, pickerQuery, pickerOptions),
         onPicker = viewModel::onPicker,
         onWatch = onWatch,
+        live = viewModel.live.collectAsStateWithLifecycle().value,
+        newCount = viewModel.newCount.collectAsStateWithLifecycle().value,
+        onShowNew = viewModel::onShowNew,
+        asked = viewModel.asked.collectAsStateWithLifecycle().value,
     )
 }
 
@@ -188,6 +210,10 @@ fun FeedScreen(
     onPicker: (PickerEvent) -> Unit = {},
     now: () -> Instant = Instant::now,
     onWatch: (Watch) -> Unit = {},
+    live: LiveState = LiveState(),
+    newCount: Int = 0,
+    onShowNew: () -> Unit = {},
+    asked: FeedQuery? = null,
 ) {
     var showFilters by rememberSaveable { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
@@ -212,9 +238,11 @@ fun FeedScreen(
     val header = rememberSaveable(saver = HeaderCollapse.Saver) { HeaderCollapse() }
 
     val refresh = items.loadState.refresh
-    var keptStatus by remember { mutableStateOf<HeroStatus>(HeroStatus.Live) }
-    val status = heroStatus(refresh, items.itemCount > 0, offlineSince, previous = keptStatus)
-    SideEffect { keptStatus = status }
+    // A reload that failed is made good by a check that has answered since: the plain feed is current again.
+    val successAtReload = remember(refresh) { live.lastSuccessAt }
+    val madeGood =
+        refresh is LoadState.Error && items.itemCount > 0 && live.lastSuccessAt != successAtReload &&
+            selectedSection == null && queryText.isBlank() && filters.isEmpty
 
     val watch = watchOf(selectedSection, queryText, filters, sections.labels())
 
@@ -266,7 +294,8 @@ fun FeedScreen(
             }
             // In a short window the search box and the chips scroll away with the header, or the stories get no room.
             CollapsingHeader(header) {
-                FeedHeader(status, total, onOpenSettings)
+                val settled = if (madeGood) LoadState.NotLoading(endOfPaginationReached = false) else refresh
+                FeedHeader(settled, items.itemCount > 0 && !items.answersAnother(asked), offlineSince, live, total, onOpenSettings, now)
                 if (short) controls()
             }
             if (!short) controls()
@@ -287,24 +316,40 @@ fun FeedScreen(
                     scopes = null,
                     showScenes = true,
                     now = now,
+                    asked = asked,
                 )
             }
-            FeedBody(items, header.connection, onRetrySections = onRetrySections, modifier = Modifier.weight(1f)) {
-                StoryList(
-                    items = items,
-                    query = queryText,
-                    filtered = !filters.isEmpty,
-                    collapsedDays = collapsedDays,
-                    offlineSince = offlineSince,
+            Box(Modifier.weight(1f)) {
+                FeedBody(items, header.connection, onRetrySections = onRetrySections, modifier = Modifier.fillMaxSize()) {
+                    StoryList(
+                        items = items,
+                        query = queryText,
+                        filtered = !filters.isEmpty,
+                        collapsedDays = collapsedDays,
+                        offlineSince = offlineSince,
+                        listState = listState,
+                        onClearSearch = { textState.clearText() },
+                        onClearFilters = { onFiltersChange(FeedFilters()) },
+                        onToggleDay = onToggleDay,
+                        onOpenStory = onOpenStory,
+                        scopes = scopes,
+                        showScenes = !searchExpanded,
+                        now = now,
+                        bottomSpace = if (watch?.seed != null) WATCH_CLEARANCE else DesignTokens.Spacing.screen,
+                        errorMadeGood = madeGood,
+                        asked = asked,
+                    )
+                }
+                NewStories(
+                    count = newCount,
                     listState = listState,
-                    onClearSearch = { textState.clearText() },
-                    onClearFilters = { onFiltersChange(FeedFilters()) },
-                    onToggleDay = onToggleDay,
-                    onOpenStory = onOpenStory,
-                    scopes = scopes,
-                    showScenes = !searchExpanded,
-                    now = now,
-                    bottomSpace = if (watch?.seed != null) WATCH_CLEARANCE else DesignTokens.Spacing.screen,
+                    covered = searchExpanded,
+                    onShow = onShowNew,
+                    onTop = {
+                        header.fraction = 0f
+                        scope.launch { if (reduced) listState.scrollToItem(0) else listState.animateScrollToItem(0) }
+                    },
+                    modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
         }
@@ -367,14 +412,29 @@ private fun dayLabel(
     }
 }
 
-/** The feed's name, how current the list is and how many stories it holds. One height whatever the status. */
+/**
+ * The feed's name, how current the list is, when that was last checked and how many stories it holds. One height
+ * whatever the status: at large text the time gets a line of its own, which is there even while it is empty.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FeedHeader(
-    status: HeroStatus,
+    refresh: LoadState,
+    hasItems: Boolean,
+    offlineSince: Instant?,
+    live: LiveState,
     total: Int?,
     onOpenSettings: (() -> Unit)?,
+    now: () -> Instant,
 ) {
+    // Read here and nowhere above, so a tick redraws the header alone.
+    val at by rememberEverySecond(now)
+    var kept by remember { mutableStateOf<HeroStatus>(HeroStatus.Live) }
+    val status = heroStatus(refresh, hasItems, offlineSince, live, at, previous = kept)
+    SideEffect { kept = status }
+    // Only beside a list a check can speak for: a saved copy says when it is from, and a list not there has no time.
+    val checked = live.lastSuccessAt?.takeIf { status == HeroStatus.Live || status == HeroStatus.NotUpdated }?.let { checkedLabel(Duration.between(it, at)) }
+    val ownLine = LocalDensity.current.fontScale > CHECKED_OWN_LINE_SCALE
     // A box, not a row: the button takes width from the title only, so the status and count keep the whole line.
     Box(
         Modifier
@@ -399,6 +459,7 @@ private fun FeedHeader(
                             HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                 )
+                if (checked != null && !ownLine) CheckedText(checked)
                 if (total != null && status.showsCount) {
                     Text(
                         pluralStringResource(R.plurals.feed_story_count, total, total),
@@ -407,6 +468,7 @@ private fun FeedHeader(
                     )
                 }
             }
+            if (ownLine) CheckedText(checked.orEmpty())
         }
         if (onOpenSettings != null) {
             IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.TopEnd)) {
@@ -428,12 +490,52 @@ private fun statusLabel(status: HeroStatus): String =
     }
 
 @Composable
+private fun CheckedText(text: String) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+}
+
+/** [now], read again each second while the screen is showing. */
+@Composable
+private fun rememberEverySecond(now: () -> Instant): State<Instant> {
+    val owner = LocalLifecycleOwner.current
+    val read by rememberUpdatedState(now)
+    return produceState(read(), owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = read()
+                delay(TICK_MS)
+            }
+        }
+    }
+}
+
+/** "Checked 12 s ago", then whole minutes, then whole hours. */
+@Composable
+private fun checkedLabel(since: Duration): String {
+    val seconds = since.seconds
+    return when {
+        seconds < 1 -> stringResource(R.string.feed_checked_now)
+        seconds < SECONDS_PER_MINUTE -> stringResource(R.string.feed_checked_seconds, seconds.toInt())
+        seconds < SECONDS_PER_HOUR -> stringResource(R.string.feed_checked_minutes, (seconds / SECONDS_PER_MINUTE).toInt())
+        else -> stringResource(R.string.feed_checked_hours, (seconds / SECONDS_PER_HOUR).toInt())
+    }
+}
+
+@Composable
 private fun SectionsRow(
     sections: SectionsState,
     selected: String?,
     onSelect: (String?) -> Unit,
     onRetry: () -> Unit,
 ) {
+    if (sections is SectionsState.Failed) {
+        AssistChip(
+            onClick = onRetry,
+            label = { Text(stringResource(R.string.feed_sections_failed)) },
+            leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
+            modifier = Modifier.padding(horizontal = DesignTokens.Spacing.screen),
+        )
+    }
     if (sections !is SectionsState.Loaded) return // loading or failed: the feed still works unfiltered
     val options = remember(sections) { listOf(ChipOption(null, "")) + sections.sections.map { ChipOption(it.key, it.label) } }
     val allLabel = stringResource(R.string.feed_section_all)
@@ -500,6 +602,8 @@ internal fun StoryList(
     showScenes: Boolean,
     now: () -> Instant,
     bottomSpace: Dp = DesignTokens.Spacing.screen,
+    errorMadeGood: Boolean = false,
+    asked: FeedQuery? = null,
 ) {
     // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays
     // plain. A short window has no room for one.
@@ -511,21 +615,27 @@ internal fun StoryList(
     // A failed refresh with a saved copy on screen is the offline case: its own banner, not the generic one.
     val offlineNotice = offlineSince?.let { stringResource(R.string.feed_offline_banner, rememberClockTime(it)) }
     val restoring = restoringScroll(items, listState)
+    val stale = items.answersAnother(asked)
     val state: ScreenState<Unit> =
         when {
+            // The rows of the query before are no answer to this one.
+            stale && refreshError == null -> ScreenState.Loading
             restoring -> ScreenState.Loading
-            items.itemCount > 0 ->
+            !stale && items.itemCount > 0 ->
                 ScreenState.Content(
                     Unit,
                     isStale = refresh is LoadState.Loading,
-                    partialError = refreshErrorText?.takeIf { offlineNotice == null }?.let { stringResource(R.string.feed_refresh_error) },
+                    partialError = refreshErrorText?.takeIf { offlineNotice == null && !errorMadeGood }?.let { stringResource(R.string.feed_refresh_error) },
                     offlineNotice = offlineNotice,
                 )
             refresh is LoadState.Loading -> ScreenState.Loading
             refreshError != null -> if (refreshError.isOffline()) ScreenState.NoNetwork else ScreenState.Error(refreshErrorText.orEmpty())
             else -> ScreenState.Empty
         }
-    val at = remember(refresh) { now() }
+    val newest = items.itemSnapshotList.firstOrNull { it is FeedRow.Story }?.key
+    FollowTheTop(newest, listState)
+    // Ages are counted from when the list last changed at its head.
+    val at = remember(refresh, newest) { now() }
     val today = remember(at) { at.atZone(ZoneId.systemDefault()).toLocalDate() }
     // No room for a message and its button: give them the height they need and let them scroll, which also
     // collapses the header.
@@ -603,6 +713,66 @@ internal fun StoryList(
                 else -> Unit
             }
         }
+    }
+}
+
+/** True while the rows on screen still answer the query before [asked]. */
+internal fun LazyPagingItems<FeedRow>.answersAnother(asked: FeedQuery?): Boolean {
+    val shown = (itemSnapshotList.firstOrNull() as? FeedRow.Day)?.query
+    return asked != null && shown != null && shown != asked
+}
+
+/** A reader at the top stays at the top when a newer story, or a new day, lands above what was first. */
+@Composable
+private fun FollowTheTop(
+    newest: String?,
+    listState: LazyListState,
+) {
+    val last = remember { arrayOf(newest) }
+    SideEffect {
+        if (newest == null || newest == last[0]) return@SideEffect
+        if (last[0] != null && listState.isAtTop()) listState.requestScrollToItem(0)
+        last[0] = newest
+    }
+}
+
+private fun LazyListState.isAtTop(): Boolean = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+
+/**
+ * What to do with stories the live check found. A reader at the top gets them straight away. Further down nothing
+ * moves: a chip offers them and leads back up. Screen readers hear how many, once, politely.
+ */
+@Composable
+private fun NewStories(
+    count: Int,
+    listState: LazyListState,
+    covered: Boolean,
+    onShow: () -> Unit,
+    onTop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val atTop by remember(listState) { derivedStateOf { listState.isAtTop() } }
+    val text = if (count > 0) pluralStringResource(R.plurals.feed_new_stories, count, count) else ""
+    var said by remember { mutableStateOf("") }
+    LaunchedEffect(text) {
+        if (text.isEmpty()) delay(ANNOUNCEMENT_MS)
+        said = text
+    }
+    LaunchedEffect(count, atTop, covered) { if (count > 0 && atTop && !covered) onShow() }
+    // Something for the announcement to sit on; it draws nothing.
+    Box(
+        modifier.size(1.dp).semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = said
+        },
+    )
+    if (count > 0 && !atTop) {
+        ElevatedAssistChip(
+            onClick = onTop,
+            label = { Text(text) },
+            leadingIcon = { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, Modifier.size(AssistChipDefaults.IconSize)) },
+            modifier = modifier.padding(top = DesignTokens.Spacing.s),
+        )
     }
 }
 
@@ -713,6 +883,13 @@ private val SCENE_MAX_WIDTH = 360.dp
 private const val SKELETON_COUNT = 4
 private const val SKELETON_WITH_SCENE = 2
 private const val PULL_TIMEOUT_MS = 20_000L
+private const val TICK_MS = 1_000L
+private const val CHECKED_OWN_LINE_SCALE = 1.15f
+
+/** How long the last announcement stays, so the same count later is read out again. */
+private const val ANNOUNCEMENT_MS = 3_000L
+private const val SECONDS_PER_MINUTE = 60L
+private const val SECONDS_PER_HOUR = 3_600L
 
 @Composable
 private fun isShortWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < SHORT_WINDOW

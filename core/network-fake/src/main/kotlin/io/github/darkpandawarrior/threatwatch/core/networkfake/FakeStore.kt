@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Clock
 import java.time.DateTimeException
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -103,13 +104,31 @@ internal fun <T> paginate(all: List<T>, limit: Int, offset: Int): Paged<T> =
 private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss")
 
 /**
- * The server's state, for the process lifetime only. Stories are immutable; subscriptions, windows and
- * devices change under [lock] because requests arrive on MockWebServer's connection threads.
+ * The server's state, for the process lifetime only. A story never changes, and new ones are published about
+ * every [PUBLISH_EVERY] from the first time the list is read. Subscriptions, windows and devices change under
+ * [lock] because requests arrive on MockWebServer's connection threads.
  */
 internal class FakeStore(private val clock: Clock) {
     private val lock = Any()
-    val stories: List<FakeStory> = seedStories(clock.instant())
-    private val storiesByKey = stories.associateBy { it.key }
+    private val seeded: List<FakeStory> = seedStories(clock.instant())
+    private val toPublish by lazy { storiesToPublish(seeded) }
+    private var inUseSince: Instant? = null
+    private var published = emptyList<FakeStory>()
+
+    /** Newest first: what has been published since first use, then the seed. */
+    val stories: List<FakeStory>
+        get() =
+            synchronized(lock) {
+                val now = clock.instant()
+                val since = inUseSince ?: now.also { inUseSince = it }
+                // ponytail: the set is 56 stories, about 42 minutes of use; a longer demo would need it to cycle.
+                val due = (Duration.between(since, now).toMillis() / PUBLISH_EVERY.toMillis()).toInt().coerceAtMost(toPublish.size)
+                if (due > published.size) {
+                    val more = (published.size until due).map { toPublish[it].copy(publishedAt = since.plus(PUBLISH_EVERY.multipliedBy(it + 1L))) }
+                    published = more.asReversed() + published
+                }
+                published + seeded
+            }
     private val subscriptions = LinkedHashMap<String, FakeSubscription>()
     private val windows = mutableListOf<FakeWindow>()
     private val devices = LinkedHashMap<String, FakeDevice>()
@@ -118,7 +137,7 @@ internal class FakeStore(private val clock: Clock) {
         seedSubscriptions()
     }
 
-    fun story(key: String): FakeStory = storiesByKey[key] ?: notFound("story")
+    fun story(key: String): FakeStory = stories.firstOrNull { it.key == key } ?: notFound("story")
 
     // ---- subscriptions -------------------------------------------------------------------------------
 
@@ -206,7 +225,7 @@ internal class FakeStore(private val clock: Clock) {
     fun window(subscriptionId: String, windowId: String): Pair<FakeWindow, List<FakeStory>> =
         synchronized(lock) {
             val window = windows.firstOrNull { it.id == windowId && it.subscriptionId == subscriptionId } ?: notFound("window")
-            window to window.storyKeys.mapNotNull { storiesByKey[it] }.sortedByDescending { it.publishedAt }
+            window to seeded.filter { it.key in window.storyKeys }
         }
 
     // ---- devices -------------------------------------------------------------------------------------
@@ -266,7 +285,8 @@ internal class FakeStore(private val clock: Clock) {
                 CadenceSpec("weekly", time = LocalTime.of(9, 0), dayOfWeek = 0), kolkata, now, true, at(60 * 24 * 2), at(60 * 24 * 2),
             ),
         )
-        val windowStories = stories.filter { it.sectionKey == "incidents_and_breaches" && it.publishedAt in windowStart(now)..windowEnd(now) }
+        // The seed, not [stories]: starting the server is not using it.
+        val windowStories = seeded.filter { it.sectionKey == "incidents_and_breaches" && it.publishedAt in windowStart(now)..windowEnd(now) }
         windows +=
             FakeWindow(
                 id = FakeSeed.WINDOW_ID,

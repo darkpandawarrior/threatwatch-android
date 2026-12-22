@@ -10,6 +10,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
@@ -23,6 +24,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.test.TestScope
 import java.time.Clock
 import java.time.Duration
 import java.time.ZoneOffset
@@ -34,11 +38,12 @@ class RadarViewModelTest {
     private val insights = FakeInsightRepository()
     private val news = FakeNewsRepository()
     private val controls = FakeSubscriptionControls()
+    private val live = FakeLiveCheck()
 
     /** With a fraction of a second, which a load must cut off. */
     private val clock = Clock.fixed(NOW.plusMillis(750), ZoneOffset.UTC)
 
-    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = RadarViewModel(insights, news, controls, clock, saved)
+    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = RadarViewModel(insights, news, controls, clock, saved, live)
 
     private val week = Duration.ofDays(7)
     private val akira = listOf(named("a", actors = listOf("Akira")), named("b", actors = listOf("Akira")))
@@ -219,5 +224,66 @@ class RadarViewModelTest {
             val viewModel = viewModel()
             advanceUntilIdle()
             assertEquals(Comparison.NothingBefore, viewModel.state.value.comparison)
+        }
+
+    /** Collects the state as the screen does while it is up. */
+    private fun TestScope.shown(viewModel: RadarViewModel) = backgroundScope.launch { viewModel.state.collect() }.also { runCurrent() }
+
+    @Test
+    fun `stories found by the live check are read again while the radar is shown`() =
+        runTest {
+            var found = quiet("p", 5)
+            insights.window = { call -> Outcome.Success(if (call.to == NOW) sample(found) else sample(quiet("p", 5))) }
+            val viewModel = viewModel()
+            shown(viewModel)
+            advanceUntilIdle()
+            insights.windowCalls.clear()
+
+            found = akira
+            live.found("a", "b")
+            advanceUntilIdle()
+
+            assertEquals(2, insights.windowCalls.size)
+            assertEquals(akira, (viewModel.state.value.current as Half.Loaded).sample.stories)
+        }
+
+    @Test
+    fun `a radar out of sight waits and reads once when it is shown again`() =
+        runTest {
+            val viewModel = viewModel()
+            val screen = shown(viewModel)
+            advanceUntilIdle()
+            screen.cancel()
+            runCurrent()
+            insights.windowCalls.clear()
+
+            live.found("a")
+            live.found("b")
+            advanceUntilIdle()
+            assertEquals(0, insights.windowCalls.size)
+
+            shown(viewModel)
+            advanceUntilIdle()
+            assertEquals(2, insights.windowCalls.size)
+        }
+
+    @Test
+    fun `the numbers stay while they are read again, and when that read fails`() =
+        runTest {
+            insights.window = ::answer
+            val viewModel = viewModel()
+            shown(viewModel)
+            advanceUntilIdle()
+            val before = viewModel.state.value
+
+            insights.window = {
+                delay(1_000)
+                Outcome.Failure(DataError.Network.NoConnection)
+            }
+            live.found("a")
+            runCurrent()
+            assertEquals("while reading", before, viewModel.state.value)
+            advanceUntilIdle()
+            assertEquals("after it failed", before, viewModel.state.value)
         }
 }

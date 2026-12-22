@@ -8,6 +8,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.FeedFiltersCodec
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeFeedCacheStatus
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeLiveCheck
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.card
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +48,7 @@ class FilteredFeedViewModelTest {
 
     private fun route(filters: FeedFilters) = SavedStateHandle(mapOf("encodedFilters" to FeedFiltersCodec.encode(filters)))
 
-    private fun viewModel(saved: SavedStateHandle) = FeedViewModel(repo, FakeFeedCacheStatus(), saved)
+    private fun viewModel(saved: SavedStateHandle) = FeedViewModel(repo, FakeFeedCacheStatus(), saved, FakeLiveCheck())
 
     private fun TestScope.collect(vm: FeedViewModel) = backgroundScope.launch { vm.feed.collect() }
 

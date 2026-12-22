@@ -6,6 +6,7 @@ import androidx.paging.TerminalSeparatorType
 import androidx.paging.filter
 import androidx.paging.insertSeparators
 import androidx.paging.map
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import java.time.LocalDate
 import java.time.ZoneId
@@ -19,6 +20,8 @@ sealed interface FeedRow {
     data class Day(
         override val day: LocalDate,
         override val key: String = "day:$day",
+        /** The query these rows answer; null where nothing asks. */
+        val query: FeedQuery? = null,
     ) : FeedRow
 
     data class Story(
@@ -38,14 +41,17 @@ sealed interface FeedRow {
  * The heading above the very first story only needs the paging source to have nothing earlier: a saved copy shown
  * while the server is unreachable must still be headed.
  */
-internal fun PagingData<StoryCard>.groupedByDay(zone: ZoneId): PagingData<FeedRow> {
+internal fun PagingData<StoryCard>.groupedByDay(
+    zone: ZoneId,
+    query: FeedQuery? = null,
+): PagingData<FeedRow> {
     val headed = HashSet<LocalDate>()
     return map { FeedRow.Story(it, it.publishedAt.atZone(zone).toLocalDate()) }
         .insertSeparators<FeedRow.Story, FeedRow>(TerminalSeparatorType.SOURCE_COMPLETE) { before, after ->
             when {
                 after == null || before?.day == after.day -> null
-                headed.add(after.day) -> FeedRow.Day(after.day)
-                else -> FeedRow.Day(after.day, "day:${after.day}:${after.key}")
+                headed.add(after.day) -> FeedRow.Day(after.day, query = query)
+                else -> FeedRow.Day(after.day, "day:${after.day}:${after.key}", query)
             }
         }
 }

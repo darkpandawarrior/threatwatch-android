@@ -5,6 +5,8 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import io.github.darkpandawarrior.threatwatch.core.data.live.FeedHead
+import io.github.darkpandawarrior.threatwatch.core.data.live.HeadCheck
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
 import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
 import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
@@ -22,6 +24,8 @@ import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchJson
+import io.github.darkpandawarrior.threatwatch.core.network.dto.PageDto
+import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryCardDto
 import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
@@ -34,10 +38,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import retrofit2.HttpException
 
 /**
  * [NewsRepository] over Retrofit, with a Room cache behind two reads. There is no `withContext(Dispatchers.IO)`:
@@ -49,6 +60,9 @@ import kotlinx.coroutines.flow.onStart
  *    section and search combinations from it, and evicting them, costs more than offline search is worth,
  *    and an error is better than a wrong cached result.
  *  - A story opened in full is written through on success and served from the cache when the server is unreachable.
+ *
+ * As [FeedHead] it also answers the live check: [check] asks for the first page and holds what is new, and
+ * [show] saves that on top of the cached list, so nothing moves until the reader is ready for it.
  */
 @Singleton
 class NewsRepositoryImpl
@@ -59,7 +73,8 @@ class NewsRepositoryImpl
         private val feedDao: FeedDao,
         private val storyDao: StoryDetailDao,
         private val clock: Clock,
-    ) : NewsRepository, FeedCacheStatus {
+    ) : NewsRepository, FeedCacheStatus, FeedHead {
+
         private val total = MutableStateFlow<Int?>(null)
         override val feedTotal: StateFlow<Int?> = total.asStateFlow()
 
@@ -68,6 +83,16 @@ class NewsRepositoryImpl
 
         private val _freshness = MutableStateFlow<FeedFreshness>(FeedFreshness.Live)
         override val freshness: StateFlow<FeedFreshness> = _freshness.asStateFlow()
+
+        private val answered = MutableStateFlow<Instant?>(null)
+        override val answeredAt: StateFlow<Instant?> = answered.asStateFlow()
+
+        private val newKeys = MutableStateFlow(emptySet<String>())
+        override val waiting: StateFlow<Set<String>> = newKeys.asStateFlow()
+
+        /** The first page as the last check got it, while some of it waits to be shown. */
+        private var waitingPage: PageDto<StoryCardDto>? = null
+        private val headLock = Mutex()
 
         // initialLoadSize == pageSize keeps offset == position, which both feed sources rely on.
         private val config = PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH, enablePlaceholders = false)
@@ -84,7 +109,15 @@ class NewsRepositoryImpl
             Pager(
                 config = config,
                 remoteMediator =
-                    FeedRemoteMediator(api, feedDao, reporter, System::currentTimeMillis, onTotal = { total.value = it }, onFreshness = { _freshness.value = it }),
+                    FeedRemoteMediator(
+                        api,
+                        feedDao,
+                        reporter,
+                        clock::millis,
+                        onTotal = { total.value = it },
+                        onFreshness = { _freshness.value = it },
+                        onHeadSaved = ::headSaved,
+                    ),
                 pagingSourceFactory = feedDao::pagingSource,
             ).flow
                 .map { data -> data.map { it.toModel() } }
@@ -105,22 +138,126 @@ class NewsRepositoryImpl
 
         override suspend fun cachedHead(limit: Int): List<StoryCard> = feedDao.head(limit).map { it.toModel() }
 
+        /** The first page has just been saved, so nothing is waiting. */
+        private fun headSaved() {
+            answered.value = clock.instant()
+            waitingPage = null
+            newKeys.value = emptySet()
+        }
+
+        override suspend fun restore() {
+            if (answered.value != null) return
+            val saved = feedDao.remoteKeys(FEED_KEY) ?: return
+            // A time ahead of the clock would read as live for as long as the gap; leave it unknown.
+            if (saved.lastRefreshedAt <= clock.millis()) answered.compareAndSet(null, Instant.ofEpochMilli(saved.lastRefreshedAt))
+        }
+
+        // Locked only to sort the answer, so a slow request never makes [show] wait for it.
+        override suspend fun check(): HeadCheck {
+            var retryAfter: Duration? = null
+            val result =
+                apiCall {
+                    try {
+                        api.getFeed(limit = PAGE_SIZE, offset = 0)
+                    } catch (e: HttpException) {
+                        retryAfter = e.response()?.headers()?.get("Retry-After")?.let(::retryAfter)
+                        throw e
+                    }
+                }
+            return when (result) {
+                is NetworkResult.Failure -> HeadCheck.Failed(retryAfter)
+                is NetworkResult.Success -> HeadCheck.Answered(foundMore = headLock.withLock { look(result.value) })
+            }
+        }
+
+        /** Sorts [page] into what is saved and what is not. True when a story turned up that was not waiting already. */
+        private suspend fun look(page: PageDto<StoryCardDto>): Boolean {
+            val saved = savedKeys()
+            var found = false
+            if (saved.isEmpty()) {
+                // Nothing on screen to move: the page is the list.
+                if (page.items.isNotEmpty()) {
+                    replaceHead(page)
+                    total.compareAndSet(null, page.count)
+                }
+                waitingPage = null
+                newKeys.value = emptySet()
+            } else {
+                // Unsaved rows after the last saved one are the next page sliding into view, not news.
+                val lastSaved = page.items.indexOfLast { it.activityKey in saved }
+                val head = if (lastSaved < 0) page.items else page.items.take(lastSaved)
+                val fresh = head.mapTo(LinkedHashSet()) { it.activityKey }.apply { removeAll(saved) }
+                found = !newKeys.value.containsAll(fresh)
+                newKeys.value = (fresh + newKeys.value) - saved
+                waitingPage = page.takeIf { newKeys.value.isNotEmpty() }
+                // Nothing new: the saved copy is as current as this answer.
+                if (waitingPage == null) feedDao.remoteKeys(FEED_KEY)?.let { feedDao.insertKeys(it.copy(lastRefreshedAt = clock.millis())) }
+            }
+            answered.value = clock.instant()
+            _freshness.value = FeedFreshness.Live
+            return found
+        }
+
+        override suspend fun show() =
+            headLock.withLock {
+                val page = waitingPage ?: return@withLock
+                val saved = savedKeys()
+                val keys = feedDao.remoteKeys(FEED_KEY)
+                if (keys == null || page.items.none { it.activityKey in saved }) {
+                    // Too much has arrived to join up with what is saved, so start again from the top.
+                    replaceHead(page)
+                } else {
+                    val fresh = page.items.filter { it.activityKey in newKeys.value && it.activityKey !in saved }
+                    if (fresh.isNotEmpty()) {
+                        val top = feedDao.head(1).first().position - fresh.size
+                        val stamp = clock.millis()
+                        val rows = fresh.mapIndexed { i, dto -> dto.toEntity(position = top + i, cachedAt = stamp) }
+                        // The server's offsets moved down by as many as arrived, and the saved rows are its first ones.
+                        val next = keys.nextOffset?.let { saved.size + fresh.size }
+                        feedDao.append(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
+                    }
+                }
+                total.value = page.count
+                waitingPage = null
+                newKeys.value = emptySet()
+            }
+
+        private suspend fun savedKeys(): Set<String> = feedDao.head(Int.MAX_VALUE).mapTo(HashSet()) { it.activityKey }
+
+        private suspend fun replaceHead(page: PageDto<StoryCardDto>) {
+            val stamp = clock.millis()
+            val next = if (page.hasNext && page.items.isNotEmpty()) page.items.size else null
+            val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = i, cachedAt = stamp) }
+            feedDao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
+        }
+
+        /** Seconds, or an HTTP date. An hour at most, so one odd header cannot stop the checks for the day. */
+        private fun retryAfter(header: String): Duration? {
+            val wait =
+                header.trim().toLongOrNull()?.let(Duration::ofSeconds)
+                    ?: runCatching {
+                        Duration.between(clock.instant(), ZonedDateTime.parse(header, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant())
+                    }.getOrNull()
+            return wait?.coerceIn(Duration.ZERO, Duration.ofHours(1))
+        }
+
         override suspend fun refreshHead(): Boolean {
-            val stamp = System.currentTimeMillis()
+            val stamp = clock.millis()
             val keys = feedDao.remoteKeys(FEED_KEY)
             if (keys != null && stamp - keys.lastRefreshedAt in 0 until FeedRemoteMediator.FRESH_FOR_MS) return true
             return when (val result = apiCall { api.getFeed(limit = PAGE_SIZE, offset = 0) }) {
                 is NetworkResult.Failure -> false
                 is NetworkResult.Success -> {
                     val page = result.value
-                    val next = if (page.hasNext && page.items.isNotEmpty()) page.items.size else null
-                    val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = i, cachedAt = stamp) }
                     // Replacing a list that was read past its first page would cut it short under the reader, so it is
                     // left for the app to refresh. Asked after the fetch, so a page loaded meanwhile counts.
                     val beingRead = savedListReaders.get() > 0 && feedDao.count() > PAGE_SIZE
                     // The same write as the mediator's REFRESH, so the app finds a fresh copy when it next opens. The
                     // total belongs to the list on screen, which reads it from the saved copy itself.
-                    if (!beingRead) feedDao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
+                    if (!beingRead) {
+                        replaceHead(page)
+                        headSaved()
+                    }
                     true
                 }
             }

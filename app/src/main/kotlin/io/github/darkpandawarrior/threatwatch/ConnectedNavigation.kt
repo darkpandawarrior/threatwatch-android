@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -94,6 +95,10 @@ internal fun NavGraphBuilder.filteredFeedGraph(
                 navController.navigate(StoryRoute(activityKey = card.activityKey, title = card.title, section = card.sectionLabel))
             },
             onWatch = navController::openWatch,
+            // Opened from the editor, the reader is already making a subscription.
+            showWatch = rememberSaveable {
+                navController.previousBackStackEntry?.destination?.hasRoute<SubscriptionEditorRoute>() != true
+            },
             onUnreadableFilters = onUnreadableFilters,
         )
     }

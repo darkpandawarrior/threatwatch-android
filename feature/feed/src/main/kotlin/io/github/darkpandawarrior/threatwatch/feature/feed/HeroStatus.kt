@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.paging.LoadState
+import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
 import io.github.darkpandawarrior.threatwatch.core.model.toDataError
 import java.time.Instant
@@ -25,13 +26,15 @@ sealed interface HeroStatus {
 }
 
 /**
- * [previous] is kept while a list already on screen reloads, so a refresh does not flash another word before it
- * has an answer.
+ * Live only when [live] has an answer under two intervals old at [now]. A reload of a list on screen is judged the
+ * same way, except that after a failure it keeps saying so ([previous]) until the reload has an answer.
  */
 fun heroStatus(
     refresh: LoadState,
     hasItems: Boolean,
     offlineSince: Instant?,
+    live: LiveState,
+    now: Instant,
     previous: HeroStatus = HeroStatus.Live,
 ): HeroStatus =
     when {
@@ -43,6 +46,9 @@ fun heroStatus(
                 refresh.error.toDataError().isOffline() -> HeroStatus.NotConnected
                 else -> HeroStatus.NotLoaded
             }
-        refresh is LoadState.Loading -> if (hasItems) previous else HeroStatus.Loading
-        else -> HeroStatus.Live
+        refresh is LoadState.Loading && !hasItems -> HeroStatus.Loading
+        refresh is LoadState.Loading && previous == HeroStatus.NotUpdated -> HeroStatus.NotUpdated
+        live.lastSuccessAt == null -> HeroStatus.Loading
+        live.isLive(now) -> HeroStatus.Live
+        else -> HeroStatus.NotUpdated
     }

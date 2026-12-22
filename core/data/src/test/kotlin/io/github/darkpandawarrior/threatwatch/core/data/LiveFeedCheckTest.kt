@@ -1,0 +1,240 @@
+package io.github.darkpandawarrior.threatwatch.core.data
+
+import io.github.darkpandawarrior.threatwatch.core.data.live.FeedHead
+import io.github.darkpandawarrior.threatwatch.core.data.live.HeadCheck
+import io.github.darkpandawarrior.threatwatch.core.data.live.LiveFeedCheck
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The one timer of the live feed, driven entirely by virtual time. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LiveFeedCheckTest {
+    private val start = Instant.parse("2026-12-22T10:00:00Z")
+
+    /** The test scheduler's time, as the clock. */
+    private class VirtualClock(private val scope: TestScope, private val start: Instant) : Clock() {
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+
+        override fun withZone(zone: ZoneId?): Clock = this
+
+        override fun instant(): Instant = start.plusMillis(scope.testScheduler.currentTime)
+    }
+
+    private class FakeHead(private val clock: Clock) : FeedHead {
+        override val answeredAt = MutableStateFlow<Instant?>(null)
+        override val waiting = MutableStateFlow<Set<String>>(emptySet())
+        var saved: Instant? = null
+
+        /** Seconds after the start at which each check began. */
+        val checkedAt = mutableListOf<Long>()
+        var running = 0
+        var mostAtOnce = 0
+        var tookMs = 0L
+        var answer: () -> HeadCheck = { HeadCheck.Answered(foundMore = false) }
+        var shown = 0
+        lateinit var startedAt: Instant
+
+        override suspend fun restore() {
+            if (answeredAt.value == null) answeredAt.value = saved
+        }
+
+        override suspend fun check(): HeadCheck {
+            checkedAt += Duration.between(startedAt, clock.instant()).seconds
+            running++
+            mostAtOnce = maxOf(mostAtOnce, running)
+            try {
+                delay(tookMs)
+                return answer().also { if (it is HeadCheck.Answered) answeredAt.value = clock.instant() }
+            } finally {
+                running--
+            }
+        }
+
+        override suspend fun show() {
+            shown++
+        }
+    }
+
+    private inner class Rig(test: TestScope) {
+        val clock = VirtualClock(test, start)
+        val head = FakeHead(clock).also { it.startedAt = start }
+        val active = MutableStateFlow(true)
+        val check by lazy { LiveFeedCheck(head, clock, test.backgroundScope, active) }
+    }
+
+    private fun TestScope.seconds(n: Long) {
+        advanceTimeBy(n * 1_000)
+        runCurrent()
+    }
+
+    @Test
+    fun `it asks once a minute while active`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.check
+        seconds(59)
+        assertEquals(emptyList<Long>(), rig.head.checkedAt)
+        seconds(1)
+        seconds(60)
+        seconds(60)
+        assertEquals(listOf(60L, 120L, 180L), rig.head.checkedAt)
+        assertEquals(start.plusSeconds(180), rig.check.state.value.lastSuccessAt)
+    }
+
+    @Test
+    fun `it stops in the background and checks at once on return when the last success is old`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.check
+        seconds(60)
+        rig.active.value = false
+        seconds(600)
+        assertEquals(listOf(60L), rig.head.checkedAt)
+
+        rig.active.value = true
+        runCurrent()
+        assertEquals(listOf(60L, 660L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `a quick trip to the background does not ask early`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.check
+        seconds(60)
+        rig.active.value = false
+        seconds(20)
+        rig.active.value = true
+        runCurrent()
+        assertEquals(listOf(60L), rig.head.checkedAt)
+        seconds(40)
+        assertEquals(listOf(60L, 120L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `a saved copy older than a minute is checked at once at start`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start.minusSeconds(3_600)
+        rig.check
+        runCurrent()
+        assertEquals(listOf(0L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `with nothing saved the screen's own first load gets a minute before the first check`() = runTest {
+        val rig = Rig(this)
+        rig.check
+        runCurrent()
+        assertEquals(emptyList<Long>(), rig.head.checkedAt)
+        assertNull(rig.check.state.value.lastSuccessAt)
+        seconds(60)
+        assertEquals(listOf(60L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `a clock set back does not hold the checks until it catches up`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.check
+        seconds(30)
+        rig.head.answeredAt.value = start.plusSeconds(7_200)
+        seconds(90)
+        assertEquals(listOf(60L, 120L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `an answer from elsewhere puts the next check off`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.check
+        seconds(50)
+        rig.head.answeredAt.value = start.plusSeconds(50)
+        seconds(59)
+        assertEquals(emptyList<Long>(), rig.head.checkedAt)
+        seconds(1)
+        assertEquals(listOf(110L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `failures back off up to ten minutes and one success restores the minute`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = { HeadCheck.Failed(retryAfter = null) }
+        rig.check
+        seconds(60 + 120 + 240 + 480 + 600 + 600)
+        assertEquals(listOf(60L, 180L, 420L, 900L, 1_500L, 2_100L), rig.head.checkedAt)
+
+        rig.head.answer = { HeadCheck.Answered(foundMore = false) }
+        seconds(600)
+        seconds(60)
+        assertEquals(listOf(2_700L, 2_760L), rig.head.checkedAt.takeLast(2))
+    }
+
+    @Test
+    fun `a Retry-After longer than the backoff is obeyed, also across a return to the app`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = { HeadCheck.Failed(retryAfter = Duration.ofSeconds(900)) }
+        rig.check
+        seconds(60)
+        rig.active.value = false
+        seconds(300)
+        rig.active.value = true
+        seconds(599)
+        assertEquals(listOf(60L), rig.head.checkedAt)
+        seconds(1)
+        assertEquals(listOf(60L, 960L), rig.head.checkedAt)
+    }
+
+    @Test
+    fun `two checks never run at once, however often the app comes and goes`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start.minusSeconds(3_600)
+        rig.head.tookMs = 5_000
+        rig.check
+        runCurrent()
+        assertTrue(rig.check.state.value.checking)
+        repeat(5) {
+            rig.active.value = false
+            runCurrent()
+            rig.active.value = true
+            runCurrent()
+        }
+        assertEquals(1, rig.head.mostAtOnce)
+        seconds(5)
+        assertFalse(rig.check.state.value.checking)
+    }
+
+    @Test
+    fun `the revision counts the checks that found more and the waiting keys come through`() = runTest {
+        val rig = Rig(this)
+        rig.head.saved = start
+        rig.head.answer = {
+            rig.head.waiting.value = setOf("a")
+            HeadCheck.Answered(foundMore = true)
+        }
+        rig.check
+        seconds(60)
+        rig.head.answer = { HeadCheck.Answered(foundMore = false) }
+        seconds(60)
+        assertEquals(1, rig.check.state.value.revision)
+        assertEquals(setOf("a"), rig.check.state.value.newKeys)
+        rig.check.showNew()
+        assertEquals(1, rig.head.shown)
+    }
+}
