@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipCascade
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorState
@@ -72,7 +71,6 @@ private fun Gallery() {
         selectedKey = selected,
         onSelect = { selected = it },
     )
-    ChipCascade("Actors", listOf("Qilin", "Scattered Spider", "APT29"))
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         AnimatedCounter(1284, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
         PulseDot()
