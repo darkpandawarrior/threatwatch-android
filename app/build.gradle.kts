@@ -79,9 +79,10 @@ class MergedManifestArgument(
 
 androidComponents {
     // BuildConfig.DEBUG_MENU: the debug menu, with everything it needs. Every fake build has it, release included,
-    // because its controls only reach the server inside the app and this phone. A live build talks to a real server,
-    // so only its debug build has it: a shipped one does not hand out the push token, forced failures or the
-    // screenshot switch. It says nothing about android:debuggable, which the build type alone decides.
+    // because its controls act on the server inside the app and this phone (test crashes also go to Firebase). A live
+    // build talks to a real server, so only its debug build has it: a shipped one does not hand out
+    // the push token, forced failures or the screenshot switch. It says nothing about android:debuggable, which the
+    // build type alone decides.
     onVariants { variant ->
         val menu = variant.flavorName == "fake" || variant.buildType == "debug"
         variant.buildConfigFields?.put("DEBUG_MENU", BuildConfigField("boolean", menu.toString(), null))

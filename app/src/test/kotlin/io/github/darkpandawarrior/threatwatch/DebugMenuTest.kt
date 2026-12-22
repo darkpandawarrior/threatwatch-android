@@ -27,8 +27,8 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 
 /**
- * Which builds offer the debug menu. A fake build talks to a server inside the app, so its controls can harm nobody
- * and it has them in debug and in release. A live release talks to a real server and leaves them out. The unit tests
+ * Which builds offer the debug menu. A fake build talks to a server inside the app, so it has the menu in debug
+ * and in release. A live release talks to a real server and leaves them out. The unit tests
  * of each variant run this against that variant's build.
  */
 @RunWith(RobolectricTestRunner::class)

@@ -360,8 +360,9 @@ failed on, which may be a restricted story. Custom keys come from an allow list 
 The threat model is [SECURITY.md](SECURITY.md).
 
 - **HTTPS only**, system CAs, `MODERN_TLS`; user CAs trusted only in debug builds.
-- **The fake release has the debug menu**, every control working. That build talks to a server inside the app, so the
-  controls can harm nobody. The price: anyone holding the phone can copy its push token, force a crash or turn off
+- **The fake release has the debug menu**, so a reviewer can use it in the minified build too. The controls act on the
+  server inside the app and on this phone, with one exception: a forced crash or test non-fatal is sent to the author's
+  Firebase project. The price: anyone holding the phone can copy its push token, add such reports or turn off
   screenshot blocking, and the release carries the menu's code. The live release leaves the menu out. Android's
   debuggable flag stays off in both.
 - **Pinning off by default.** The production host is unknown and a wrong pin bricks installs.
