@@ -17,6 +17,7 @@ dependencies {
     implementation(projects.core.security)
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.datastore.preferences)

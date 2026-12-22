@@ -1,0 +1,140 @@
+package io.github.darkpandawarrior.threatwatch.core.data
+
+import io.github.darkpandawarrior.threatwatch.core.data.live.HeadCheck
+import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
+import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
+import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
+import kotlinx.coroutines.test.runTest
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import retrofit2.HttpException
+import retrofit2.Response
+import java.io.IOException
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** What a live check does to the saved feed: nothing until the reader is shown the new stories. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LiveHeadTest {
+    private lateinit var db: ThreatWatchDatabase
+    private lateinit var repo: NewsRepositoryImpl
+    private val api = FakeThreatWatchApi((1..45).map { cardDto(it) })
+    private val now = Instant.parse("2026-12-22T10:00:00Z")
+
+    @Before
+    fun setUp() {
+        db = inMemoryDatabase()
+        repo = NewsRepositoryImpl(api, RecordingErrorReporter(), db.feedDao(), db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC))
+    }
+
+    @After
+    fun close() = db.close()
+
+    private suspend fun saved() = db.feedDao().head(1_000).map { it.activityKey }
+
+    private fun publish(vararg numbers: Int) {
+        api.stories = numbers.map { cardDto(it) } + api.stories
+    }
+
+    @Test
+    fun `a check finds new stories without touching the saved feed`() = runTest {
+        repo.check()
+        publish(101, 100)
+
+        val result = repo.check()
+
+        assertEquals(HeadCheck.Answered(foundMore = true), result)
+        assertEquals(setOf("story-101", "story-100"), repo.waiting.value)
+        assertEquals((1..20).map { "story-$it" }, saved())
+        assertEquals(now, repo.answeredAt.value)
+        assertEquals(HeadCheck.Answered(foundMore = false), repo.check(), "the same two are not found again")
+    }
+
+    @Test
+    fun `showing puts them on top, keeps what was loaded, and resumes paging after it`() = runTest {
+        repo.check()
+        publish(101, 100)
+        repo.check()
+
+        repo.show()
+
+        assertEquals(listOf("story-101", "story-100") + (1..20).map { "story-$it" }, saved())
+        assertEquals(emptySet<String>(), repo.waiting.value)
+        val keys = db.feedDao().remoteKeys(FEED_KEY)!!
+        assertEquals(22, keys.nextOffset)
+        assertEquals(47, keys.total)
+        assertEquals(47, repo.feedTotal.value)
+
+        publish(102)
+        repo.check()
+        repo.show()
+        assertEquals("story-102", saved().first())
+        assertEquals(23, saved().toSet().size)
+    }
+
+    @Test
+    fun `after a long absence with no overlap the saved feed is replaced, not left with a hole`() = runTest {
+        repo.check()
+        publish(*(100..129).toList().toIntArray())
+        repo.check()
+
+        repo.show()
+
+        assertEquals((100..119).map { "story-$it" }, saved())
+        assertEquals(20, db.feedDao().remoteKeys(FEED_KEY)!!.nextOffset)
+    }
+
+    @Test
+    fun `an answer without news marks the saved copy current and clears the offline state`() = runTest {
+        repo.check()
+        db.feedDao().insertKeys(db.feedDao().remoteKeys(FEED_KEY)!!.copy(lastRefreshedAt = 1))
+
+        repo.check()
+
+        assertEquals(now.toEpochMilli(), db.feedDao().remoteKeys(FEED_KEY)!!.lastRefreshedAt)
+        assertEquals(FeedFreshness.Live, repo.freshness.value)
+    }
+
+    @Test
+    fun `the time of the last answer survives the process in the saved copy`() = runTest {
+        repo.check()
+        val next = NewsRepositoryImpl(api, RecordingErrorReporter(), db.feedDao(), db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC))
+        assertNull(next.answeredAt.value)
+
+        next.restore()
+
+        assertEquals(now, next.answeredAt.value)
+    }
+
+    @Test
+    fun `a failure carries the server's Retry-After and changes nothing`() = runTest {
+        repo.check()
+        val raw =
+            okhttp3.Response.Builder()
+                .request(Request.Builder().url("http://localhost/").build())
+                .protocol(Protocol.HTTP_1_1)
+                .code(429)
+                .message("slow down")
+                .header("Retry-After", "120")
+                .build()
+        api.failure = HttpException(Response.error<Any>("".toResponseBody(), raw))
+
+        assertEquals(HeadCheck.Failed(Duration.ofSeconds(120)), repo.check())
+
+        api.failure = IOException("down")
+        assertEquals(HeadCheck.Failed(null), repo.check())
+        assertEquals(20, saved().size)
+    }
+}
