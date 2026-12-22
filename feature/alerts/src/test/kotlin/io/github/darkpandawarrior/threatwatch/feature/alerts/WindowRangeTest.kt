@@ -48,4 +48,11 @@ class WindowRangeTest {
 
     @Test
     fun `UTC stays UTC`() = assertEquals("UTC", zoneLabel("UTC", "Coordinated Universal Time", "Z", "UTC"))
+
+    @Test
+    fun `summer time is not labelled with the winter name`() {
+        val s = Instant.parse("2026-12-21T22:00:00Z")
+        val e = Instant.parse("2026-12-22T04:00:00Z")
+        assertEquals("22 Dec, 09:00 to 15:00 AEDT", formatWindowRange(s, e, ZoneId.of("Australia/Sydney"), Locale.ENGLISH))
+    }
 }

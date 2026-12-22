@@ -26,10 +26,12 @@ fun formatWindowRange(
     // java.util.TimeZone names first: on Android they carry "IST" and "India Standard Time" where the java.time
     // ZoneId names for the same zone can come back as a bare offset (seen on the emulator, en-US, Asia/Kolkata).
     val tz = TimeZone.getTimeZone(zone)
+    // Named for the clocks in force at the end: a summer time under the winter name is read an hour wrong.
+    val summer = zone.rules.isDaylightSavings(end)
     val label =
         zoneLabel(
-            short = tz.getDisplayName(false, TimeZone.SHORT, locale).takeIf { it.isNotBlank() } ?: zone.getDisplayName(TextStyle.SHORT, locale),
-            full = tz.getDisplayName(false, TimeZone.LONG, locale).takeIf { it.isNotBlank() } ?: zone.getDisplayName(TextStyle.FULL, locale),
+            short = tz.getDisplayName(summer, TimeZone.SHORT, locale).takeIf { it.isNotBlank() } ?: zone.getDisplayName(TextStyle.SHORT, locale),
+            full = tz.getDisplayName(summer, TimeZone.LONG, locale).takeIf { it.isNotBlank() } ?: zone.getDisplayName(TextStyle.FULL, locale),
             fallback = e.format(DateTimeFormatter.ofPattern("zzz", locale)),
             zoneId = zone.id,
         )
