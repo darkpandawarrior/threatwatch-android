@@ -224,15 +224,6 @@ fun DrawScope.roughPath(
     drawLocal(path, at, s, color, pen.stroke(width / s))
 }
 
-fun DrawScope.roughPolygon(
-    pen: RoughPen,
-    shape: RoughShape,
-    at: Offset = Offset.Zero,
-    s: Float = 1f,
-    color: Color = pen.color,
-    width: Float = pen.strokeWidth,
-) = roughPath(pen, shape, at, s, color, width)
-
 /** [roughPath] revealed up to [fraction] (0..1) in pencil-stroke order. */
 fun DrawScope.roughPathOn(
     pen: RoughPen,

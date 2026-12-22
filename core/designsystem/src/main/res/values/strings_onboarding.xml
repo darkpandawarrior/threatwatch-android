@@ -3,7 +3,6 @@
     <string name="onb_skip">Skip</string>
     <string name="onb_next">Next</string>
     <string name="onb_done">Get started</string>
-    <string name="onb_page_of">Page %1$d of %2$d</string>
 
     <string name="onb_watch_title">The feed never sleeps</string>
     <string name="onb_watch_body">Fresh threat reports land here as they are published. Search, filter by section and open any story for the full analysis.</string>

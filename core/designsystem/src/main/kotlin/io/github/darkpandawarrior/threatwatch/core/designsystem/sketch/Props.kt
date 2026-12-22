@@ -71,23 +71,6 @@ fun DrawScope.drawPadlock(
     roughLine(pen, at(cx, cy, 0f, 21f, s), at(cx, cy, 0f, 31f, s), color)
 }
 
-fun DrawScope.drawKey(
-    pen: RoughPen,
-    cx: Float,
-    cy: Float,
-    size: Float,
-    angle: Float,
-    color: Color = pen.color,
-) {
-    val s = size / 100f
-    rotate(angle, Offset(cx, cy)) {
-        roughCircle(pen, at(cx, cy, -32f, 0f, s), 10f * s, color)
-        roughLine(pen, at(cx, cy, -22f, 0f, s), at(cx, cy, 32f, 0f, s), color)
-        roughLine(pen, at(cx, cy, 20f, 0f, s), at(cx, cy, 20f, 11f, s), color)
-        roughLine(pen, at(cx, cy, 30f, 0f, s), at(cx, cy, 30f, 13f, s), color)
-    }
-}
-
 /** A magnifier whose lens is centred on (cx, cy), handle along [angle]; [glint] 0..1 flashes the highlight. */
 fun DrawScope.drawMagnifier(
     pen: RoughPen,
@@ -205,31 +188,6 @@ fun DrawScope.drawBell(
     }
 }
 
-/** A laptop seen from the side-front; [glow] 0..1 lights the screen, [typed] 0..1 fills it with lines. */
-fun DrawScope.drawLaptop(
-    pen: RoughPen,
-    cx: Float,
-    cy: Float,
-    size: Float,
-    glow: Float,
-    typed: Float,
-    tint: Color,
-    color: Color = pen.color,
-) {
-    val s = size / 100f
-    val p = Offset(cx, cy)
-    hachureFill(pen, Shapes.LaptopScreen, p, s, tint.fade(0.45f * glow))
-    roughPath(pen, Shapes.LaptopScreen, p, s, color)
-    roughPath(pen, Shapes.LaptopBase, p, s, color)
-    val lines = (typed * 4f)
-    for (i in 0..3) {
-        if (lines > i) {
-            val len = (14f + 8f * ((i * 7) % 3)) * (if (lines > i + 1) 1f else lines - i)
-            roughLine(pen, at(cx, cy, -22f, -32f + i * 8f, s), at(cx, cy, -22f + len, -32f + i * 8f, s), tint, pen.strokeWidth * 0.9f)
-        }
-    }
-}
-
 /** A cable cut in two with a gap and, when [spark] > 0, a flicker of sparks across it. */
 fun DrawScope.drawCable(
     pen: RoughPen,
@@ -282,33 +240,6 @@ fun DrawScope.drawBug(
         roughLine(pen, at(cx, cy, bx, -14f, s), at(cx, cy, bx - sw - 6f * f, -26f, s), color.fade(0.7f))
     }
     for (i in 0..2) drawCircle(tint.fade(0.7f), 2.6f * s, at(cx, cy, (-14f + i * 12f) * f, abs(i - 1) * 3f, s))
-}
-
-/** A brick wall of [cols] x [rows], with only the first [built] bricks drawn (a firewall going up). */
-fun DrawScope.drawBricks(
-    pen: RoughPen,
-    left: Float,
-    bottom: Float,
-    brickW: Float,
-    brickH: Float,
-    cols: Int,
-    rows: Int,
-    built: Int,
-    tint: Color,
-    color: Color = pen.color,
-) {
-    var n = 0
-    for (r in 0 until rows) {
-        for (c in 0 until cols) {
-            if (n++ >= built) return
-            val shift = if (r % 2 == 1) brickW * 0.5f else 0f
-            val x = left + c * brickW - shift
-            if (x < left - 0.01f) continue
-            val tl = Offset(x, bottom - (r + 1) * brickH)
-            roughRect(pen, tl, Size(brickW, brickH), color, pen.strokeWidth * 0.9f)
-            if ((r + c) % 3 == 0) roughLine(pen, Offset(tl.x + 2f, tl.y + brickH * 0.35f), Offset(tl.x + brickW * 0.5f, tl.y + brickH * 0.35f), tint.fade(0.7f), pen.strokeWidth * 0.6f)
-        }
-    }
 }
 
 fun DrawScope.drawCloud(
@@ -398,23 +329,6 @@ fun DrawScope.drawFlag(
     val cloth = if (flip) Shapes.FlagB else Shapes.FlagA
     hachureFill(pen, cloth, base, s, tint.fade(0.6f))
     roughPath(pen, cloth, base, s, color)
-}
-
-/** An envelope with its top-left at (x, y) before rotating [angle] degrees about its centre. */
-fun DrawScope.drawEnvelope(
-    pen: RoughPen,
-    x: Float,
-    y: Float,
-    size: Float,
-    angle: Float,
-    color: Color = pen.color,
-) {
-    val s = size / 28f
-    val centre = Offset(x + 14f * s, y + 10f * s)
-    rotate(angle, centre) {
-        roughRect(pen, Offset(x, y), Size(28f * s, 20f * s), color)
-        roughPath(pen, Shapes.EnvelopeFlap, Offset(x, y), s, color, pen.strokeWidth * 0.9f)
-    }
 }
 
 /** An envelope torn in two, the halves drifting apart by [apart] units. */

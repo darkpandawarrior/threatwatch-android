@@ -2,11 +2,8 @@
 <resources>
     <string name="ds_retry">Try again</string>
     <string name="ds_empty_default">Nothing here yet</string>
-    <string name="ds_error_default">Something went wrong</string>
     <string name="ds_offline_title">You are offline</string>
     <string name="ds_offline_message">Check your connection and try again.</string>
-    <string name="ds_loading">Loading</string>
-    <string name="ds_stale_banner">Showing saved data, refreshing</string>
     <string name="ds_help">Help</string>
     <string name="ds_help_close">Got it</string>
     <string name="ds_story_read_time">%1$d min read</string>

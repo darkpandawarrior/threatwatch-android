@@ -44,7 +44,6 @@ object MotionTokens {
         val Standard: ComposeEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
         val StandardDecelerate: ComposeEasing = CubicBezierEasing(0f, 0f, 0f, 1f)
         val StandardAccelerate: ComposeEasing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
-        val Legacy: ComposeEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
     }
 
     /** M3 expressive-scheme spring parameters (damping ratio, stiffness). Spatial = movement and size, effects = alpha and colour. */
