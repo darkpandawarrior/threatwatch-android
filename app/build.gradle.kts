@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     id("threatwatch.android.application")
     id("threatwatch.hilt")
@@ -63,6 +65,23 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Signed with the debug key so the release build installs without any signing setup.
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+}
+
+/** Hands ManifestPolicyTest the manifest that ships: the merged release manifest of the flavor under test. */
+class MergedManifestArgument(
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val manifest: Provider<RegularFile>,
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dthreatwatch.mergedManifest=${manifest.get().asFile.absolutePath}")
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+        val testTasks = "test" + variant.flavorName.orEmpty().replaceFirstChar(Char::uppercase)
+        tasks.withType<Test>().matching { it.name.startsWith(testTasks) }.configureEach {
+            jvmArgumentProviders.add(MergedManifestArgument(manifest))
         }
     }
 }

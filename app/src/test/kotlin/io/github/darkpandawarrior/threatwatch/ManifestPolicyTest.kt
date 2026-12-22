@@ -30,6 +30,38 @@ class ManifestPolicyTest {
     private val manifest get() = xml("src/main/AndroidManifest.xml")
     private val application get() = manifest.children("application").single()
 
+    /** The merged release manifest, libraries included: what a phone actually reads. */
+    private val shipped get() = xml(requireNotNull(System.getProperty("threatwatch.mergedManifest")) { "run through Gradle" })
+
+    @Test
+    fun `the shipped app requests exactly the catalogued permissions`() {
+        val requested = listOf("uses-permission", "uses-permission-sdk-23").flatMap { shipped.children(it) }.map { it.getAttributeNS(ns, "name") }
+        val catalogued = PermissionCatalog.entries(shipped.getAttribute("package")).map { it.name }
+        assertEquals(catalogued.sorted(), requested.sorted())
+    }
+
+    @Test
+    fun `the shipped app exports only our two components and five guarded library ones`() {
+        val nodes = shipped.children("application").single().childNodes
+        val exported = (0 until nodes.length).map { nodes.item(it) }.filterIsInstance<Element>().filter { it.getAttributeNS(ns, "exported") == "true" }
+        val unguarded = exported.filter { it.getAttributeNS(ns, "permission").isEmpty() }
+        assertEquals(
+            listOf("MainActivity", "ThreatsWidgetReceiver"),
+            unguarded.map { it.getAttributeNS(ns, "name").substringAfterLast('.') }.sorted(),
+        )
+        assertEquals(
+            listOf("DiagnosticsReceiver", "FirebaseInstanceIdReceiver", "GlanceRemoteViewsService", "ProfileInstallReceiver", "SystemJobService"),
+            exported.minus(unguarded.toSet()).map { it.getAttributeNS(ns, "name").substringAfterLast('.') }.sorted(),
+        )
+    }
+
+    @Test
+    fun `advertising id collection is off`() {
+        val flags = shipped.children("application").single().children("meta-data")
+        val flag = flags.single { it.getAttributeNS(ns, "name") == "google_analytics_adid_collection_enabled" }
+        assertEquals("false", flag.getAttributeNS(ns, "value"))
+    }
+
     @Test
     fun `backup is off and both extraction rule sets exclude every domain`() {
         assertEquals("false", application.getAttributeNS(ns, "allowBackup"))

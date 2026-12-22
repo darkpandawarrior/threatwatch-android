@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One title and one plain reason per permission the app requests. See PermissionCatalog. -->
+<resources>
+    <string name="perm_notifications_title">Show notifications</string>
+    <string name="perm_notifications_reason">Posts your subscription alerts. Without it, alerts arrive but you do not see them.</string>
+    <string name="perm_internet_title">Use the internet</string>
+    <string name="perm_internet_reason">Loads stories and saves your subscriptions.</string>
+    <string name="perm_network_state_title">See whether the phone is online</string>
+    <string name="perm_network_state_reason">Added by Firebase and the background job library, so queued work waits for a connection.</string>
+    <string name="perm_push_title">Receive push messages</string>
+    <string name="perm_push_reason">Lets Firebase Cloud Messaging deliver your alerts.</string>
+    <string name="perm_wake_lock_title">Keep the phone awake briefly</string>
+    <string name="perm_wake_lock_reason">Lets a push finish being handled while the screen is off.</string>
+    <string name="perm_boot_title">Run after a restart</string>
+    <string name="perm_boot_reason">Added by the background job library, so a queued device registration survives a restart.</string>
+    <string name="perm_foreground_title">Run a foreground service</string>
+    <string name="perm_foreground_reason">Declared by the background job library. The app starts no such service.</string>
+    <string name="perm_referrer_title">Read the install source</string>
+    <string name="perm_referrer_reason">Added by Firebase Analytics. The app does not use it itself.</string>
+    <string name="perm_internal_title">Protect internal messages</string>
+    <string name="perm_internal_reason">A private permission that stops other apps sending messages to this app\'s internal receivers.</string>
+</resources>
