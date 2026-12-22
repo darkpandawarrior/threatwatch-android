@@ -173,3 +173,7 @@ graph is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Licence
 
 GPL-3.0, see [LICENSE](LICENSE). Third party code is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Additional permission under GNU GPL version 3 section 7: if you modify this program, or any covered work, by linking or
+combining it with the Google Play services and Firebase libraries (or a modified version of them), which are under
+Google's own terms, the licensor of this program grants you additional permission to convey the resulting work.
