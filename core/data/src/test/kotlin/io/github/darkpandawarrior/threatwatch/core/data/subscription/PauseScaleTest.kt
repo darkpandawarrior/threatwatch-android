@@ -151,7 +151,7 @@ class PauseScaleTest {
             if (fault != Fault.None) throw IOException("list failed")
             val from = offset ?: 0
             val page = paused.keys.drop(from).take(limit ?: 20).map(::dto)
-            return PageDto(paused.size, 1, page.size, 1, limit ?: 20, from, from + page.size < paused.size, from > 0, items = page)
+            return PageDto(paused.size, 1, page.size, 1, limit ?: 20, from, hasNext = from + page.size < paused.size, hasPrevious = from > 0, items = page)
         }
     }
 
