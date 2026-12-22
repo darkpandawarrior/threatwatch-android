@@ -131,6 +131,23 @@ class MainActivityScreenTest {
     }
 
     @Test
+    fun `an alert tapped after the app has locked again opens after the unlock`() {
+        val activity = launch()
+        awaitText("ThreatWatch is locked")
+        activity.unlock()
+        awaitText("Subscriptions")
+        activity.pause().stop()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(61))
+
+        activity.newIntent(tap()).restart().start().resume()
+
+        awaitText("ThreatWatch is locked")
+        assertEquals(alert, activity.get().alertLinks.target.value, "the alert waits")
+        activity.unlock()
+        awaitText("New alert")
+    }
+
+    @Test
     fun `an alert waiting at the lock survives the process being killed`() {
         val first = launch(tap())
         awaitText("ThreatWatch is locked")
