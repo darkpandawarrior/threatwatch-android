@@ -41,6 +41,23 @@ AI tools wrote most of the code, tests and documents in this repository. I am re
    dropped and returned during an outage could ask again on every return. The seeded push and live check proofs led to
    both fixes.
 
+### What the emulator run found that the unit tests had missed
+
+The unit tests were green. The device scripts were then run on an emulator (Android 17) on the night of 22 to
+23 December 2026.
+
+8. **The home screen widget never got a headline.** The app module lacked the Hilt compiler for WorkManager, so the
+   refresh worker could not be built on a device. The widget tests covered its store and its rows, never the factory.
+   `HiltWorkerTest` now makes every `@HiltWorker` through the real one. The device script had passed this widget
+   falsely, because it took the footer as success while the widget showed only "No headlines yet".
+9. **Offline, the header stayed on "loading".** A saved copy under 15 minutes old makes no request, and the live check
+   runs only online, so nothing told the header anything. Each half behaved as its own tests said.
+   `SavedFeedStatusTest` covers the two together. The offline script had passed too: it did not check the header.
+10. **After signing in again the widget still said "signed out"** until the next hourly refresh. Found while rerunning
+    the widget script for the first fix.
+
+The run also showed a tab name broken mid word and a sideways header with little room for the list. Both are fixed.
+
 ## Where output was rejected or corrected
 
 - A fake backend built as an OkHttp interceptor: a short circuited 401 never reaches the `Authenticator`, so the refresh
@@ -65,14 +82,20 @@ Each guard was broken on purpose, by an agent, to see a test fail.
 
 ## Not verified
 
-- Certificate pinning against a real host, or anything else against a real backend.
+What did run on an emulator, and on which build, is in the
+[reviewer guide](docs/REVIEWER_GUIDE.md#on-an-emulator). An emulator is not a phone.
+
+- This build on a real phone, at all.
+- Listen. It has not been played: the emulator image has no speech engine.
+- TalkBack. It has not been run. UI tests assert semantics, and a script looked for unlabelled controls on the emulator.
+- The [R8 crash report steps](docs/REVIEWER_GUIDE.md#an-r8-crash-report-with-readable-names), as written.
+- Certificate pinning against a real host, anything else against a real backend, and the `live` flavour on a device.
 - A real push with the app in the foreground or background on a phone, or from the Firebase console form.
-- Pause from the notification, app lock, the tile, Listen, Share and offline use on a phone.
-- Performance of the final build on a phone. The moving screens were measured on build `14c9d21`
-  ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); the fix for their not resting was not measured.
-- The final build on a phone at all, including the widget, the dropped push after sign out and the sideways layout.
-- The scale proofs on a device. They ran on a Mac under the JVM and Robolectric
+- Pause from the notification, app lock, the tile, Share, offline use, the widget, the dropped push after sign out and
+  the sideways layout on a phone.
+- Performance of this build on a phone. The moving screens were measured on build `14c9d21`
+  ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); the fix for their not resting has emulator figures only.
+- The scale proofs on a phone. They ran on a Mac under the JVM and Robolectric
   ([docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs)).
-- TalkBack walked by hand. Semantics are asserted in UI tests.
 - The undo bug (an undone delete deleting itself again) has no regression test; no Robolectric test could be made to
   fail on it. The fix was checked on an emulator.

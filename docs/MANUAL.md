@@ -117,7 +117,7 @@ app lock, the Quick Settings tile, privacy and permissions, licences.
 ## Outside the app
 
 - **Quick Settings tile:** how many subscriptions are active; a tap opens them. Over the lock screen it shows no count.
-- **Widget, "Latest threats":** up to three of the newest stories marked CLEAR or GREEN, refreshed about once an hour.
+- **Widget, "Latest threats":** up to three of the newest stories marked CLEAR or GREEN, refreshed about once an hour and after signing in.
   With app lock on, or after signing out, it shows no titles.
 - **Shortcuts:** long press the icon for Search threats, New subscription or Manage alerts.
 

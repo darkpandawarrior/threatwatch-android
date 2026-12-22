@@ -89,7 +89,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | D1 | Debug: latency, force 401, 500, timeout | `feature/debug/.../DebugScreen.kt`, `BackendControls.kt` | `DebugViewModelTest` | Done |
 | D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugViewModelTest` | Done |
 | D3 | Debug: force test crash | `DebugViewModel.crashNow()`, asks for confirmation first | `DebugViewModelTest`; a fatal and a non-fatal arrived in the Crashlytics console | Done |
-| D4 | Debug, fake flavor: data size and a seeded stress run | `feature/debug/.../ScaleCards.kt`, `StressRun.kt` | `StressRunTest`, `DebugControlsTest` | Done; not tried on a phone |
+| D4 | Debug, fake flavor: data size and a seeded stress run | `feature/debug/.../ScaleCards.kt`, `StressRun.kt` | `StressRunTest`, `DebugControlsTest` | Done; run on an [emulator](#on-an-emulator), not on a phone |
 
 ### Engineering
 
@@ -100,14 +100,14 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | E3 | Coroutines and Flow, lifecycle aware collection | feature screens | `collectAsStateWithLifecycle` is used in 16 source files; the one `collectAsState` call is in the home screen widget, which has no lifecycle | Done |
 | E4 | Crashlytics beyond default | `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt` | `CrashReportKeysTest`, `AllowListedErrorReporterTest`; `FirebaseCrashSink` is in `app/`, mapping upload in `AndroidApplicationFirebaseConventionPlugin.kt` | Done; see [the R8 steps](#an-r8-crash-report-with-readable-names) |
 | E5 | Unit tests for ViewModels and data incl. refresh, search, pause | see S and A rows | the test names above, `GraphWalkScaleTest` (random walk over the app) | Done |
-| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 December 2026, the latest of them `14c9d21` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; this build has not been run on a phone |
+| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 December 2026, the latest of them `14c9d21` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; this build has run on an [emulator](#on-an-emulator), not on a phone |
 
 ### Optional
 
 | # | Requirement | Where | Proof | Status |
 |---|---|---|---|---|
 | O1 | Type ahead for other filters | `SubscriptionEditorViewModel.kt` | `SubscriptionEditorViewModelTest` | Done |
-| O2 | Offline feed cache | `core/database/*`, `core/data/.../FeedRemoteMediator.kt` | `FeedRemoteMediatorTest`, `FeedDaoTest`, `NewsRepositoryCacheTest`, `PagingScaleTest` (restart offline) | Done |
+| O2 | Offline feed cache | `core/database/*`, `core/data/.../FeedRemoteMediator.kt` | `FeedRemoteMediatorTest`, `FeedDaoTest`, `NewsRepositoryCacheTest`, `SavedFeedStatusTest`, `PagingScaleTest` (restart offline) | Done |
 | O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; a registration that outlasts sign out is revoked after it lands, unless the process dies first. The sign out button is on the debug console |
 | O4 | Multi module | `settings.gradle.kts`, `build-logic/` | the graph | Done |
 | O5 | Compose UI tests | `feature/*/src/test`, `core/uitest` | Robolectric semantics tests and Roborazzi screenshots (light, dark, dark at 2x font) | Done |
@@ -121,13 +121,50 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | X2 | Intro, help, manual | `onboarding/OnboardingScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest` | Done; help is on the story, subscription and debug screens |
 | X3 | Feed checks for new stories and says how current it is | `core/data/.../live/LiveFeedCheck.kt`, `feature/feed/.../HeroStatus.kt` | `LiveFeedCheckTest`, `HeroStatusTest`, `FeedLiveTest`, `LiveCheckScaleTest` | Done |
 | X4 | Radar | `core/domain/.../insight/Standout.kt`, `feature/insights` | `StandoutTest`, `RadarViewModelTest` | Done |
-| X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; not tried on a phone |
-| X6 | Widget keeps restricted headlines off the home screen | `app/.../widget/WidgetStories.kt`, `WidgetRows.kt`, `NewsRepositoryImpl.widgetHead` | `NewsRepositoryCacheTest`, `WidgetStoriesTest`, `WidgetRowsTest` | Done; not tried on a phone |
-| X7 | Usable with the phone on its side | `app/.../AppRoot.kt` (navigation rail) | `ShortWindowTest` | Done in tests; not tried on a phone |
+| X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; app lock, tile and Share ran on an [emulator](#on-an-emulator), Listen has not run anywhere; none tried on a phone |
+| X6 | Widget keeps restricted headlines off the home screen | `app/.../widget/WidgetStories.kt`, `WidgetRows.kt`, `NewsRepositoryImpl.widgetHead` | `NewsRepositoryCacheTest`, `WidgetStoriesTest`, `WidgetRowsTest`, `WidgetSignOutTest`, `HiltWorkerTest` | Done; run on an [emulator](#on-an-emulator), not on a phone |
+| X7 | Usable with the phone on its side | `app/.../AppRoot.kt` (navigation rail) | `ShortWindowTest`, `NavSectionsTest`, `FeedLayoutTest` | Done; checked on an [emulator](#on-an-emulator), not on a phone |
 | Sub1 | Public repo with full history | repo | `git log` | TODO until published |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
 | Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | TODO until published |
 | Sub4 | Recording of a push with the app not running | the release | the recording | TODO until published |
+
+## On an emulator
+
+Emulator, Android 17 (API 37, `google_apis`), fake flavor. These are scripted checks against the running app. The
+scripts are not in the repository. None of this is a phone result; the phone results are in
+[PERFORMANCE.md](PERFORMANCE.md) and [API_NOTES.md](../API_NOTES.md#push-payloads).
+
+| What ran | Result | Build and date |
+|---|---|---|
+| Widget: three CLEAR or GREEN headlines with ages, each row opening its story (the first from a cold start), none under app lock or after sign-out, back after sign-in | passed | `6892dd3`, 23 December 2026 |
+| Airplane mode with the app open, after a cold start and after process death: header says SAVED and the time, LIVE on return; with app data cleared, SAVED | passed | `6892dd3`, 23 December |
+| Data push through FCM to a closed app, tap opens the 3 stories | passed | `6892dd3`, 23 December |
+| Pause from the notification, app lock with a PIN, Share sheet, injected push after sign-out | passed | `6892dd3`, 23 December |
+| Debug screens: help, request log, cURL, share, clear, motion and sketches | passed | `6892dd3`, 23 December |
+| Unlabelled controls on feed, radar, subscriptions, story and settings | none found | `6892dd3`, 23 December |
+| Sideways and 200% text: section names whole, list header stacked in the narrow pane | checked by eye | `6892dd3`, 23 December |
+| Cold start, frames, scrolling, 10,000 stories, stress run ([figures](PERFORMANCE.md#on-an-emulator)) | passed | `505c1f8`, night of 22 to 23 December |
+| Push states through FCM and injected ([table](../API_NOTES.md#push-payloads)) | passed | `505c1f8`, same night |
+| Quick Settings tile, permission banner after Back twice, debug backend and push tools, forced crash in a debug build | passed | `505c1f8`, same night |
+
+On the offline rows: the fake server is on loopback, which airplane mode does not cut, so a story on screen proves
+nothing about storage. The proof is the header's time, which after a restart still names a minute from before it.
+Offline with nothing saved, against a real server, rests on unit tests only.
+
+Seen and not changed:
+
+- "SAVED" and the offline banner give a time with no date, so yesterday's copy reads like today's.
+- Sideways at 200% text the list shows little until it is scrolled and the header collapses.
+- At 200% "Subscriptions" is drawn much smaller than the other section names, to keep it on one line.
+
+Still unproven:
+
+- Listen: the emulator image has no speech engine.
+- TalkBack: not run.
+- The R8 crash report steps below: not run.
+- This build on a real phone.
+- An expired window arriving by push: the script for it cannot fail.
 
 ## An R8 crash report with readable names
 

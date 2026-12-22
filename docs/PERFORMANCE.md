@@ -22,6 +22,21 @@ first with the moving watch dial, radar and subscription screens. This build has
 The last row is a fault: the screen never rested, because each new story woke it for 60 seconds. A story now wakes it
 for 6. That change has not been measured on a phone.
 
+## On an emulator
+
+Emulator, Android 17 (API 37, `google_apis`, no window) on a Mac, the night of 22 to 23 December 2026, build `505c1f8`.
+These are not phone numbers: do not compare them with the table above. They were not measured again after the later
+widget, offline header and layout fixes.
+
+| Build type | Measure | Result |
+|---|---|---|
+| release | cold start, `am start` TotalTime, three launches | 191, 167, 148 ms |
+| release | frames drawn in 10 s on the freshly opened feed | 290 |
+| release | frames drawn in 10 s after a minute untouched | 21 |
+| release | 20 scroll cycles, 1,676 frames | 0 freezes, 5.55% janky, p99 32 ms |
+| debug | 10,000 stories, 23 scroll cycles, 1,592 frames | 0 freezes, 9.99% janky, p50 17 ms, p99 26 ms |
+| debug | stress run over that data, seed 40648 | 200 steps passed, every switch matched the server |
+
 ## Scale proofs
 
 Long seeded tests, run with `./gradlew scaleTest`. These results are from commit `1d0bce8` on 22 December 2026, run on a
@@ -44,7 +59,7 @@ the table has not been measured again.
 
 What they do not prove:
 
-- Nothing about speed, frames, memory use or battery on a phone. This build has not been run on a device.
+- Nothing about speed, frames, memory use or battery on a phone. This build has not been run on a phone.
 - Nothing about a real backend. The server is the fake one, written for this app, so the cadence result says that two
   pieces of our own code agree.
 - A seed fixes the choices a walk makes. How replies interleave is real time, so two runs of one seed can differ.
@@ -87,7 +102,7 @@ same. The journey runs on the fake flavor, so it needs no server.
 The benchmark library refuses to run on an emulator because the numbers are not representative. The flag overrides that
 check; leave it off on a real device.
 
-### Emulator results
+### Benchmark results on an emulator
 
 API 37 arm64 emulator on a Mac, release build, cold start, `timeToInitialDisplayMs`, 5 iterations each:
 

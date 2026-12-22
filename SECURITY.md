@@ -43,7 +43,16 @@ Limits of the sign-out rows:
 - A sign-out while offline does not revoke, and nothing retries it later. The server keeps sending and the app drops
   what arrives.
 - Dropping a message depends on Android delivering it to the app, which is why delegation is off. `MessagingServiceTest`
-  drives that drop under Robolectric; none of it has been tried on a phone.
+  drives that drop under Robolectric.
+
+Run on an emulator (Android 17, 23 December 2026, build `6892dd3`), none of it on a phone:
+
+- Sign-out, debug build: a push injected with `adb` showed while signed in. Sign-out cleared it, and a second injected
+  data message, sent with the app closed, showed nothing for 10 s. No push through FCM and no notification message was
+  tried after sign-out.
+- Widget: no title and no age with app lock on (release build) or after sign-out (debug build over it). Headlines came
+  back when the lock went off and after signing in. The three shown were each marked CLEAR or GREEN. Only that
+  emulator's launcher was tried.
 
 The release build type is signed with the debug key so that it installs without signing setup. A real release needs
 its own key.

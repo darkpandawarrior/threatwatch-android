@@ -29,8 +29,22 @@ What was run, on 22 December 2026:
 | Data message, process killed | API 37 emulator | same result |
 | Tap routing for foreground, background and closed, simulated with `adb shell am start` and the debug button | API 37 emulator | opened the alert screen |
 
-Not run: a real push of either kind with the app in the foreground or background on a phone, a send from the Firebase
-console form, and a swipe from Recents by hand.
+Run on an emulator (Android 17, fake build, release), apart from the phone results above. Each row passed only if the
+notification showed and the tap opened the 3 seeded stories.
+
+| Case | Sent by | Build and date |
+|---|---|---|
+| Data message, app closed | FCM HTTP v1 | `505c1f8`, night of 22 to 23 December 2026; again on `6892dd3`, 23 December |
+| Notification message, app in background | FCM HTTP v1 | `505c1f8`, same night |
+| Data message, app in foreground | FCM HTTP v1 | `505c1f8`, same night |
+| All six pairs of app state and message type | broadcast injected with `adb`, not through FCM | `505c1f8`, same night |
+
+For a notification message with the app closed or in the background there are no story titles in the notification to
+compare, so the opened stories were checked by eye.
+
+Not run: a real push of either kind with the app in the foreground or background on a phone; through FCM on this
+emulator, a notification message to a closed or foreground app or a data message to a background app; a send from the
+Firebase console form; a swipe from Recents by hand.
 
 ## Auth and errors
 
