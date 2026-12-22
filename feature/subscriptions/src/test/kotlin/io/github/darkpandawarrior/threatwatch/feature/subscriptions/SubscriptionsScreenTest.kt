@@ -16,6 +16,8 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.model.Cadence
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.DataException
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
@@ -31,7 +33,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.IOException
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
@@ -121,8 +122,9 @@ class SubscriptionsScreenTest {
 
     @Test
     fun noNetworkIsTheOfflineErrorWithoutASecondScene() {
-        rule.setScreen { Screen(pagingItemsOf(emptyList(), refresh = LoadState.Error(IOException("down")))) }
+        rule.setScreen { Screen(pagingItemsOf(emptyList(), refresh = LoadState.Error(DataException(DataError.Network.NoConnection)))) }
         rule.waitForIdle()
+        rule.onNodeWithText("You are offline").assertIsDisplayed()
         rule.assertSketchBudget()
     }
 
