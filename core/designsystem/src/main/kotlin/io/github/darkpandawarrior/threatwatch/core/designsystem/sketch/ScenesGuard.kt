@@ -73,6 +73,32 @@ fun SentinelPatrol(
     }
 }
 
+// ---- GuardWatching ----
+
+private const val WATCHING_LOOP = 6_000L
+
+private val watchingPose =
+    poseTrack(WATCHING_LOOP) {
+        at(0, Poses.Peer)
+        at(2200, Poses.Peer)
+        at(2700, Poses.PeerLow)
+        at(3800, Poses.PeerLow)
+        at(4300, Poses.LookLeft)
+        at(5600, Poses.LookLeft)
+        at(6000, Poses.Peer)
+    }
+
+/** The guard beside the radar, leaning in to watch it. Decorative: the words say it. */
+@Composable
+fun GuardWatching(modifier: Modifier = Modifier) {
+    val guard = remember { Actor() }
+    val motion = rememberMotionClock()
+    SketchStage(modifier, 100f, 120f, null, staticAtMs = 3000L, strokeScale = 1.3f, kind = SketchKind.Mini, motion = motion) { f ->
+        drawGround(f.pen, 114f, 4f, 96f)
+        drawActor(f, guard, watchingPose, 56f, 114f, 100f, faceRight = false, expression = Expression.Alert, hat = Hat.Cap)
+    }
+}
+
 // ---- DetectiveSearch ----
 
 private const val DETECTIVE_LOOP = 9000L

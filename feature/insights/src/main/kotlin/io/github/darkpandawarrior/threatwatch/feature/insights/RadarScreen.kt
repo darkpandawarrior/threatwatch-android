@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -29,10 +30,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -53,6 +58,13 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorS
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionChipRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionLabel
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.CountingNumber
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.GrowBar
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.RadarBlip
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.RadarSweep
+import io.github.darkpandawarrior.threatwatch.core.designsystem.live.WakeMotion
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.GuardWatching
+import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThreatColors
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Change
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Comparison
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Coverage
@@ -64,6 +76,13 @@ import java.time.ZoneId
 
 /** How many rows a section shows before "Show all". */
 private const val SHOWN = 5
+
+private val SHORT_WINDOW = 600.dp
+private val SCOPE_HEIGHT = 180.dp
+private val GUARD_WIDTH = 96.dp
+private val GUARD_HEIGHT = 116.dp
+private const val LARGE_TEXT = 2f
+private const val BLIPS = 8
 
 /** Wider than this and a row's words are too far from where the eye starts, so the margins grow instead. */
 private val MAX_CONTENT_WIDTH = 640.dp
@@ -97,6 +116,8 @@ fun RadarDestination(
     viewModel: RadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // New numbers bring the sweep back to full rate.
+    WakeMotion(state.current.hashCode())
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshSubscriptions()
         onPauseOrDispose {}
@@ -149,6 +170,7 @@ internal fun RadarScreen(
             ) {
                 item(key = "window") { WindowChips(state.window, actions.onWindow) }
                 item(key = "range") { RangeLines(state, zone) }
+                item(key = "scope") { Scope(state) }
                 newOrUp(state, actions)
                 mostReported(state, actions)
             }
@@ -191,11 +213,46 @@ private fun RangeLines(
             ),
             style = MaterialTheme.typography.bodyLarge,
         )
-        (state.current as? Half.Loaded)?.sample?.serverCount?.let {
-            Note(pluralStringResource(R.plurals.radar_total, it, it))
+    }
+}
+
+/**
+ * The radar, sweeping over the names of this window sized by their stories, the guard watching it, and the total
+ * counting to what it is now with the earlier total beside it. A short window keeps the numbers only.
+ */
+@Composable
+private fun Scope(state: RadarState) {
+    val total = (state.current as? Half.Loaded)?.sample?.serverCount
+    val before = (state.previous as? Half.Loaded)?.sample?.serverCount
+    val tall = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= SHORT_WINDOW
+    Column(Modifier.padding(bottom = DesignTokens.Spacing.l), verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
+        if (tall && total != null) {
+            val standing = state.rows.mapTo(HashSet()) { it.standout.name }
+            val blips =
+                state.values.take(BLIPS).map {
+                    RadarBlip(it.stories, if (it.name in standing) ThreatColors.warning else MaterialTheme.colorScheme.primary)
+                }
+            Row(verticalAlignment = Alignment.Bottom) {
+                RadarSweep(
+                    blips,
+                    pluralStringResource(R.plurals.radar_sweep, blips.size, blips.size),
+                    Modifier.weight(1f).height(SCOPE_HEIGHT).testTag("radar-sweep"),
+                )
+                if (LocalDensity.current.fontScale < LARGE_TEXT) GuardWatching(Modifier.size(GUARD_WIDTH, GUARD_HEIGHT))
+            }
         }
-        (state.previous as? Half.Loaded)?.sample?.serverCount?.let {
-            Note(pluralStringResource(R.plurals.radar_total_before, it, it, windowLabel(state.window)))
+        Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m), verticalAlignment = Alignment.CenterVertically) {
+            if (total != null) {
+                CountingNumber(
+                    total,
+                    MaterialTheme.typography.displayMedium,
+                    description = pluralStringResource(R.plurals.radar_total, total, total),
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                if (total != null) Note(pluralStringResource(R.plurals.radar_reported, total), Modifier.clearAndSetSemantics { })
+                if (before != null) Note(pluralStringResource(R.plurals.radar_total_before, before, before, windowLabel(state.window)))
+            }
         }
     }
 }
@@ -214,7 +271,9 @@ private fun LazyListScope.newOrUp(
         comparison == null -> item(key = "new-loading") { Loading() }
         comparison is Comparison.Compared && state.rows.isNotEmpty() -> {
             val shown = if (state.allRows) state.rows else state.rows.take(SHOWN)
-            items(shown, key = { "row-${it.standout.field}-${it.standout.name}" }) { StandoutRow(it, state.window, actions) }
+            // One scale for every bar in the section, so two rows can be compared.
+            val most = shown.maxOf { maxOf(it.standout.now, it.standout.before) }
+            items(shown, key = { "row-${it.standout.field}-${it.standout.name}" }) { StandoutRow(it, most, state.window, actions) }
             if (shown.size < state.rows.size) item(key = "all-rows") { ShowAll(actions.onShowAllRows) }
         }
         else -> item(key = "no-rows") { NoRows(comparison, state, actions.onRefresh) }
@@ -258,6 +317,7 @@ private fun NoRows(
 @Composable
 private fun StandoutRow(
     row: RadarRow,
+    most: Int,
     window: RadarWindow,
     actions: RadarActions,
 ) {
@@ -273,6 +333,13 @@ private fun StandoutRow(
     Column(Modifier.fillMaxWidth()) {
         Tappable(stringResource(R.string.radar_open_value, found.name), { actions.onOpenValue(found.field, found.name) }) {
             Text(highlight(sentence, found.name), style = MaterialTheme.typography.bodyLarge)
+            // Now over before. The sentence above has both numbers.
+            GrowBar(found.now / most.coerceAtLeast(1).toFloat(), Modifier.padding(top = DesignTokens.Spacing.s).testTag("bar-now"))
+            GrowBar(
+                found.before / most.coerceAtLeast(1).toFloat(),
+                Modifier.padding(top = DesignTokens.Spacing.xs).testTag("bar-before"),
+                color = MaterialTheme.colorScheme.outline,
+            )
             if (found.alsoNamed.isNotEmpty()) {
                 Note(stringResource(R.string.radar_also, found.alsoNamed.joinToString { it.second }))
             }
@@ -332,7 +399,8 @@ private fun LazyListScope.mostReported(
         return
     }
     val shown = if (state.allValues) state.values else state.values.take(SHOWN)
-    items(shown, key = { "value-${state.field}-${it.name}" }) { ValueRow(it, state.field, actions.onOpenValue) }
+    val most = shown.maxOf { it.stories }
+    items(shown, key = { "value-${state.field}-${it.name}" }) { ValueRow(it, most, state.field, actions.onOpenValue) }
     if (shown.size < state.values.size) item(key = "all-values") { ShowAll(actions.onShowAllValues) }
 }
 
@@ -364,6 +432,7 @@ private fun KindChips(
 @Composable
 private fun ValueRow(
     value: ValueCount,
+    most: Int,
     field: EntityField,
     onOpenValue: (EntityField, String) -> Unit,
 ) {
@@ -382,6 +451,7 @@ private fun ValueRow(
                 )
                 Note(pluralStringResource(R.plurals.radar_total, value.stories, value.stories))
             }
+            GrowBar(value.stories / most.coerceAtLeast(1).toFloat(), Modifier.padding(top = DesignTokens.Spacing.s).testTag("bar-named"))
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }

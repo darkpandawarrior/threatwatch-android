@@ -11,6 +11,10 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import org.junit.Assert.assertTrue
+import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
+import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -103,7 +107,7 @@ class RadarScreenTest {
     fun theRangeAndBothTotalsArePrinted() {
         show()
         assertShown("15 Dec, 14:00 to 22 Dec, 14:00 IST")
-        assertShown("21 stories")
+        rule.onNodeWithContentDescription("21 stories").assertExists()
         assertShown("18 stories in the 7 days before")
     }
 
@@ -263,6 +267,41 @@ class RadarScreenTest {
         val named = listOf(ValueCount("Akira", 2), ValueCount("Qilin", 1))
         show(state(Comparison.TooFewBefore(2), emptyList(), RadarWindow.Day, current = day, previous = two, values = named))
         rule.captureScreen("radar_too_few_dark")
+    }
+
+    private fun count(tag: String) = rule.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
+
+    @Test
+    fun theTotalCountsToTheNumberOfStoriesBesideASweepingRadarAndTheGuard() {
+        show()
+        rule.onNodeWithContentDescription("21 stories").assertExists()
+        assertEquals(1, count("radar-sweep"))
+        assertEquals(1, rule.sketchCount("sketch:mini"))
+    }
+
+    @Test
+    fun rowsThatAreNewOrUpHaveTwoBarsOnOneScaleAndEveryNameOne() {
+        show()
+        assertEquals(3, count("bar-now"))
+        assertEquals(3, count("bar-before"))
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Scattered Spider"))
+        assertTrue(count("bar-named") >= 1)
+    }
+
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-mdpi")
+    fun aShortWindowHasTheNumberAndNoRadarOrGuard() {
+        show()
+        rule.onNodeWithContentDescription("21 stories").assertExists()
+        assertEquals(0, count("radar-sweep"))
+        assertEquals(0, rule.sketchCount("sketch:mini"))
+    }
+
+    @Test
+    fun atTwiceTheTextSizeTheGuardGivesWay() {
+        show().variant = Variant.DarkLarge
+        rule.waitForIdle()
+        assertEquals(0, rule.sketchCount("sketch:mini"))
     }
 
     @Test

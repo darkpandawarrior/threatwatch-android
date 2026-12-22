@@ -16,6 +16,15 @@
         <item quantity="other">%1$d stories in the %2$s before</item>
     </plurals>
 
+    <plurals name="radar_reported">
+        <item quantity="one">story reported</item>
+        <item quantity="other">stories reported</item>
+    </plurals>
+    <plurals name="radar_sweep">
+        <item quantity="one">Radar with %1$d name.</item>
+        <item quantity="other">Radar with %1$d names, each dot sized by its stories.</item>
+    </plurals>
+
     <string name="radar_new_or_up">New or up</string>
     <plurals name="radar_new">
         <item quantity="one">%1$s: %2$d story, none in the %3$s before</item>

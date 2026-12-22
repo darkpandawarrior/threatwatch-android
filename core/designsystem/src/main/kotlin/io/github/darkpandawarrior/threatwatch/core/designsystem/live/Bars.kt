@@ -112,12 +112,13 @@ fun CountingNumber(
     style: TextStyle,
     modifier: Modifier = Modifier,
     color: Color = LocalContentColor.current,
+    description: String? = null,
     clock: MotionClock = rememberMotionClock(),
 ) {
     val format = remember { NumberFormat.getIntegerInstance() }
     val shown = rememberTravel(value.toFloat(), start = 0f, clock)
     val text = format.format(value)
-    TickingText(sample = text, style = style, description = text, modifier = modifier, color = color, clock = clock) {
+    TickingText(sample = text, style = style, description = description ?: text, modifier = modifier, color = color, clock = clock) {
         format.format(shown().roundToInt())
     }
 }
