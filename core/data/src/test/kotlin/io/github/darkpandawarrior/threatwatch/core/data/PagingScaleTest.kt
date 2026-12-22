@@ -189,11 +189,14 @@ class PagingScaleTest {
             assertEquals(order.take(rowsAtTarget), database.feedDao().head(rowsAtTarget).map { it.activityKey }, "seed $seed: the saved list")
             assertEquals(emptyList(), (0 until TARGET).filter { order[it] !in everSeen }, "seed $seed: stories never on screen")
 
+            var upSteps = 0
+            val startedUpAt = place.getValue(window.first())
             val up =
                 measureTime {
                     while (window.first() != order.first()) {
                         window = screen.scroll(down = false, from = window)
                         check(window, "up")
+                        upSteps++
                     }
                 }
 
@@ -217,10 +220,17 @@ class PagingScaleTest {
                 measureTime {
                     // The server takes offsets up to 10,000, so the list ends there.
                     var stuck = 0
+                    var steps = 0
+                    var timedOut = 0
+                    var mark = System.nanoTime()
                     while (stuck < 3) {
                         val last = window.last()
                         // A list that has ended stops changing.
-                        window = runCatching { screen.scroll(down = true, from = window, limitMs = 2_000) }.getOrElse { window }
+                        window = runCatching { screen.scroll(down = true, from = window, limitMs = 2_000) }.getOrElse { timedOut++; window }
+                        if (++steps % 50 == 0) {
+                            println("SCALE paging steps=$steps at=${place.getValue(window.last())} timedOut=$timedOut ms=${(System.nanoTime() - mark) / 1_000_000}")
+                            mark = System.nanoTime()
+                        }
                         check(window, "to the end")
                         if (window.last() == last) stuck++ else stuck = 0
                         if (place.getValue(window.last()) >= 10_000 - 1 - published) break
@@ -237,7 +247,7 @@ class PagingScaleTest {
             scaleResult(
                 "paging",
                 "served=10000 published=$published rowsAt2000=$rowsAtTarget kbAt2000=${bytesAtTarget / 1024} deepest=$deepest rows=$rows " +
-                    "kb=${bytes / 1024} mostHeldInMemory=${screen.mostHeld} down=$down up=$up toEnd=$toEnd",
+                    "kb=${bytes / 1024} mostHeldInMemory=${screen.mostHeld} down=$down up=$up upFrom=$startedUpAt upSteps=$upSteps toEnd=$toEnd",
             )
         }
 

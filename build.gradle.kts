@@ -38,5 +38,6 @@ tasks.register("scaleTest") {
     dependsOn(
         ":core:network-fake:testDebugUnitTest",
         ":core:data:testDebugUnitTest",
+        ":feature:feed:testDebugUnitTest",
     )
 }
