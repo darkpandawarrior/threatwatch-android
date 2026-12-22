@@ -72,6 +72,10 @@ fun DebugDestination(
                 recordNonFatal = viewModel::recordTestNonFatal,
                 forceCrash = { viewModel.crashNow() },
                 setScreenProtection = viewModel::setScreenProtection,
+                applyPreset = viewModel::applyPreset,
+                fireExpiredWindowPush = viewModel::fireExpiredWindowPush,
+                sendPush = viewModel::sendPush,
+                lastStatus = { viewModel.requestLog.lastStatus.value },
             )
         }
     DebugScreen(
@@ -157,8 +161,8 @@ internal fun DebugScreen(
 
 private fun DebugNotice.messageRes(): Int =
     when (this) {
-        DebugNotice.SeededPosted -> R.string.debug_seeded_posted
-        DebugNotice.SeededNotShown -> R.string.debug_seeded_not_shown
+        DebugNotice.PushPosted -> R.string.debug_seeded_posted
+        DebugNotice.PushNotShown -> R.string.debug_seeded_not_shown
         DebugNotice.NonFatalRecorded -> R.string.debug_non_fatal_recorded
         DebugNotice.SignedIn -> R.string.debug_signed_in_notice
         DebugNotice.SignedOut -> R.string.debug_signed_out_notice

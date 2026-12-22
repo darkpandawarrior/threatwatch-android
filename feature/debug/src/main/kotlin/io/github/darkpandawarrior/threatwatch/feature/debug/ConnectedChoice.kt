@@ -15,12 +15,13 @@
  */
 
 // Adapted from androidx-material3-samples/.../samples/ButtonGroupSamples.kt (`SingleSelectConnectedButtonGroupSample`),
-// changes: generic over the option type, labels supplied by the caller, 48dp minimum height, radio-button semantics.
+// changes: generic over the option type, labels supplied by the caller, 48dp minimum height, radio-button semantics,
+// and wrapping at large font sizes.
 
 package io.github.darkpandawarrior.threatwatch.feature.debug
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,12 +31,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** One row of connected toggle buttons where exactly one option is selected. */
+/** One row of connected toggle buttons where exactly one option is selected. At large font sizes they wrap. */
 @Composable
 fun <T> ConnectedChoice(
     options: List<T>,
@@ -44,7 +46,13 @@ fun <T> ConnectedChoice(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+    // Equal widths cannot hold the labels once text is much larger: then each button takes what it needs.
+    val large = LocalDensity.current.fontScale > LARGE_FONT_SCALE
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        verticalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
         options.forEachIndexed { index, option ->
             ToggleButton(
                 checked = option == selected,
@@ -55,7 +63,7 @@ fun <T> ConnectedChoice(
                         options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                         else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                     },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                modifier = (if (large) Modifier else Modifier.weight(1f)).heightIn(min = 48.dp).semantics { role = Role.RadioButton },
                 // The default 24dp side padding leaves "Timeout" and "Offline" no room in a four-way row.
                 contentPadding = PaddingValues(horizontal = 4.dp),
             ) {
@@ -64,3 +72,5 @@ fun <T> ConnectedChoice(
         }
     }
 }
+
+private const val LARGE_FONT_SCALE = 1.3f

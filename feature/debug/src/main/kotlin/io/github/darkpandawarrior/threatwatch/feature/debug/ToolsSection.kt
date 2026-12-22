@@ -3,18 +3,22 @@ package io.github.darkpandawarrior.threatwatch.feature.debug
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -32,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -44,6 +50,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.Notif
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.notificationSettingsIntent
 import io.github.darkpandawarrior.threatwatch.core.designsystem.permission.rememberNotificationPermissionState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.ChaosMonkey
+import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
 import io.github.darkpandawarrior.threatwatch.core.network.FailureMode
 import io.github.darkpandawarrior.threatwatch.core.network.FailureScope
 
@@ -59,6 +66,10 @@ class DebugActions(
     val recordNonFatal: () -> Unit,
     val forceCrash: () -> Unit,
     val setScreenProtection: (Boolean) -> Unit,
+    val applyPreset: (ScenarioPreset) -> Unit,
+    val fireExpiredWindowPush: () -> Unit,
+    val sendPush: (PushDraft) -> Unit,
+    val lastStatus: () -> Int?,
 )
 
 @Composable
@@ -84,6 +95,7 @@ fun ToolsSection(
         item(key = "backend") { BackendCard(state, actions) }
         item(key = "session") { SessionCard(state, actions) }
         item(key = "push") { PushCard(state, actions, copier, notificationPermissionRequested) }
+        item(key = "composer") { ComposerCard(state, actions) }
         item(key = "security") { SecurityCard(state, actions) }
         item(key = "crash") { CrashCard(state, actions, copier) }
     }
@@ -99,6 +111,7 @@ private fun BackendCard(
             Text(stringResource(R.string.debug_backend_live), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@SectionCard
         }
+        ScenarioChips(state.config, actions.applyPreset)
         val latencyText = stringResource(R.string.debug_latency, state.config.latencyMs)
         Text(latencyText, style = MaterialTheme.typography.labelLarge)
         Slider(
@@ -125,6 +138,37 @@ private fun BackendCard(
         OutlinedButton(onClick = actions.expireToken, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.debug_expire_token)) }
     }
 }
+
+@Composable
+private fun ScenarioChips(
+    config: BackendConfig,
+    onApply: (ScenarioPreset) -> Unit,
+) {
+    Text(stringResource(R.string.debug_scenarios), style = MaterialTheme.typography.labelLarge)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+    ) {
+        ScenarioPreset.entries.forEach { preset ->
+            FilterChip(
+                selected = preset.isActive(config),
+                onClick = { onApply(preset) },
+                label = { Text(stringResource(preset.labelRes)) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+}
+
+private val ScenarioPreset.labelRes: Int
+    get() =
+        when (this) {
+            ScenarioPreset.Normal -> R.string.debug_scenario_normal
+            ScenarioPreset.Offline -> R.string.debug_scenario_offline
+            ScenarioPreset.Slow -> R.string.debug_scenario_slow
+            ScenarioPreset.ServerErrors -> R.string.debug_scenario_server_errors
+            ScenarioPreset.ExpiredToken -> R.string.debug_scenario_expired_token
+        }
 
 @Composable
 private fun FailureMode.label(): String =
@@ -187,8 +231,9 @@ private fun PushCard(
                     NotificationPermissionState.PermanentlyDenied -> R.string.debug_perm_denied
                 },
             )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-            Text(stringResource(R.string.debug_notifications, permissionLabel), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        // Wraps the button under the text when large fonts leave no room beside it.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.debug_notifications, permissionLabel), style = MaterialTheme.typography.bodyMedium)
             TextButton(
                 onClick = { context.startActivity(notificationSettingsIntent(context, ThreatWatchChannels.ALERTS)) },
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -197,10 +242,72 @@ private fun PushCard(
         Button(onClick = actions.fireSeededPush, enabled = state.canFireSeededPush, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(R.string.debug_fire_seeded))
         }
+        OutlinedButton(onClick = actions.fireExpiredWindowPush, modifier = Modifier.fillMaxWidth().padding(top = DesignTokens.Spacing.s).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.debug_fire_expired))
+        }
         if (!state.canFireSeededPush) {
             Text(stringResource(R.string.debug_fire_seeded_live), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+@Composable
+private fun ComposerCard(
+    state: DebugUiState,
+    actions: DebugActions,
+) {
+    val seed = state.seededPush
+    var subscriptionId by rememberSaveable { mutableStateOf(seed?.subscriptionId.orEmpty()) }
+    var windowId by rememberSaveable { mutableStateOf(seed?.windowId.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var body by rememberSaveable { mutableStateOf("") }
+    var matched by rememberSaveable { mutableStateOf("") }
+    val draft = PushDraft(subscriptionId, windowId, title, body, matched)
+    SectionCard(title = stringResource(R.string.debug_composer)) {
+        IdField(R.string.debug_composer_subscription, subscriptionId) { subscriptionId = it }
+        IdField(R.string.debug_composer_window, windowId) { windowId = it }
+        ComposerField(R.string.debug_composer_title, title) { title = it }
+        ComposerField(R.string.debug_composer_body, body) { body = it }
+        ComposerField(R.string.debug_composer_count, matched, KeyboardType.Number) { matched = it.filter(Char::isDigit).take(4) }
+        Button(onClick = { actions.sendPush(draft) }, enabled = draft.isSendable, modifier = Modifier.fillMaxWidth().padding(top = DesignTokens.Spacing.s).heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.debug_composer_send))
+        }
+    }
+}
+
+@Composable
+private fun IdField(
+    label: Int,
+    value: String,
+    onChange: (String) -> Unit,
+) {
+    val invalid = !isAlertId(value)
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(stringResource(label)) },
+        isError = invalid,
+        supportingText = if (invalid) ({ Text(stringResource(R.string.debug_composer_bad_id)) }) else null,
+        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun ComposerField(
+    label: Int,
+    value: String,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    onChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(stringResource(label)) },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -252,6 +359,12 @@ private fun CrashCard(
     var confirming by rememberSaveable { mutableStateOf(false) }
     SectionCard(title = stringResource(R.string.debug_crash)) {
         CopyRow(stringResource(R.string.debug_install_id), state.installId, copier, sensitive = false)
+        val context = LocalContext.current
+        val diagnosticsLabel = stringResource(R.string.debug_diagnostics)
+        OutlinedButton(
+            onClick = { copier.copy(diagnosticsLabel, diagnostics(context, state.isFake, actions.lastStatus()), sensitive = false) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = DesignTokens.Spacing.s).heightIn(min = 48.dp),
+        ) { Text(diagnosticsLabel) }
         Row(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
             OutlinedButton(onClick = actions.recordNonFatal, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(stringResource(R.string.debug_non_fatal)) }
             Button(

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +49,8 @@ fun RequestLogSection(
 ) {
     val entries by log.entries.collectAsStateWithLifecycle()
     val copier = rememberCopier()
+    val context = LocalContext.current
+    val shareTitle = stringResource(R.string.debug_requests_share_title)
     var openId by remember { mutableLongStateOf(-1L) }
     if (entries.isEmpty()) {
         Box(modifier.fillMaxSize()) {
@@ -59,6 +62,9 @@ fun RequestLogSection(
         item(key = "clear") {
             Row(Modifier.fillMaxWidth()) {
                 Text(entries.size.toString(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).padding(top = DesignTokens.Spacing.m))
+                TextButton(onClick = { shareText(context, shareTitle, exportText(entries)) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.debug_requests_share))
+                }
                 TextButton(onClick = onClear, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.debug_requests_clear)) }
             }
         }

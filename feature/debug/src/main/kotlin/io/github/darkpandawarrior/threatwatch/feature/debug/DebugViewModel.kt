@@ -15,6 +15,7 @@ import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
 import io.github.darkpandawarrior.threatwatch.core.network.FailureMode
 import io.github.darkpandawarrior.threatwatch.core.network.FailureScope
 import io.github.darkpandawarrior.threatwatch.core.network.RequestLog
+import io.github.darkpandawarrior.threatwatch.core.network.SeededPush
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionState
 import io.github.darkpandawarrior.threatwatch.core.security.SecurityPolicy
@@ -37,10 +38,12 @@ data class DebugUiState(
     val screenProtection: Boolean,
     /** The seeded push needs the fake backend's window; on live there is none. */
     val canFireSeededPush: Boolean,
+    /** Fills the composer with ids that open real (fake) data. */
+    val seededPush: SeededPush? = null,
 )
 
 /** One-shot feedback the screen turns into a snackbar. */
-enum class DebugNotice { SeededPosted, SeededNotShown, NonFatalRecorded, SignedIn, SignedOut }
+enum class DebugNotice { PushPosted, PushNotShown, NonFatalRecorded, SignedIn, SignedOut }
 
 /** Thrown on purpose by "Force crash", so a Crashlytics issue is recognisably a test. */
 class DebugCrashException : RuntimeException("Intentional test crash from the debug screen")
@@ -84,6 +87,7 @@ class DebugViewModel
                     installId = id,
                     screenProtection = protection,
                     canFireSeededPush = backend.seededPush != null,
+                    seededPush = backend.seededPush,
                 )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), initialState())
 
@@ -92,7 +96,7 @@ class DebugViewModel
         }
 
         private fun initialState() =
-            DebugUiState(backend.isFake, backend.config.value, true, PushTokenState(), null, true, backend.seededPush != null)
+            DebugUiState(backend.isFake, backend.config.value, true, PushTokenState(), null, true, backend.seededPush != null, backend.seededPush)
 
         fun setLatency(ms: Long) = backend.update { it.copy(latencyMs = ms.coerceIn(0, MAX_LATENCY_MS)) }
 
@@ -101,6 +105,11 @@ class DebugViewModel
         fun setFailureScope(scope: FailureScope) = backend.update { it.copy(failureScope = scope) }
 
         fun expireTokenNow() = backend.expireTokenNow()
+
+        fun applyPreset(preset: ScenarioPreset) {
+            backend.update(preset::applyTo)
+            if (preset == ScenarioPreset.ExpiredToken) backend.expireTokenNow()
+        }
 
         fun signIn() {
             viewModelScope.launch {
@@ -123,16 +132,25 @@ class DebugViewModel
          */
         fun fireSeededPush() {
             val seed = backend.seededPush ?: return
-            val data =
-                mapOf(
-                    PushContent.KEY_TITLE to seed.title,
-                    PushContent.KEY_BODY to seed.body,
-                    "subscription_id" to seed.subscriptionId,
-                    "window_id" to seed.windowId,
-                    PushContent.KEY_MATCHED_COUNT to seed.matchedCount.toString(),
-                )
-            val content = PushContent.from(notificationTitle = null, notificationBody = null, data = data)
-            _notice.value = if (content != null && poster.post(content)) DebugNotice.SeededPosted else DebugNotice.SeededNotShown
+            sendPush(
+                PushDraft(seed.subscriptionId, seed.windowId, seed.title, seed.body, seed.matchedCount.toString()),
+            )
+        }
+
+        /**
+         * A push for a window the server does not have: the alert keeps its fallback text, groups with any other
+         * alert, and the tap lands on the not-found screen.
+         */
+        fun fireExpiredWindowPush() {
+            sendPush(PushDraft(subscriptionId = backend.seededPush?.subscriptionId ?: UNKNOWN_ID, windowId = UNKNOWN_ID))
+        }
+
+        /** Sends nothing unless both ids pass the rule a real push is held to. */
+        fun sendPush(draft: PushDraft) {
+            val content = PushContent.from(notificationTitle = null, notificationBody = null, data = draft.toData()) ?: return
+            viewModelScope.launch {
+                _notice.value = if (poster.deliver(content)) DebugNotice.PushPosted else DebugNotice.PushNotShown
+            }
         }
 
         fun recordTestNonFatal() {
@@ -155,5 +173,8 @@ class DebugViewModel
         private companion object {
             const val STOP_TIMEOUT_MS = 5_000L
             const val MAX_LATENCY_MS = 10_000L
+
+            /** A well formed id that the backend never issued. */
+            const val UNKNOWN_ID = "00000000-0000-4000-8000-000000000000"
         }
     }

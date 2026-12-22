@@ -70,6 +70,12 @@ class DebugViewModelTest {
 
     private class Poster(var accept: Boolean = true) : AlertPoster {
         val posted = mutableListOf<PushContent>()
+        var delivered = 0
+
+        override suspend fun deliver(content: PushContent): Boolean {
+            delivered++
+            return post(content)
+        }
 
         override fun post(content: PushContent): Boolean {
             posted += content
@@ -133,14 +139,16 @@ class DebugViewModelTest {
         runTest {
             val vm = viewModel(scope = backgroundScope)
             vm.fireSeededPush()
+            advanceUntilIdle()
             assertEquals(
                 PushContent(AlertTarget(seed.subscriptionId, seed.windowId), "Ransomware", "Three new", 3),
                 poster.posted.single(),
             )
-            assertEquals(DebugNotice.SeededPosted, vm.notice.value)
+            assertEquals(DebugNotice.PushPosted, vm.notice.value)
             poster.accept = false
             vm.fireSeededPush()
-            assertEquals(DebugNotice.SeededNotShown, vm.notice.value)
+            advanceUntilIdle()
+            assertEquals(DebugNotice.PushNotShown, vm.notice.value)
         }
 
     @Test
@@ -181,5 +189,56 @@ class DebugViewModelTest {
             val vm = viewModel(scope = backgroundScope)
             vm.setScreenProtection(false)
             assertFalse(policy.screenProtectionEnabled.value)
+        }
+
+    @Test
+    fun `each preset sets latency, mode and scope together`() =
+        runTest {
+            val controls = FakeControls(seed)
+            val vm = viewModel(controls, backgroundScope)
+            vm.applyPreset(ScenarioPreset.Offline)
+            assertEquals(BackendConfig(failureMode = FailureMode.Offline, failureScope = FailureScope.Always), controls.config.value)
+            vm.applyPreset(ScenarioPreset.Slow)
+            assertEquals(BackendConfig(latencyMs = 3_000), controls.config.value)
+            vm.applyPreset(ScenarioPreset.ServerErrors)
+            assertEquals(BackendConfig(failureMode = FailureMode.ServerError, failureScope = FailureScope.Always), controls.config.value)
+            assertTrue(ScenarioPreset.ServerErrors.isActive(controls.config.value))
+            assertEquals(0, controls.expired)
+            vm.applyPreset(ScenarioPreset.ExpiredToken)
+            assertEquals(BackendConfig(), controls.config.value)
+            assertEquals(1, controls.expired)
+            assertFalse(ScenarioPreset.ExpiredToken.isActive(controls.config.value))
+        }
+
+    @Test
+    fun `the expired window push goes through deliver with an id the server never issued`() =
+        runTest {
+            val vm = viewModel(scope = backgroundScope)
+            vm.fireExpiredWindowPush()
+            advanceUntilIdle()
+            val content = poster.posted.single()
+            assertEquals(1, poster.delivered)
+            assertEquals(AlertTarget(seed.subscriptionId, "00000000-0000-4000-8000-000000000000"), content.target)
+            assertNull(content.title)
+            assertNull(content.body)
+        }
+
+    @Test
+    fun `the composer sends only when both ids are valid`() =
+        runTest {
+            val vm = viewModel(scope = backgroundScope)
+            val good = PushDraft(seed.subscriptionId, " ${seed.windowId.uppercase()} ", "Title", "", "7")
+            assertTrue(good.isSendable)
+            for (bad in listOf("", "1-1-1-1-1", "../../etc", seed.windowId + "0")) {
+                assertFalse(good.copy(windowId = bad).isSendable, bad)
+                assertFalse(good.copy(subscriptionId = bad).isSendable, bad)
+                vm.sendPush(good.copy(windowId = bad))
+            }
+            advanceUntilIdle()
+            assertTrue(poster.posted.isEmpty())
+            vm.sendPush(good)
+            advanceUntilIdle()
+            assertEquals(PushContent(AlertTarget(seed.subscriptionId, seed.windowId), "Title", null, 7), poster.posted.single())
+            assertEquals(1, poster.delivered)
         }
 }

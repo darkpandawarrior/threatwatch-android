@@ -7,9 +7,9 @@
     <string name="debug_section_sketches">Sketches</string>
     <string name="debug_help_title">Debug console</string>
     <string name="debug_help_tools_heading">Tools</string>
-    <string name="debug_help_tools_body">Break the fake backend on purpose (latency, 401, 500, timeout, dropped connection), sign out and in, copy the push token, fire the seeded push locally, and test crash reporting.</string>
+    <string name="debug_help_tools_body">Break the fake backend on purpose (latency, 401, 500, timeout, dropped connection), sign out and in, copy the push token, apply a ready made scenario, fire or compose a push locally, copy diagnostics, and test crash reporting.</string>
     <string name="debug_help_requests_heading">Requests</string>
-    <string name="debug_help_requests_body">The last 50 requests with status and time. Secrets are redacted. Copy as cURL uses a shell variable for the bearer.</string>
+    <string name="debug_help_requests_body">The last 50 requests with status and time. Secrets are redacted. Copy as cURL uses a shell variable for the bearer. Share sends the whole log as text.</string>
     <string name="debug_help_motion_heading">Motion and sketches</string>
     <string name="debug_help_motion_body">Every animated building block of the design system, live, and the sketch scenes.</string>
 
@@ -55,6 +55,25 @@
     <string name="debug_seeded_posted">Posted. Tap the notification, or kill the app first.</string>
     <string name="debug_seeded_not_shown">Not shown: notifications are off for this app.</string>
 
+    <string name="debug_scenarios">Scenarios</string>
+    <string name="debug_scenario_normal">Normal</string>
+    <string name="debug_scenario_offline">Offline</string>
+    <string name="debug_scenario_slow">Slow</string>
+    <string name="debug_scenario_server_errors">Server errors</string>
+    <string name="debug_scenario_expired_token">Expire token</string>
+
+    <string name="debug_fire_expired">Fire push for an expired window</string>
+    <string name="debug_composer">Push composer</string>
+    <string name="debug_composer_subscription">Subscription id</string>
+    <string name="debug_composer_window">Window id</string>
+    <string name="debug_composer_title">Title</string>
+    <string name="debug_composer_body">Body</string>
+    <string name="debug_composer_count">Matched count</string>
+    <string name="debug_composer_send">Send push</string>
+    <string name="debug_composer_bad_id">Needs a UUID</string>
+
+    <string name="debug_diagnostics">Copy diagnostics</string>
+
     <string name="debug_security">Security</string>
     <string name="debug_screen_protection">Block screenshots of restricted stories</string>
     <string name="debug_screen_protection_hint">Turn off to take a screenshot of a TLP:RED story. On in every normal run.</string>
@@ -74,6 +93,8 @@
     <string name="debug_requests_empty_title">No requests yet</string>
     <string name="debug_requests_empty_body">Use the app and they appear here.</string>
     <string name="debug_requests_clear">Clear</string>
+    <string name="debug_requests_share">Share</string>
+    <string name="debug_requests_share_title">ThreatWatch request log</string>
     <string name="debug_requests_curl">Copy as cURL</string>
     <string name="debug_requests_failed">failed</string>
     <string name="debug_requests_detail_off">Headers and bodies are kept only in debuggable builds.</string>
