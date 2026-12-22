@@ -37,7 +37,7 @@ class RegisterDeviceWorker
         @Assisted params: WorkerParameters,
         private val runner: DeviceRegistrationRunner,
     ) : CoroutineWorker(appContext, params) {
-        override suspend fun doWork(): Result = runner.register().toWorkResult(runAttemptCount)
+        override suspend fun doWork(): Result = runner.register(runAttemptCount).toWorkResult(runAttemptCount)
     }
 
 class WorkManagerDeviceWorkScheduler

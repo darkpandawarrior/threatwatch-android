@@ -60,4 +60,11 @@ class NewsMappersTest {
         assertEquals(DataError.Network.Server(502), NetworkError.Server(502).toDataError())
         assertEquals(DataError.Network.Unknown, NetworkError.Serialization("x").toDataError())
     }
+
+    @Test
+    fun `a timeout or a rate limit answered by the server is transient, a refusal is not`() {
+        assertEquals(DataError.Network.Server(408), NetworkError.Client(408, null).toDataError())
+        assertEquals(DataError.Network.Server(429), NetworkError.Client(429, "slow down").toDataError())
+        assertEquals(DataError.Validation(null, "HTTP 403"), NetworkError.Client(403, null).toDataError())
+    }
 }

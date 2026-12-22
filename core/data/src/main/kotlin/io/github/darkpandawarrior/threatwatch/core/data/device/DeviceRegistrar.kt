@@ -1,10 +1,14 @@
 package io.github.darkpandawarrior.threatwatch.core.data.device
 
+import io.github.darkpandawarrior.threatwatch.core.data.ErrorReporter
+import io.github.darkpandawarrior.threatwatch.core.data.RegistrationGivenUpException
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionState
+import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
+import io.github.darkpandawarrior.threatwatch.core.security.CrashReportKeys
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -65,24 +69,50 @@ class DeviceRegistrationRunner
         private val store: PushTokenStore,
         private val devices: DeviceRepositoryImpl,
         private val registrations: RegistrationLock,
+        private val reporter: ErrorReporter,
     ) {
-        suspend fun register(): DeviceRun = registrations.mutex.withLock { registerNow() }
+        /** [attempt] counts from 0, as WorkManager does: the last one that fails is reported. */
+        suspend fun register(attempt: Int = 0): DeviceRun = registrations.mutex.withLock { registerNow(attempt) }
 
-        private suspend fun registerNow(): DeviceRun {
+        private suspend fun registerNow(attempt: Int): DeviceRun {
             // Signed out: finish without a request; SessionObserver re-enqueues on sign-in.
             if (session.state.value !is SessionState.SignedIn) return DeviceRun.SkippedSignedOut
             val state = store.snapshot()
             val token = state.latestToken
             if (token == null || !state.isPending) return DeviceRun.Done
-            return when (val result = devices.register(token)) {
+            var failed: NetworkError? = null
+            return when (val result = devices.register(token) { failed = it }) {
                 is Outcome.Success -> {
                     // The server has it: record that even if this run is being cancelled by a newer token. If sign-out
                     // has stopped waiting for this request, it is queued for the lock to revoke the id stored here.
                     withContext(NonCancellable) { store.markRegistered(token, result.value.id) }
                     DeviceRun.Done
                 }
-                is Outcome.Failure -> result.error.toRun()
+                is Outcome.Failure -> {
+                    val run = result.error.toRun()
+                    val lastTry = run == DeviceRun.GaveUp || (run == DeviceRun.Retry && attempt + 1 >= MAX_ATTEMPTS)
+                    if (lastTry) failed?.let(::reportGivenUp)
+                    run
+                }
             }
+        }
+
+        /** Without this a phone that will get no pushes leaves no trace. Kind and status only. */
+        private fun reportGivenUp(error: NetworkError) {
+            // Spelled out: R8 renames the classes, and mapping files do not cover custom key values.
+            val (kind, status) =
+                when (error) {
+                    NetworkError.Unauthorized -> "Unauthorized" to 401
+                    NetworkError.Timeout -> "Timeout" to null
+                    NetworkError.NoConnection -> "NoConnection" to null
+                    is NetworkError.Server -> "Server" to error.code
+                    is NetworkError.Client -> "Client" to error.code
+                    is NetworkError.Serialization -> "Serialization" to null
+                    is NetworkError.Unknown -> "Unknown" to null
+                }
+            val keys = mutableMapOf(CrashReportKeys.ENDPOINT to REGISTER_ENDPOINT, CrashReportKeys.ERROR to kind)
+            status?.let { keys[CrashReportKeys.LAST_HTTP_STATUS] = it.toString() }
+            reporter.recordNonFatal(RegistrationGivenUpException(kind, status), keys)
         }
 
         private fun DataError.toRun(): DeviceRun =
