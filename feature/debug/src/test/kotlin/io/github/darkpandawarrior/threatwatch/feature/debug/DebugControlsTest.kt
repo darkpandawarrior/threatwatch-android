@@ -25,6 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import kotlin.test.assertTrue
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.test.assertEquals
@@ -69,7 +71,15 @@ class DebugControlsTest {
         }
     }
 
-    /** By the click action, not by touch: a row at the foot of the list can sit under the floating toolbar. */
+    @Test
+    fun `the page switcher covers nothing of the page`() {
+        screen()
+        val page = rule.onNode(hasScrollToNodeAction()).getUnclippedBoundsInRoot()
+        val switcher = rule.onNodeWithText("Sketches").getUnclippedBoundsInRoot()
+        assertTrue(page.bottom <= switcher.top, "the page ($page) runs under the switcher ($switcher)")
+    }
+
+    /** By the click action, so a row is pressed wherever the scroll left it. */
     private fun press(text: String) {
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
         rule.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
