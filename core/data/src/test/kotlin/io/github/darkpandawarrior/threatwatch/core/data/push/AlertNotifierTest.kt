@@ -55,6 +55,19 @@ class AlertNotifierTest {
     }
 
     @Test
+    fun `the oldest alert is taken down before Android would drop the newest`() {
+        allowNotifications()
+        val n = notifier()
+        val windows = (1..30).map { "00000000-0000-4000-8000-${it.toString().padStart(12, '0')}" }
+        windows.forEach {
+            Thread.sleep(2) // the order of arrival is the notification's time
+            assertTrue(n.post(content(it)))
+        }
+        val showing = alerts().map { shadowOf(it.contentIntent).savedIntent.dataString!!.substringAfterLast('/') }
+        assertEquals(windows.takeLast(AlertNotifier.MAX_ALERTS).toSet(), showing.toSet())
+    }
+
+    @Test
     fun `the notification is immutable, auto-cancels and hides its text on the lock screen`() {
         allowNotifications()
         notifier().post(content())

@@ -142,7 +142,7 @@ class PushScaleTest {
         const val WINDOWS = 90
 
         /** The most alerts the app keeps showing. */
-        const val MAX_ALERTS = 24
+        const val MAX_ALERTS = AlertNotifier.MAX_ALERTS
 
         /** NotificationManagerService.MAX_PACKAGE_NOTIFICATIONS: past it a new notification is dropped. */
         const val ANDROID_LIMIT = 50

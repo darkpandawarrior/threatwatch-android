@@ -26,8 +26,8 @@ import java.time.Instant
  *  - A check is due one interval after the last answer, wherever that answer came from, so coming back to the app
  *    asks at once only when the last one is old.
  *  - Failures double the wait, up to [MAX_WAIT]. Coming back to the app, or back online, keeps that wait, so a
- *    network that comes and goes still backs off; it is dropped when the last answer is older than the wait. The
- *    server's `Retry-After` is never dropped.
+ *    network that comes and goes still backs off; it is dropped when the last answer is older than the wait and
+ *    the last request is at least an interval old. The server's `Retry-After` is never dropped.
  *  - A 401 is left to the app's authenticator, which refreshes once for everybody. Nothing here signs out.
  */
 internal class LiveFeedCheck(
@@ -49,6 +49,9 @@ internal class LiveFeedCheck(
 
     /** Set after a failure only; an answer sets the next time by itself. */
     private var retryAt: Instant? = null
+
+    /** When the last request was made. */
+    private var askedAt = Instant.MIN
 
     /** How long the wait that ends at [retryAt] is. */
     private var backoff = Duration.ZERO
@@ -76,7 +79,11 @@ internal class LiveFeedCheck(
         }
         val now = clock.instant()
         // A wait further off than it was long means the clock was set back since.
-        val outOfDate = head.answeredAt.value?.let { Duration.between(it, now) > backoff } == true
+        // Not on its own: in a long outage the answer stays old, and a network that drops and returns would ask
+        // on every return.
+        val outOfDate =
+            head.answeredAt.value?.let { Duration.between(it, now) > backoff } == true &&
+                Duration.between(askedAt, now) >= LiveCheck.INTERVAL
         if (outOfDate || retryAt?.let { Duration.between(now, it) > backoff } == true) retryAt = null
         // With nothing saved, the screen is loading the first page itself.
         val firstDue = now.plus(LiveCheck.INTERVAL)
@@ -104,6 +111,7 @@ internal class LiveFeedCheck(
     /** One check, and when to try again if it fails. */
     private suspend fun check() {
         checking.value = true
+        askedAt = clock.instant()
         try {
             val result =
                 try {
