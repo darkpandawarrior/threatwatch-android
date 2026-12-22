@@ -92,7 +92,7 @@ curl -X POST https://fcm.googleapis.com/v1/projects/threatwatch-sp26/messages:se
   -H "x-goog-user-project: threatwatch-sp26" \
   -H "Content-Type: application/json" \
   -d '{"message":{"token":"<FCM token>","android":{"priority":"high"},"data":{
-        "title":"Ransomware activity","body":"New stories matched your subscription.",
+        "title":"Incident alert","body":"Ransomware group claims breach of regional hospital network and 2 more",
         "subscription_id":"8127922c-a1f5-47c1-ac3e-9886058a9dce",
         "window_id":"0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10","matched_count":"3"}}}'
 ```

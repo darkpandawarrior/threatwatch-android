@@ -217,6 +217,18 @@ class FakeSubscriptionsTest {
     }
 
     @Test
+    fun `the seeded push reads as the API documents it, subscription name and first headline`() {
+        val window = h.get("news-subscriptions/${FakeSeed.SUBSCRIPTION_ID}/windows/${FakeSeed.WINDOW_ID}/matches")
+        val name =
+            h.get("news-subscriptions").items.single { it.s("id") == FakeSeed.SUBSCRIPTION_ID }.s("name")
+        val push = h.backend.seededPush
+
+        assertEquals(name, push.title)
+        assertEquals("${window.items.first().s("title")} and ${window.items.size - 1} more", push.body)
+        assertEquals(window.items.size, push.matchedCount)
+    }
+
+    @Test
     fun `the seeded push window opens real data`() {
         val r = h.get("news-subscriptions/${FakeSeed.SUBSCRIPTION_ID}/windows/${FakeSeed.WINDOW_ID}/matches")
         assertEquals(200, r.code)

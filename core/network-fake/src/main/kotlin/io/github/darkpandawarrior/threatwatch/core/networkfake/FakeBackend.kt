@@ -53,8 +53,9 @@ class FakeBackend internal constructor(
         SeededPush(
             subscriptionId = FakeSeed.SUBSCRIPTION_ID,
             windowId = FakeSeed.WINDOW_ID,
-            title = "Ransomware activity",
-            body = "New stories matched your subscription in the last window.",
+            // As the API documents it: the subscription name, then the first headline and how many more.
+            title = "Incident alert",
+            body = "Ransomware group claims breach of regional hospital network and 2 more",
             matchedCount = 3,
         )
 
