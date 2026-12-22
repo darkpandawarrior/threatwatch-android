@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import io.github.darkpandawarrior.threatwatch.core.data.live.FeedHead
 import io.github.darkpandawarrior.threatwatch.core.data.live.HeadCheck
+import io.github.darkpandawarrior.threatwatch.core.data.live.LONGEST_SERVER_WAIT
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
 import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
 import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
@@ -246,14 +247,14 @@ class NewsRepositoryImpl
             feedDao.replaceAll(rows, RemoteKeysEntity(FEED_KEY, next, page.count, lastRefreshedAt = stamp))
         }
 
-        /** Seconds, or an HTTP date. An hour at most, so one odd header cannot stop the checks for the day. */
+        /** Seconds, or an HTTP date, and never longer than [LONGEST_SERVER_WAIT]. */
         private fun retryAfter(header: String): Duration? {
             val wait =
                 header.trim().toLongOrNull()?.let(Duration::ofSeconds)
                     ?: runCatching {
                         Duration.between(clock.instant(), ZonedDateTime.parse(header, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant())
                     }.getOrNull()
-            return wait?.coerceIn(Duration.ZERO, Duration.ofHours(1))
+            return wait?.coerceIn(Duration.ZERO, LONGEST_SERVER_WAIT)
         }
 
         override suspend fun widgetHead(limit: Int): List<StoryCard>? =

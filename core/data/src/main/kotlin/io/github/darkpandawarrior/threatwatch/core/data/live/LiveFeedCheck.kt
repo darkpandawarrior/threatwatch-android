@@ -65,6 +65,9 @@ internal class LiveFeedCheck(
     /** Before this the server asked not to be asked. */
     private var notBefore = Instant.MIN
 
+    /** [notBefore], unless it is further off than any wait is let be: then the clock was set back since. */
+    private fun serverWait(): Instant = notBefore.takeUnless { it.isAfter(clock.instant().plus(LONGEST_SERVER_WAIT)) } ?: Instant.MIN
+
     init {
         scope.launch { active.distinctUntilChanged().collectLatest { if (it) run() } }
     }
@@ -96,12 +99,12 @@ internal class LiveFeedCheck(
             // A request "from the future" also means the clock was set back.
             val spaced = askedAt.takeUnless { it.isAfter(clock.instant()) }?.plus(LiveCheck.INTERVAL) ?: Instant.MIN
             // The spacing and the backoff are for the app's own checks; a reader's waits for the server only.
-            val due = if (owed) notBefore else maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, notBefore, spaced)
+            val due = if (owed) serverWait() else maxOf(retryAt ?: last?.plus(LiveCheck.INTERVAL) ?: firstDue, serverWait(), spaced)
             val wait = Duration.between(clock.instant(), due).toMillis()
             if (wait > 0) {
                 val wanted = withTimeoutOrNull(wait) { asked.receive() } != null
                 // Asked for, it goes now, backoff or not. The server's Retry-After still holds.
-                if (wanted && clock.instant().isBefore(notBefore)) {
+                if (wanted && clock.instant().isBefore(serverWait())) {
                     owed = true
                     continue
                 }
