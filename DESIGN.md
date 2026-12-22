@@ -30,6 +30,14 @@ data (CVE ids, counters, TLP), and a dark control-room surface. Over that sits a
 (the Sentinels) that patrol, search, sleep, sweep and ring bells, so the app feels watched over instead of busy. The
 figures are the personality; the cards are the product. Dark is the default theme, light is complete.
 
+## Mark
+
+One mark: the sketched shield with the guard's cap and face in it, on a 24 unit grid with a 2 unit round stroke.
+`ic_stat_alert` (status bar, notification actions, Quick Settings tile), both launcher layers and the README banner
+use the same three paths. The launcher layers scale them by 2.6 to stay inside the 66dp safe circle. Shortcut glyphs
+use the same stroke on a 44dp disc. `IconRenderTest` draws every icon to `app/build/icon-renders/`; look at it after
+changing one.
+
 ## Colors
 
 Hand tuned, dynamic colour off. M3 roles through `MaterialTheme.colorScheme`; threat meaning through `ThreatColors`

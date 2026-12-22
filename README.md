@@ -1,5 +1,10 @@
 # ThreatWatch
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img alt="ThreatWatch: a shield with a guard in it" src="docs/images/banner-light.svg">
+</picture>
+
 An Android app for security analysts. It shows a paged, searchable feed of cyber threat news, lets you save filters as
 subscriptions that send a push on a schedule you choose, and opens exactly the stories behind a notification when you
 tap it. It is built with Jetpack Compose and Material 3, runs against an in process fake backend by default, and can
