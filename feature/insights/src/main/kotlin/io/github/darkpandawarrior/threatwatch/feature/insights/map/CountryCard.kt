@@ -33,12 +33,16 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.ValueCount
 import io.github.darkpandawarrior.threatwatch.core.domain.map.CountryHeat
 import io.github.darkpandawarrior.threatwatch.feature.insights.R
 
-/** One country, over the bottom of the screen so the map above it stays in view. [span] is the window in words. */
+/**
+ * One country, over the bottom of the screen so the map above it stays in view. [span] is the window in words, and
+ * [newest] is how many of its stories were counted, when it holds more.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CountryCard(
     country: CountryHeat,
     span: String,
+    newest: Int?,
     onSee: () -> Unit,
     onWatch: () -> Unit,
     onClose: () -> Unit,
@@ -62,7 +66,13 @@ internal fun CountryCard(
                 Text(country.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.map_card_close)) }
             }
-            Text(pluralStringResource(R.plurals.map_card_count, country.count, country.count, span), style = MaterialTheme.typography.bodyLarge)
+            val counted =
+                if (newest == null) {
+                    pluralStringResource(R.plurals.map_card_count, country.count, country.count, span)
+                } else {
+                    pluralStringResource(R.plurals.map_card_count_partial, country.count, country.count, newest, span)
+                }
+            Text(counted, style = MaterialTheme.typography.bodyLarge)
             // The actions come before the detail, so large text never pushes them out of sight.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
                 Button(onClick = onSee) { Text(stringResource(R.string.map_card_see)) }

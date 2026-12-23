@@ -229,7 +229,8 @@ The Radar tab opens on a world map that lights each country the window's stories
 says who is targeted and nothing about where an attack came from, so there are no arrows, routes or origins. The
 colour is the section with the most of that country's stories, and brightness follows the count. It counts reports,
 not attacks, over the same window and the same 200 story limit as the radar, and says when it counted only a part.
-While a replay runs, the map and the numbers above it follow; the list under it stays the whole window.
+While a replay runs, the map and the numbers above it follow, cut at the hour the screen names; the list under it does
+not follow. Past 200 stories the list and the country card say they count the newest ones only.
 
 The map is dots on a `Canvas`, a 2 degree grid generated from Natural Earth (public domain) by
 `scripts/make-world-map.py`. Rejected: a map library, which needs a new dependency and tiles from a network, and the

@@ -110,12 +110,14 @@
     </plurals>
     <string name="map_description_empty">World map with no country marked.</string>
     <string name="map_countries_heading">Targeted countries, whole window</string>
+    <string name="map_countries_heading_partial">Targeted countries, newest %1$d stories</string>
     <string name="map_show_country">Show %1$s on the map</string>
     <string name="map_no_position">No position on the map for this name.</string>
     <string name="map_open_story">Open story</string>
     <string name="map_loading">Loading the stories of this window.</string>
     <string name="map_no_stories">No story was published in this window.</string>
     <string name="map_no_countries">No story in this window names a target country.</string>
+    <string name="map_no_countries_partial">None of the newest %1$d stories names a target country.</string>
     <string name="map_partial">The map counts the newest %1$d of %2$d stories, so it shows less than happened early in the window.</string>
     <string name="map_offline">You are offline. The map needs a connection.</string>
     <string name="map_signed_out">You are signed out. Sign in to load the map.</string>
@@ -126,6 +128,10 @@
     <plurals name="map_card_count">
         <item quantity="one">%1$d story in the last %2$s names it as a target.</item>
         <item quantity="other">%1$d stories in the last %2$s name it as a target.</item>
+    </plurals>
+    <plurals name="map_card_count_partial">
+        <item quantity="one">%1$d story names it as a target, of the newest %2$d in the last %3$s.</item>
+        <item quantity="other">%1$d stories name it as a target, of the newest %2$d in the last %3$s.</item>
     </plurals>
     <string name="map_card_category">Mostly %1$s.</string>
     <string name="map_card_actors">Actors most named: %1$s</string>
@@ -160,7 +166,7 @@
     <string name="map_help_light_heading">What lights up</string>
     <string name="map_help_light_body">A country lights when a story in this window names it as a target. Its colour is the section most of those stories are in, and more stories make it brighter, with a wider glow. A ripple marks the newest story shown.</string>
     <string name="map_help_replay_heading">Replay</string>
-    <string name="map_help_replay_body">Replay, or drag the bar, to see the window in the order the stories came. The map and the numbers above it follow. The list under the map is always the whole window.</string>
+    <string name="map_help_replay_body">Replay, or drag the bar, to see the window in the order the stories came. The map and the numbers above it follow. The list under the map does not follow the replay.</string>
     <string name="map_help_target_heading">Targets only</string>
-    <string name="map_help_target_body">The stories say who is targeted, not where an attack came from, so the map draws no lines between countries. The map shapes are coarse and take no side on any border.</string>
+    <string name="map_help_target_body">The stories say who is targeted, not where an attack came from, so the map draws no lines between countries. The map shapes are coarse. Borders are as held on the ground, except India\'s, which follow its official map.</string>
 </resources>

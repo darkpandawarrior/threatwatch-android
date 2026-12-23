@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.feature.insights.map
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -62,6 +64,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.live.GrowBar
 import io.github.darkpandawarrior.threatwatch.core.domain.map.CountryHeat
 import io.github.darkpandawarrior.threatwatch.core.domain.map.Replay
 import io.github.darkpandawarrior.threatwatch.core.domain.map.countryHeat
+import io.github.darkpandawarrior.threatwatch.core.domain.map.named
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.feature.insights.Half
 import io.github.darkpandawarrior.threatwatch.feature.insights.R
@@ -72,13 +75,15 @@ import io.github.darkpandawarrior.threatwatch.feature.insights.formatMoment
 import io.github.darkpandawarrior.threatwatch.feature.insights.windowLabel
 import io.github.darkpandawarrior.threatwatch.feature.insights.zoneName
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 
 /** From this width the map and the list sit side by side. */
 private val TWO_PANES_FROM = 600.dp
 
-/** The map box: a little taller than the world itself, so halos at the edges are not cut. */
-private const val MAP_ASPECT = 1.75f
+/** The map box. The world spreads its rows to fill it, with room left for halos and names at the edges. */
+private const val MAP_ASPECT = 1.4f
+
+/** In two panes, from this height the map takes a larger share of it. */
+private val TALL_FROM = 600.dp
 
 /** How many names the screen reader hears from the picture itself; the list under it has them all. */
 private const val SAID = 3
@@ -106,7 +111,9 @@ internal fun ThreatMapScreen(
 ) {
     val sample = (state.current as? Half.Loaded)?.sample
     val whole = remember(sample) { countryHeat(sample?.stories.orEmpty()) }
-    val selected = whole.firstOrNull { it.name == picked }
+    val selected = picked?.let { whole.named(it) }
+    // Set when the window holds more stories than the map counted, so no number passes for the window's total.
+    val newest = sample?.let { held -> held.stories.distinctBy { it.activityKey }.size.takeIf { it < held.serverCount } }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -121,20 +128,21 @@ internal fun ThreatMapScreen(
             val twoPanes = maxWidth >= TWO_PANES_FROM
             val list = rememberLazyListState()
             // On one column a country picked far down the list brings the map back, to be seen flying to it.
-            LaunchedEffect(selected?.name, twoPanes) { if (selected != null && !twoPanes) list.animateScrollToItem(0) }
+            LaunchedEffect(picked, selected != null, twoPanes) { if (selected != null && !twoPanes) list.animateScrollToItem(0) }
             if (!twoPanes) {
                 LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = DesignTokens.Spacing.xxl)) {
                     item(key = "hero") { MapHero(state, zone, whole, selected, actions, onPick) }
-                    countries(state, whole, selected, onPick)
+                    countries(state, whole, newest, selected, onPick)
                 }
             } else {
-                val mapHeight = maxHeight * 0.5f
+                // A tall window has room for more map above the bar, the headline and the key.
+                val mapHeight = maxHeight * if (maxHeight > TALL_FROM) 0.6f else 0.5f
                 Row(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1.4f).fillMaxHeight().background(panelColor()).verticalScroll(rememberScrollState())) {
                         MapHero(state, zone, whole, selected, actions, onPick, Modifier, mapHeight.coerceAtLeast(160.dp))
                     }
                     LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = PaddingValues(bottom = DesignTokens.Spacing.xxl)) {
-                        countries(state, whole, selected, onPick)
+                        countries(state, whole, newest, selected, onPick)
                     }
                 }
             }
@@ -143,6 +151,7 @@ internal fun ThreatMapScreen(
                 CountryCard(
                     country = selected,
                     span = windowLabel(state.window),
+                    newest = newest,
                     onSee = { actions.onSeeCountry(selected) },
                     onWatch = { actions.onWatchCountry(selected) },
                     onClose = { onPick(null) },
@@ -179,14 +188,14 @@ private fun MapHero(
     val replay = remember(sample, state.from, state.to) { Replay(sample?.stories.orEmpty(), state.from, state.to) }
     val time = rememberReplayState(replay, state.window, zone)
     // Recomposes when another story shows, not on every frame of a replay.
-    val shown by remember(replay, time) { derivedStateOf { replay.shownAt(time.position) } }
+    val shown by remember(replay, time, zone) { derivedStateOf { replay.shownAt(time.position, zone) } }
     val past = remember(replay, shown) { replay.stories.take(shown) }
     val heat = remember(past) { countryHeat(past) }
     val locale = LocalConfiguration.current.locales[0]
     // To the hour, so the date does not change on every frame either. Null when the whole window is shown.
     val upTo by remember(replay, time, zone) {
         derivedStateOf {
-            if (time.position >= 1f) null else replay.momentAt(time.position).atZone(zone).truncatedTo(ChronoUnit.HOURS).toInstant()
+            if (time.position >= 1f) null else replay.hourAt(time.position, zone)
         }
     }
     val moment = upTo?.let { stringResource(R.string.map_up_to, formatMoment(it, zone, locale), zoneName(zone, it, locale)) }
@@ -297,15 +306,17 @@ private fun Status(
         )
         return
     }
+    val partial = sample != null && stories.size < sample.serverCount
     val words =
         when {
             sample == null -> stringResource(R.string.map_loading)
             stories.isEmpty() -> stringResource(R.string.map_no_stories)
+            heat.isEmpty() && partial -> stringResource(R.string.map_no_countries_partial, stories.size)
             heat.isEmpty() -> stringResource(R.string.map_no_countries)
             else -> null
         }
     if (words != null) Note(words, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    if (sample != null && stories.size < sample.serverCount) {
+    if (sample != null && partial) {
         Note(stringResource(R.string.map_partial, stories.size, sample.serverCount))
     }
     if (state.signedOut && sample != null) Note(stringResource(R.string.map_signed_out_kept))
@@ -331,14 +342,13 @@ private fun Headline(
     }
 }
 
-/** What each colour on the map means, for the categories on it. */
-@OptIn(ExperimentalLayoutApi::class)
+/** What each colour on the map means, for the categories on it: one row, which scrolls to the rest. */
 @Composable
 private fun Legend(heat: List<CountryHeat>) {
     val colors = categoryColors(heat.map { it.category }.distinct().sorted())
-    FlowRow(
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("colour-key"),
         horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
-        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
     ) {
         colors.forEach { (category, color) ->
             Row(
@@ -369,6 +379,7 @@ internal fun Note(
 private fun LazyListScope.countries(
     state: RadarState,
     heat: List<CountryHeat>,
+    newest: Int?,
     selected: CountryHeat?,
     onPick: (String?) -> Unit,
 ) {
@@ -376,7 +387,7 @@ private fun LazyListScope.countries(
     val most = heat.maxOf { it.count }
     item(key = "countries-heading") {
         SectionLabel(
-            stringResource(R.string.map_countries_heading),
+            if (newest == null) stringResource(R.string.map_countries_heading) else stringResource(R.string.map_countries_heading_partial, newest),
             Modifier.padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.screen, top = DesignTokens.Spacing.l),
         )
     }

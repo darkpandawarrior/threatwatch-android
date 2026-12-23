@@ -98,7 +98,8 @@ The Radar tab opens on the map. **Radar**, at the top, shows the radar below; **
   section most of those stories are in, and the key under the map names each colour. The map shows targets only, never
   where an attack came from.
 - **Replay** plays the window from its start. You can also drag the time bar, which shows one column of stories per
-  slice of the window. The counts, the date and the newest headline follow, and the phone ticks on each new day.
+  slice of the window. The counts, the date and the newest headline follow, and the phone ticks on
+  each new day, or each hour in the 24 hour window.
 - Tap a country, on the map or in the list, for its count and the actors and malware most named there. **See stories**
   opens the feed filtered to it, and **Watch** starts a subscription for it.
 - The search button opens the command bar. Type a country, actor, malware, CVE, subscription or screen, then tap a row
