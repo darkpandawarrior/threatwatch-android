@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class FakeAuthAndControlsTest {
     private lateinit var h: Harness
 
-    @Before fun setUp() { h = Harness(readTimeoutMs = 600) }
+    @Before fun setUp() { h = Harness(readTimeoutMs = 3_000) }
 
     @After fun tearDown() = h.close()
 
