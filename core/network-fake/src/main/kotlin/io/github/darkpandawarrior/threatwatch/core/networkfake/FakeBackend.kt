@@ -6,6 +6,7 @@ import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
 import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
 import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlProvider
 import io.github.darkpandawarrior.threatwatch.core.network.SeededPush
+import io.github.darkpandawarrior.threatwatch.core.network.ServerCounts
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
 import io.github.darkpandawarrior.threatwatch.core.network.auth.TokenSource
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +76,8 @@ class FakeBackend internal constructor(
     override fun expireTokenNow() = auth.revokeAll()
 
     override fun publishNow() = store.publishNow()
+
+    override fun serverCounts(): ServerCounts = ServerCounts(unauthorized = auth.refusals, tokensIssued = auth.issued)
 
     override suspend fun baseUrl(): HttpUrl =
         baseUrl ?: startLock.withLock {

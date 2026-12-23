@@ -43,6 +43,14 @@ data class SeededPush(
     val matchedCount: Int,
 )
 
+/** What the server inside the app has counted since the process started, for the attack lab. */
+data class ServerCounts(
+    /** Requests answered 401. */
+    val unauthorized: Int = 0,
+    /** Access tokens handed out, so one for every refresh. */
+    val tokensIssued: Int = 0,
+)
+
 /**
  * What the debug screen can do to the backend. It lives here, not in the fake module, so the debug
  * feature depends on an interface the live flavor also satisfies ([NoOpBackendControls]).
@@ -62,6 +70,9 @@ interface BackendControls {
 
     /** Makes the fake server publish its next story now, without waiting for its own timer. */
     fun publishNow()
+
+    /** All zero for the live backend, which is not ours to count on. */
+    fun serverCounts(): ServerCounts = ServerCounts()
 }
 
 object NoOpBackendControls : BackendControls {

@@ -76,13 +76,13 @@ internal class FakeDispatcher(
         val segments = url.pathSegments.filter { it.isNotEmpty() }
         if (segments.size < 2 || segments[0] != "api" || segments[1] != "v1") return build(errorReply(404, "not found"), 0)
 
-        if (!auth.isValid(request.headers["Authorization"])) return build(errorReply(401, "token expired"), 0)
+        if (!auth.isValid(request.headers["Authorization"])) return unauthorized()
 
         val settings = config.value
         when (consumeFailure()) {
             FailureMode.Unauthorized -> {
                 auth.revokeAll() // so the retry with the old token fails too and the real refresh path runs
-                return build(errorReply(401, "token expired"), 0)
+                return unauthorized()
             }
             FailureMode.ServerError -> return build(errorReply(500, "internal error"), 0)
             FailureMode.Timeout ->
@@ -105,6 +105,11 @@ internal class FakeDispatcher(
                 errorReply(500, "internal error")
             }
         return build(reply, settings.latencyMs)
+    }
+
+    private fun unauthorized(): MockResponse {
+        auth.refused()
+        return build(errorReply(401, "token expired"), 0)
     }
 
     /** Atomically take the armed failure; a [FailureScope.Once] failure is cleared by whoever wins the race. */

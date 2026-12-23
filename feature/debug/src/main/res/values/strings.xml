@@ -145,4 +145,40 @@
     <string name="debug_on">on</string>
     <string name="debug_off">off</string>
     <string name="debug_motion_item">Item %1$d</string>
+
+    <string name="debug_section_lab">Lab</string>
+    <string name="lab_intro">Break this app. Each attack runs now, against the server inside it, on the code that ships.</string>
+    <string name="lab_title">%1$d. %2$s</string>
+    <string name="lab_launch">Launch</string>
+    <string name="lab_again">Launch again</string>
+    <string name="lab_stop">Stop</string>
+    <string name="lab_running">Running</string>
+    <string name="lab_held">Held</string>
+    <string name="lab_got_through">Gets through</string>
+    <string name="lab_not_tested">Not tested here</string>
+    <string name="lab_counter">%1$d shots, %2$d bounced, %3$d got over</string>
+    <string name="lab_why_held">Why it held</string>
+    <string name="lab_the_defence">The defence</string>
+    <string name="lab_evidence">Class: %1$s\nTest: %2$s</string>
+    <string name="lab_score">Held %1$d, got through %2$d, not tested %3$d</string>
+    <string name="lab_score_shots">Shots: %1$d bounced, %2$d got over, %3$d in the air</string>
+    <string name="lab_arena_description">A guard on a wall and a gremlin shooting at it. %1$s. %2$s.</string>
+    <string name="lab_gets_through">What gets through today</string>
+    <string name="lab_would_stop">Would stop it: %1$s</string>
+    <string-array name="lab_open_threats">
+        <item>A rooted phone, or a debugger attached with root: code running as the app can ask the Keystore to open anything.</item>
+        <item>Stories you have opened, TLP:RED included, are cached unencrypted until you sign out.</item>
+        <item>No certificate pinning yet: any certificate authority the phone trusts can vouch for the server.</item>
+        <item>An expanded alert lists story titles with no marking, so a paired watch or a notification listener can read a restricted headline.</item>
+        <item>The app lock gates the screen and encrypts nothing.</item>
+        <item>Library and plugin downloads are not checked against recorded checksums.</item>
+    </string-array>
+    <string-array name="lab_open_stops">
+        <item>Play Integrity, checked by a server that acts on the answer.</item>
+        <item>not caching restricted stories, or encrypting that cache.</item>
+        <item>two key pins, turned on once the real host is known.</item>
+        <item>a marking for each title in the window response.</item>
+        <item>a Keystore key that needs the user, around the cached data.</item>
+        <item>Gradle dependency verification metadata.</item>
+    </string-array>
 </resources>
