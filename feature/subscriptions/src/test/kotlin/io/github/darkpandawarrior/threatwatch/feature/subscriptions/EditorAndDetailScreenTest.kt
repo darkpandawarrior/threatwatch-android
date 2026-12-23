@@ -17,6 +17,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -45,6 +46,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.assertEquals
 
@@ -96,6 +98,8 @@ class EditorAndDetailScreenTest {
         onOpenSubscriptions: () -> Unit = {},
         pause: PauseUiState? = null,
         onPausedChange: (Boolean) -> Unit = {},
+        activity: MatchActivity? = null,
+        onExport: (() -> Unit)? = null,
     ) = SubscriptionDetailScreen(
         state = state,
         pause = pause,
@@ -111,6 +115,8 @@ class EditorAndDetailScreenTest {
         matchCount = matchCount,
         onOpenFiltered = onOpenFiltered,
         onOpenSubscriptions = onOpenSubscriptions,
+        activity = activity,
+        onExport = onExport,
     )
 
     private val sub = subscription("s1", "Qilin watch")
@@ -174,6 +180,36 @@ class EditorAndDetailScreenTest {
         rule.waitForIdle()
         assertEquals(0, rule.sketchCount("sketch:full"))
         rule.assertSketchBudget()
+    }
+
+    @Test
+    fun theChartSaysEveryDayInWordsAndThatTheCountIsPartial() {
+        val counts = listOf(1, 0, 2, 3, 0, 1, 4, 2, 0, 5, 3, 1, 2, 4)
+        val activity = MatchActivity.Loaded(counts, LocalDate.parse("2026-12-22"), counted = 28, total = 41)
+        val cards = listOf(StoryCard("k1", "Qilin hits a hospital network", "Glance", now.minusSeconds(3_600), "Ransomware Activity", 4))
+        var exports = 0
+        val host = rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Loaded), cards, matchCount = 41, activity = activity, onExport = { exports++ }) }
+        rule.waitForIdle()
+
+        rule.onNodeWithContentDescription("Matches per day. 9 Dec: 1, 10 Dec: 0", substring = true).assertExists()
+        rule.onNodeWithText("28 in all. Most on 18 Dec: 5. Only the newest 28 of 41 were counted, so older days may be low.").assertIsDisplayed()
+        rule.captureVariants(host, "subdetail_activity")
+        rule.onNodeWithText("Export").performClick()
+        assertEquals(1, exports)
+    }
+
+    @Test
+    fun theChartKeepsItsPlaceWhileItCounts() {
+        var activity by mutableStateOf<MatchActivity>(MatchActivity.Loading)
+        rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Empty), activity = activity) }
+        rule.waitForIdle()
+        val before = rule.onNodeWithText("Matching stories").getUnclippedBoundsInRoot().top
+
+        activity = MatchActivity.Loaded(List(ACTIVITY_DAYS) { 0 }, LocalDate.parse("2026-12-22"), counted = 0, total = 0)
+        rule.waitForIdle()
+
+        rule.onNodeWithText("No matches in these 14 days.").assertIsDisplayed()
+        assertEquals(before, rule.onNodeWithText("Matching stories").getUnclippedBoundsInRoot().top)
     }
 
     @Test

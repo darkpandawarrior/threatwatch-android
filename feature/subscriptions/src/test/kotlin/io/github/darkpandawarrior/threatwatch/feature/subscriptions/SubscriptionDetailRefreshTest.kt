@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import androidx.lifecycle.SavedStateHandle
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
@@ -29,6 +30,8 @@ class SubscriptionDetailRefreshTest {
             CategoryLabels(FakeNewsRepository()),
             FakeMinuteTicker(),
             SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "s1")),
+            FakeNewsRepository(),
+            FakeInsightRepository(),
         )
 
     @Test

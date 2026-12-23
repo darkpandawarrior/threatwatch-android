@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
@@ -57,7 +58,7 @@ class DueRunCheckTest {
     @Test
     fun `the detail asks for passed next runs`() {
         val handle = SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "a"))
-        val vm = SubscriptionDetailViewModel(repo, FakeSubscriptionControls(), CategoryLabels(FakeNewsRepository()), ticker, handle)
+        val vm = SubscriptionDetailViewModel(repo, FakeSubscriptionControls(), CategoryLabels(FakeNewsRepository()), ticker, handle, FakeNewsRepository(), FakeInsightRepository())
         rule.setScreen { SubscriptionDetailDestination(onBack = {}, onEdit = {}, onOpenStory = { _, _ -> }, viewModel = vm) }
 
         assertAsksOnShowResumeAndTick()

@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import kotlin.test.assertTrue
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
 import androidx.lifecycle.SavedStateHandle
@@ -40,6 +41,8 @@ class SubscriptionDetailViewModelTest {
             CategoryLabels(news),
             FakeMinuteTicker(),
             SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "s1")),
+            news,
+            FakeInsightRepository(),
         )
 
     private fun TestScope.state(vm: SubscriptionDetailViewModel): DetailState {

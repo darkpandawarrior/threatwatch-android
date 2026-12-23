@@ -60,6 +60,8 @@ import androidx.paging.compose.itemKey
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleSection
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ExportButton
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ExportHost
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
@@ -99,6 +101,9 @@ fun SubscriptionDetailDestination(
     val matches = viewModel.matches.collectAsLazyPagingItems()
     val categoryLabels by viewModel.categoryLabels.collectAsStateWithLifecycle()
     val matchCount by viewModel.matchCount.collectAsStateWithLifecycle()
+    val activity by viewModel.activity.collectAsStateWithLifecycle()
+    val export by viewModel.exportState.collectAsStateWithLifecycle()
+    ExportHost(export, onSave = viewModel::saveExport, onDismiss = viewModel::dismissExport)
     // On resume, on coming back to this screen and as each minute passes on it.
     LifecycleResumeEffect(now) {
         viewModel.onShown(Instant.now())
@@ -139,6 +144,8 @@ fun SubscriptionDetailDestination(
         matchCount = matchCount,
         onOpenFiltered = onOpenFiltered,
         onOpenSubscriptions = onOpenSubscriptions,
+        activity = activity,
+        onExport = { viewModel.openExport(matches.itemSnapshotList.items) },
     )
 }
 
@@ -161,6 +168,8 @@ fun SubscriptionDetailScreen(
     matchCount: Int? = null,
     onOpenFiltered: (FeedFilters) -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
+    activity: MatchActivity? = null,
+    onExport: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     var openGroups by rememberSaveable { mutableStateOf(emptyList<FilterField>()) }
@@ -184,6 +193,7 @@ fun SubscriptionDetailScreen(
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.subs_back)) } },
                 actions = {
                     if (state is DetailState.Content) {
+                        if (onExport != null && matches.itemCount > 0) ExportButton(onExport)
                         IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, stringResource(R.string.subs_edit)) }
                     }
                     HelpIconButton(
@@ -238,6 +248,7 @@ fun SubscriptionDetailScreen(
                         },
                     )
                 }
+                if (activity != null) item(key = "activity") { MatchActivityChart(activity, onRetryMatches, gutter) }
                 item(key = "matches-title") { MatchesTitle(matchCount, gutter) }
                 matchesSection(content.matches, matches, now, onRetryMatches, onOpenStory, onEdit, scopes)
             }

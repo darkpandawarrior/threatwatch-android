@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -84,6 +85,38 @@ fun DrainBar(
         modifier.fillMaxWidth().height(height).drawBehind {
             clock.frame
             bar(fraction().coerceIn(0f, 1f), color, track)
+        },
+    )
+}
+
+/**
+ * A row of upright bars over their tracks, one per value, the first at the start edge. Each grows to its share
+ * of the height as [GrowBar] does. Decorative: the caller says the values in words.
+ */
+@Composable
+fun ColumnBars(
+    fractions: List<Float>,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+    track: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    height: Dp = 56.dp,
+    gap: Dp = 4.dp,
+    clock: MotionClock = rememberMotionClock(),
+) {
+    val shown = fractions.mapIndexed { index, fraction -> key(index) { rememberTravel(fraction.coerceIn(0f, 1f), start = 0f, clock) } }
+    Spacer(
+        modifier.fillMaxWidth().height(height).drawBehind {
+            if (shown.isEmpty()) return@drawBehind
+            val space = gap.toPx()
+            val width = (size.width - space * (shown.size - 1)) / shown.size
+            val round = CornerRadius(width / 4f)
+            shown.forEachIndexed { index, value ->
+                val at = index * (width + space)
+                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - at - width else at
+                drawRoundRect(track, Offset(left, 0f), Size(width, size.height), round)
+                val tall = size.height * value()
+                if (tall > 0f) drawRoundRect(color, Offset(left, size.height - tall), Size(width, tall), round)
+            }
         },
     )
 }

@@ -15,4 +15,13 @@
     <string name="subs_detail_help_matches_body">A live preview of the stories the saved filters match right now. Tap one to read it.</string>
     <string name="subs_detail_help_failure_heading">If something fails</string>
     <string name="subs_detail_help_failure_body">If the subscription cannot load, the whole screen retries. If only the stories fail, the subscription stays and the list has its own retry.</string>
+    <string name="subs_activity_title">Matches per day, last 14 days</string>
+    <string name="subs_activity_today">Today</string>
+    <string name="subs_activity_loading">Counting matches per day.</string>
+    <string name="subs_activity_failed">Could not count the matches per day.</string>
+    <string name="subs_activity_retry">Count again</string>
+    <string name="subs_activity_none">No matches in these 14 days.</string>
+    <string name="subs_activity_sum">%1$d in all. Most on %2$s: %3$d.</string>
+    <string name="subs_activity_partial">Only the newest %1$d of %2$d were counted, so older days may be low.</string>
+    <string name="subs_activity_description">Matches per day. %1$s</string>
 </resources>

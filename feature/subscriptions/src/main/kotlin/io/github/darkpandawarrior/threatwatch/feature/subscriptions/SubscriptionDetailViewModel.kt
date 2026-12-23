@@ -6,18 +6,27 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
+import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
+import io.github.darkpandawarrior.threatwatch.core.model.ExportFormat
+import io.github.darkpandawarrior.threatwatch.core.model.ExportSink
+import io.github.darkpandawarrior.threatwatch.core.model.ExportState
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
+import io.github.darkpandawarrior.threatwatch.core.security.export.ExportSession
+import io.github.darkpandawarrior.threatwatch.core.security.export.readForExport
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -25,6 +34,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 /**
@@ -43,6 +54,8 @@ class SubscriptionDetailViewModel
         private val labels: CategoryLabels,
         ticker: MinuteTicker,
         savedState: SavedStateHandle,
+        private val news: NewsRepository,
+        private val insights: InsightRepository,
     ) : ViewModel() {
         val id: String = checkNotNull(savedState.get<String>(SubscriptionDetailRoute.Args.ID)) { "SubscriptionDetailRoute.id missing" }
 
@@ -65,6 +78,47 @@ class SubscriptionDetailViewModel
                     _matchCount.value = null
                     repository.matches(id) { _matchCount.value = it }
                 }.cachedIn(viewModelScope)
+
+        /** One request per set of filters, for the newest matches of the chart's days. [retryMatches] asks again. */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val activity: StateFlow<MatchActivity> =
+            combine(
+                subscription.map { (it as? Outcome.Success)?.value?.filters }.filterNotNull().distinctUntilChanged(),
+                matchesGeneration,
+            ) { filters, _ -> filters }
+                .flatMapLatest { filters ->
+                    flow {
+                        emit(MatchActivity.Loading)
+                        val zone = ZoneId.systemDefault()
+                        val now = Instant.now()
+                        val today = LocalDate.ofInstant(now, zone)
+                        val from = today.minusDays(ACTIVITY_DAYS - 1L).atStartOfDay(zone).toInstant()
+                        emit(
+                            when (val sample = insights.cardsIn(filters, from, now)) {
+                                is Outcome.Success -> matchActivity(sample.value, today, zone)
+                                is Outcome.Failure -> MatchActivity.Failed
+                            },
+                        )
+                    }
+                }.stateIn(viewModelScope, SharingStarted.Lazily, MatchActivity.Loading)
+
+        private val export = ExportSession()
+
+        /** Null while nothing is being exported. */
+        val exportState: StateFlow<ExportState?> = export.state
+
+        /** [listed] are the matches on the screen, which may be fewer than the server has. */
+        fun openExport(listed: List<StoryCard>) =
+            export.open(viewModelScope, listed.map { it.activityKey }, _matchCount.value ?: listed.size) {
+                readForExport(repository, news, id, it)
+            }
+
+        fun saveExport(
+            format: ExportFormat,
+            sink: ExportSink,
+        ) = export.save(viewModelScope, format, sink)
+
+        fun dismissExport() = export.dismiss()
 
         /** This screen showed the failure first, so it keeps showing it. */
         private var holdsFailure = false

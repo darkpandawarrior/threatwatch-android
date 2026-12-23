@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -30,7 +31,7 @@ class FailureShownTest {
         val controls = FakeSubscriptionControls()
         controls.emit(PauseEvent.Failed("a", DataError.Network.Timeout))
         val handle = SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "a"))
-        val vm = SubscriptionDetailViewModel(repo, controls, CategoryLabels(FakeNewsRepository()), FakeMinuteTicker(), handle)
+        val vm = SubscriptionDetailViewModel(repo, controls, CategoryLabels(FakeNewsRepository()), FakeMinuteTicker(), handle, FakeNewsRepository(), FakeInsightRepository())
 
         rule.setScreen { SubscriptionDetailDestination(onBack = {}, onEdit = {}, onOpenStory = { _, _ -> }, viewModel = vm) }
         rule.waitForIdle()
