@@ -92,7 +92,7 @@ fun RadarSweep(
  * Where each dot's name goes: to its right, left, below or above, inside [bounds] and over no dot or earlier name.
  * Null when none of the four has room.
  */
-internal fun placeNames(
+fun placeNames(
     dots: List<Rect>,
     names: List<Size>,
     bounds: Size,

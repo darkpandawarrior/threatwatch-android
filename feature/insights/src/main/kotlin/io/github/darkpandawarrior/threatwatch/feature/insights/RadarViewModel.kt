@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.darkpandawarrior.threatwatch.core.designsystem.state.isOffline
 import io.github.darkpandawarrior.threatwatch.core.domain.DefaultDispatcher
 import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveCheck
@@ -75,6 +76,12 @@ data class RadarState(
     val values: List<ValueCount> = emptyList(),
     val allRows: Boolean = false,
     val allValues: Boolean = false,
+    /** The last failed load was for want of a connection. */
+    val offline: Boolean = false,
+    val signedOut: Boolean = false,
+    /** Every subscription with its switch as last tapped; null when the list could not be read. */
+    val subscriptions: List<Subscription>? = null,
+    val pauses: Map<String, PauseUiState> = emptyMap(),
 )
 
 /** The stories of the two windows, and which times they were asked for. */
@@ -84,6 +91,7 @@ private data class Load(
     val to: Instant,
     val current: Half = Half.Loading,
     val previous: Half = Half.Loading,
+    val offline: Boolean = false,
 ) {
     val previousFrom: Instant get() = from - window.length
 }
@@ -117,7 +125,7 @@ class RadarViewModel
     constructor(
         private val insights: InsightRepository,
         private val news: NewsRepository,
-        controls: SubscriptionControls,
+        private val controls: SubscriptionControls,
         private val clock: Clock,
         saved: SavedStateHandle,
         private val live: LiveCheck,
@@ -128,13 +136,15 @@ class RadarViewModel
         private val allRows = saved.getMutableStateFlow(KEY_ALL_ROWS, false)
         private val allValues = saved.getMutableStateFlow(KEY_ALL_VALUES, false)
 
+        private val signedOut = live.state.map { it.signedOut }.distinctUntilChanged()
+
         private val load = MutableStateFlow(newLoad())
         private val watchers = MutableStateFlow(Watchers())
         private var currentJob: Job? = null
         private var previousJob: Job? = null
         private var watchersJob: Job? = null
 
-        private val held = MutableStateFlow(stateOf(load.value, watchers.value, emptyMap(), picks()))
+        private val held = MutableStateFlow(stateOf(load.value, watchers.value, emptyMap(), picks(), live.state.value.signedOut))
         val state: StateFlow<RadarState> = held.asStateFlow()
 
         private var quietJob: Job? = null
@@ -145,7 +155,7 @@ class RadarViewModel
         init {
             viewModelScope.launch {
                 // Comparing two windows of stories and matching them to subscriptions is too much for the main thread.
-                combine(load, watchers, controls.pauseStates, combine(field, allRows, allValues, ::Picks), ::stateOf)
+                combine(load, watchers, controls.pauseStates, combine(field, allRows, allValues, ::Picks), signedOut, ::stateOf)
                     .flowOn(compute)
                     .collect { held.value = it }
             }
@@ -186,6 +196,15 @@ class RadarViewModel
             allValues.value = true
         }
 
+        /** The command bar's pause and resume: the same request the switch on the subscriptions screen makes. */
+        fun setPaused(
+            id: String,
+            paused: Boolean,
+        ) = controls.sendPaused(id, paused)
+
+        /** The screen has told the user that a pause failed. */
+        fun onPauseFailureShown(id: String) = controls.markFailureReported(id)
+
         /** Reads both windows again, counted back from now. */
         fun refresh() {
             quietJob?.cancel()
@@ -202,8 +221,8 @@ class RadarViewModel
             val next = newLoad()
             quietJob =
                 viewModelScope.launch {
-                    val current = async { half(next.from, next.to) }
-                    val previous = async { half(next.previousFrom, next.from) }
+                    val current = async { half(insights.storiesIn(next.from, next.to)) }
+                    val previous = async { half(insights.storiesIn(next.previousFrom, next.from)) }
                     val read = next.copy(current = current.await(), previous = previous.await())
                     if (read.current is Half.Loaded && read.previous is Half.Loaded) load.value = read
                 }
@@ -253,8 +272,8 @@ class RadarViewModel
             val asked = load.value
             currentJob =
                 viewModelScope.launch {
-                    val half = half(asked.from, asked.to)
-                    load.update { it.copy(current = half) }
+                    val result = insights.storiesIn(asked.from, asked.to)
+                    load.update { it.copy(current = half(result), offline = result.errorOrNull()?.isOffline() == true) }
                 }
         }
 
@@ -263,16 +282,13 @@ class RadarViewModel
             val asked = load.value
             previousJob =
                 viewModelScope.launch {
-                    val half = half(asked.previousFrom, asked.from)
+                    val half = half(insights.storiesIn(asked.previousFrom, asked.from))
                     load.update { it.copy(previous = half) }
                 }
         }
 
-        private suspend fun half(
-            from: Instant,
-            to: Instant,
-        ): Half =
-            when (val result = insights.storiesIn(from, to)) {
+        private fun half(result: Outcome<WindowSample>): Half =
+            when (result) {
                 is Outcome.Success -> Half.Loaded(result.value)
                 is Outcome.Failure -> Half.Failed
             }
@@ -284,6 +300,7 @@ class RadarViewModel
             watchers: Watchers,
             pauses: Map<String, PauseUiState>,
             picks: Picks,
+            signedOut: Boolean,
         ): RadarState {
             val current = (load.current as? Half.Loaded)?.sample
             val previous = (load.previous as? Half.Loaded)?.sample
@@ -308,6 +325,13 @@ class RadarViewModel
                 values = current?.let { topValues(it.stories, picks.field) }.orEmpty(),
                 allRows = picks.allRows,
                 allValues = picks.allValues,
+                offline = load.offline,
+                signedOut = signedOut,
+                subscriptions =
+                    watchers.subscriptions?.map { held ->
+                        pauses[held.id]?.let { held.copy(isPaused = it.desired) } ?: held
+                    },
+                pauses = pauses,
             )
         }
 

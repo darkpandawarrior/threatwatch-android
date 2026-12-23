@@ -88,4 +88,79 @@
     <string name="radar_help_before_body">The radar reads the period you picked and the one just before it, of the same length, and nothing older. A rise means more than in the period before, and nothing about any earlier time.</string>
     <string name="radar_help_limits_heading">Limits</string>
     <string name="radar_help_limits_body">Nothing is compared when either period has more than 200 stories, or the one before has fewer than 5. Above 200, Most reported counts the newest 200 and says so.</string>
+
+    <string name="map_title">Threat map</string>
+    <string name="map_view_map">Map</string>
+    <string name="map_view_radar">Radar</string>
+    <plurals name="map_stories">
+        <item quantity="one">story</item>
+        <item quantity="other">stories</item>
+    </plurals>
+    <plurals name="map_countries">
+        <item quantity="one">country targeted</item>
+        <item quantity="other">countries targeted</item>
+    </plurals>
+    <plurals name="map_description">
+        <item quantity="one">World map. %1$d country is named as a target: %2$s.</item>
+        <item quantity="other">World map. %1$d countries are named as targets. Most: %2$s.</item>
+    </plurals>
+    <plurals name="map_country_said">
+        <item quantity="one">%1$s, %2$d story</item>
+        <item quantity="other">%1$s, %2$d stories</item>
+    </plurals>
+    <string name="map_description_empty">World map with no country marked.</string>
+    <string name="map_countries_heading">Targeted countries, whole window</string>
+    <string name="map_show_country">Show %1$s on the map</string>
+    <string name="map_no_position">No position on the map for this name.</string>
+    <string name="map_open_story">Open story</string>
+    <string name="map_loading">Loading the stories of this window.</string>
+    <string name="map_no_stories">No story was published in this window.</string>
+    <string name="map_no_countries">No story in this window names a target country.</string>
+    <string name="map_partial">The map counts the newest %1$d of %2$d stories, so it shows less than happened early in the window.</string>
+    <string name="map_offline">You are offline. The map needs a connection.</string>
+    <string name="map_signed_out">You are signed out. Sign in to load the map.</string>
+    <string name="map_signed_out_kept">Signed out. These stories were loaded before.</string>
+
+    <string name="map_card_pane">%1$s details</string>
+    <string name="map_card_close">Close</string>
+    <plurals name="map_card_count">
+        <item quantity="one">%1$d story in the last %2$s names it as a target.</item>
+        <item quantity="other">%1$d stories in the last %2$s name it as a target.</item>
+    </plurals>
+    <string name="map_card_category">Mostly %1$s.</string>
+    <string name="map_card_actors">Actors most named: %1$s</string>
+    <string name="map_card_malware">Malware most named: %1$s</string>
+    <string name="map_card_see">See stories</string>
+
+    <string name="map_replay">Replay</string>
+    <string name="map_pause">Pause</string>
+    <string name="map_time_bar">Time in the window</string>
+    <string name="map_whole_window">The whole window</string>
+    <string name="map_up_to">Up to %1$s %2$s</string>
+
+    <string name="command_open_bar">Search and commands</string>
+    <string name="command_hint">Country, actor, CVE, subscription or screen</string>
+    <string name="command_nothing">Nothing matches.</string>
+    <string name="command_go">Go to</string>
+    <string name="command_window">This window</string>
+    <string name="command_subscription">Subscription</string>
+    <string name="command_feed">Feed</string>
+    <string name="command_subscriptions">Subscriptions</string>
+    <string name="command_new_subscription">New subscription</string>
+    <string name="command_settings">Settings</string>
+    <string name="command_show_window">Show %1$s</string>
+    <string name="command_pause">Pause %1$s</string>
+    <string name="command_resume">Resume %1$s</string>
+    <string name="command_open">Open %1$s</string>
+    <string name="command_search_cve">Stories about %1$s</string>
+    <string name="command_pausing">Pausing %1$s</string>
+    <string name="command_resuming">Resuming %1$s</string>
+    <string name="command_pause_failed">%1$s could not be changed. Try it from Subscriptions.</string>
+
+    <string name="map_help_light_heading">What lights up</string>
+    <string name="map_help_light_body">A country lights when a story in this window names it as a target. Its colour is the section most of those stories are in, and more stories make it brighter, with a wider glow. A ripple marks the newest story shown.</string>
+    <string name="map_help_replay_heading">Replay</string>
+    <string name="map_help_replay_body">Replay, or drag the bar, to see the window in the order the stories came. The map and the numbers above it follow. The list under the map is always the whole window.</string>
+    <string name="map_help_target_heading">Targets only</string>
+    <string name="map_help_target_body">The stories say who is targeted, not where an attack came from, so the map draws no lines between countries. The map shapes are coarse and take no side on any border.</string>
 </resources>

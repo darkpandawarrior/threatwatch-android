@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,7 +73,9 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.Coverage
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.ValueCount
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
+import io.github.darkpandawarrior.threatwatch.core.domain.map.CountryHeat
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import java.text.NumberFormat
 import java.time.ZoneId
 
@@ -102,6 +105,12 @@ internal data class RadarActions(
     val onWatch: (EntityField, String) -> Unit = { _, _ -> },
     val onOpenSubscription: (String) -> Unit = {},
     val onOpenSubscriptions: () -> Unit = {},
+    val onOpenStory: (StoryCard) -> Unit = {},
+    val onSeeCountry: (CountryHeat) -> Unit = {},
+    val onWatchCountry: (CountryHeat) -> Unit = {},
+    val onSetPaused: (id: String, paused: Boolean) -> Unit = { _, _ -> },
+    val onPauseFailureShown: (id: String) -> Unit = {},
+    val onGoTo: (AppScreen) -> Unit = {},
 )
 
 /**
@@ -115,6 +124,8 @@ fun RadarDestination(
     onOpenSubscription: (String) -> Unit,
     onOpenSubscriptions: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenStory: (StoryCard) -> Unit = {},
+    onGoTo: (AppScreen) -> Unit = {},
     viewModel: RadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -124,7 +135,7 @@ fun RadarDestination(
         viewModel.refreshSubscriptions()
         onPauseOrDispose {}
     }
-    RadarScreen(
+    RadarHome(
         state = state,
         zone = ZoneId.systemDefault(),
         actions =
@@ -140,6 +151,12 @@ fun RadarDestination(
                 onWatch = { field, name -> onWatch(watchFor(field, name)) },
                 onOpenSubscription = onOpenSubscription,
                 onOpenSubscriptions = onOpenSubscriptions,
+                onOpenStory = onOpenStory,
+                onSeeCountry = { onOpenValue(storiesTargeting(it.spellings, state.from, state.to)) },
+                onWatchCountry = { onWatch(watchTargeting(it.spellings)) },
+                onSetPaused = viewModel::setPaused,
+                onPauseFailureShown = viewModel::onPauseFailureShown,
+                onGoTo = onGoTo,
             ),
         modifier = modifier,
     )
@@ -152,18 +169,25 @@ internal fun RadarScreen(
     zone: ZoneId,
     actions: RadarActions,
     modifier: Modifier = Modifier,
+    title: @Composable () -> Unit = { Text(stringResource(R.string.radar_title), Modifier.semantics { heading() }) },
+    topActions: @Composable RowScope.() -> Unit = {},
+    belowTitle: @Composable () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.radar_title), Modifier.semantics { heading() }) },
-                actions = {
-                    TextButton(onClick = actions.onRefresh) { Text(stringResource(R.string.radar_refresh)) }
-                    RadarHelpButton()
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = title,
+                    actions = {
+                        topActions()
+                        TextButton(onClick = actions.onRefresh) { Text(stringResource(R.string.radar_refresh)) }
+                        RadarHelpButton()
+                    },
+                )
+                belowTitle()
+            }
         },
     ) { inner ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(inner)) {
@@ -198,7 +222,7 @@ private fun RadarHelpButton() {
 }
 
 @Composable
-private fun windowLabel(window: RadarWindow): String =
+internal fun windowLabel(window: RadarWindow): String =
     stringResource(
         when (window) {
             RadarWindow.Day -> R.string.radar_window_day
@@ -208,7 +232,7 @@ private fun windowLabel(window: RadarWindow): String =
     )
 
 @Composable
-private fun WindowChips(
+internal fun WindowChips(
     selected: RadarWindow,
     onWindow: (RadarWindow) -> Unit,
 ) {
