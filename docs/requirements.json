@@ -626,7 +626,7 @@
         "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest' --tests '*.DebugControlsTest'"
       ],
       "limits": [
-        "The debug controls of the release build ran on an emulator (3dcbc35), not on a phone.",
+        "The debug controls of the release build ran on an emulator (3dcbc35); on a phone, only Sign out and Sign in (30b2518).",
         "Offline as the failure mode for the next request only was not tried in that run."
       ]
     },
@@ -662,7 +662,7 @@
         "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
       ],
       "limits": [
-        "The R8 crash report steps have not been run as written."
+        "The readable R8 crash report was made on an emulator (30b2518), not on a phone."
       ]
     },
     {
@@ -749,7 +749,7 @@
         "./gradlew :core:security:testDebugUnitTest --tests '*.CrashReportKeysTest' :core:data:testDebugUnitTest --tests '*.AllowListedErrorReporterTest'"
       ],
       "limits": [
-        "The R8 crash report steps have not been run as written."
+        "The readable R8 crash report was made on an emulator (30b2518), not on a phone."
       ]
     },
     {
@@ -787,7 +787,7 @@
       ],
       "limits": [
         "Signed with the debug key.",
-        "Nothing committed after 6892dd3 has run on a phone."
+        "The phone run of the final app code (30b2518) did not cover the widget, offline use, app lock or the tile."
       ]
     },
     {

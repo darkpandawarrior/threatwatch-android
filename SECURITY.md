@@ -65,9 +65,11 @@ Run on an emulator (Android 17, 23 December 2026, build `6892dd3`), none of it o
   back when the lock went off and after signing in. The three shown were each marked CLEAR or GREEN. Only that
   emulator's launcher was tried.
 
-The release build `6892dd3` also ran on a Galaxy S26 Ultra on 23 December 2026. Neither of the two checks above was
-run there, nor was app lock. The debug controls of the release build, added later in `5d6155a`, haven't been tried on
-a phone.
+The release builds `6892dd3` and `30b2518` also ran on a Galaxy S26 Ultra on 23 December 2026. Neither of the two
+checks above was run there, nor was app lock. On `30b2518`, Sign out on the debug tab left the feed reading SIGNED OUT
+with no stories, and the alert from one FCM data push carried a lock screen version that says only "New threat alert,
+Unlock to read it". No push was sent after that sign-out, and the other debug controls of the release build haven't been
+tried on a phone.
 
 The release build type is signed with the debug key so that it installs without signing setup. A real release needs
 its own key.

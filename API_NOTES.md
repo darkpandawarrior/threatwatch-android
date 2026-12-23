@@ -21,13 +21,14 @@ Only an app built notification gets the story titles and the Pause button. A not
 neither.
 
 Here's what was run on 22 and 23 December 2026. The date of each row follows from its build: `9f4880f` on the 22nd,
-`6892dd3` on the 23rd.
+`6892dd3` and `30b2518` on the 23rd.
 
 | Case | Device | Result |
 |---|---|---|
 | Data message, app closed, through the FCM HTTP v1 API | Galaxy S26 Ultra, Android 17, release build `9f4880f` | alert within about 3 s including sending, titles about 6 s later; tap opened the 3 seeded stories |
 | Notification message, app closed | same phone and build | shown by Android; tap opened the same 3 stories |
 | Data message, no process (not force stopped), through the FCM HTTP v1 API | same phone, release build `6892dd3`, fake flavor | shown within 3.3 s including sending, 3 story titles 6 s later; tap, again with no process, opened the alert screen with the right 3 stories |
+| The same case again: data message, no process (ended with `am stop-app`, not force stopped), HTTP v1 | same phone, release build `30b2518`, fake flavor | shown within 2.2 s including sending, 3 story titles 6 s later, Pause action present, lock screen version "New threat alert, Unlock to read it"; tap, again with no process, opened the alert screen with the right 3 stories |
 | Data message, process killed | API 37 emulator | same result as the `9f4880f` rows |
 | Tap routing for foreground, background and closed, simulated with `adb shell am start` and the debug button | API 37 emulator | opened the alert screen |
 
@@ -44,8 +45,7 @@ notification showed and the tap opened the 3 seeded stories.
 For a notification message with the app closed or in the background there are no story titles in the notification to
 compare, so the opened stories were checked by eye.
 
-On the phone, the notification message wasn't sent again on `6892dd3`, and nothing was sent to `5d6155a` or
-`8b32c21`, which came later.
+On the phone, the notification message wasn't sent again on `6892dd3` or `30b2518`.
 
 Not run: a real push of either kind with the app in the foreground or background on a phone; through FCM on this
 emulator, a notification message to a closed or foreground app or a data message to a background app; a send from the

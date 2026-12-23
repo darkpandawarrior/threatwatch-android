@@ -4,8 +4,8 @@
 
 Galaxy S26 Ultra, Android 17, minified release builds, 22 and 23 December 2026. Each row is the build named. `14c9d21`
 is the first with the moving watch dial, radar and subscription screens. The `6892dd3` rows are the fake flavor, on
-23 December at about 02:20 to 02:30 IST. `5d6155a` (the debug menu in the fake release) and `8b32c21` (the date on an
-old saved copy) came after it and have not been run on a phone.
+23 December at about 02:20 to 02:30 IST. The `30b2518` rows are the fake flavor, on 23 December from 12:11 to 12:16
+IST. That build holds all of the app code; later commits change documents only.
 
 | Build | Measure | Result |
 |---|---|---|
@@ -24,10 +24,15 @@ old saved copy) came after it and have not been run on a phone.
 | `6892dd3` | frames drawn in 10 s while the screen was moving | 300 |
 | `6892dd3` | frames drawn in 10 s after a minute untouched, a new story arriving in between | 60 |
 | `6892dd3` | 30 scroll cycles, 5,695 frames | 0 freezes, 0.25% janky, p50 5 ms, p95 5 ms, p99 10 ms |
+| `30b2518` | cold start, one reading | 259 ms |
+| `30b2518` | frames drawn in 10 s while the screen was moving | 302 |
+| `30b2518` | frames drawn in 10 s after a minute untouched | 49 |
+| `30b2518` | 30 scroll cycles, 5,700 frames | 0 freezes, 1.89% janky, p50 5 ms, p90 7 ms, p95 9 ms, p99 14 ms |
 
 The `14c9d21` frame count with nobody touching is a fault: the screen never rested, because each new story woke it for
 60 seconds. A story now wakes it for 6. On `6892dd3` the screen did rest: 60 frames in the 10 s, during which the feed
-went from 80 to 81 stories. A 10 s with no new story was not caught on the phone; the emulator drew 21 frames after a
+went from 80 to 81 stories. `30b2518` drew 49; whether a story arrived in that time is not known. A 10 s confirmed to
+have no new story was not caught on the phone; the emulator drew 21 frames after a
 minute untouched (`505c1f8`, below).
 
 ## On an emulator

@@ -104,7 +104,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | P3 | Token before sign in registers once signed in | `DeviceRegistrar.kt` | `DeviceRegistrarTest` | Done |
 | P4 | Android 13 permission, including denial | `core/designsystem/.../permission/NotificationPermissionState.kt`, `OnboardingScreen.kt` | `NotificationPermissionStateTest`, `OnboardingScreenTest` (allow, denied and granted paths) | Done; denial never blocks the intro |
 | P5 | Notification channels | `core/data/.../push/NotificationChannelManager.kt` | `MessagingServiceTest` (the channel is created), `AlertNotifierTest` (the declared channels) | Done |
-| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `MainActivityLaunchTest`, `AlertNavigationTest`, `PushScaleTest` (200 pushes) | Done; on a phone, a data message (`6892dd3`) and a notification message (`9f4880f`) sent to a closed app opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
+| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `MainActivityLaunchTest`, `AlertNavigationTest`, `PushScaleTest` (200 pushes) | Done; on a phone, a data message (`30b2518`) and a notification message (`9f4880f`) sent to a closed app opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
 | D1 | Debug: latency, force 401, 500, timeout | `feature/debug/.../DebugScreen.kt`, `BackendControls.kt` | `DebugViewModelTest`, `DebugControlsTest` | Done |
 | D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugToolsTest` (both rows are shown, and each copy button puts the whole value on the clipboard), `DebugViewModelTest` | Done; a long value is shown shortened |
 | D3 | Debug: force test crash | `DebugViewModel.crashNow()`, asks for confirmation first | `DebugViewModelTest`; a fatal and a non-fatal arrived in the Crashlytics console | Done |
@@ -119,7 +119,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | E3 | Coroutines and Flow, lifecycle aware collection | feature screens | `collectAsStateWithLifecycle` is used in 16 source files; the one `collectAsState` call is in the home screen widget, which has no lifecycle | Done |
 | E4 | Crashlytics beyond default | `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt` | `CrashReportKeysTest`, `AllowListedErrorReporterTest`; `FirebaseCrashSink` is in `app/`, mapping upload in `AndroidApplicationFirebaseConventionPlugin.kt` | Done; see [the R8 steps](#an-r8-crash-report-with-readable-names) |
 | E5 | Unit tests for ViewModels and data incl. refresh, search, pause | see S and A rows | the test names above, `GraphWalkScaleTest` (random walk over the app) | Done |
-| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 and 23 December 2026, the latest of them `6892dd3` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; nothing committed after `6892dd3` has run on a [phone](#on-a-phone) |
+| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 and 23 December 2026, the latest of them `30b2518`, which holds all of the app code ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; what `30b2518` was and was not used for is listed [on a phone](#on-a-phone) |
 
 ### Optional
 
@@ -150,20 +150,23 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 
 ## On a phone
 
-Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, build `6892dd3`, 23 December 2026, about 02:20
-to 02:30 IST.
+Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, 23 December 2026: build `30b2518` from 12:11 to
+12:16 IST, and `6892dd3` about 02:20 to 02:30 IST.
 
-| What ran | Result |
-|---|---|
-| Cold start, one reading; 30 scroll cycles ([figures](PERFORMANCE.md#on-a-real-phone)) | 248 ms; 0 freezes, 0.25% janky |
-| Frames in 10 s: moving, then after a minute untouched with a new story arriving | 300, then 60 |
-| Data push through FCM with no app process, then a tap, again with no process | shown within 3.3 s including sending, titles 6 s later; the 3 right stories opened |
-| Listen with the Samsung speech engine, volume at 0 | moved from "Sentence 1 of 5" to "2 of 5"; the voice was not listened to |
-| Phone on its side | rail and list shown |
+| What ran | Result | Build |
+|---|---|---|
+| Cold start, one reading; 30 scroll cycles, 5,700 frames ([figures](PERFORMANCE.md#on-a-real-phone)) | 259 ms; 0 freezes, 1.89% janky | `30b2518` |
+| Frames in 10 s: moving, then after a minute untouched | 302, then 49 | `30b2518` |
+| One data push through FCM HTTP v1 with no app process (ended with `am stop-app`, so not force stopped) | shown within 2.2 s including sending, 3 story titles 6 s later, with the Pause action. Its lock screen version says only "New threat alert, Unlock to read it" | `30b2518` |
+| Tap on that alert, again with no process | the alert screen opened with the right 3 stories | `30b2518` |
+| Phone on its side | rail and list shown | `30b2518` |
+| Debug tab: Sign out, then Sign in | the feed header said SIGNED OUT with no stories, then LIVE with 166 stories | `30b2518` |
+| The crash log after this run | no entry for the app | `30b2518` |
+| Listen with the Samsung speech engine, volume at 0 | moved from "Sentence 1 of 5" to "2 of 5"; the voice was not listened to | `6892dd3` |
 
-Not run on the phone: the widget, offline use, app lock, the tile, a push with the app in the foreground or background,
-TalkBack and the debug controls of the release build. `5d6155a` and `8b32c21` came after `6892dd3` and have not run
-there at all.
+Not done on a phone: the widget, offline use, app lock, the tile, a push with the app in the foreground or background,
+TalkBack and the debug controls of the release build other than Sign out and Sign in. No notification message was sent
+to `30b2518`.
 
 ## On an emulator
 
@@ -202,11 +205,10 @@ Still unproven:
 
 - Listen by ear: the emulator image has no speech engine, and the phone run was at volume 0.
 - TalkBack: not run.
-- The R8 crash report steps below: not run.
-- The debug menu in a release build on a phone.
+- The debug controls of the release build on a phone, other than Sign out and Sign in.
 - Offline as the failure mode for the next request only, in the release build.
-- The fatal and non-fatal reports sent from the `3dcbc35` run: their arrival in the Crashlytics console is not checked yet.
-- The builds after `6892dd3` on a real phone.
+- On a phone: the widget, offline use, app lock, the tile, a push with the app in the foreground or background, and a
+  notification message on `30b2518`.
 - An expired window arriving by push: the script for it cannot fail.
 
 ## An R8 crash report with readable names
@@ -225,9 +227,17 @@ The fake release is minified and has the "Force crash" button, so no code needs 
    `crashNow`. It can take a few minutes to appear.
 
 Without the console, the same mapping is at `app/build/outputs/mapping/fakeRelease/mapping.txt`; R8's `retrace` tool
-applies it to a trace copied from `adb logcat`. These steps were written from the build files and have not been run in
-this exact form. The exception classes keep their names even without the mapping (`app/proguard-rules.pro`), because R8
-can merge small classes and a mapping cannot undo that.
+applies it to a trace copied from `adb logcat`. The exception classes keep their names even without the mapping
+(`app/proguard-rules.pro`), because R8 can merge small classes and a mapping cannot undo that.
+
+This was done on 23 December 2026 with build `30b2518` on an emulator, with one change to step 1: the APK was built with
+`:app:assembleFakeRelease` and the same property, then installed with `adb`, not `installFakeRelease`. The crash forced
+at 03:08:03 UTC is in the console with readable frames: `DebugCrashException`, `DebugViewModel.crashNow` at
+`DebugViewModel.kt` line 180. The two reports of the earlier release check (`3dcbc35`, 02:34:42 and 02:35:38 UTC)
+arrived too.
+
+The console also lists three groups titled "SourceFile" with short names: they come from test builds made without the
+mapping upload, while the published release uploads its mapping (`.github/workflows/release.yml`).
 
 ## Running the fake backend demos
 

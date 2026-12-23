@@ -123,7 +123,7 @@ Keep each rule. Run the named test after a change near it.
 - A live build cannot get a new access token ([README.md](README.md#fake-and-live-flavors)). Its token source
   returns the same token, so a 401 that arrives after a refresh has ended calls it again.
 - A live release has no sign-out button, because it has no debug screen.
-- TalkBack, some push cases and the newest builds have not run on a phone
+- TalkBack, some push cases and features have not run on a phone
   ([not verified](AI_USAGE.md#not-verified)).
 - CI has not run on GitHub yet, and it compares no pictures ([guide, row O6](docs/REVIEWER_GUIDE.md#optional)).
 - The app caches restricted stories unencrypted ([SECURITY.md](SECURITY.md#out-of-scope-and-why)).

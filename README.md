@@ -26,7 +26,7 @@ a schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose 
 ## Known limits
 
 - Nothing has run against a real backend, and a live build can't get a new access token.
-- TalkBack hasn't been run. Some push cases and the newest builds haven't run on a phone
+- TalkBack hasn't been run. Some push cases and features haven't run on a phone
   ([not verified](AI_USAGE.md#not-verified)).
 - The debug APK and the recording aren't published yet, and CI hasn't run on GitHub.
 - Restricted stories are cached unencrypted until you sign out, and alert titles carry no TLP marking
@@ -149,7 +149,7 @@ curl -X POST https://fcm.googleapis.com/v1/projects/threatwatch-sp26/messages:se
 ```
 
 A force stopped app gets nothing until you open it again. [API_NOTES.md](API_NOTES.md#push-payloads) lists which
-push cases were tried on a real phone: messages to a closed app (a data message on build `6892dd3`, a notification
+push cases were tried on a real phone: messages to a closed app (a data message on build `30b2518`, a notification
 message on `9f4880f` only). None was sent there with the app in the foreground or background.
 
 ## Check Crashlytics
@@ -189,7 +189,7 @@ This is simplified (`insights` is the radar). [Every module and arrow](docs/ARCH
 | 2,000 changing searches, slow replies | 0 stale answers shown | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
 | 1,000 pause taps with restarts and lost replies | 0 switches wrong after a refresh, 10 before one | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
 | Paging through 10,000 stories served | 0 jumps | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
-| Galaxy S26 Ultra, fake build `6892dd3`, 30 scroll cycles | 0 freezes, 0.25% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
+| Galaxy S26 Ultra, fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
 
 The scale proofs ran at `4a3e836` against the fake server on a Mac, so they say nothing about speed on a phone.
 
