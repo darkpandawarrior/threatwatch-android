@@ -1059,7 +1059,8 @@
         "./gradlew :feature:feed:testDebugUnitTest --tests '*FeedDialTouchTest'"
       ],
       "limits": [
-        "Run in Robolectric only. The feel of the drag, the haptic tick, TalkBack and a real keyboard have not been tried."
+        "Run in Robolectric only. The feel of the drag, the haptic tick, TalkBack and a real keyboard have not been tried.",
+        "An up or down swipe on the left or right side of the ring turns the hand, and lifting moves the list."
       ]
     },
     {

@@ -55,7 +55,7 @@ launcher layers and the README banner use the same paths. `IconRenderTest` draws
 | Guard on the top half of the rim | the dial needs no space under it for him; a large scene behind the title pushed the first story down |
 | No sweep and a still guard when offline | nothing moves as if answers were still coming |
 | Hand at now, dragged round the ring or sent to a dot | cyan, so it reads as something to take hold of; while it names a story the middle grows to hold the title |
-| A screen reader gets one description and two actions, and Go to story once one is named | it is not told about ticks; the named story is the dial's state |
+| A screen reader gets one description and two actions, then Go to story and Back to now once a story is named | it is not told about ticks; the named story is the dial's state |
 
 ## Colour
 
