@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -236,6 +237,14 @@ class StoryDetailScreenTest {
         show(StoryDetailState.Loading)
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Expand or collapse sections").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSourceIsNamedInWordsAndNeverByItsServerId() {
+        show(StoryDetailState.Loaded(story().copy(source = "gov_cert")))
+        rule.waitForIdle()
+        rule.onAllNodes(hasText("Government CERT", substring = true)).onFirst().assertExists()
+        rule.onAllNodes(hasText("gov_cert", substring = true)).assertCountEquals(0)
     }
 
     @Test

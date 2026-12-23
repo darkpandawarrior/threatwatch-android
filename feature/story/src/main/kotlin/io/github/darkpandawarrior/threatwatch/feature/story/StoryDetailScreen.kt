@@ -450,7 +450,7 @@ private fun MetaLine(
         } else {
             null
         }
-    val parts = listOfNotNull(published, readTime, story.source.takeIf { it.isNotBlank() })
+    val parts = listOfNotNull(published, readTime, story.source.takeIf { it.isNotBlank() }?.let { sourceName(it) })
     if (parts.isEmpty()) return
     Text(
         parts.joinToString(stringResource(R.string.detail_meta_separator)),
@@ -573,9 +573,17 @@ private fun LazyListScope.storySections(
     }
 }
 
-/** The API sends a key for the feed it read; an unknown value is shown as it came. */
+/** The API sends a key for the feed it read; one not known here is shown with spaces for its underscores. */
 @Composable
-private fun sourceName(raw: String): String = if (raw == "rss_feed") stringResource(R.string.detail_source_rss) else raw
+private fun sourceName(raw: String): String =
+    when (raw) {
+        "rss_feed" -> stringResource(R.string.detail_source_rss)
+        "vendor_advisory" -> stringResource(R.string.detail_source_vendor)
+        "gov_cert" -> stringResource(R.string.detail_source_cert)
+        "research_blog" -> stringResource(R.string.detail_source_research)
+        "news_wire" -> stringResource(R.string.detail_source_news)
+        else -> raw.replace('_', ' ')
+    }
 
 /** A kind of name and the names of that kind beside it; above them once large text leaves no room beside. */
 @Composable

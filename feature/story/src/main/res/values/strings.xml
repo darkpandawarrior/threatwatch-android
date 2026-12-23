@@ -11,6 +11,10 @@
     <string name="detail_source">Source</string>
     <string name="detail_source_named">Source: %1$s</string>
     <string name="detail_source_rss">RSS feed</string>
+    <string name="detail_source_vendor">Vendor advisory</string>
+    <string name="detail_source_cert">Government CERT</string>
+    <string name="detail_source_research">Research blog</string>
+    <string name="detail_source_news">News wire</string>
     <string name="detail_row_actor">Actor</string>
     <string name="detail_row_malware">Malware</string>
     <string name="detail_row_exploits">Exploits</string>
