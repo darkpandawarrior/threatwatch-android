@@ -25,6 +25,9 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     "ksp"(libs.androidx.hilt.compiler)
+    implementation(libs.mlkit.genai.prompt)
+    implementation(libs.mlkit.genai.schema)
+    "ksp"(libs.mlkit.genai.schema.compiler)
 
     testImplementation(projects.core.testing)
     // The seeded backend, for the one test that pins the numbers the demo data gives the radar.

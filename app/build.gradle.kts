@@ -156,6 +156,9 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     // Makes the assisted factory of each @HiltWorker here; the Hilt convention plugin adds Dagger's compiler only.
     "ksp"(libs.androidx.hilt.compiler)
+    // Functions the phone's assistant can call, on Android 16 and later. See SECURITY.md.
+    implementation(libs.androidx.appfunctions)
+    "ksp"(libs.androidx.appfunctions.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test.junit)

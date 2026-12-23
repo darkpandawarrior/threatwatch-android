@@ -70,6 +70,26 @@
             </intent-filter>
         </service>
 
+        <!-- App functions for the phone's assistant. Only the system may bind it (BIND_APP_FUNCTION_SERVICE). It is
+             enabled from Android 16 only: below that no system defines the permission, so another app could claim it.
+             Each function is also off until the user turns assistant access on. -->
+        <service
+            android:name=".assistant.ThreatWatchAppFunctionService"
+            android:enabled="@bool/app_functions_supported"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            tools:targetApi="36">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="threatwatch_functions.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+
         <!-- A notification-payload push is shown by the Firebase SDK while the app is in the background, without
              running our code, so it needs a channel that already exists: ThreatWatchApp creates it on start. -->
         <meta-data

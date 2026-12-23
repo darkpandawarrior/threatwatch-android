@@ -19,6 +19,8 @@
     <string name="perm_boot_reason">Added by the background job library, so a queued device registration survives a restart.</string>
     <string name="perm_foreground_title">Run a foreground service</string>
     <string name="perm_foreground_reason">Declared by the background job library. The app starts no such service.</string>
+    <string name="perm_aicore_title">Use the model on this phone</string>
+    <string name="perm_aicore_reason">Added by ML Kit, to reach the model that words searches and the brief. The text stays on the phone.</string>
     <string name="perm_referrer_title">Read the install source</string>
     <string name="perm_referrer_reason">Added by Firebase Analytics. The app does not use it itself.</string>
     <string name="perm_internal_title">Protect internal messages</string>
