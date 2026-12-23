@@ -2,10 +2,11 @@
 
 ## On a real phone
 
-### The current build
+### The latest build measured
 
-Build `aec0c7f`, fake flavor, minified release, Galaxy S26 Ultra, Android 17, 23 December 2026 from 18:29 to 18:38 IST. The
-screen was read again and again until the text was there, so the times for text are upper bounds.
+Build `aec0c7f`, fake flavor, minified release, Galaxy S26 Ultra, Android 17, 23 December 2026 from 18:29 to 18:38 IST.
+App code changed a little after it, and the final build `8782e7f` was not timed. The screen was read again and again
+until the text was there, so the times for text are upper bounds.
 
 | Measure | Result |
 |---|---|
@@ -23,7 +24,7 @@ build.
 Galaxy S26 Ultra, Android 17, minified release builds, 22 and 23 December 2026. Each row is the build named. `14c9d21`
 is the first with the moving watch dial, radar and subscription screens. The `6892dd3` rows are the fake flavor, on
 23 December at about 02:20 to 02:30 IST. The `30b2518` rows are the fake flavor, on 23 December from 12:11 to 12:16
-IST. That build holds all of the app code; later commits change documents only.
+IST. App code changed after that build, so its rows do not describe the final app.
 
 | Build | Measure | Result |
 |---|---|---|
