@@ -129,6 +129,7 @@ class FeedScreenTest {
         filters: FeedFilters = FeedFilters(),
         selectedSection: String? = null,
         clock: () -> Instant = { now },
+        live: LiveState = LiveState(lastSuccessAt = now.minusSeconds(12)),
     ) = FeedScreen(
         items = items,
         initialQuery = query,
@@ -143,7 +144,7 @@ class FeedScreenTest {
         onOpenSettings = onOpenSettings,
         filters = filters,
         now = clock,
-        live = LiveState(lastSuccessAt = now.minusSeconds(12)),
+        live = live,
         loadedAt = now.minusSeconds(60),
     )
 
@@ -250,6 +251,15 @@ class FeedScreenTest {
         val bottom = rule.onNodeWithText("Clear search").getUnclippedBoundsInRoot().bottom
         val screen = rule.onRoot().getUnclippedBoundsInRoot().bottom
         assertTrue(bottom <= screen, "the button ends at $bottom, the screen at $screen")
+    }
+
+    /** Signing out empties the saved feed and forgets when the server last answered. */
+    @Test
+    fun afterSignOutTheHeaderSaysSoAndIsNotLoading() {
+        rule.setScreen { Screen(pagingItemsOf(emptyList<FeedRow>()), live = LiveState(signedOut = true)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("SIGNED OUT").assertIsDisplayed()
+        rule.onNodeWithText("LOADING").assertDoesNotExist()
     }
 
     @Test

@@ -7,6 +7,7 @@
     <string name="feed_status_not_updated">NOT UPDATED</string>
     <string name="feed_status_not_connected">NOT CONNECTED</string>
     <string name="feed_status_not_loaded">NOT LOADED</string>
+    <string name="feed_status_signed_out">SIGNED OUT</string>
     <string name="feed_checked_now">Checked just now</string>
     <string name="feed_checked_seconds">Checked %1$d s ago</string>
     <string name="feed_checked_minutes">Checked %1$d min ago</string>

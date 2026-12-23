@@ -14,6 +14,8 @@ data class LiveState(
     val newKeys: Set<String> = emptySet(),
     /** Goes up once for each check that finds a story no earlier check had found. */
     val revision: Int = 0,
+    /** True once the reader signed out. Nothing is checked then, so no answer is on its way. */
+    val signedOut: Boolean = false,
 ) {
     /** True while the last success is under two intervals old. */
     fun isLive(now: Instant): Boolean =

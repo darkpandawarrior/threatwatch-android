@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,12 +39,13 @@ internal class LiveFeedCheck(
     private val clock: Clock,
     scope: CoroutineScope,
     active: Flow<Boolean>,
+    signedOut: Flow<Boolean> = flowOf(false),
 ) : LiveCheck {
     private val checking = MutableStateFlow(false)
     private val revision = MutableStateFlow(0)
 
     override val state: StateFlow<LiveState> =
-        combine(head.answeredAt, checking, head.waiting, revision, ::LiveState).stateIn(scope, SharingStarted.Eagerly, LiveState())
+        combine(head.answeredAt, checking, head.waiting, revision, signedOut, ::LiveState).stateIn(scope, SharingStarted.Eagerly, LiveState())
 
     /** A [checkNow] not yet answered. One check covers every request made before it starts. */
     private val asked = Channel<Unit>(Channel.CONFLATED)

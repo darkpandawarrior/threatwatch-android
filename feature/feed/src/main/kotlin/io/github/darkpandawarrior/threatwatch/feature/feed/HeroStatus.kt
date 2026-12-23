@@ -21,6 +21,9 @@ sealed interface HeroStatus {
 
     data object NotLoaded : HeroStatus
 
+    /** Nothing is asked of the server, so nothing is on its way. */
+    data object SignedOut : HeroStatus
+
     /** A narrowed list: no check speaks for it, so it says when it was loaded, at [at]. */
     data class Loaded(val at: Instant) : HeroStatus
 
@@ -44,6 +47,7 @@ fun heroStatus(
     loadedAt: Instant? = null,
 ): HeroStatus =
     when {
+        live.signedOut -> HeroStatus.SignedOut
         // An empty saved copy that has finished loading is still a saved copy, not a live list.
         offlineSince != null && (hasItems || refresh is LoadState.NotLoading) -> HeroStatus.Saved(offlineSince)
         refresh is LoadState.Error ->

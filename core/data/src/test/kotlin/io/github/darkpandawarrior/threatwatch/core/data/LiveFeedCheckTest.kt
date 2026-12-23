@@ -79,7 +79,8 @@ class LiveFeedCheckTest {
         val clock = VirtualClock(test, start)
         val head = FakeHead(clock).also { it.startedAt = start }
         val active = MutableStateFlow(true)
-        val check by lazy { LiveFeedCheck(head, clock, test.backgroundScope, active) }
+        val signedOut = MutableStateFlow(false)
+        val check by lazy { LiveFeedCheck(head, clock, test.backgroundScope, active, signedOut) }
     }
 
     private fun TestScope.seconds(n: Long) {
@@ -142,6 +143,20 @@ class LiveFeedCheckTest {
         seconds(4)
         assertEquals(listOf(60L, 62L), rig.head.checkedAt)
         assertEquals(1, rig.head.mostAtOnce)
+    }
+
+    @Test
+    fun `the state says when the reader has signed out, and when they are back`() = runTest {
+        val rig = Rig(this)
+        rig.check
+        runCurrent()
+        assertFalse(rig.check.state.value.signedOut)
+        rig.signedOut.value = true
+        runCurrent()
+        assertTrue(rig.check.state.value.signedOut)
+        rig.signedOut.value = false
+        runCurrent()
+        assertFalse(rig.check.state.value.signedOut)
     }
 
     @Test

@@ -581,7 +581,7 @@ private fun FeedHeader(
                         when (status) {
                             HeroStatus.Live -> MaterialTheme.colorScheme.primary
                             is HeroStatus.Saved, HeroStatus.NotUpdated -> ThreatColors.warning
-                            HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded, is HeroStatus.Loaded -> MaterialTheme.colorScheme.onSurfaceVariant
+                            HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded, HeroStatus.SignedOut, is HeroStatus.Loaded -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                 )
                 if (checked != null && !ownLine) CheckedText(checked)
@@ -634,6 +634,7 @@ private fun statusLabel(
         HeroStatus.NotUpdated -> stringResource(R.string.feed_status_not_updated)
         HeroStatus.NotConnected -> stringResource(R.string.feed_status_not_connected)
         HeroStatus.NotLoaded -> stringResource(R.string.feed_status_not_loaded)
+        HeroStatus.SignedOut -> stringResource(R.string.feed_status_signed_out)
         is HeroStatus.Loaded -> stringResource(R.string.feed_status_loaded, rememberClockTime(status.at, today))
     }
 

@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 /** The `ErrorReporter` is bound by `:app` (Crashlytics lives there); tests use `NoOpErrorReporter`. */
 @Module
@@ -72,6 +73,7 @@ abstract class DataModule {
                 combine(appOnScreen(), context.online(), session.state) { onScreen, online, signed ->
                     onScreen && online && signed is SessionState.SignedIn
                 },
+                session.state.map { it is SessionState.SignedOut },
             )
     }
 }
