@@ -10,51 +10,65 @@
   <img alt="ThreatWatch: a shield with a guard in it" src="docs/images/banner-light.svg">
 </picture>
 
-It's an Android app for security analysts. You read cyber threat news, save a filter as a subscription and get a push on
-a schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose and Material 3.
+It's an Android app for security analysts. You read cyber threat news, save a filter as a watch and get a push on a
+schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose and Material 3.
 
 <!-- HERO CLIP NOT IN THE REPO YET. When docs/images/tour.gif exists, show it here, 300 wide. -->
+
+## Two minutes
 
 ```
 ./gradlew installFakeDebug   # runs with no server: the backend is inside the app
 ```
 
-- **Evidence:** [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), with a ten minute tour.
-- **Limits:** [what hasn't been done or checked](#known-limits).
-- **AI tools:** start at [AGENTS.md](AGENTS.md).
+1. **Now.** Read what changed, drag the dial's hand, type into the Ask bar.
+2. **Lab.** Press **Attack everything** and try to break it. Ten attacks run against the server inside the app, in
+   fake builds only. An attack can win.
+
+Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AGENTS.md](AGENTS.md) for AI tools.
+
+## What gets through
+
+- **A story that gives orders.** A planted story can get a claim into the headline, in ordinary words or as a web
+  address with no scheme. The check shows where words came from, not that they're true. Tested with a stand-in model that
+  obeys the attacker. Gemini Nano: TODO-PHONE.
+- **AMBER+STRICT leaves through Share** after a question, by choice.
+- Opened stories, TLP:RED included, are cached unencrypted until you sign out. Alert titles carry no TLP marking.
+- No certificate pinning until a real host is known.
+
+The Lab and [SECURITY.md](SECURITY.md) list more.
 
 ## Known limits
 
+- New screens, model, app functions and attack verdicts on a phone: TODO-PHONE.
 - Nothing has run against a real backend, and a live build can't get a new access token.
-- TalkBack hasn't been run. Some push cases and features haven't run on a phone
-  ([not verified](AI_USAGE.md#not-verified)).
+- TalkBack hasn't been run ([not verified](AI_USAGE.md#not-verified)).
 - The debug APK and the recording aren't published yet, and CI hasn't run on GitHub.
-- Restricted stories are cached unencrypted until you sign out, and alert titles carry no TLP marking
-  ([SECURITY.md](SECURITY.md)).
-- A live release has no sign-out button, because it's on the Lab screen.
+- A live release has no sign-out button.
 
 ## What it does
 
 <table>
 <tr>
-<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_content_dark.png"><img src="feature/feed/src/test/screenshots/feed_content_light.png" width="250" align="top" alt="Now, marked LIVE: a large sentence saying what changed, the 24 hour watch dial, section chips and the newest story"></picture><br><b>Now.</b> Says what changed, then the paged list. Opens offline, checks every 60 seconds while on screen.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_content_dark.png"><img src="feature/feed/src/test/screenshots/feed_content_light.png" width="250" align="top" alt="Now, marked LIVE: a large sentence saying what changed, the 24 hour watch dial, section chips and the newest story"></picture><br><b>Now.</b> A headline from the phone's model, or plain rules, then the dial and list.</td>
 <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/story/src/test/screenshots/story_loaded_dark.png"><img src="feature/story/src/test/screenshots/story_loaded_light.png" width="250" align="top" alt="A story marked TLP:AMBER with its title, takeaway, Watch and Share buttons, and rows of actor, malware and CVE chips"></picture><br><b>Story.</b> Tap any name; Watch the actor. Share and Listen follow the TLP marking.</td>
-<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/subs_content_dark.png"><img src="feature/subscriptions/src/test/screenshots/subs_content_light.png" width="250" align="top" alt="Three subscriptions: a realtime one with a check trace, an hourly one counting down, and a paused one with the guard asleep"></picture><br><b>Watches.</b> Saved filters: pause, edit, delete with undo.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/subs_content_dark.png"><img src="feature/subscriptions/src/test/screenshots/subs_content_light.png" width="250" align="top" alt="Three subscriptions: a realtime one with a check trace, an hourly one counting down, and a paused one with the guard asleep"></picture><br><b>Watches.</b> Match chart; CSV and STIX 2.1 export by TLP.</td>
 </tr>
 <tr>
 <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/editor_estimate_dark.png"><img src="feature/subscriptions/src/test/screenshots/editor_estimate_light.png" width="250" align="top" alt="The subscription editor with schedule, time zone, next run and an estimate of what the last seven daily checks would have sent"></picture><br><b>Editor.</b> Next run and what you'd have been sent, both estimates.</td>
-<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/insights/src/test/screenshots/radar_content_dark.png"><img src="feature/insights/src/test/screenshots/radar_content_light.png" width="250" align="top" alt="Radar for seven days: dots for the most reported names, 21 stories against 18 before, and names that are new or up"></picture><br><b>Map.</b> Targeted countries, and a radar of new and rising names.</td>
-<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/debug/src/test/screenshots/debug_tools_dark.png"><img src="feature/debug/src/test/screenshots/debug_tools_light.png" width="250" align="top" alt="Debug console with fake backend controls: publish a story, scenarios, latency, failure mode and data size"></picture><br><b>Lab.</b> Fake builds force a 401, 500, timeout or offline. Live debug builds have the tab too.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/insights/src/test/screenshots/radar_content_dark.png"><img src="feature/insights/src/test/screenshots/radar_content_light.png" width="250" align="top" alt="Radar for seven days: dots for the most reported names, 21 stories against 18 before, and names that are new or up"></picture><br><b>Map.</b> Targeted countries with replay, and a radar of rising names.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/debug/src/test/screenshots/debug_tools_dark.png"><img src="feature/debug/src/test/screenshots/debug_tools_light.png" width="250" align="top" alt="Debug console with fake backend controls: publish a story, scenarios, latency, failure mode and data size"></picture><br><b>Lab.</b> Attacks, then fault tools.</td>
 </tr>
 <tr>
-<td valign="top" colspan="3"><b>Alert.</b> When the app posts the notification, up to five story titles and a Pause button.</td>
+<td valign="top" colspan="3"><b>Alert.</b> Up to five story titles, a small dial picture, Pause watch and Remind me in 1 hour.</td>
 </tr>
 <tr>
-<td valign="top" colspan="3"><b>Ask.</b> One line above the navigation opens names, watches and screens, pauses a watch, and holds search and filters.</td>
+<td valign="top" colspan="3"><b>Ask.</b> One bar opens names, watches and screens, pauses a watch, and turns words into filters that plain code checks.</td>
 </tr>
 </table>
 
-There's also an app lock, a tile, a widget (CLEAR and GREEN stories only), launcher shortcuts and a tablet layout.
+From Android 16, four app functions for the phone's assistant, off by default. There's also an app lock, a tile, a
+widget (CLEAR and GREEN stories only), launcher shortcuts and a tablet layout.
 [docs/MANUAL.md](docs/MANUAL.md) explains each screen.
 
 ## Build and run
@@ -75,7 +89,7 @@ A prebuilt debug APK and a screen recording will be available after publication,
 ([check a download](docs/VERIFY_RELEASE.md)).
 
 The release build is minified with R8 and signed with the debug key, so you can install it with no signing setup (it
-isn't a store build). The fake release has the same Lab tab as the debug build, and the live release leaves it out.
+isn't a store build). The live release has no Lab tab.
 
 ## Fake and live flavors
 
@@ -92,12 +106,10 @@ isn't a store build). The fake release has the same Lab tab as the debug build, 
 ```
 
 `livePins` is optional, but if you set it, give two pins ([SECURITY.md](SECURITY.md)). Without `liveBaseUrl` the app calls a
-placeholder host. The `live` APK doesn't include the fake backend module. A live build can't get a new token, so once the one you built it
-with expires, build it again.
+placeholder host. The `live` APK doesn't include the fake backend module. Build it again when your token expires.
 
-The fake keeps subscriptions in memory, so one you create is gone when the process ends. From the first time the feed
-is read, it publishes one new story about every 45 seconds, from a set of 56 that starts again after the last one. It
-records when each went out, so it carries on from the same place after a restart. It doesn't send pushes on a schedule.
+The fake keeps watches in memory, so one you create is gone when the process ends. It publishes a new story about every
+45 seconds and sends no pushes on a schedule.
 
 ## Send a test push
 
@@ -181,20 +193,18 @@ graph LR
     ds --> domain
 ```
 
-This is simplified (`insights` is the radar). [Every module and arrow](docs/ARCHITECTURE.md#module-graph).
+This is simplified. [Every module and arrow](docs/ARCHITECTURE.md#module-graph).
 
 ## What was measured
 
+Older builds. Current speed: TODO-PHONE.
+
 | Claim | Number | Source |
 |---|---|---|
-| Ten calls hit an expired token | 1 refresh | [requirement A1](docs/REVIEWER_GUIDE.md#auth-and-fake-backend) |
 | 50 rounds of 100 parallel calls | 1 refresh in each round | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
-| 2,000 changing searches, slow replies | 0 stale answers shown | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
-| 1,000 pause taps with restarts and lost replies | 0 switches wrong after a refresh, 10 before one | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
-| Paging through 10,000 stories served | 0 jumps | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
-| Galaxy S26 Ultra, fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
+| Galaxy S26 Ultra, older fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
 
-The scale proofs ran at `4a3e836` against the fake server on a Mac, so they say nothing about speed on a phone.
+The scale proof ran at `4a3e836` on a Mac, so it says nothing about speed on a phone. [More proofs](docs/PERFORMANCE.md#scale-proofs).
 
 ## Tests
 

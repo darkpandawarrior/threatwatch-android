@@ -38,8 +38,8 @@ AREAS = {
 # title, module, screenshot name, text beside the picture, alternative text of the picture
 JOURNEY = [
     ("Push", "subscriptions", "subs_content",
-     "A subscription is a saved filter with a schedule, and the schedule is what sends the push. "
-     "These are the subscription rows. There is no test screenshot of the system notification itself.",
+     "A watch is a saved filter with a schedule, and the schedule is what sends the push. "
+     "These are the watch rows. There is no test screenshot of the system notification itself.",
      "Subscriptions list: three saved filters with their schedules, two switched on and one paused"),
     ("Alert", "alerts", "alerts_grouped",
      "Tapping the push opens the stories behind it.",
@@ -47,7 +47,7 @@ JOURNEY = [
     ("Story", "story", "story_from_alert",
      "A story opened from the alert: the takeaway first, then the names involved.",
      "A TLP:AMBER story about Qilin affiliates, with a summary, Watch and Share buttons, and actor, malware, exploit and technique chips"),
-    ("Subscription", "subscriptions", "editor_prefilled",
+    ("Watch", "subscriptions", "editor_prefilled",
      "Watching a name opens the editor with that name already filled in.",
      "New watch form with LockBit filled in as the name and as a ransomware filter"),
 ]

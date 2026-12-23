@@ -136,6 +136,10 @@ Keep each rule. Run the named test after a change near it.
 - Nothing has run against a real backend ([API_NOTES.md](API_NOTES.md)).
 - The model on the phone and the app functions have run only against fakes in tests, not on a device, and no assistant
   has been seen calling the functions ([SECURITY.md](SECURITY.md#the-model-on-the-phone-and-functions-for-an-assistant)).
+  TODO-PHONE
+- The current screens, their speed and the attack lab have not been run or measured on a phone. TODO-PHONE
+- A brief sentence is checked for where its words came from, not whether they are true. A planted story can pass a
+  claim in ordinary words, or an address with no scheme.
 - A live build cannot get a new access token ([README.md](README.md#fake-and-live-flavors)). Its token source
   returns the same token, so a 401 that arrives after a refresh has ended calls it again.
 - A live release has no sign-out button, because it has no debug screen.

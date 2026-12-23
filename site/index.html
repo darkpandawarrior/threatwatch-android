@@ -22,6 +22,7 @@
 </header>
 <nav aria-label="On this page">
   <ul class="wrap">
+    <li><a href="#try">Two minutes</a></li>
     <li><a href="#watch">Recordings</a></li>
     <li><a href="#journey">Journey</a></li>
     <li><a href="#requirements">Requirements</a></li>
@@ -31,6 +32,23 @@
   </ul>
 </nav>
 <main id="main" class="wrap">
+  <section id="try" aria-labelledby="h-try">
+    <h2 id="h-try">Two minutes</h2>
+    <ul>
+      <li>Install the fake build with <code>./gradlew installFakeDebug</code>. It needs no server.</li>
+      <li>On Now, read what changed, drag the dial's hand and type into the Ask bar.</li>
+      <li>In Lab, press Attack everything. Ten attacks run against the server inside the app, and an attack can win.</li>
+    </ul>
+    <h3>What gets through</h3>
+    <ul>
+      <li>A planted story can get a claim into the headline. The check shows where words came from, not that they are true.</li>
+      <li>TLP:AMBER+STRICT leaves through Share after a question, by choice.</li>
+      <li>Opened stories, TLP:RED included, are cached unencrypted until sign-out. Alert titles carry no TLP marking.</li>
+      <li>There is no certificate pinning until a real host is known.</li>
+    </ul>
+    <p>The current app on a phone, its speed and the behaviour of the model there: TODO-PHONE</p>
+  </section>
+
   <section id="watch" aria-labelledby="h-watch">
     <h2 id="h-watch">Recordings</h2>
     <div class="media">
@@ -39,7 +57,7 @@
   </section>
 
   <section id="journey" aria-labelledby="h-journey">
-    <h2 id="h-journey">From push to subscription</h2>
+    <h2 id="h-journey">From push to watch</h2>
     <p>The pictures are the screenshots the tests compare against, drawn on a computer with sample data.</p>
     <ol class="steps">$steps</ol>
     <div class="panels">$panels</div>
