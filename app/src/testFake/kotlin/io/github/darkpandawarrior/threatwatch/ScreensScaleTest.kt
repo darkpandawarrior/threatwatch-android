@@ -12,12 +12,12 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -188,13 +188,12 @@ class ScreensScaleTest {
             }
         val searching: Duration
         activity!!.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/search")))
-        rule.waitUntil("the open search bar", TIMEOUT) {
-            shadowOf(Looper.getMainLooper()).idle()
-            rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2
-        }
+        // The Search shortcut opens the Ask sheet, where a row runs the text search.
+        await(hasTestTag("command-field"))
         searching =
             measureTime {
-                rule.onAllNodes(hasSetTextAction()).onLast().performTextInput("hospital network")
+                rule.onNodeWithTag("command-field").performTextInput("hospital network")
+                tap(hasText("Search the text for \"hospital network\""))
                 await(hasText(STORY) and hasClickAction())
             }
 
