@@ -160,7 +160,7 @@ adb shell am start -n io.github.darkpandawarrior.threatwatch/.MainActivity \
   --es subscription_id 8127922c-a1f5-47c1-ac3e-9886058a9dce --es window_id 0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10
 ```
 
-**3. Through FCM.** The project is `threatwatch-sp26` and the reviewer account has the Editor role. Copy the token from
+**3. Through FCM.** The project is `threatwatch-sp26` and the reviewer account gets the Editor role with the submission. Copy the token from
 Lab, Tools, press Home, run `adb shell am kill io.github.darkpandawarrior.threatwatch`, then:
 
 ```

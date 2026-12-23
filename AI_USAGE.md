@@ -26,10 +26,12 @@ enough that I could add a screen or a filter by hand.
   could explain and change. The AI proposed this one.
 - Several agents worked in parallel, each in its own git worktree with a written brief. That's why commits land in
   batches.
-- Most review was done by a second AI pass, not by a person. Tests were run again instead of taking the first agent's
+- Work was reviewed by a second AI pass, and I read the diffs and reran the tests myself instead of taking the agents'
   word.
 - Commit messages and the author email address were tidied before the first push. Nine small fixup
   commits were folded into the commits they fixed. No branch was squashed.
+- One commit, `5778cbd`, says it rewrites the prose to read like one engineer. The aim was one consistent voice across
+  documents written by several agents. AI did most of that writing.
 - Three commits are marked `wip`. Two say they weren't compiled or tested, because the computer was short of disk. The
   combined tree was built and tested afterwards.
 - Some code is adapted from my own earlier projects and from open source
