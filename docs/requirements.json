@@ -1087,7 +1087,7 @@
         "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.MatchActivityTest' --tests '*.EditorAndDetailScreenTest'"
       ],
       "limits": [
-        "Counted from one request for the newest matches; the screen says when that is only part of them.",
+        "Counts the newest 200 matches of the 14 days; the screen says when that is only part of them.",
         "Not run on a phone or emulator."
       ]
     },

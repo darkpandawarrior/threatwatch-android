@@ -54,6 +54,19 @@ class InsightRepositoryTest {
         }
 
     @Test
+    fun `more pages are read when asked, and never more than that`() =
+        runTest {
+            fun page(keys: IntRange) = pageJson(keys.map { cardJson("s$it") }, hasNext = true).replace(Regex("\"count\":\\d+"), "\"count\":640")
+            repeat(5) { harness.enqueue(page(it * 50 until (it + 1) * 50)) }
+
+            val sample = (repository.cardsIn(filters, from, to, pages = 4) as Outcome.Success).value
+
+            assertEquals(200 to 640, sample.cards.distinctBy { it.activityKey }.size to sample.serverCount)
+            assertEquals(4, harness.server.requestCount)
+            assertEquals(listOf("0", "50", "100", "150"), List(4) { requestedUrl().queryParameter("offset") })
+        }
+
+    @Test
     fun `a server error is a typed failure`() =
         runTest {
             harness.enqueue("{}", code = 500)

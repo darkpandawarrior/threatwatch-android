@@ -30,6 +30,7 @@ class FakeInsightRepository : InsightRepository {
         filters: SubscriptionFilters,
         from: Instant,
         to: Instant,
+        pages: Int,
     ): Outcome<CardSample> {
         val call = CardsCall(filters, from, to)
         calls += call
