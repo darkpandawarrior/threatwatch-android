@@ -67,7 +67,7 @@
     <string name="privacy_protect_lock_screen">On the lock screen, alerts do not show story titles if your phone hides private content.</string>
     <string name="privacy_protect_token">The saved push token is encrypted with a key held on this phone.</string>
     <string name="privacy_shared">Crash reports and usage statistics are sent to Google Firebase.</string>
-    <string name="privacy_registration">Registering for alerts sends this phone\'s maker and model, and an id made for this install (the push token), to the alert server.</string>
+    <string name="privacy_registration">The app registers for alerts on its own after it first starts. This sends this phone\'s maker and model, and an id made for this install (the push token), to the alert server.</string>
     <string name="privacy_app_settings">Open app settings</string>
 
     <string name="licences_title">Open source licences</string>

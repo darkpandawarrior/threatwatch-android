@@ -188,6 +188,7 @@ class SettingsScreenTest {
         rule.onNodeWithText("Use the internet").assertTextContains("Allowed")
         rule.onNodeWithText("Keep the phone awake briefly").assertTextContains("Off")
         rule.captureVariants(host, "privacy")
+        rule.onNodeWithText("registers for alerts on its own", substring = true).assertExists()
         rule.onNodeWithText("sends this phone's maker and model, and an id made for this install", substring = true).assertExists()
         click("Open app settings")
         assertEquals(1, opened)
