@@ -67,22 +67,23 @@ widget, offline header and layout fixes.
 
 ## Scale proofs
 
-Long seeded tests, run with `./gradlew scaleTest`. These results are from commit `4a3e836` on 23 December 2026, run on a
-Mac with JDK 17 in a fresh clone: plain JVM and Robolectric. They are not device timings.
+Long seeded tests, run with `./gradlew scaleTest`. These results are from the code of commit `7bb961c` on 23 December
+2026, run on a Mac with JDK 17: plain JVM and Robolectric. They are not device timings.
 
 | Proof | What was done | Result | Seed |
 |---|---|---|---|
 | Paging, `PagingScaleTest` | 10,000 stories served, read down to the 2,000th, back up, again after a restart offline, then to the end, with 12 published while reading | 9,988 saved, 4,060 KB, at most 2,028 rows held, 0 jumps | 6006 |
 | Search, `SearchScaleTest` | 2,000 changing queries with slow replies | 0 stale answers shown | 7007 |
 | Token refresh, `TokenRefreshScaleTest` | 50 rounds of 100 parallel calls | one refresh in each round | 1001 |
-| Pause, `PauseScaleTest` | 1,000 taps with 18 restarts, 38 rejected writes and 125 lost replies | 0 switches wrong after a refresh, 10 wrong before one | 2002 |
+| Pause, `PauseScaleTest` | 1,000 taps with 18 restarts, 37 rejected writes and 124 lost replies | 0 switches wrong after a refresh, 10 wrong before one | 2002 |
 | Subscriptions, `SubscriptionsScaleTest` | 500 on the list screen | 5 rows built, one ticker | 8008 |
 | Cadence, `CadenceScaleTest` | 604 time zones, 175,480 cases | 0 differences between the preview and the fake server | 3003 |
 | Push, `PushScaleTest` | 200 pushes | at most 24 alerts shown | 4004 |
 | Live check, `LiveCheckScaleTest` | 10 days on virtual time | 399 to 802 requests a day, never under 60 s apart | 5005 |
 | Whole app, `GraphWalkScaleTest` | 250 screen steps beside a stress run | no crash | 9009 |
 
-`ScreensScaleTest` also puts 10,000 stories and 500 subscriptions through the real screens. It takes no seed.
+`ScreensScaleTest` also puts 10,000 stories and 500 subscriptions through the real screens: 250 scroll steps with no
+jump, at most 26 cards built at once, then a filter, a sort and a search from the Ask bar. It takes no seed.
 
 What they do not prove:
 
