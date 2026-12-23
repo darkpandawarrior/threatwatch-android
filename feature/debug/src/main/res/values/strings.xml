@@ -56,7 +56,6 @@
     <string name="debug_pending">Pending</string>
     <string name="debug_no_token">No token</string>
     <string name="debug_copy">Copy</string>
-    <string name="debug_copied">Copied</string>
     <string name="debug_notifications">Notifications: %1$s</string>
     <string name="debug_perm_granted">on</string>
     <string name="debug_perm_can_ask">not asked yet</string>
@@ -186,7 +185,7 @@
         <item>The release build is signed with the debug key.</item>
         <item>A developer token passed to a live build is compiled into that APK.</item>
         <item>If replies are lost for more than 15 seconds, the pause switch can disagree with the server until a refresh.</item>
-        <item>The brief written on the phone can show what a hostile story says, under that story, and a claim in words no story holds under another one.</item>
+        <item>The brief written on the phone can repeat what a hostile story says, shown as that story. It can also put a claim under a different story, if the claim uses words that appear in no story.</item>
     </string-array>
     <string-array name="lab_open_stops">
         <item>Play Integrity, checked by a server that acts on the answer.</item>

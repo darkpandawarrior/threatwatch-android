@@ -51,7 +51,6 @@
         <item quantity="other">%1$d stories</item>
     </plurals>
 
-    <string name="assistant_title">Assistant</string>
     <string name="assistant_model_unsupported">This phone has no model for this app. Ask and the brief work without one.</string>
     <string name="assistant_model_downloadable">The phone can fetch a model. Until then, Ask and the brief work without one.</string>
     <string name="assistant_model_downloading">Downloading the model: %1$s so far.</string>
@@ -63,5 +62,5 @@
     <string name="assistant_download_yes">Download</string>
     <string name="assistant_download_no">Not now</string>
     <string name="assistant_functions">Let the phone\'s assistant use ThreatWatch</string>
-    <string name="assistant_functions_detail">Off by default. On, an app that Android lets call app functions, usually the phone\'s assistant, may read story titles for a watch and when its next alert is due, and pause or resume a watch by name. Which apps Android allows differs between versions. It cannot create or delete a watch. Only titles marked TLP:CLEAR or GREEN are given, nothing is given after sign-out or while app lock is on, and signing out turns this off.</string>
+    <string name="assistant_functions_detail">Off by default. When this is on, an app that Android allows to call app functions, usually the phone\'s assistant, may read story titles for a watch and when its next alert is due, and pause or resume a watch by name. Which apps Android allows differs between versions. It cannot create or delete a watch. Only titles marked TLP:CLEAR or GREEN are given, nothing is given after sign-out or while app lock is on, and signing out turns this off.</string>
 </resources>
