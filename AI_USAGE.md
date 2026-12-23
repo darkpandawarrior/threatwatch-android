@@ -58,6 +58,14 @@ The unit tests were green. Then the device scripts were run on an emulator (Andr
 
 The run also showed a tab name broken mid word and a sideways header with little room for the list. Both are fixed.
 
+### In the tests themselves
+
+11. **One failed UI test failed every test after it.** It read as a feed that never loads and was first taken for an app
+    fault. Frame work lost with one test's looper left Compose's main dispatcher waiting for good. `DrainFrames` now runs
+    those frames, and `DrainFramesTest` covers it.
+12. **A feed test was tied to 22 December.** It fixed "now" on that day while the screen takes "Today" from the phone's
+    clock, so it would have failed from the next day. It now takes noon of the real day.
+
 ## Where output was rejected or corrected
 
 - A fake backend built as an OkHttp interceptor: a short circuited 401 never reaches the `Authenticator`, so the refresh

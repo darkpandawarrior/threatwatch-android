@@ -14,7 +14,7 @@ The same code read against each OWASP MASVS control, with the ones not met: [doc
 | TLP-restricted reports (AMBER, AMBER+STRICT, RED) | on screen; cached rows in the local database | sharing is limited to a named audience |
 | Story titles on the home screen | the widget's own preferences file: title, section, publish time and key of up to three CLEAR or GREEN stories | readable by anyone who can see the home screen |
 | Firebase client config (`google-services.json`) | committed | identifies the Firebase project and grants no admin access. Its API key only works for Firebase APIs. It has no package or signing key restriction, so that a build signed with your own debug key still gets push |
-| Subscription definitions (actors, malware, sectors being watched) | server, mirrored in the cache | reveals what the analyst is tracking |
+| Subscription definitions (actors, malware, sectors being watched) | server, mirrored in memory | reveals what the analyst is tracking |
 
 ## Threats and controls
 
@@ -106,7 +106,7 @@ Android 12 the system asks for an unlock first, and below that the app sends not
 
 ## What the app lock does not do
 
-The app lock gates the screen. **It doesn't encrypt anything.** Your cached stories, subscriptions and settings are
+The app lock gates the screen. **It doesn't encrypt anything.** Your cached stories and settings are
 stored exactly as they are with the lock off, and someone who can read the app's files doesn't meet it.
 
 It doesn't stop pushes either, so alerts are received and posted whatever its state. That means the alert text, its Pause action, the

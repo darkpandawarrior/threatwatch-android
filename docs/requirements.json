@@ -294,13 +294,14 @@
       ],
       "tests": [
         "FeedScreenTest",
+        "PullToRefreshTest",
         "FeedLayoutTest"
       ],
       "commands": [
-        "./gradlew :feature:feed:testDebugUnitTest --tests '*.FeedScreenTest' --tests '*.FeedLayoutTest'"
+        "./gradlew :feature:feed:testDebugUnitTest --tests '*.FeedScreenTest' --tests '*.FeedLayoutTest' :app:testFakeDebugUnitTest --tests '*.PullToRefreshTest'"
       ],
       "limits": [
-        "The pull is tested on an empty and a failed feed, not on a list with stories."
+        "The swipe on a list with stories is run under Robolectric, not timed or repeated on a phone."
       ]
     },
     {
@@ -454,13 +455,14 @@
         "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/EditorDraft.kt"
       ],
       "tests": [
+        "EditorRestoreTest",
         "SubscriptionEditorViewModelTest"
       ],
       "commands": [
-        "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionEditorViewModelTest'"
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.EditorRestoreTest' :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionEditorViewModelTest'"
       ],
       "limits": [
-        "Tested at ViewModel level; no process kill test on a device is recorded."
+        "The process death is simulated under Robolectric; no kill on a device is recorded."
       ]
     },
     {
@@ -483,20 +485,19 @@
     {
       "id": "S14",
       "requirement": "A tap on a match opens it",
-      "status": "Built",
+      "status": "Done",
       "code": [
         "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionDetailScreen.kt",
         "feature/story/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/story/StoryRoute.kt"
       ],
       "tests": [
+        "MatchOpensStoryTest",
         "StoryDetailViewModelTest"
       ],
       "commands": [
-        "./gradlew :feature:story:testDebugUnitTest --tests '*.StoryDetailViewModelTest'"
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.MatchOpensStoryTest' :feature:story:testDebugUnitTest --tests '*.StoryDetailViewModelTest'"
       ],
-      "limits": [
-        "No test taps a match on the subscription detail screen."
-      ]
+      "limits": []
     },
     {
       "id": "P1",
@@ -784,7 +785,7 @@
       ],
       "limits": [
         "Signed with the debug key.",
-        "Commits 5d6155a and 8b32c21 have not run on a phone."
+        "Nothing committed after 6892dd3 has run on a phone."
       ]
     },
     {
@@ -911,7 +912,7 @@
     {
       "id": "X2",
       "requirement": "Intro, help and manual",
-      "status": "Built",
+      "status": "Done",
       "code": [
         "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/onboarding/OnboardingScreen.kt",
         "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/component/HelpSheet.kt",
@@ -919,14 +920,16 @@
       ],
       "tests": [
         "OnboardingScreenTest",
-        "SettingsScreenTest"
+        "SettingsScreenTest",
+        "FeedScreenTest",
+        "RadarScreenTest",
+        "AlertsScreenTest"
       ],
       "commands": [
-        "./gradlew :core:uitest:testDebugUnitTest --tests '*.OnboardingScreenTest' --tests '*.SettingsScreenTest'"
+        "./gradlew :core:uitest:testDebugUnitTest --tests '*.OnboardingScreenTest' --tests '*.SettingsScreenTest' :feature:feed:testDebugUnitTest --tests '*.FeedScreenTest' :feature:insights:testDebugUnitTest --tests '*.RadarScreenTest' :feature:alerts:testDebugUnitTest --tests '*.AlertsScreenTest'"
       ],
       "limits": [
-        "Help is on the story, subscription and debug screens only.",
-        "No test opens a help sheet."
+        "No test opens the help on the story, subscription or debug screens."
       ]
     },
     {

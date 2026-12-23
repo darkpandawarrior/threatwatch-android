@@ -107,6 +107,10 @@ The OkHttp `Authenticator` calls `SessionManager`, which refreshes behind one `M
 failed request carried an old one. A request is retried once. Ten parallel calls cause one refresh
 (`TokenAuthenticatorConcurrencyTest`). Rejected: refreshing once per failed call.
 
+One refresh answers everyone queued behind it, whether it worked or not, even when the source hands back the same
+token, as the live flavor's does. Comparing tokens alone would make each queued 401 refresh in turn
+(`SessionManagerTest`).
+
 ### A damaged session file means signed out
 
 If the stored flag can't be read, the app starts signed out. Rejected: crashing on every launch, and
@@ -340,6 +344,13 @@ since registering the same token returns the same device id and a late DELETE wo
 A registration in flight holds a lock that sign out waits on. If it outlasts the five seconds, sign out goes ahead and
 queues behind it, then revokes the new device id with the token of the ended session. The queue is in memory, so a
 process death in those seconds leaves the device registered.
+
+### Sign-out deletes the saved stories
+
+Once the session has ended, sign-out deletes the saved feed rows, the opened stories and the held subscriptions, and
+does it again at the next start that's signed out, in case the process died first. An answer to a request sent before
+the delete isn't saved. A failed token refresh keeps the session, so it keeps the cache too. Keeping the rows was the
+earlier behaviour, and it left TLP:RED stories on the phone after sign-out (`SignOutCacheTest`).
 
 ### No push after sign out
 
