@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -129,7 +130,7 @@ internal fun ThreatMapScreen(
             } else {
                 val mapHeight = maxHeight * 0.5f
                 Row(Modifier.fillMaxSize()) {
-                    Column(Modifier.weight(1.4f).verticalScroll(rememberScrollState())) {
+                    Column(Modifier.weight(1.4f).fillMaxHeight().background(panelColor()).verticalScroll(rememberScrollState())) {
                         MapHero(state, zone, whole, selected, actions, onPick, Modifier, mapHeight.coerceAtLeast(160.dp))
                     }
                     LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = PaddingValues(bottom = DesignTokens.Spacing.xxl)) {
@@ -190,9 +191,7 @@ private fun MapHero(
     }
     val moment = upTo?.let { stringResource(R.string.map_up_to, formatMoment(it, zone, locale), zoneName(zone, it, locale)) }
     val said = moment ?: stringResource(R.string.map_whole_window)
-    val scheme = MaterialTheme.colorScheme
-    val panel = if (isDarkTheme()) scheme.surfaceContainerLowest else scheme.surfaceContainerLow
-    Column(modifier.fillMaxWidth().background(panel).padding(bottom = DesignTokens.Spacing.m)) {
+    Column(modifier.fillMaxWidth().background(panelColor()).padding(bottom = DesignTokens.Spacing.m)) {
         Box(Modifier.padding(horizontal = DesignTokens.Spacing.screen)) { WindowChips(state.window, actions.onWindow) }
         Counter(state, zone, heat.size, sample?.let { shown }, moment)
         WorldDotMap(
@@ -212,6 +211,11 @@ private fun MapHero(
         }
     }
 }
+
+/** The sea: the night watch's darkest surface, or a pale daylight one. */
+@Composable
+private fun panelColor(): Color =
+    if (isDarkTheme()) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerLow
 
 @Composable
 private fun mapDescription(heat: List<CountryHeat>): String {

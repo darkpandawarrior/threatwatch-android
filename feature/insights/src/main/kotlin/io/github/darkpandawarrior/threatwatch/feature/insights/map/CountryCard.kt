@@ -63,14 +63,15 @@ internal fun CountryCard(
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, stringResource(R.string.map_card_close)) }
             }
             Text(pluralStringResource(R.plurals.map_card_count, country.count, country.count, span), style = MaterialTheme.typography.bodyLarge)
-            Note(stringResource(R.string.map_card_category, country.category))
-            Names(R.string.map_card_actors, country.actors)
-            Names(R.string.map_card_malware, country.malware)
-            if (country.place == null) Note(stringResource(R.string.map_no_position))
+            // The actions come before the detail, so large text never pushes them out of sight.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
                 Button(onClick = onSee) { Text(stringResource(R.string.map_card_see)) }
                 OutlinedButton(onClick = onWatch) { Text(stringResource(R.string.radar_watch)) }
             }
+            Note(stringResource(R.string.map_card_category, country.category))
+            Names(R.string.map_card_actors, country.actors)
+            Names(R.string.map_card_malware, country.malware)
+            if (country.place == null) Note(stringResource(R.string.map_no_position))
         }
     }
 }

@@ -139,7 +139,7 @@
     <string name="map_up_to">Up to %1$s %2$s</string>
 
     <string name="command_open_bar">Search and commands</string>
-    <string name="command_hint">Country, actor, CVE, subscription or screen</string>
+    <string name="command_hint">Search or type a command</string>
     <string name="command_nothing">Nothing matches.</string>
     <string name="command_go">Go to</string>
     <string name="command_window">This window</string>
