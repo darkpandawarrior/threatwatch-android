@@ -12,9 +12,10 @@ graph LR
     fake --> network
 ```
 
-Simplified; [every module and arrow](ARCHITECTURE.md#module-graph) is in the architecture page.
+Simplified: it leaves out the debug screen, which also uses `:core:data` and `:core:network`.
+[Every module and arrow](ARCHITECTURE.md#module-graph) is in the architecture page.
 
-1. A `:feature` module draws the screen, its ViewModel holds the state as a `StateFlow`, and neither knows about HTTP or Room.
+1. A `:feature` module draws the screen, its ViewModel holds the state as a `StateFlow`; none of them knows about Room, and only `:feature:debug` knows about HTTP.
 2. `:core:model` and `:core:domain` hold the types and the repository interfaces; they are plain Kotlin and depend on nothing above them.
 3. `:core:data` implements those interfaces, turns wire objects into model types and keeps the Room copy.
 4. `:core:network` describes the API with Retrofit, in the `fake` flavor `:core:network-fake` answers from inside the app, and only `:app` sees everything and joins the screens.
@@ -25,16 +26,19 @@ Each recipe was carried out once and its tests passed; the sizes are from that r
 
 ## Add a screen with a tab
 
-A list of the sections that opens the filtered feed. 7 files, about 190 lines, most of them the screen and tests.
+A list of the sections that opens the filtered feed. 8 files, about 190 lines, most of them the screen and tests.
 
 1. `FeedRoutes.kt`: the route.
    ```kotlin
    @Serializable data object SectionsRoute
    ```
-2. A new file beside it, SectionsScreen.kt: a `@HiltViewModel` that loads `NewsRepository.sections()` into the existing
-   `SectionsState`, and a composable, SectionsDestination, that reads it with `collectAsStateWithLifecycle`, draws loading, failure
-   with retry and the list, and puts `testTag("sections-list")` on the list.
-3. `app/src/main/res/values/strings.xml`: `nav_sections`.
+2. A new file beside it, SectionsScreen.kt: SectionsViewModel, a `@HiltViewModel` whose `load()` puts
+   `NewsRepository.sections()` into `state`, a `StateFlow` of the existing `SectionsState`; and a composable,
+   SectionsDestination, that reads it with `collectAsStateWithLifecycle`, draws loading, failure with retry and the
+   list, and puts `testTag("sections-list")` on the list. `:app` pads for the bottom bar only, so the list takes
+   `Modifier.statusBarsPadding()`, or sits in a `Scaffold` with a `TopAppBar`. No test here notices if it does neither.
+3. `app/src/main/res/values/strings.xml`: `nav_sections`. A screen title is a second string, in
+   `feature/feed/src/main/res/values/strings.xml`, because a feature cannot read `:app` strings.
 4. `AppRoot.kt`, two places: the tab in `sectionsFor`, and the destination in the `NavHost`. A feature can't open
    another feature's screen, so it asks and `:app` navigates.
    ```kotlin
@@ -46,8 +50,9 @@ A list of the sections that opens the filtered feed. 7 files, about 190 lines, m
        })
    }
    ```
-5. Tests: raise the two tab counts in `DebugMenuTest`, test the ViewModel with `FakeNewsRepository`, and add one app test
-   that taps the tab and waits for the tag. That last one is what catches a missing destination or tag.
+5. Tests: raise the two tab counts in `DebugMenuTest`; write SectionsViewModelTest with `FakeNewsRepository`; write
+   SectionsTabTest in `:app`, which taps the tab and waits for the tag, and so catches a missing destination or tag;
+   and add the tab's name to `TABS` in `GraphWalkScaleTest`, or the random walk never taps it.
 
 ```
 ./gradlew :feature:feed:testDebugUnitTest --tests '*SectionsViewModelTest' :app:testFakeDebugUnitTest --tests '*SectionsTabTest' --tests '*DebugMenuTest'
@@ -68,10 +73,13 @@ For a module of its own instead: a `build.gradle.kts` holding `plugins { id("thr
 | `ThreatWatchApi.kt` | `@Query("max_read_minutes")` on `getFeed` |
 | `FeedPagingSource.kt` | pass it on in `feedCards` |
 | `FakeDispatcher.kt` | read the parameter and filter on it, in `feed` |
-| `Watch.kt`, `SubscriptionEditorScreen.kt`, `strings_editor.xml` | a `LeftOut` value, so a subscription says it drops the filter |
-| `FakeThreatWatchApi.kt` | the new parameter, or the data tests don't compile |
+| `Watch.kt`, `SubscriptionEditorScreen.kt`, `strings_editor.xml` | a `LeftOut` value, so the editor says a subscription drops the filter |
+| `FakeThreatWatchApi.kt` | the new parameter, and one more `null` in the positional `getFeed` call in `getFeedExpanded` |
 
 Tests: extend `FeedFiltersTest`, `FeedFiltersCodecTest`, `WatchTest`, `FeedFilterWireTest` and `FakeFeedTest`.
+
+With only Quick reads on there is no Watch button, so the editor's message never shows and nothing says why
+(`CannotWatchLine` speaks for a CVE only).
 
 **Do not skip the count.** The plain feed comes from the saved copy while `FeedFilters.isEmpty`, so an uncounted filter is
 ignored there and every existing test still passes. Add this to `FeedFiltersTest`:
@@ -80,8 +88,13 @@ assertEquals(1, FeedFilters(maxReadMinutes = 3).activeCount)
 ```
 
 ```
-./gradlew :core:model:test :core:domain:test :core:data:testDebugUnitTest :core:network-fake:testDebugUnitTest
+./gradlew :core:model:test :core:domain:test :core:data:testDebugUnitTest :core:network-fake:testDebugUnitTest \
+  :feature:feed:testDebugUnitTest :feature:subscriptions:testDebugUnitTest
+./gradlew :feature:feed:verifyRoborazziDebug
 ```
+
+The second command fails on the filter sheet's picture, which is right. Look at it, then
+`./gradlew :feature:feed:recordRoborazziDebug`.
 
 The API method already has `source` and `has_actor`, so for those two the network and server rows are done.
 
@@ -104,7 +117,7 @@ The story's source on the feed card. 11 files, about 30 lines and a generated sc
 7. Tests: one in `NewsMappersTest` that the value survives the saved copy, and `ModelTest` needs the new field.
 
 ```
-./gradlew :core:model:test :core:data:testDebugUnitTest :core:database:testDebugUnitTest
+./gradlew :core:model:test :core:data:testDebugUnitTest :core:database:testDebugUnitTest :feature:feed:testDebugUnitTest
 ```
 
 ## Add an endpoint with its repository call and state
