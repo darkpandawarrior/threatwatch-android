@@ -40,13 +40,13 @@ The live flavor takes `-Pthreatwatch.liveBaseUrl`, `-Pthreatwatch.liveToken` and
 | Module | Holds | May depend on |
 |---|---|---|
 | `:app` | navigation, Android entry points, flavor wiring | any `:core` and `:feature`; the fake server in `fake` only |
-| `:feature:feed`, `:feature:story`, `:feature:subscriptions`, `:feature:alerts`, `:feature:insights` | screens and ViewModels | `:core:designsystem`, `:core:domain`, `:core:model`; story also `:core:security` |
+| `:feature:feed`, `:feature:story`, `:feature:subscriptions`, `:feature:alerts`, `:feature:insights` | screens and ViewModels | `:core:designsystem`, `:core:domain`, `:core:model`; story, alerts and subscriptions also `:core:security` |
 | `:feature:debug` | debug screen | also `:core:network`, `:core:data`, `:core:security` |
 | `:core:data` | repositories, live check, push code | domain, model, network, database, security |
 | `:core:network` | Retrofit, auth, error mapping | domain, model |
 | `:core:network-fake` | the fake server | network |
 | `:core:database` | Room | no project module |
-| `:core:security` | push ids, links, TLP policy, crash keys | domain, model |
+| `:core:security` | push ids, links, TLP policy, export, crash keys | domain, model |
 | `:core:designsystem` | theme, components, some screens | model |
 | `:core:domain`, `:core:model` | rules and types, plain JVM | domain depends on model only |
 | `:core:testing`, `:core:uitest`, `:baselineprofile` | test fakes, UI tests, profile and benchmark | tests only |

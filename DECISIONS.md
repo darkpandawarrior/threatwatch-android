@@ -306,6 +306,18 @@ A time the server doesn't move is asked about after one minute, then two, four a
 Subscription and matches load in parallel. If the subscription fails, the screen is an error with retry. If only the
 matches fail, the subscription shows with its own retry in that section.
 
+## Export
+
+CSV and STIX are built on the phone from the full stories and written through the system file picker, so no storage
+permission is needed. The rule is the one Share uses, applied again inside both writers. A list row has no marking, so
+each listed story is read first (four at a time), and one that cannot be read is left out.
+
+In STIX there is one report per story and one object per name, with no relationships, because the API states none. Ids
+are UUIDv5 under a namespace of the app's own, so the same story or name keeps its id. Markings are those of STIX 2.1,
+which are TLP 1.0, so CLEAR is written as white. TLP 1.0 has no AMBER+STRICT: such a report carries TLP:AMBER and also
+the AMBER+STRICT marking of the OASIS TLP 2.0 extension. In CSV a cell that starts like a formula gets a leading
+apostrophe, which a script reading the file has to allow for. A write that fails deletes the file, or says it could not.
+
 ## Push
 
 ### One routing path

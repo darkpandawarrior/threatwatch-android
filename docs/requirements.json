@@ -1,5 +1,10 @@
 {
-  "statuses": {"Done": "in the code, with a test, command or file to check", "Built": "in the code, no test checks the behaviour on screen", "Partial": "some of it exists", "TODO": "not done"},
+  "statuses": {
+    "Done": "in the code, with a test, command or file to check",
+    "Built": "in the code, no test checks the behaviour on screen",
+    "Partial": "some of it exists",
+    "TODO": "not done"
+  },
   "requirements": [
     {
       "id": "C1",
@@ -1039,6 +1044,51 @@
       ],
       "limits": [
         "At 200% text the list shows little until it is scrolled."
+      ]
+    },
+    {
+      "id": "X8",
+      "requirement": "Export the listed stories as CSV or STIX 2.1, under the TLP sharing rule",
+      "status": "Done",
+      "code": [
+        "core/security/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/security/export/StoryExport.kt",
+        "core/security/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/security/export/CsvExport.kt",
+        "core/security/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/security/export/StixExport.kt",
+        "core/security/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/security/export/ExportSession.kt",
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/component/ExportSheet.kt"
+      ],
+      "tests": [
+        "StoryExportTest",
+        "ExportSessionTest",
+        "ExportSheetTest",
+        "AlertsViewModelTest"
+      ],
+      "commands": [
+        "./gradlew :core:security:testDebugUnitTest --tests '*.StoryExportTest' --tests '*.ExportSessionTest' :core:designsystem:testDebugUnitTest --tests '*.ExportSheetTest' :feature:alerts:testDebugUnitTest --tests '*.AlertsViewModelTest'"
+      ],
+      "limits": [
+        "The system file picker was not run on a phone or emulator.",
+        "No STIX validator or threat platform has read a bundle."
+      ]
+    },
+    {
+      "id": "X9",
+      "requirement": "Matches per day for the last 14 days on the subscription detail",
+      "status": "Done",
+      "code": [
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/MatchActivity.kt",
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/live/Bars.kt"
+      ],
+      "tests": [
+        "MatchActivityTest",
+        "EditorAndDetailScreenTest"
+      ],
+      "commands": [
+        "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.MatchActivityTest' --tests '*.EditorAndDetailScreenTest'"
+      ],
+      "limits": [
+        "Counted from one request for the newest matches; the screen says when that is only part of them.",
+        "Not run on a phone or emulator."
       ]
     },
     {

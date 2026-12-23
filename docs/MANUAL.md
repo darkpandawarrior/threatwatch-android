@@ -154,6 +154,14 @@ The subscription and the stories it matches load together. If only the matches f
 the matches section has its own retry. Matches look like the story rows of the feed, later pages load as you scroll,
 and "Active" is written beside the switch when it's on.
 
+A small chart counts the matches of each of the last 14 days, today at the end. It is counted from one request for the
+newest matches, and it says so when that is only part of them.
+
+**Export** (here and on an opened alert) saves the listed stories where you choose, as CSV or as a STIX 2.1 bundle. No
+storage permission is asked for. The app first reads each story, because the TLP marking is on the story and not on
+the list: TLP:RED and unreadable markings are never written, the sheet says how many were left out and why, and it
+warns who may receive AMBER and AMBER+STRICT. A list that is only partly loaded exports the loaded part and says so.
+
 ## Push alert
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="../feature/alerts/src/test/screenshots/alerts_grouped_dark.png"><img src="../feature/alerts/src/test/screenshots/alerts_grouped_light.png" width="240" align="top" alt="An opened alert: three new stories with their time range and reading time, a link to the subscription, and the stories grouped by category"></picture></p>

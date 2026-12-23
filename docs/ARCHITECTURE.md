@@ -38,6 +38,8 @@ graph TD
 
     features --> ds & domain & model
     story --> sec
+    alerts --> sec
+    subs --> sec
     debug --> net & data & sec
 
     data --> domain
@@ -78,7 +80,7 @@ A few things the graph tells you:
 | Domain | `:core:domain`, `:core:model` | Models, repository interfaces, cadence summary and next fire preview, PATCH diff, draft validation, radar comparison, match and estimate rules, `Outcome<T>` and `DataError`. No Android. |
 | Data | `:core:data`, `:core:database` | Repositories, mappers, Paging sources and the `RemoteMediator`, Room cache, `LiveFeedCheck`, `PauseCoordinator`, device registration, `ErrorReporter`, the notification code and the Quick Settings tile |
 | Network | `:core:network`, `:core:network-fake` | Retrofit API, DTOs, interceptors, `SessionManager` and `TokenAuthenticator`, error mapping, `BackendControls` interface, and the fake server |
-| Security | `:core:security` | `SecretBox`, `PushTarget`, `ExternalLinks`, `FLAG_SECURE` policy, crash key allow list |
+| Security | `:core:security` | `SecretBox`, `PushTarget`, `ExternalLinks`, `FLAG_SECURE` policy, crash key allow list, story export |
 
 ## Data flow
 
