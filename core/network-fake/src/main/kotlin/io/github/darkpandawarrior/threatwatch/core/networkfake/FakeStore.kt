@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.networkfake
 
 import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
+import io.github.darkpandawarrior.threatwatch.core.network.PlantedStory
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -166,7 +167,7 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
         }
     }
 
-    /** Publishes the next story now, for the debug screen; the timer counts from here. */
+    /** Publishes the next story now, for the Lab tab; the timer counts from here. */
     fun publishNow() {
         synchronized(lock) {
             publishDue()
@@ -231,7 +232,29 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
         seedSubscriptions()
     }
 
-    fun story(key: String): FakeStory = stories.firstOrNull { it.key == key } ?: notFound("story")
+    /** The attack lab's stories: served by key, listed nowhere. */
+    @Volatile
+    private var planted: Map<String, FakeStory> = emptyMap()
+    private var plantedInWindows: List<FakeStory> = emptyList()
+    val repliesLost = java.util.concurrent.atomic.AtomicInteger()
+
+    fun plant(stories: List<PlantedStory>) {
+        val base = seeded.first()
+        planted =
+            stories.associate {
+                it.key to
+                    base.copy(
+                        key = it.key,
+                        title = it.title,
+                        sourceUrl = it.sourceUrl,
+                        summary = it.summary ?: base.summary,
+                        actorNames = it.actor?.let(::listOf) ?: base.actorNames,
+                    )
+            }
+        plantedInWindows = stories.filter { it.inWindows }.mapNotNull { planted[it.key] }
+    }
+
+    fun story(key: String): FakeStory = planted[key] ?: stories.firstOrNull { it.key == key } ?: notFound("story")
 
     // ---- subscriptions -------------------------------------------------------------------------------
 
@@ -319,7 +342,7 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
     fun window(subscriptionId: String, windowId: String): Pair<FakeWindow, List<FakeStory>> =
         synchronized(lock) {
             val window = windows.firstOrNull { it.id == windowId && it.subscriptionId == subscriptionId } ?: notFound("window")
-            window to seeded.filter { it.key in window.storyKeys }
+            window to plantedInWindows + seeded.filter { it.key in window.storyKeys }
         }
 
     // ---- devices -------------------------------------------------------------------------------------

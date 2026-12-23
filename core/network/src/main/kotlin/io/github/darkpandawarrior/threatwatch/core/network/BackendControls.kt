@@ -22,6 +22,8 @@ data class BackendConfig(
     /** How many seeded stories and subscriptions the fake server holds: the "Data size" control. */
     val storyCount: Int = SEEDED_STORIES,
     val subscriptionCount: Int = SEEDED_SUBSCRIPTIONS,
+    /** The server does what is asked and hangs up instead of answering, as when a connection dies on the way back. */
+    val loseReplies: Boolean = false,
 ) {
     companion object {
         const val SEEDED_STORIES = 80
@@ -32,7 +34,7 @@ data class BackendConfig(
 }
 
 /**
- * The push the fake server "would have sent" for its seeded subscription and window, so the debug screen can
+ * The push the fake server "would have sent" for its seeded subscription and window, so the Lab tab can
  * post the same notification a real FCM data message would, with ids that open real (fake) data.
  */
 data class SeededPush(
@@ -43,12 +45,35 @@ data class SeededPush(
     val matchedCount: Int,
 )
 
+/** What the server inside the app has counted since the process started, for the attack lab. */
+data class ServerCounts(
+    /** Requests answered 401. */
+    val unauthorized: Int = 0,
+    /** Access tokens handed out, so one for every refresh. */
+    val tokensIssued: Int = 0,
+    /** Requests that were handled and whose answer was then thrown away. */
+    val repliesLost: Int = 0,
+)
+
 /**
- * What the debug screen can do to the backend. It lives here, not in the fake module, so the debug
+ * A story the attack lab has the server hand out by its [key]. It is in no list, so no screen comes across it, unless
+ * [inWindows] puts it at the head of every alert window while it is planted.
+ */
+data class PlantedStory(
+    val key: String,
+    val title: String,
+    val sourceUrl: String,
+    val actor: String? = null,
+    val summary: String? = null,
+    val inWindows: Boolean = false,
+)
+
+/**
+ * What the Lab tab can do to the backend. It lives here, not in the fake module, so the debug
  * feature depends on an interface the live flavor also satisfies ([NoOpBackendControls]).
  */
 interface BackendControls {
-    /** False for the live backend: the debug screen hides the fault controls. */
+    /** False for the live backend: the Lab tab hides the fault controls. */
     val isFake: Boolean
     val config: StateFlow<BackendConfig>
 
@@ -62,6 +87,14 @@ interface BackendControls {
 
     /** Makes the fake server publish its next story now, without waiting for its own timer. */
     fun publishNow()
+
+    /** All zero for the live backend, which is not ours to count on. */
+    fun serverCounts(): ServerCounts = ServerCounts()
+
+    /** Serves [stories] by key until [unplant]. Nothing on the live backend. */
+    fun plant(stories: List<PlantedStory>) = Unit
+
+    fun unplant() = Unit
 }
 
 object NoOpBackendControls : BackendControls {

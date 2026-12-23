@@ -134,7 +134,7 @@ input or delays content.
 | Alert | the guard ringing the bell |
 | Offline banner | an umbrella |
 | Session refreshing | a shield deflecting |
-| Lab | a gremlin while a failure mode is on; the Sketches page shows the scenes |
+| Lab | in the attack lab, a gremlin shooting at the guard on his wall, with an arrow for each real shot; a gremlin while a failure mode is on; the Sketches page shows the scenes |
 
 The widget has a static drawn guard.
 

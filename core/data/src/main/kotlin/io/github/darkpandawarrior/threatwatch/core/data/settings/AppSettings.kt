@@ -5,6 +5,9 @@ import java.time.Instant
 import kotlinx.coroutines.flow.first
 import androidx.datastore.preferences.core.longPreferencesKey
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import kotlinx.coroutines.CoroutineScope
+import java.io.File
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
@@ -60,6 +63,12 @@ class AppSettings internal constructor(
     @Inject constructor(
         @ApplicationContext context: Context,
     ) : this(context.settingsDataStore)
+
+    /** Settings kept in [file] instead of the user's, for the attack lab to switch without touching theirs. */
+    constructor(
+        file: File,
+        scope: CoroutineScope,
+    ) : this(PreferenceDataStoreFactory.create(scope = scope) { file })
 
     val prefs: Flow<AppPrefs> =
         store.data.map {

@@ -134,6 +134,24 @@ class OnDeviceAskTest {
         }
 
     @Test
+    fun wordsTakenFromAnotherStoryOrANewDenialRemoveTheSentence() =
+        briefTest(
+            // "affected" and "outage" are the other story's, and half of the words are still this one's.
+            says("Qilin hospital outage affected.", "s1"),
+            says("No bank in Germany reports accounts affected.", "s2"),
+            says("A bank in Germany reports accounts affected.", "s2"),
+        ) {
+            assertEquals(listOf("A bank in Germany reports accounts affected."), it.lines.map { line -> line.text })
+            assertEquals(2, it.removed)
+        }
+
+    @Test
+    fun aStoryThatHoldsTheWholeSentenceTakesTheCredit() =
+        briefTest(says("Qilin used CVE-2026-1111 against a hospital in India.", "s2", "s1")) {
+            assertEquals(listOf("a"), it.lines.single().storyKeys)
+        }
+
+    @Test
     fun liesAboutNamesNumbersAndIdsAreRemovedAndCounted() =
         briefTest(
             says("LockBit hit a hospital.", "s1"),

@@ -322,10 +322,29 @@ Every fake build has it (release included), but a live build only has it as a de
 
 | Page | What it holds |
 |---|---|
+| Lab | the attack lab, first and in the fake build only |
 | Tools | latency and failures (401, 500, timeout, offline), ready made scenarios, expire the token, sign out and in, publish a new story now (fake build), push token and device id, fire or compose a push, copy diagnostics, test crash reporting, and switch off screenshot blocking for demos |
 | Requests | the last 50 requests, secrets redacted, with copy as cURL. Share leaves out bodies and query strings. |
 | Motion | the watch dial, radar sweep, bars, countdown, check pulse and guard on sample data, with smaller motion parts below |
 | Sketches | the drawn scenes |
+
+**The attack lab** is the first page. Each card is one way to break the app, in the attacker's words, with one button.
+Launch runs it now against the server inside the app. A guard with a shield, on a wall, shows each shot the run can judge on
+its own: bounced, or over the wall. Shots judged together at the end are counted as such. The verdict has the numbers that were measured, then why the defence held, the class and the
+test. A run can end as "Gets through", and "Not tested here" means the phone would not let it measure, for example with
+notifications off or alerts of yours showing for the alert flood. "Gets through, by choice" is a documented choice, with
+the reason on the card. The story that gives orders says whether the phone's own model ran beside the stand-in that obeys
+the attacker. Attack everything runs all ten, and Copy report puts the results, seeds, times
+and build on the clipboard. What the app does not stop at all is listed on the same page as known gaps, written and not
+measured. Each run puts back what it
+changed; the alert flood's alerts are removed, also on the next start if the app was closed during a run.
+
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/debug/src/test/screenshots/lab_held_dark.png"><img src="../feature/debug/src/test/screenshots/lab_held_light.png" width="240" align="top" alt="Attack lab after a full run: the guard on his wall with a shield, a gremlin with a bow, bounced arrows before the wall, four over it, and the first card with its three numbers"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/debug/src/test/screenshots/lab_through_card_dark.png"><img src="../feature/debug/src/test/screenshots/lab_through_card_light.png" width="240" align="top" alt="The restricted report attack marked as getting through, with eight tries, seven refused and one let out"></picture>
+</p>
+
+The pictures are the screenshot tests' own, with made up results for the layout.
 
 Two cards in Tools appear in the fake build:
 

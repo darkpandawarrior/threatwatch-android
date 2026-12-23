@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data.subscription
 
+import io.github.darkpandawarrior.threatwatch.core.data.inReadingOrder
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionDraft
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionPatch
 import io.github.darkpandawarrior.threatwatch.core.model.Cadence
@@ -84,7 +85,7 @@ private fun SubscriptionDto.toCadence(): Cadence =
 internal fun SubscriptionDto.toModel(): Subscription =
     Subscription(
         id = id,
-        name = name,
+        name = name.inReadingOrder(),
         filters =
             SubscriptionFilters(
                 mapOf(
@@ -97,7 +98,7 @@ internal fun SubscriptionDto.toModel(): Subscription =
                     FilterField.Techniques to techniques,
                     FilterField.TargetSectors to targetSectors,
                     FilterField.TargetCountries to targetCountries,
-                ).filterValues { it.isNotEmpty() },
+                ).filterValues { it.isNotEmpty() }.mapValues { it.value.inReadingOrder() },
             ),
         cadence = toCadence(),
         timezone =

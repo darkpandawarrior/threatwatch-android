@@ -11,4 +11,6 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.security)
     testImplementation(projects.core.uitest)
+    // The lab's tests attack the real server and client, as the app does.
+    testImplementation(projects.core.networkFake)
 }

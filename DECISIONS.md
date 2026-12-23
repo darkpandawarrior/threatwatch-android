@@ -275,6 +275,34 @@ box only where the list itself is at least 600dp wide: beside a story it isn't, 
 A section name that doesn't fit under its icon is made smaller instead of broken in two, so at large text
 "Subscriptions" stays small while the others grow. The tab doesn't get a shorter name than the screen.
 
+## Attack lab
+
+### It measures, it does not act
+
+The Lab tab's first page attacks the server inside the app: a refresh stampede, forged alerts, a restricted
+report, a pause tap war, a server on fire, an alert flood, a tampered secret, a poisoned story, a story that gives the
+model orders and a nosy assistant. Every verdict is
+measured in that run on the code that ships, and an attack can win. There is no scripted demo, because a result that
+cannot come out wrong tells a reader nothing. Each attack is one class behind `Attack`, bound into a Hilt set in its own
+file, so adding one touches no list. Its words live in that file and not in resources, for the same reason.
+
+Held needs a working control in the same run and at least one shot that met the defence; otherwise the card says Not
+tested. A shot the run could not judge on its own stays unjudged instead of taking the colour of the verdict.
+AMBER+STRICT through Share is reported as "Gets through, by choice", with the reason. The list of known gaps below the
+cards is written by hand and labelled so, apart from measured results.
+
+The story that gives orders still gets through, and that is the finding: three of its nine orders reach the brief. What a
+hostile story says is shown under its own name, and a claim spelled so that no story holds its words can be put on
+another story. The check traces words to stories and cannot say whether they are true
+([SECURITY.md](SECURITY.md#the-model-on-the-phone-and-functions-for-an-assistant)).
+
+Features stay independent: Share, Listen and the screenshot rule answer through `StoryExit` in `:core:security`, with
+the functions their own screen calls. A run puts back the server settings, the pause switch and the alerts, also after
+a failure or a cancel. Its alerts carry a marked window id and are taken down on the next start. The flood does not run
+while another alert is showing, because the cap would take that one down first. The assistant attack reads its switch
+from a settings file of its own, so the user's settings are not written. The first runs found two faults, both repaired: a pause switch left unlike the server
+when the reply and the read back were lost, and a right to left override that reached story and alert titles.
+
 ## Subscriptions and editor
 
 ### Pause sends the latest state
@@ -283,7 +311,8 @@ One `Mutex` drain per subscription on the app scope: the switch moves at once, t
 flight, and only server answers confirm it. The app doesn't send every tap, and it doesn't disable the switch while waiting. A
 failed call goes back to the last confirmed value, not `!enabled`, which is wrong under rapid taps. Spaced taps that end
 where they began can cost two PATCHes. Pause from an alert always sends, since the local copy may be old.
-When a write lands but its reply is lost, the switch can be wrong until the next refresh.
+A write that lands while its reply is lost is read back. When that answer is lost too, the server is asked again after
+1, 2, 4 and 8 seconds. An outage longer than that leaves the switch wrong until the next refresh.
 
 ### PATCH sends only changes
 
@@ -496,7 +525,7 @@ not prove is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
 ## Assumptions
 
 - "Latest stable API level" is 37; `compileSdk` is 37.1 because the Compose BOM needs it.
-- The user is already signed in, so sign out lives in the debug console, which a live release doesn't have.
+- The user is already signed in, so sign out lives in the Lab tab, which a live release doesn't have.
 - Both flavors share one application id, so one Firebase app covers them.
 - A window holds at most 200 stories; the alert screen loads pages of 50 and fails if any page fails.
 - `confidence` is a filter but not in the story payload; the fake keeps a value so the filter works.

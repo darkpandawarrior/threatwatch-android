@@ -194,12 +194,12 @@
         "./gradlew :core:network-fake:testDebugUnitTest --tests '*.FakeAuthAndControlsTest' :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
       ],
       "limits": [
-        "The slider is on the debug screen, which a live release does not have."
+        "The slider is on the Lab tab, which a live release does not have."
       ]
     },
     {
       "id": "F7",
-      "requirement": "401, 500 and timeouts can be triggered from a debug screen",
+      "requirement": "401, 500 and timeouts can be triggered from the Lab tab",
       "status": "Done",
       "code": [
         "core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/BackendControls.kt"
@@ -370,7 +370,7 @@
         "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.PauseScaleTest'"
       ],
       "limits": [
-        "If the reply to a write is lost, the switch can be wrong until the next refresh."
+        "If replies stay lost for more than 15 seconds after a write, the switch can be wrong until the next refresh."
       ]
     },
     {
@@ -850,7 +850,7 @@
       ],
       "limits": [
         "A sign-out while offline does not revoke, and nothing retries it.",
-        "The sign-out button is on the debug screen."
+        "The sign-out button is on the Lab tab."
       ]
     },
     {
@@ -1303,6 +1303,18 @@
       "limits": [
         "What is sent is taken from Google's pages, not measured."
       ]
+    },
+    {
+      "id": "X20",
+      "requirement": "Attack lab: the server inside the app can be attacked from the Lab tab, with measured results",
+      "status": "Done",
+      "code": [
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/lab/AttackLab.kt",
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/lab/Attack.kt"
+      ],
+      "tests": ["AttackLabTest", "LabViewModelTest", "TokenStormAttackTest", "ForgedAlertAttackTest", "LeakStoryAttackTest", "TapWarAttackTest", "ServerFireAttackTest", "AlertFloodAttackTest", "TamperedSecretAttackTest", "PoisonedStoryAttackTest", "OrdersStoryAttackTest", "NosyAssistantAttackTest", "StoryExitsTest"],
+      "commands": ["./gradlew :feature:debug:testDebugUnitTest :feature:story:testDebugUnitTest"],
+      "limits": ["Fake builds only.", "Not run on a phone or emulator.", "The brief attack has not run with a real model on a device."]
     },
     {
       "id": "Sub1",

@@ -5,6 +5,7 @@ import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The fake's token authority. A request is authorised only when it carries a token this object issued
@@ -12,11 +13,23 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal class FakeAuth(private val clock: Clock) {
     private val tokens = ConcurrentHashMap<String, Instant>()
+    private val issuedCount = AtomicInteger()
+    private val refusedCount = AtomicInteger()
+
+    val issued: Int get() = issuedCount.get()
+
+    /** Requests answered 401, counted by the dispatcher through [refused]. */
+    val refusals: Int get() = refusedCount.get()
+
+    fun refused() {
+        refusedCount.incrementAndGet()
+    }
 
     fun issue(ttlSeconds: Int): AccessToken {
         val value = "fake-" + UUID.randomUUID().toString().replace("-", "")
         val expiresAt = clock.instant().plusSeconds(ttlSeconds.toLong())
         tokens[value] = expiresAt
+        issuedCount.incrementAndGet()
         return AccessToken(value, expiresAt)
     }
 

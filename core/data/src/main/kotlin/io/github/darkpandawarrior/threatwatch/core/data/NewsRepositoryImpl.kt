@@ -315,8 +315,7 @@ class NewsRepositoryImpl
                             headSaved()
                         }
                     }
-                    // The widget shows without unlock, so only what may be passed to anyone goes on it.
-                    page.items.filter { tlpSharing(Tlp.parse(it.tlp)) == TlpSharing.Open }.take(limit).map { it.toCardDto().toModel() }
+                    shownWithoutUnlock(page.items).take(limit).map { it.toCardDto().toModel() }
                 }
             }
         }
@@ -378,3 +377,6 @@ class NewsRepositoryImpl
 
 /** Only the plain feed is cached: no section, no search text, no filters. */
 internal val FeedQuery.isCacheable: Boolean get() = sectionKey == null && text.isBlank() && filters.isEmpty
+
+/** The widget shows without unlock, so only what may be passed to anyone goes on it. */
+fun shownWithoutUnlock(stories: List<StoryDto>): List<StoryDto> = stories.filter { tlpSharing(Tlp.parse(it.tlp)) == TlpSharing.Open }

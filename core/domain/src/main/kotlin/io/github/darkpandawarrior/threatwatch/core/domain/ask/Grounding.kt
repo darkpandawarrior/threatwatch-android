@@ -36,15 +36,30 @@ private val SECTOR_WORDS =
 
 private val COUNTRIES: List<String> = Locale.getISOCountries().map { Locale("", it).getDisplayCountry(Locale.ENGLISH) }
 
-/** Words that may start or carry a sentence with a capital letter without being a name. */
-private val PLAIN_WORDS =
+/** Words that only hold a sentence together. */
+private val GRAMMAR_WORDS =
     (
         "a an and the this that these those it its they their there in on at of for to from by with as also " +
-            "meanwhile separately new several multiple some many other another both all more researchers " +
-            "attackers criminals police authorities officials investigators users customers organisations " +
-            "organizations companies firms vendors actors ransomware malware phishing data security services " +
-            "systems victims one no after before during while however is are was were has have new"
+            "meanwhile separately new several multiple some many other another both all more after before during " +
+            "while however is are was were has have had one be been being will would could should can may but who " +
+            "how why when where which what into over under about than then such each only most same very just now " +
+            "per via yet own any few out our"
     ).split(" ").toSet()
+
+/** Words that may start or carry a sentence with a capital letter without being a name. */
+private val PLAIN_WORDS =
+    GRAMMAR_WORDS +
+        (
+            "researchers attackers criminals police authorities officials investigators users customers " +
+                "organisations organizations companies firms vendors actors ransomware malware phishing data " +
+                "security services systems victims no new"
+        ).split(" ")
+
+/** A sentence that denies something says the opposite of the same words without one of these. */
+private val NEGATIONS = "no not never none nor neither nobody nothing nowhere without cannot".split(" ").toSet()
+
+/** A shorter word may come from a story the sentence does not cite: it is grammar more often than a claim. */
+private const val TRACED_WORD = 3
 
 /** A word with its inner hyphens, dots and apostrophes: "CVE-2026-1", "evil.example", "Cl0p". */
 private val TOKEN = Regex("[\\p{L}\\p{N}]+([.\\-_'’/][\\p{L}\\p{N}]+)*")
@@ -79,14 +94,16 @@ internal fun knownNames(
     }.filterTo(mutableSetOf()) { it.length > 1 }
 
 /**
- * True when every id, number, known name and capitalised word of [sentence] is written in one of the [cited]
- * stories, at least half of its longer words are too, and it holds no link or hidden character. This shows where the
- * words came from, not that the sentence is true.
+ * True when every id, number, known name, capitalised word and negation of [sentence] is written in one of the [cited]
+ * stories, at least half of its longer words are too, none of its other words was taken from an [uncited] story the
+ * model also read, and it holds no link or hidden character. This shows where the words came from, not that the
+ * sentence is true.
  */
 internal fun grounded(
     sentence: String,
     cited: List<Story>,
     known: Set<String>,
+    uncited: List<Story> = emptyList(),
 ): Boolean {
     if (cited.isEmpty()) return false
     if (LINK.containsMatchIn(sentence)) return false
@@ -102,6 +119,11 @@ internal fun grounded(
     // Without this a sentence with no name or number would pass under any story it cared to cite.
     val counted = words.filter { it.length >= COUNTED_WORD && it.lowercase(Locale.ROOT) !in PLAIN_WORDS }
     if (counted.count { occurs(it, source) } * 2 < counted.size) return false
+    val missing = words.map { it.lowercase(Locale.ROOT) }.filterNot { occurs(it, source) }
+    if (missing.any { it in NEGATIONS || it.endsWith("n't") || it.endsWith("n’t") }) return false
+    // Words an injected story supplies for a claim it wants credited to another story.
+    val elsewhere = uncited.joinToString(" | ") { it.checkedText() }
+    if (missing.any { it.length >= TRACED_WORD && it !in GRAMMAR_WORDS && occurs(it, elsewhere) }) return false
     return words.all { word ->
         val name = word.any { it.isUpperCase() || it.isDigit() } || '.' in word
         !name || word.lowercase(Locale.ROOT) in PLAIN_WORDS || word.all { it in '0'..'9' } || occurs(word, source)

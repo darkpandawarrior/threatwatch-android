@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
  * log shows the real URL), then record the finished request in the [RequestLog].
  *
  * The console log stops at headers, with `Authorization` redacted: bodies carry the push token, which must not
- * reach logcat in any build. The debug console shows bodies with secrets blanked.
+ * reach logcat in any build. The Lab tab shows bodies with secrets blanked.
  */
 object NetworkFactory {
     /**

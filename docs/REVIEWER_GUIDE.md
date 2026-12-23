@@ -27,7 +27,8 @@ Also here:
 3. **Minute 4 to 6, run it.** `./gradlew installFakeDebug`, open the app, watch the status line, scroll the feed (80
    seeded stories), search, open a story and tap a name, open Radar, go to Subscriptions, pause a subscription several
    times quickly, swipe a row away and undo. Stay on the feed for a minute or two and a new story arrives, or publish one from Debug, Tools.
-4. **Minute 6 to 8, security.** Read [../SECURITY.md](../SECURITY.md) and `app/src/test/.../ManifestPolicyTest.kt`.
+4. **Minute 6 to 8, security.** On the Lab tab, press Attack everything and read what each run measured. Then read
+   [../SECURITY.md](../SECURITY.md) and `app/src/test/.../ManifestPolicyTest.kt`.
 5. **Minute 8 to 10, decisions.** Skim [../DECISIONS.md](../DECISIONS.md) and [../API_NOTES.md](../API_NOTES.md).
 
 Run the tests: `./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test`.
@@ -72,8 +73,8 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | F3 | At least 60 stories, paging visible | `core/network-fake/.../FakeSeed.kt` | 80 stories; `FakeFeedTest` | Done |
 | F4 | Subscription changes live for the process | `core/network-fake/.../FakeStore.kt` | `FakeSubscriptionsTest` | Done |
 | F5 | Seeded push window with fixed ids, in README | `FakeSeed.kt` | README section ["Send a test push"](../README.md#send-a-test-push) | Done |
-| F6 | Configurable latency | `core/network/.../BackendControls.kt` (`BackendConfig.latencyMs`) | `FakeAuthAndControlsTest`, `DebugViewModelTest` | Done; the slider is on the debug console |
-| F7 | Trigger 401, 500, timeout from a debug screen | `BackendControls.kt` (`FailureMode`, `FailureScope`) | `FakeAuthAndControlsTest`, `DebugViewModelTest`, `DebugControlsTest` | Done; the failure mode buttons are on the debug console |
+| F6 | Configurable latency | `core/network/.../BackendControls.kt` (`BackendConfig.latencyMs`) | `FakeAuthAndControlsTest`, `DebugViewModelTest` | Done; the slider is on the Lab tab |
+| F7 | Trigger 401, 500, timeout from the Lab tab | `BackendControls.kt` (`FailureMode`, `FailureScope`) | `FakeAuthAndControlsTest`, `DebugViewModelTest`, `DebugControlsTest` | Done; the failure mode buttons are on the Lab tab |
 | F8 | Real backend by variant or config | `app/build.gradle.kts` (flavors), `app/src/live/.../LiveBackendModule.kt` | `:app:dependencies` for the live flavor lists no fake module | Done |
 
 ### Screens
@@ -86,7 +87,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; `PullToRefreshTest` swipes a list with stories, answered and refused; `FeedLayoutTest` pulls an empty and a failed feed | Done; the swipe ran under Robolectric and on an [emulator](#on-an-emulator), not timed or repeated on a phone |
 | S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest`, `StoryDetailScreenTest` | Done |
 | S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest`, `DueRunCheckTest` (a passed next run is read again), `SubscriptionsScaleTest`, `CadenceScaleTest` | Done |
-| S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done; after a lost reply the switch can be wrong until a refresh |
+| S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done; if replies stay lost for more than 15 s the switch can be wrong until a refresh |
 | S8 | Delete with undo | `feature/subscriptions/.../SwipeDeleteBox.kt`, `SubscriptionsViewModel.kt` | `SubscriptionsViewModelTest` (virtual time), `UndoTimeoutTest` (accessibility timeout) | Done |
 | S9 | Create and edit: name, filters, cadence, timezone, categories from filter-options | `SubscriptionEditorViewModel.kt`, `SubscriptionEditorScreen.kt` | `SubscriptionEditorViewModelTest`, `EditorScreenTest` | Done |
 | S10 | Cadence fields follow the rules, only valid combinations | `core/model/.../Cadence.kt`, `core/domain/.../SubscriptionDraft.kt`, `CadenceEditor.kt` | `CadenceTest`, `SubscriptionDraftTest`, `EditorPureTest`, `CadenceScaleTest` | Done |
@@ -127,7 +128,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 |---|---|---|---|---|
 | O1 | Type ahead for other filters | `SubscriptionEditorViewModel.kt` | `SubscriptionEditorViewModelTest` | Done |
 | O2 | Offline feed cache | `core/database/*`, `core/data/.../FeedRemoteMediator.kt` | `FeedRemoteMediatorTest`, `FeedDaoTest`, `NewsRepositoryCacheTest`, `SavedFeedStatusTest`, `PagingScaleTest` (restart offline) | Done |
-| O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; a registration that outlasts sign out is revoked after it lands, unless the process dies first. The sign out button is on the debug console |
+| O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; a registration that outlasts sign out is revoked after it lands, unless the process dies first. The sign out button is on the Lab tab |
 | O4 | Multi module | `settings.gradle.kts`, `build-logic/` | the graph | Done |
 | O5 | Compose UI tests | `feature/*/src/test`, `core/uitest` | Robolectric semantics tests and Roborazzi screenshots (light, dark, dark at 2x font) | Done |
 | O6 | CI workflow | `.github/workflows/ci.yml` | runs `scripts/check-docs.py`, builds the tour page, dry runs `scripts/review.sh`, then `assembleDebug`, the unit tests, `:app:lintFakeDebug` and `:app:assembleFakeRelease`, and uploads the debug APK; no screenshot check | Built; it has not run on GitHub yet |
@@ -155,6 +156,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | X17 | The model on the phone proposes, and each proposal is checked | `core/domain/.../ask/OnDeviceAsk.kt`, `Grounding.kt`, `core/data/.../ask/MlKitPhoneModel.kt` | `OnDeviceAskTest` | Partial; tested against a fake model, not run on a device |
 | X18 | App functions for an assistant, off by default | `app/.../assistant/AppFunctionsBase.kt`, `core/data/.../assistant/AssistantFunctions.kt` | `AssistantFunctionsTest`, `ManifestPolicyTest` | Partial; not run on a device, and no assistant has been seen calling them |
 | X19 | What the new libraries add and send is written down | [SECURITY.md](../SECURITY.md#the-model-on-the-phone-and-functions-for-an-assistant), `PermissionCatalog.kt` | `ManifestPolicyTest`, `PermissionRowsTest` | Done; what is sent is from Google's pages, not measured |
+| X20 | Attack lab: try to break the app from inside it | `feature/debug/.../lab/AttackLab.kt`, `Attack.kt` | `AttackLabTest`, `LabViewModelTest`, `TokenStormAttackTest`, `ForgedAlertAttackTest`, `LeakStoryAttackTest`, `TapWarAttackTest`, `ServerFireAttackTest`, `AlertFloodAttackTest`, `TamperedSecretAttackTest`, `PoisonedStoryAttackTest`, `OrdersStoryAttackTest`, `NosyAssistantAttackTest`, `StoryExitsTest` | Done; fake builds only, and not run on a phone or emulator |
 | Sub1 | Public repo with full history | repo | `git log` | TODO until published |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
 | Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | TODO until published |
@@ -172,7 +174,7 @@ Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, 23 Decemb
 | One data push through FCM HTTP v1 with no app process (ended with `am stop-app`, so not force stopped) | shown within 2.2 s including sending, 3 story titles 6 s later, with the Pause action. Its lock screen version says only "New threat alert, Unlock to read it" | `30b2518` |
 | Tap on that alert, again with no process | the alert screen opened with the right 3 stories | `30b2518` |
 | Phone on its side | rail and list shown | `30b2518` |
-| Debug tab: Sign out, then Sign in | the feed header said SIGNED OUT with no stories, then LIVE with 166 stories | `30b2518` |
+| Lab tab (called Debug then): Sign out, then Sign in | the feed header said SIGNED OUT with no stories, then LIVE with 166 stories | `30b2518` |
 | The crash log after this run | no entry for the app | `30b2518` |
 | Listen with the Samsung speech engine, volume at 0 | moved from "Sentence 1 of 5" to "2 of 5"; the voice was not listened to | `6892dd3` |
 
@@ -235,7 +237,7 @@ The fake release is minified and has the "Force crash" button, so no code needs 
 
 2. Open the app, then Debug, Tools, "Force crash", "Crash". Open the app again so the report is sent.
 3. In the Firebase console, project `threatwatch-sp26`, open Crashlytics. The issue is a `DebugCrashException`,
-   "Intentional test crash from the debug screen". With the mapping applied the stack names `DebugViewModel` and
+   "Intentional test crash from the Lab tab". With the mapping applied the stack names `DebugViewModel` and
    `crashNow`. It can take a few minutes to appear.
 
 Without the console, the same mapping is at `app/build/outputs/mapping/fakeRelease/mapping.txt`; R8's `retrace` tool

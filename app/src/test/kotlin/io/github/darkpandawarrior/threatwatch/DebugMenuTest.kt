@@ -80,7 +80,7 @@ class DebugMenuTest {
     }
 
     @Test
-    fun `the running app shows the debug tab as its build says and the tab opens the menu`() {
+    fun `the running app shows the Lab tab as its build says and the tab opens the menu`() {
         launched += Robolectric.buildActivity(MainActivity::class.java, Intent(app, MainActivity::class.java)).setup()
         rule.waitUntil(TIMEOUT) { rule.onAllNodesWithText("Watches").fetchSemanticsNodes().isNotEmpty() }
         val tab = hasText("Lab") and isSelectable()

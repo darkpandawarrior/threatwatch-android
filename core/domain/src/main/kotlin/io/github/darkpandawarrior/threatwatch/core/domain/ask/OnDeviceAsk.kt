@@ -183,8 +183,12 @@ class OnDeviceAsk(
             proposed.mapNotNull { line ->
                 val cited = line.storyIds.distinct().mapNotNull(byId::get)
                 val text = line.text.trim()
-                if (text.length <= LINE_CHARS && text.isNotEmpty() && grounded(text, cited, known)) {
-                    BriefLine(text, cited.map { it.activityKey })
+
+                fun holds(by: List<Story>) = grounded(text, by, known, uncited = read - by.toSet())
+                if (text.length <= LINE_CHARS && text.isNotEmpty() && holds(cited)) {
+                    // A story that holds the whole sentence takes the credit, so naming a second one adds nothing.
+                    val credited = cited.filter { holds(listOf(it)) }.ifEmpty { cited }
+                    BriefLine(text, credited.map { it.activityKey })
                 } else {
                     removed++
                     null

@@ -83,7 +83,7 @@ class FakeAuthAndControlsTest {
         val failed = ping()
         assertEquals(500, failed.code)
         assertEquals("internal error", failed.str("detail"))
-        assertEquals(FailureMode.None, h.backend.config.value.failureMode, "the debug screen sees it reset")
+        assertEquals(FailureMode.None, h.backend.config.value.failureMode, "the Lab tab sees it reset")
         assertEquals(200, ping().code)
     }
 

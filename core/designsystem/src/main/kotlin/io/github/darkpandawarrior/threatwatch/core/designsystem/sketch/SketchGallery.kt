@@ -65,7 +65,7 @@ private val entries =
 
 /**
  * Every sketch scene on one scrollable page, with a boil switch and a roughness slider. Meant for the
- * debug tab. Scenes scrolled off screen leave composition, so only the visible ones tick.
+ * Lab tab. Scenes scrolled off screen leave composition, so only the visible ones tick.
  */
 @Composable
 fun SketchGallery(modifier: Modifier = Modifier) {

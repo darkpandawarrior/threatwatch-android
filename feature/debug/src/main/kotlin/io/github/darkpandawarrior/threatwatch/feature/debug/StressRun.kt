@@ -116,7 +116,7 @@ class StressRun
                 step("reading the list") {
                     remember(took(insights.allSubscriptions()).orEmpty())
                     pausedAtStart.forEach { (id, _) -> known += id }
-                    if (known.isEmpty()) problems += "the server has no subscription to work on"
+                    if (known.isEmpty()) problems += "the server has no watch to work on"
                 }
 
             private fun remember(list: List<Subscription>) = list.forEach { pausedAtStart.putIfAbsent(it.id, it.isPaused) }

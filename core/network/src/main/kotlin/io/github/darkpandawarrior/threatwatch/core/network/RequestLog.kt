@@ -12,7 +12,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * One finished (or failed) request, as the debug screen shows it. [headers] and the bodies are `null`/empty in a
+ * One finished (or failed) request, as the Lab tab shows it. [headers] and the bodies are `null`/empty in a
  * build without the debug menu: only method, URL and status are kept there, because nothing can show the rest.
  * The status also feeds the `last_http_status` crash key.
  */

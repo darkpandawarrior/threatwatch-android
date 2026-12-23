@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 interface SecurityPolicy {
     /**
-     * Master switch. `true` in every normal run. The debug screen can turn it off so a demo or a store
+     * Master switch. `true` in every normal run. The Lab tab can turn it off so a demo or a store
      * screenshot is possible (bind [SecurityPolicyControls]).
      */
     val screenProtectionEnabled: StateFlow<Boolean>
@@ -32,7 +32,7 @@ interface SecurityPolicy {
         }
 }
 
-/** The debug screen's handle on the master switch, separate from [SecurityPolicy] so ordinary code does not get it. */
+/** The Lab tab's handle on the master switch, separate from [SecurityPolicy] so ordinary code does not get it. */
 interface SecurityPolicyControls {
     fun setScreenProtectionEnabled(enabled: Boolean)
 }

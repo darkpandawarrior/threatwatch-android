@@ -17,7 +17,7 @@
     <string name="sketch_onboard_subscribe">A figure pins notes to a board while a clock ticks</string>
     <string name="sketch_onboard_notify">A paper plane flies into a figure\'s hands</string>
 
-    <!-- Sketch gallery (debug tab) -->
+    <!-- Sketch gallery (Lab tab) -->
     <string name="sketch_gallery_title">Sketch sentinels</string>
     <string name="sketch_gallery_boil">Line boil</string>
     <string name="sketch_gallery_roughness">Roughness %1$s</string>

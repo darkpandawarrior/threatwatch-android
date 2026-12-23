@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data.push
 
+import io.github.darkpandawarrior.threatwatch.core.data.inReadingOrder
 import io.github.darkpandawarrior.threatwatch.core.data.parseInstant
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionErrorSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.call
@@ -31,13 +32,14 @@ class AlertTitles
                     val page = api.getWindowMatches(target.subscriptionId, target.windowId, limit = MAX_LINES, offset = 0)
                     val listed =
                         page.items
-                            .map { it to it.title.trim().take(PushContent.MAX_TITLE) }
+                            .map { it to it.title.inReadingOrder().trim().take(PushContent.MAX_TITLE) }
                             .filter { it.second.isNotEmpty() }
                             .take(MAX_LINES)
                     val stories =
                         listed.mapNotNull { (item, _) ->
                             val at = parseInstant(item.publishedTs)
-                            AlertStory(at, item.sectionLabel.trim().take(MAX_SECTION)).takeIf { at != Instant.EPOCH }
+                            val section = item.sectionLabel.inReadingOrder().trim().take(MAX_SECTION)
+                            AlertStory(at, section).takeIf { at != Instant.EPOCH }
                         }
                     WindowTitles(listed.map { it.second }, page.count, stories)
                 }

@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data.push
 
+import io.github.darkpandawarrior.threatwatch.core.data.inReadingOrder
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
 import io.github.darkpandawarrior.threatwatch.core.security.PushTarget
 
@@ -11,7 +12,8 @@ import io.github.darkpandawarrior.threatwatch.core.security.PushTarget
  *
  * - the ids must be canonical UUIDs ([PushTarget]); a push without both is ignored (`null`), not shown;
  * - `matched_count` is a STRING on the wire (FCM data values are all strings): a non-number reads as 0;
- * - text is length-capped so a hostile payload cannot post a megabyte notification.
+ * - text is length-capped so a hostile payload cannot post a megabyte notification, and loses the characters that
+ *   would reorder it on screen.
  */
 data class PushContent(
     val target: AlertTarget,
@@ -34,8 +36,8 @@ data class PushContent(
             val ids = PushTarget.parse(data) ?: return null
             return PushContent(
                 target = AlertTarget(subscriptionId = ids.subscriptionId, windowId = ids.windowId),
-                title = (notificationTitle ?: data[KEY_TITLE])?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE),
-                body = (notificationBody ?: data[KEY_BODY])?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_BODY),
+                title = (notificationTitle ?: data[KEY_TITLE])?.inReadingOrder()?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE),
+                body = (notificationBody ?: data[KEY_BODY])?.inReadingOrder()?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_BODY),
                 matchedCount = data[KEY_MATCHED_COUNT]?.trim()?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
             )
         }

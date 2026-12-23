@@ -249,7 +249,7 @@ class GraphWalkScaleTest {
         const val SPLASH_OVER_MS = 4_000L
         val TABS = listOf("Now", "Map", "Watches")
 
-        /** The debug console crashes the app on purpose, and signing out ends what the walk is comparing. */
+        /** The Lab tab crashes the app on purpose, and signing out ends what the walk is comparing. */
         val FORBIDDEN = listOf("Lab", "Sign out", "Crash", "Delete everything")
 
         val SWITCH = hasContentDescription("Alerts for ", substring = true)

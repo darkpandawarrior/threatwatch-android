@@ -5,7 +5,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
 import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
 import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlProvider
+import io.github.darkpandawarrior.threatwatch.core.network.PlantedStory
 import io.github.darkpandawarrior.threatwatch.core.network.SeededPush
+import io.github.darkpandawarrior.threatwatch.core.network.ServerCounts
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
 import io.github.darkpandawarrior.threatwatch.core.network.auth.TokenSource
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +31,7 @@ import javax.inject.Singleton
  * The fake flavor's whole backend: an in-process MockWebServer on 127.0.0.1 plus the state behind it.
  *
  * It plays three roles for the app: [BaseUrlProvider] (where the server is), [TokenSource] (token
- * refresh, deliberately slow) and [BackendControls] (what the debug screen drives). The server starts
+ * refresh, deliberately slow) and [BackendControls] (what the Lab tab drives). The server starts
  * lazily on the first request, on an IO thread, never on main.
  */
 @Singleton
@@ -75,6 +77,12 @@ class FakeBackend internal constructor(
     override fun expireTokenNow() = auth.revokeAll()
 
     override fun publishNow() = store.publishNow()
+
+    override fun plant(stories: List<PlantedStory>) = store.plant(stories)
+
+    override fun unplant() = store.plant(emptyList())
+
+    override fun serverCounts(): ServerCounts = ServerCounts(unauthorized = auth.refusals, tokensIssued = auth.issued, repliesLost = store.repliesLost.get())
 
     override suspend fun baseUrl(): HttpUrl =
         baseUrl ?: startLock.withLock {

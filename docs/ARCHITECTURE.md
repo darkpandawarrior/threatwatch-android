@@ -139,7 +139,7 @@ Interceptors run in this order:
 1. `BaseUrlInterceptor` rewrites the host of each request.
 2. `AuthInterceptor` adds the bearer token.
 3. A console logger for headers only, added only when the APK is debuggable, with `Authorization` redacted.
-4. `RequestLogInterceptor` records the request in memory for the debug console. `:app` provides the log, so that it
+4. `RequestLogInterceptor` records the request in memory for the Lab tab. `:app` provides the log, so that it
    keeps headers and bodies exactly in the builds that have the console.
 
 `TokenAuthenticator` is the client's `Authenticator`. Connect and read timeouts are 10 s.

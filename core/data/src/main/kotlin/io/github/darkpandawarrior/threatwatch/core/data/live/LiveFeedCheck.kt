@@ -26,7 +26,7 @@ import java.time.Instant
  *
  *  - A check is due one interval after the last answer, wherever that answer came from, so coming back to the app
  *    asks at once only when the last one is old.
- *  - A check asked for (the debug console does) goes at once, or, during a `Retry-After`, as soon as that wait ends.
+ *  - A check asked for (the Lab tab does) goes at once, or, during a `Retry-After`, as soon as that wait ends.
  *  - No check the app makes on its own starts within an interval of the one before, not even one that was cut off
  *    by leaving the app, so a network that drops and returns cannot turn into a request on every return.
  *  - Failures double the wait, up to [MAX_WAIT]. Coming back to the app, or back online, keeps that wait, so a

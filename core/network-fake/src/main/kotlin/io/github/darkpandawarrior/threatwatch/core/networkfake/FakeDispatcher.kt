@@ -76,23 +76,19 @@ internal class FakeDispatcher(
         val segments = url.pathSegments.filter { it.isNotEmpty() }
         if (segments.size < 2 || segments[0] != "api" || segments[1] != "v1") return build(errorReply(404, "not found"), 0)
 
-        if (!auth.isValid(request.headers["Authorization"])) return build(errorReply(401, "token expired"), 0)
+        if (!auth.isValid(request.headers["Authorization"])) return unauthorized()
 
         val settings = config.value
         when (consumeFailure()) {
             FailureMode.Unauthorized -> {
                 auth.revokeAll() // so the retry with the old token fails too and the real refresh path runs
-                return build(errorReply(401, "token expired"), 0)
+                return unauthorized()
             }
             FailureMode.ServerError -> return build(errorReply(500, "internal error"), 0)
             FailureMode.Timeout ->
                 // Stall: accept the request, then never answer, so the client hits a genuine read timeout.
                 return MockResponse.Builder().code(200).onResponseStart(SocketEffect.Stall).build()
-            FailureMode.Offline ->
-                // Hang up mid-response: promise a body, then close before sending it. OkHttp throws an IOException
-                // (unexpected end of stream), which the app maps to NoConnection. Closing BEFORE any response would
-                // be retried by OkHttp on a fresh connection, and a one-shot failure would silently succeed.
-                return MockResponse.Builder().code(200).body("{}").onResponseBody(SocketEffect.CloseSocket()).build()
+            FailureMode.Offline -> return hangUp()
             else -> Unit
         }
 
@@ -104,7 +100,22 @@ internal class FakeDispatcher(
             } catch (e: Exception) {
                 errorReply(500, "internal error")
             }
-        return build(reply, settings.latencyMs)
+        // The handler has run: a write is in, and only the answer is lost.
+        if (!settings.loseReplies) return build(reply, settings.latencyMs)
+        store.repliesLost.incrementAndGet()
+        return hangUp()
+    }
+
+    /**
+     * Hang up mid-response: promise a body, then close before sending it. OkHttp throws an IOException (unexpected
+     * end of stream), which the app maps to NoConnection. Closing BEFORE any response would be retried by OkHttp on
+     * a fresh connection, and a one-shot failure would silently succeed.
+     */
+    private fun hangUp(): MockResponse = MockResponse.Builder().code(200).body("{}").onResponseBody(SocketEffect.CloseSocket()).build()
+
+    private fun unauthorized(): MockResponse {
+        auth.refused()
+        return build(errorReply(401, "token expired"), 0)
     }
 
     /** Atomically take the armed failure; a [FailureScope.Once] failure is cleared by whoever wins the race. */

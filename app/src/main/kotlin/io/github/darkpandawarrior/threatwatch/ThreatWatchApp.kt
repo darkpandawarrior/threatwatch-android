@@ -15,6 +15,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.push.NotificationChannel
 import io.github.darkpandawarrior.threatwatch.core.data.push.PushBootstrap
 import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
+import io.github.darkpandawarrior.threatwatch.feature.debug.lab.LabCleanup
 import io.github.darkpandawarrior.threatwatch.widget.ThreatsWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,6 +45,7 @@ class ThreatWatchApp : Application(), Configuration.Provider {
 
     @Inject lateinit var widgetStories: WidgetStories
 
+    @Inject lateinit var labCleanup: LabCleanup
     @Inject lateinit var assistantAccess: SystemAssistantAccess
 
     @Inject
@@ -59,6 +61,8 @@ class ThreatWatchApp : Application(), Configuration.Provider {
         sessionObserver.start()
         pushBootstrap.start()
         crashContext.start(backend = BuildConfig.FLAVOR)
+        // Test alerts of an attack lab run that the last process did not live to take down.
+        appScope.launch { labCleanup.run() }
         // The system is told the stored switch again: it forgets on reinstall and may not be ready on first try.
         appScope.launch { assistantAccess.sync() }
         // Turning the app lock on must take the headlines off the home screen now, not at the widget's next refresh.
