@@ -196,8 +196,6 @@ class FigureJoints {
 
     val hipX get() = p[HIP]
     val hipY get() = p[HIP + 1]
-    val neckX get() = p[NECK]
-    val neckY get() = p[NECK + 1]
     val headX get() = p[HEAD]
     val headY get() = p[HEAD + 1]
     val frontHandX get() = p[F_HAND]
@@ -205,7 +203,6 @@ class FigureJoints {
     val backHandX get() = p[B_HAND]
     val backHandY get() = p[B_HAND + 1]
     val frontFootX get() = p[F_FOOT]
-    val backFootX get() = p[B_FOOT]
     val frontFootY get() = p[F_FOOT + 1]
 
     /** Direction of the front forearm, degrees from straight down, for props held in that hand. */

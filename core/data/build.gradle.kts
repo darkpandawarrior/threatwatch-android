@@ -22,8 +22,6 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.crashlytics)
     "ksp"(libs.androidx.hilt.compiler)
     implementation(libs.mlkit.genai.prompt)
     implementation(libs.mlkit.genai.schema)
