@@ -173,6 +173,10 @@ items one by one; combining it with the `Pager` flow re-emitted `PagingData` and
 Debounce 300 ms, `distinctUntilChanged`, `flatMapLatest`. Collecting after the debounce, or using `flatMapMerge`,
 can let a slow old request overwrite a newer one. Clearing the box and tapping a section aren't debounced.
 
+Search opens from the Ask bar, not from a field on the feed. The five newest matches update as you type, and "Search the
+text for" puts all of them in the list on Now. One bar on every main screen means one place to type; the price is that
+the list on Now waits for a tap.
+
 ## Live check
 
 ### Every 60 seconds, only while looked at
