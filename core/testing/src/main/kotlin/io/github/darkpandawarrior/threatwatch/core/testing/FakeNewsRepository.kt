@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.testing
 
 import androidx.paging.PagingData
+import io.github.darkpandawarrior.threatwatch.core.domain.CardSample
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
@@ -65,6 +66,22 @@ class FakeNewsRepository : NewsRepository {
     override suspend fun widgetHead(limit: Int): List<StoryCard>? {
         onWidgetHead()
         return widgetStories?.take(limit)
+    }
+
+    /** Every [search] that STARTED, and the ones that finished (a cancelled slow one never does). */
+    val searchCalls = mutableListOf<String>()
+    val searchCompleted = mutableListOf<String>()
+    var searchDelayMs: (String) -> Long = { 0 }
+    var searchResult: (String) -> Outcome<CardSample> = { Outcome.Success(CardSample(listOf(card(it)), 1)) }
+
+    override suspend fun search(
+        text: String,
+        limit: Int,
+    ): Outcome<CardSample> {
+        searchCalls += text
+        delay(searchDelayMs(text))
+        searchCompleted += text
+        return searchResult(text)
     }
 
     override suspend fun story(key: String): Outcome<Story> {

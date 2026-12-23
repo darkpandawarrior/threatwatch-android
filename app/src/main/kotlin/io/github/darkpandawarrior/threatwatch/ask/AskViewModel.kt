@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
+import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskEngine
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
@@ -14,12 +16,18 @@ import io.github.darkpandawarrior.threatwatch.feature.feed.AskedFeed
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,6 +46,13 @@ internal data class AskName(
     val stories: Int,
 )
 
+/** The newest [stories] that hold [words], out of [count]. Null when the server could not be asked. */
+internal data class AskMatches(
+    val words: String,
+    val stories: List<StoryCard>,
+    val count: Int?,
+)
+
 /** What the Ask sheet knows on every screen, and what it sends to the engine. */
 @HiltViewModel
 internal class AskViewModel
@@ -46,6 +61,7 @@ internal class AskViewModel
         private val engine: AskEngine,
         private val insights: InsightRepository,
         private val controls: SubscriptionControls,
+        private val news: NewsRepository,
     ) : ViewModel() {
         private val held = MutableStateFlow<List<AskWatch>>(emptyList())
 
@@ -61,6 +77,31 @@ internal class AskViewModel
 
         /** A question for the Now screen that it has not taken yet. */
         val pending: StateFlow<AskedFeed?> = _pending.asStateFlow()
+
+        private val typed = MutableStateFlow("")
+
+        /**
+         * The stories that hold the typed words, as they are typed. Keystrokes inside [SEARCH_DEBOUNCE_MS] make one
+         * request, and `flatMapLatest` cancels the request for older words, so its answer can never replace a newer one.
+         */
+        @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+        val matches: StateFlow<AskMatches?> =
+            typed
+                .debounce { if (it.length < SEARCH_FROM) 0L else SEARCH_DEBOUNCE_MS }
+                .distinctUntilChanged()
+                .flatMapLatest { words ->
+                    flow {
+                        emit(null)
+                        if (words.length < SEARCH_FROM) return@flow
+                        val answer = (news.search(words, SEARCH_ROWS) as? Outcome.Success)?.value
+                        emit(AskMatches(words, answer?.cards.orEmpty(), answer?.serverCount))
+                    }
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+        /** Every change of the words in the sheet. */
+        fun onWords(words: String) {
+            typed.value = words.trim()
+        }
 
         private val asked = MutableStateFlow<Map<String, String>>(emptyMap())
 
@@ -91,6 +132,7 @@ internal class AskViewModel
             loading?.cancel()
             held.value = emptyList()
             _names.value = emptyList()
+            typed.value = ""
             loading =
                 viewModelScope.launch {
                     (insights.allSubscriptions() as? Outcome.Success)?.let { found ->
@@ -138,5 +180,10 @@ internal class AskViewModel
 
         private companion object {
             val NAMES_FROM: Duration = Duration.ofDays(7)
+            const val SEARCH_DEBOUNCE_MS = 300L
+
+            /** One letter is in nearly every story. */
+            const val SEARCH_FROM = 2
+            const val SEARCH_ROWS = 5
         }
     }

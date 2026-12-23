@@ -55,6 +55,12 @@ interface NewsRepository {
 
     suspend fun story(key: String): Outcome<Story>
 
+    /** The newest [limit] stories whose text holds [text], and how many the server says there are. Saves nothing. */
+    suspend fun search(
+        text: String,
+        limit: Int,
+    ): Outcome<CardSample>
+
     /**
      * For sign-out, once the session has ended: deletes the saved feed, its resume key and the opened stories. A
      * request already on its way when this is called saves nothing when its answer comes back.

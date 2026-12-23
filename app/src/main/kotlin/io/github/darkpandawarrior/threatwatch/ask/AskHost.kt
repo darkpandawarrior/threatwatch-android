@@ -11,6 +11,7 @@ import io.github.darkpandawarrior.threatwatch.R
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskRegistry
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskSheet
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import kotlinx.coroutines.launch
 
 /**
@@ -28,10 +29,12 @@ internal fun AskHost(
     goTo: (AskPlace) -> Unit,
     openWatch: (String) -> Unit,
     openName: (EntityField, String) -> Unit,
+    openStory: (StoryCard) -> Unit,
     onAsked: () -> Unit,
 ) {
     val watches by viewModel.watches.collectAsStateWithLifecycle()
     val names by viewModel.names.collectAsStateWithLifecycle()
+    val matches by viewModel.matches.collectAsStateWithLifecycle()
     val failed by viewModel.pauseFailed.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -64,6 +67,11 @@ internal fun AskHost(
                 viewModel.search(words)
                 onAsked()
             },
+            openStory = openStory,
         )
-    AskSheet(commands = { words -> askRows(words, registry.commands, places, watches, names, moves) }, onDismiss = onClose)
+    AskSheet(
+        commands = { words -> askRows(words, registry.commands, places, watches, names, moves, matches) },
+        onDismiss = onClose,
+        onWords = viewModel::onWords,
+    )
 }

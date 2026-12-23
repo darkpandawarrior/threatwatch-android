@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTouchInput
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskCommand
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskList
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
+import io.github.darkpandawarrior.threatwatch.core.testing.card
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +37,7 @@ class AskRowsTest {
             openName = { field, name -> done += "open $field $name" },
             understand = { done += "understand $it" },
             search = { done += "search $it" },
+            openStory = { done += "story ${it.activityKey}" },
         )
     private val watches = listOf(AskWatch("s1", "India watch", paused = false), AskWatch("s2", "Akira watch", paused = true))
     private val names = listOf(AskName(EntityField.Actor, "Akira", 3), AskName(EntityField.Cve, "CVE-2026-31337", 1))
@@ -134,5 +136,38 @@ class AskRowsTest {
         assertEquals(listOf("Show stories for \"$typed\"", "Search the text for \"$typed\""), titles)
         rows.forEach { it.run() }
         assertEquals(listOf("understand $typed", "search $typed"), done)
+    }
+
+    private fun answered(
+        typed: String,
+        matches: AskMatches,
+    ): List<AskCommand> {
+        rule.setContent { rows = askRows(typed, emptyList(), AskPlace.entries, watches, names, moves, matches) }
+        rule.waitForIdle()
+        return rows
+    }
+
+    @Test
+    fun storiesThatHoldTheWordsComeUnderTheTextSearchWithTheirCount() {
+        val found = answered("breach", AskMatches("breach", listOf(card("k1"), card("k2")), 18)).map { it.title to it.said }
+        val search = found.indexOfFirst { it.first == "Search the text for \"breach\"" }
+        assertEquals("18 stories", found[search].second)
+        assertEquals(listOf("Title k1", "Title k2"), found.drop(search + 1).map { it.first })
+
+        rows[search + 1].run()
+        assertEquals(listOf("story k1"), done)
+    }
+
+    @Test
+    fun anAnswerForOtherWordsIsNotShown() {
+        val found = answered("breaches", AskMatches("breach", listOf(card("k1")), 1))
+        assertEquals("Titles and summaries, as typed", found.single { it.title.startsWith("Search the text") }.said)
+        assertEquals(emptyList(), found.filter { it.title == "Title k1" })
+    }
+
+    @Test
+    fun aFailedSearchSaysSo() {
+        val found = answered("breach", AskMatches("breach", emptyList(), null))
+        assertEquals("The server could not be asked", found.single { it.title.startsWith("Search the text") }.said)
     }
 }

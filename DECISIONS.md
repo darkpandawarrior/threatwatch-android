@@ -504,8 +504,8 @@ The threat model is [SECURITY.md](SECURITY.md).
 The four destinations keep their route ids, so deep links, the widget, the tile, the shortcuts and saved state still land
 where they did. Only names, icons and the first screen's layout changed. Search, filter and help moved from Now's header
 into the Ask sheet, which is one component in `:core:designsystem`. A screen adds its own rows with `OfferAskCommands`, so
-the map's command list and the app's are one sheet. The cost: a filter is one tap further away, and search results no
-longer update inside a full screen search box while you type.
+the map's command list and the app's are one sheet. The cost: a filter is one tap further away. While you type, the
+sheet shows the newest five stories that hold the words, and one more tap lists them all on Now.
 
 The screens use one `AskEngine`, `OnDeviceAsk`, bound in `:core:data`. Plain code answers wherever the model can't, and
 the screen says which of the two wrote a line.

@@ -40,6 +40,9 @@
     <string name="ask_understand_kind">Read the words as filters on Now</string>
     <string name="ask_search">Search the text for \"%1$s\"</string>
     <string name="ask_search_kind">Titles and summaries, as typed</string>
+    <string name="ask_search_none">No story holds these words</string>
+    <string name="ask_search_failed">The server could not be asked</string>
+    <string name="ask_kind_story">Story, %1$s</string>
     <string name="ask_pausing">Pausing %1$s</string>
     <string name="ask_resuming">Resuming %1$s</string>
     <string name="ask_pause_failed">%1$s could not be changed. Try it from Watches.</string>

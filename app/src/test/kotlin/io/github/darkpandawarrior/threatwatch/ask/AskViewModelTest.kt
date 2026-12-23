@@ -2,13 +2,20 @@ package io.github.darkpandawarrior.threatwatch.ask
 
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeAskEngine
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -19,7 +26,9 @@ class AskViewModelTest {
     private val engine = FakeAskEngine()
     private val controls = FakeSubscriptionControls()
 
-    private fun model() = AskViewModel(engine, FakeInsightRepository(), controls)
+    private val news = FakeNewsRepository()
+
+    private fun model() = AskViewModel(engine, FakeInsightRepository(), controls, news)
 
     @Test
     fun aRefusedPauseIsSaidOnce() =
@@ -64,5 +73,70 @@ class AskViewModelTest {
             assertEquals("clinics this week", ask.pending.value?.query?.text)
             ask.onPendingTaken()
             assertNull(ask.pending.value)
+        }
+
+    /** What the sheet was given, in order, while it was open. */
+    private fun TestScope.shown(ask: AskViewModel): List<AskMatches?> =
+        mutableListOf<AskMatches?>().also { seen -> backgroundScope.launch { ask.matches.collect { seen += it } } }
+
+    @Test
+    fun storiesFollowTheTypingWithOneRequestForABurst() =
+        runTest {
+            val ask = model()
+            shown(ask)
+            listOf("ra", "ran", "rans").forEach {
+                ask.onWords(it)
+                advanceTimeBy(100)
+            }
+            advanceUntilIdle()
+            assertEquals(listOf("rans"), news.searchCalls)
+            assertEquals("rans", ask.matches.value?.words)
+
+            ask.onWords("ransom")
+            advanceUntilIdle()
+            assertEquals(listOf("rans", "ransom"), news.searchCalls)
+            assertEquals("ransom", ask.matches.value?.words)
+            assertEquals(1, ask.matches.value?.count)
+        }
+
+    @Test
+    fun aSlowAnswerForOlderWordsNeverReplacesTheNewerOne() =
+        runTest {
+            news.searchDelayMs = { if (it == "rans") 5_000 else 10 }
+            val ask = model()
+            val seen = shown(ask)
+            ask.onWords("rans")
+            advanceTimeBy(400)
+            ask.onWords("ransom")
+            advanceTimeBy(10_000)
+            runCurrent()
+
+            assertEquals(listOf("rans", "ransom"), news.searchCalls)
+            assertEquals(listOf("ransom"), news.searchCompleted)
+            assertEquals(listOf("ransom"), seen.mapNotNull { it?.words })
+        }
+
+    @Test
+    fun oneLetterAndAnEmptyBoxAskNothing() =
+        runTest {
+            val ask = model()
+            shown(ask)
+            ask.onWords("r")
+            advanceUntilIdle()
+            ask.onWords(" ")
+            advanceUntilIdle()
+            assertEquals(emptyList(), news.searchCalls)
+            assertNull(ask.matches.value)
+        }
+
+    @Test
+    fun aFailedSearchHasNoCountAndNoStories() =
+        runTest {
+            news.searchResult = { Outcome.Failure(DataError.Network.NoConnection) }
+            val ask = model()
+            shown(ask)
+            ask.onWords("ransom")
+            advanceUntilIdle()
+            assertEquals(AskMatches("ransom", emptyList(), null), ask.matches.value)
         }
 }

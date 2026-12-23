@@ -184,28 +184,29 @@ token is kept and the call fails with the 401.
 ```mermaid
 sequenceDiagram
     participant UI as Ask bar
-    participant VM as FeedViewModel
+    participant VM as AskViewModel
     participant R as Repository
     participant Srv as Server
 
-    UI->>VM: onQuery("ran")
-    UI->>VM: onQuery("rans")
+    UI->>VM: onWords("ran")
+    UI->>VM: onWords("rans")
     Note over VM: debounce 300 ms drops "ran"
-    VM->>R: feed(q = "rans")
+    VM->>R: search("rans")
     R->>Srv: GET /cyber-news?q=rans (slow)
-    UI->>VM: onQuery("ransom")
+    UI->>VM: onWords("ransom")
     Note over VM: 300 ms later, distinctUntilChanged passes it
-    VM->>R: feed(q = "ransom")
-    Note over VM: flatMapLatest cancels the "rans" collection
+    VM->>R: search("ransom")
+    Note over VM: flatMapLatest cancels the "rans" request
     R->>Srv: GET /cyber-news?q=ransom
     Srv-->>R: ransom results
-    R-->>VM: PagingData (ransom)
+    R-->>VM: the newest 5 and the count
     Srv-->>R: rans results arrive late
     Note over R: nobody collects them any more, they are dropped
 ```
 
-Clearing the box skips the debounce, and tapping a section isn't debounced. Query and section are saved in
-`SavedStateHandle`. `FeedViewModelTest` has a slow first query and checks that it never replaces the second.
+The newest five stories show in the Ask sheet as the words are typed; "Search the text for" lists them all on Now, where
+`FeedViewModel` has the same three operators for its paged list. A row is drawn only when its answer is for the words in
+the box. `AskViewModelTest` and `FeedViewModelTest` each have a slow first query and check that it never replaces the second.
 
 ## Sequence: pause tap, PauseCoordinator, PATCH latest value
 

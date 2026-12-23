@@ -432,6 +432,7 @@ fun AppRoot(
                 },
                 openWatch = navController::openSubscription,
                 openName = { field, name -> navController.openFiltered(valueFilters(field, name)) },
+                openStory = { navController.openStory(it) },
                 onAsked = { navController.navigateTopLevel(FeedRoute) },
             )
 

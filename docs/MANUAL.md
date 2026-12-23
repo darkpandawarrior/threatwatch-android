@@ -29,7 +29,7 @@ A line above the navigation on Now, Map and Watches. Tap it, or tab to it and pr
 | a screen name | goes to Now, Map, Watches, Lab, a new watch or Settings |
 | a watch name | opens it; a row under the typed words pauses or resumes it |
 | an actor, malware family or CVE from the last week | opens its stories |
-| any other words | "Show stories for" reads them as filters; "Search the text for" searches them as typed |
+| any other words | the newest five stories that hold them come up as you type, with the total; "Search the text for" lists them all on Now, and "Show stories for" reads the words as filters |
 
 Enter runs the first row, which is never a pause or a resume. The screen in front adds its own rows: on Now the filters, the help page and "Clear search and
 filters"; on the map the countries, the two views and the window. The answer to typed words shows on Now as the ordinary

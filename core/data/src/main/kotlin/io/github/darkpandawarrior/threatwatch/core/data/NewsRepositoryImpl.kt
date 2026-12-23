@@ -13,6 +13,7 @@ import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
 import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailDao
 import io.github.darkpandawarrior.threatwatch.core.database.StoryDetailEntity
+import io.github.darkpandawarrior.threatwatch.core.domain.CardSample
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedCacheStatus
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
@@ -186,6 +187,14 @@ class NewsRepositoryImpl
                 config = config,
                 pagingSourceFactory = { FeedPagingSource(api, query, reporter, clock, onTotal) },
             ).flow
+
+        override suspend fun search(
+            text: String,
+            limit: Int,
+        ): Outcome<CardSample> =
+            reporter.outcome("search", { api.feedCards(FeedQuery(text = text), null, null, limit, offset = 0) }) { page ->
+                CardSample(page.items.map { it.toModel() }, page.count)
+            }
 
         override suspend fun sections(): Outcome<List<Section>> =
             reporter.outcome("sections", { api.getSections() }) { dto -> dto.items.map { it.toModel() } }

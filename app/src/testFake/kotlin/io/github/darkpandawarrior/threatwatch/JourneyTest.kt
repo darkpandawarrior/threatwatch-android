@@ -96,6 +96,17 @@ class JourneyTest : RealAppTest("Feed") {
         await(card)
     }
 
+    /** The brief's search rule through the real app: results come while typing, with nothing pressed. */
+    @Test
+    fun `stories come up in the sheet while the words are typed`() {
+        activity.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/search")))
+        await(hasTestTag("command-field"))
+        rule.onNodeWithTag("command-field").performTextInput("regional hospital network")
+
+        tap(hasText(STORY) and hasClickAction())
+        await(chip("LockBit"))
+    }
+
     /** The seeded window's first story, found by searching as the feed pages by age. */
     private fun openSeededStory() {
         activity.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/search")))

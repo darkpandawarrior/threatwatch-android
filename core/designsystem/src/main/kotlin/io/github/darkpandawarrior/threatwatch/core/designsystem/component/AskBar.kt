@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -62,11 +65,15 @@ import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 
-/** One thing the Ask bar can do: [title] is what it is called, [kind] what sort of thing it is. Both are searched. */
+/**
+ * One thing the Ask bar can do: [title] is what it is called, [kind] what sort of thing it is. Both are searched.
+ * [said] stands in for [kind] on screen and may change while the row stays the same row.
+ */
 @Immutable
 data class AskCommand(
     val title: String,
     val kind: String,
+    val said: String = kind,
     val run: () -> Unit,
 )
 
@@ -160,9 +167,10 @@ private fun WatchMark() {
 fun AskSheet(
     commands: @Composable (String) -> List<AskCommand>,
     onDismiss: () -> Unit,
+    onWords: (String) -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        AskList(commands, onDismiss, Modifier.fillMaxSize().imePadding())
+        AskList(commands, onDismiss, Modifier.fillMaxSize().imePadding(), onWords)
     }
 }
 
@@ -172,8 +180,11 @@ fun AskList(
     commands: @Composable (String) -> List<AskCommand>,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    onWords: (String) -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    val tell by rememberUpdatedState(onWords)
+    LaunchedEffect(query) { tell(query) }
     val found = commands(query)
 
     fun run(command: AskCommand) {
@@ -246,7 +257,13 @@ fun AskList(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(command.title, Modifier.padding(end = DesignTokens.Spacing.m), style = MaterialTheme.typography.titleMedium)
-                    Text(command.kind, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        command.said,
+                        // Only an answer that lands later is announced.
+                        if (command.said == command.kind) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
