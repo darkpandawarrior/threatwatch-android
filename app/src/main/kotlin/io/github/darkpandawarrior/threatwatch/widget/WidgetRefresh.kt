@@ -63,7 +63,9 @@ internal suspend fun fetchWidgetStories(
     }
     val fetched = news.widgetHead(WIDGET_ROWS) ?: return false
     // The session may have ended while the server was answering.
-    if (signedOut.first()) stories.clear() else stories.save(fetched)
+    if (!signedOut.first()) stories.save(fetched)
+    // Read again after the save: a sign-out that cleared between the read and the save would be written over.
+    if (signedOut.first()) stories.clear()
     return true
 }
 
