@@ -27,7 +27,8 @@ Also here:
 3. **Minute 4 to 6, run it.** `./gradlew installFakeDebug`, open the app, watch the status line, scroll the feed (80
    seeded stories), search, open a story and tap a name, open Radar, go to Subscriptions, pause a subscription several
    times quickly, swipe a row away and undo. Stay on the feed for a minute or two and a new story arrives, or publish one from Debug, Tools.
-4. **Minute 6 to 8, security.** Read [../SECURITY.md](../SECURITY.md) and `app/src/test/.../ManifestPolicyTest.kt`.
+4. **Minute 6 to 8, security.** In Debug, Lab, press Attack everything and read what each run measured. Then read
+   [../SECURITY.md](../SECURITY.md) and `app/src/test/.../ManifestPolicyTest.kt`.
 5. **Minute 8 to 10, decisions.** Skim [../DECISIONS.md](../DECISIONS.md) and [../API_NOTES.md](../API_NOTES.md).
 
 Run the tests: `./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test`.
@@ -86,7 +87,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; `PullToRefreshTest` swipes a list with stories, answered and refused; `FeedLayoutTest` pulls an empty and a failed feed | Done; the swipe ran under Robolectric and on an [emulator](#on-an-emulator), not timed or repeated on a phone |
 | S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest`, `StoryDetailScreenTest` | Done |
 | S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest`, `DueRunCheckTest` (a passed next run is read again), `SubscriptionsScaleTest`, `CadenceScaleTest` | Done |
-| S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done; after a lost reply the switch can be wrong until a refresh |
+| S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done; if replies stay lost for more than 15 s the switch can be wrong until a refresh |
 | S8 | Delete with undo | `feature/subscriptions/.../SwipeDeleteBox.kt`, `SubscriptionsViewModel.kt` | `SubscriptionsViewModelTest` (virtual time), `UndoTimeoutTest` (accessibility timeout) | Done |
 | S9 | Create and edit: name, filters, cadence, timezone, categories from filter-options | `SubscriptionEditorViewModel.kt`, `SubscriptionEditorScreen.kt` | `SubscriptionEditorViewModelTest`, `EditorScreenTest` | Done |
 | S10 | Cadence fields follow the rules, only valid combinations | `core/model/.../Cadence.kt`, `core/domain/.../SubscriptionDraft.kt`, `CadenceEditor.kt` | `CadenceTest`, `SubscriptionDraftTest`, `EditorPureTest`, `CadenceScaleTest` | Done |
@@ -143,6 +144,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; app lock, tile and Share ran on an [emulator](#on-an-emulator), not on a phone; Listen ran on a [phone](#on-a-phone) with the volume at 0, so the voice was not heard |
 | X6 | Widget keeps restricted headlines off the home screen | `app/.../widget/WidgetStories.kt`, `WidgetRows.kt`, `NewsRepositoryImpl.widgetHead` | `NewsRepositoryCacheTest`, `WidgetStoriesTest`, `WidgetRowsTest`, `WidgetSignOutTest`, `HiltWorkerTest` | Done; run on an [emulator](#on-an-emulator), not on a phone |
 | X7 | Usable with the phone on its side | `app/.../AppRoot.kt` (navigation rail) | `ShortWindowTest`, `NavSectionsTest`, `FeedLayoutTest` | Done; checked on an [emulator](#on-an-emulator); on a [phone](#on-a-phone) the rail and the list showed |
+| X8 | Attack lab: try to break the app from inside it | `feature/debug/.../lab/AttackLab.kt`, `Attack.kt` | `AttackLabTest`, `LabViewModelTest`, `TokenStormAttackTest`, `ForgedAlertAttackTest`, `LeakStoryAttackTest`, `TapWarAttackTest`, `ServerFireAttackTest`, `AlertFloodAttackTest`, `TamperedSecretAttackTest`, `PoisonedStoryAttackTest`, `StoryExitsTest` | Done; fake builds only, and not run on a phone or emulator |
 | Sub1 | Public repo with full history | repo | `git log` | TODO until published |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
 | Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | TODO until published |

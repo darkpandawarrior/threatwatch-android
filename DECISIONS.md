@@ -249,6 +249,22 @@ box only where the list itself is at least 600dp wide: beside a story it isn't, 
 A section name that doesn't fit under its icon is made smaller instead of broken in two, so at large text
 "Subscriptions" stays small while the others grow. The tab doesn't get a shorter name than the screen.
 
+## Attack lab
+
+### It measures, it does not act
+
+The debug console's first page attacks the server inside the app: a refresh stampede, forged alerts, a restricted
+report, a pause tap war, a server on fire, an alert flood, a tampered secret and a poisoned story. Every verdict is
+measured in that run on the code that ships, and an attack can win. There is no scripted demo, because a result that
+cannot come out wrong tells a reader nothing. Each attack is one class behind `Attack`, bound into a Hilt set in its own
+file, so adding one touches no list. Its words live in that file and not in resources, for the same reason.
+
+Features stay independent: Share, Listen and the screenshot rule answer through `StoryExit` in `:core:security`, with
+the functions their own screen calls. A run puts back the server settings, the pause switch and the alerts, also after
+a failure or a cancel. Everything it changes lives in the process except its alerts, which carry a marked window id and
+are taken down on the next start. The first runs found two faults, both repaired: a pause switch left unlike the server
+when the reply and the read back were lost, and a right to left override that reached story and alert titles.
+
 ## Subscriptions and editor
 
 ### Pause sends the latest state
@@ -257,7 +273,8 @@ One `Mutex` drain per subscription on the app scope: the switch moves at once, t
 flight, and only server answers confirm it. The app doesn't send every tap, and it doesn't disable the switch while waiting. A
 failed call goes back to the last confirmed value, not `!enabled`, which is wrong under rapid taps. Spaced taps that end
 where they began can cost two PATCHes. Pause from an alert always sends, since the local copy may be old.
-When a write lands but its reply is lost, the switch can be wrong until the next refresh.
+A write that lands while its reply is lost is read back. When that answer is lost too, the server is asked again after
+1, 2, 4 and 8 seconds. An outage longer than that leaves the switch wrong until the next refresh.
 
 ### PATCH sends only changes
 

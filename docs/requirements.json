@@ -365,7 +365,7 @@
         "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.PauseScaleTest'"
       ],
       "limits": [
-        "If the reply to a write is lost, the switch can be wrong until the next refresh."
+        "If replies stay lost for more than 15 seconds after a write, the switch can be wrong until the next refresh."
       ]
     },
     {
@@ -1040,6 +1040,18 @@
       "limits": [
         "At 200% text the list shows little until it is scrolled."
       ]
+    },
+    {
+      "id": "X8",
+      "requirement": "Attack lab: the server inside the app can be attacked from the debug console, with measured results",
+      "status": "Done",
+      "code": [
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/lab/AttackLab.kt",
+        "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/lab/Attack.kt"
+      ],
+      "tests": ["AttackLabTest", "LabViewModelTest", "TokenStormAttackTest", "ForgedAlertAttackTest", "LeakStoryAttackTest", "TapWarAttackTest", "ServerFireAttackTest", "AlertFloodAttackTest", "TamperedSecretAttackTest", "PoisonedStoryAttackTest", "StoryExitsTest"],
+      "commands": ["./gradlew :feature:debug:testDebugUnitTest :feature:story:testDebugUnitTest"],
+      "limits": ["Fake builds only.", "Not run on a phone or emulator."]
     },
     {
       "id": "Sub1",

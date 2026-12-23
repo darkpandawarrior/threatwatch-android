@@ -70,6 +70,8 @@ Paths are under `src/main/kotlin/`; `...` stands for the package folders.
   `feature/alerts/.../AlertsViewModel.kt`.
 - Fake backend: `core/network-fake/.../FakeBackend.kt`, `FakeDispatcher.kt`, `FakeStore.kt`, `FakeSeed.kt`,
   `FakeAuth.kt`; its controls are `core/network/.../BackendControls.kt`.
+- Attack lab: `feature/debug/.../lab/`. `Attack.kt` is the interface; add an attack as one file that implements it and
+  binds itself into the set. A verdict is measured in its run, and whatever an attack changes it puts back.
 - Crash reporting: `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt`,
   `app/.../push/FirebaseCrashSink.kt`, `app/.../CrashContext.kt`.
 - App lock and TLP: `app/.../lock/AppLock.kt`, `core/security/.../SecurityPolicy.kt`, `SecureWindow.kt`,
@@ -83,7 +85,7 @@ Keep each rule. Run the named test after a change near it.
 |---|---|
 | Parallel 401 responses cause one token refresh when the source issues a new token, those queued behind a running refresh share it, and a request retries once | `TokenAuthenticatorConcurrencyTest`, `SessionManagerTest` |
 | Results of an older search never replace results of a newer one | `FeedViewModelTest` |
-| After rapid pause taps, the switch and the server agree; a lost reply can break this until a refresh | `PauseCoordinatorTest` |
+| After rapid pause taps, the switch and the server agree; replies lost for more than 15 s can break this until a refresh | `PauseCoordinatorTest` |
 | A PATCH holds only changed fields, and the editor never sends `is_paused` | `DiffTest`, `SubscriptionWireTest` |
 | Features stay independent; `:core:model` and `:core:domain` import no Android | `ModuleBoundaryTest` |
 | Push and alert links accept canonical UUIDs only | `PushTargetTest`, `AlertLinksTest` |
