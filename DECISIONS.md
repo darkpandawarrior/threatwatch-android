@@ -3,6 +3,21 @@
 Each entry says what was chosen, what was rejected and why. Assumptions about the task or the API are
 marked, and the gaps in the API description are in [API_NOTES.md](API_NOTES.md).
 
+## Start here
+
+These eight shape most of the app. The rest is for looking things up.
+
+| Question | Chosen | Turned down |
+|---|---|---|
+| [How is the code split?](#module-layout) | a module per feature, plain Kotlin rules | one app module, or a few layer modules |
+| [How is the backend faked?](#a-real-server-inside-the-app) | a real HTTP server in the app | an interceptor with canned answers |
+| [Many calls get a 401 at once?](#one-refresh-for-many-401s) | one refresh that answers all of them | a refresh for each failed call |
+| [Can an old search beat a newer one?](#search) | no, `flatMapLatest` cancels it | `flatMapMerge` |
+| [Fast taps on pause?](#pause-sends-the-latest-state) | send the latest wish, trust only the server's answer | sending each tap, or disabling the switch |
+| [One of two requests fails?](#detail-partial-failure-the-task-left-this-open) | keep the subscription, retry the matches; no subscription, no screen | the task left this open |
+| [How does a tapped push find its screen?](#one-routing-path) | one path, held until sign in | `navDeepLink`, which navigates twice |
+| [Can the model on the phone be trusted?](#the-model-proposes-and-plain-code-checks) | it proposes, plain code checks | trusting the schema, or a cloud model |
+
 ## Architecture and modules
 
 ### Module layout
