@@ -26,6 +26,7 @@ import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +38,8 @@ import java.lang.reflect.Proxy
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.TimeZone
 import kotlin.test.assertEquals
 
 /**
@@ -49,6 +52,12 @@ class FeedLongDayTest {
     @get:Rule(order = -2) val drain = DrainFrames()
 
     @get:Rule val rule = createComposeRule()
+
+    private val zone = TimeZone.getDefault()
+
+    /** The stories span two hours, which is one day in UTC and two in some zones. */
+    @Before
+    fun fixZone() = TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.UTC))
 
     private fun card(
         key: String,
@@ -105,7 +114,10 @@ class FeedLongDayTest {
     private val repository = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
 
     @After
-    fun close() = db.close()
+    fun close() {
+        db.close()
+        TimeZone.setDefault(zone)
+    }
 
     /** Lets Room's own threads answer and the screen take what they said. */
     private fun settle() {
