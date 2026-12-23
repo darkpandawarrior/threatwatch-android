@@ -135,7 +135,8 @@ class RequestLogInterceptor(private val log: RequestLog) : Interceptor {
                 } else {
                     null
                 }
-            record(request, response.code.takeIf { failure == null }, ms(), failure = failure, requestBody = requestBody, responseBody = responseBody)
+            // response.request, not the chain's: it carries the bearer the authenticator added for a retry.
+            record(response.request, response.code.takeIf { failure == null }, ms(), failure = failure, requestBody = requestBody, responseBody = responseBody)
             return response
         } catch (e: IOException) {
             record(request, null, ms(), failure = e.javaClass.simpleName, requestBody = requestBody)
