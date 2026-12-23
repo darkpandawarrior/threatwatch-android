@@ -72,6 +72,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.Coverage
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.ValueCount
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
+import io.github.darkpandawarrior.threatwatch.core.domain.map.CountryHeat
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import java.text.NumberFormat
@@ -104,6 +105,8 @@ internal data class RadarActions(
     val onOpenSubscription: (String) -> Unit = {},
     val onOpenSubscriptions: () -> Unit = {},
     val onOpenStory: (StoryCard) -> Unit = {},
+    val onSeeCountry: (CountryHeat) -> Unit = {},
+    val onWatchCountry: (CountryHeat) -> Unit = {},
 )
 
 /**
@@ -144,6 +147,8 @@ fun RadarDestination(
                 onOpenSubscription = onOpenSubscription,
                 onOpenSubscriptions = onOpenSubscriptions,
                 onOpenStory = onOpenStory,
+                onSeeCountry = { onOpenValue(storiesTargeting(it.spellings, state.from, state.to)) },
+                onWatchCountry = { onWatch(watchTargeting(it.spellings)) },
             ),
         modifier = modifier,
     )
@@ -207,7 +212,7 @@ private fun RadarHelpButton() {
 }
 
 @Composable
-private fun windowLabel(window: RadarWindow): String =
+internal fun windowLabel(window: RadarWindow): String =
     stringResource(
         when (window) {
             RadarWindow.Day -> R.string.radar_window_day

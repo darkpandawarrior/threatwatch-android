@@ -120,4 +120,15 @@
     <string name="map_offline">You are offline. The map needs a connection.</string>
     <string name="map_signed_out">You are signed out. Sign in to load the map.</string>
     <string name="map_signed_out_kept">Signed out. These stories were loaded before.</string>
+
+    <string name="map_card_pane">%1$s details</string>
+    <string name="map_card_close">Close</string>
+    <plurals name="map_card_count">
+        <item quantity="one">%1$d story in the last %2$s names it as a target.</item>
+        <item quantity="other">%1$d stories in the last %2$s name it as a target.</item>
+    </plurals>
+    <string name="map_card_category">Mostly %1$s.</string>
+    <string name="map_card_actors">Actors most named: %1$s</string>
+    <string name="map_card_malware">Malware most named: %1$s</string>
+    <string name="map_card_see">See stories</string>
 </resources>

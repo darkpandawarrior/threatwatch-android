@@ -36,4 +36,17 @@ class RadarLinksTest {
         assertEquals(emptyList<Any>(), watch.leftOut)
         assertNull(watchFor(EntityField.Cve, "CVE-2026-0001").seed)
     }
+
+    @Test
+    fun `a country on the map opens and watches every spelling its stories used`() {
+        val spelled = listOf("USA", "United States")
+        assertEquals(
+            FeedFilters(
+                entities = SubscriptionFilters().with(FilterField.TargetCountries, spelled),
+                published = PublishedRange.Between(from, NOW),
+            ),
+            storiesTargeting(spelled, from, NOW),
+        )
+        assertEquals(mapOf("target_countries" to spelled), watchTargeting(spelled).seed?.filters)
+    }
 }

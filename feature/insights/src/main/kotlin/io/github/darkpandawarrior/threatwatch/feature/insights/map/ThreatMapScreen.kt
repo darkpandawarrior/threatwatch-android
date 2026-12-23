@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.insights.map
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -63,6 +66,7 @@ import io.github.darkpandawarrior.threatwatch.feature.insights.RadarActions
 import io.github.darkpandawarrior.threatwatch.feature.insights.RadarState
 import io.github.darkpandawarrior.threatwatch.feature.insights.WindowChips
 import io.github.darkpandawarrior.threatwatch.feature.insights.formatMoment
+import io.github.darkpandawarrior.threatwatch.feature.insights.windowLabel
 import io.github.darkpandawarrior.threatwatch.feature.insights.zoneName
 import java.time.ZoneId
 
@@ -74,6 +78,10 @@ private const val MAP_ASPECT = 1.75f
 
 /** How many names the screen reader hears from the picture itself; the list under it has them all. */
 private const val SAID = 3
+
+/** The list pane's share of a wide screen, and how much of a tall one the card may cover. */
+private const val CARD_SHARE = 1f / 2.4f
+private const val CARD_HEIGHT = 0.6f
 
 /**
  * The threat map: where the stories of the window are aimed. [picked] is the country the reader chose, by the
@@ -106,8 +114,12 @@ internal fun ThreatMapScreen(
         },
     ) { inner ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(inner)) {
-            if (maxWidth < TWO_PANES_FROM) {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = DesignTokens.Spacing.xxl)) {
+            val twoPanes = maxWidth >= TWO_PANES_FROM
+            val list = rememberLazyListState()
+            // On one column a country picked far down the list brings the map back, to be seen flying to it.
+            LaunchedEffect(selected?.name, twoPanes) { if (selected != null && !twoPanes) list.animateScrollToItem(0) }
+            if (!twoPanes) {
+                LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = DesignTokens.Spacing.xxl)) {
                     item(key = "hero") { MapHero(state, zone, whole, selected, actions, onPick) }
                     countries(state, whole, selected, onPick)
                 }
@@ -121,6 +133,22 @@ internal fun ThreatMapScreen(
                         countries(state, whole, selected, onPick)
                     }
                 }
+            }
+            if (selected != null) {
+                BackHandler { onPick(null) }
+                CountryCard(
+                    country = selected,
+                    span = windowLabel(state.window),
+                    onSee = { actions.onSeeCountry(selected) },
+                    onWatch = { actions.onWatchCountry(selected) },
+                    onClose = { onPick(null) },
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .fillMaxWidth(if (twoPanes) CARD_SHARE else 1f)
+                            .heightIn(max = maxHeight * if (twoPanes) 1f else CARD_HEIGHT)
+                            .padding(DesignTokens.Spacing.s),
+                )
             }
         }
     }

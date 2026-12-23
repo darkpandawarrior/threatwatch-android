@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.feature.insights
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -103,7 +104,39 @@ class ThreatMapScreenTest {
         show()
         scrollTo("Brazil")
         rule.onNodeWithText("Brazil").performClick()
-        rule.onNodeWithText("Brazil").assertIsSelected()
+        rule.onNode(hasText("Brazil") and hasClickAction()).assertIsSelected()
+    }
+
+    @Test
+    fun aCountrysCardSaysWhatItHoldsAndItsButtonsHandItOver() {
+        val asked = mutableListOf<String>()
+        show(
+            actions =
+                RadarActions(
+                    onSeeCountry = { asked += "see ${it.spellings}" },
+                    onWatchCountry = { asked += "watch ${it.spellings}" },
+                ),
+        )
+        scrollTo("India")
+        rule.onNodeWithText("India").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("9 stories in the last 7 days name it as a target.").assertExists()
+        rule.onNodeWithText("Mostly Ransomware Activity.").assertExists()
+        rule.onNodeWithText("See stories").performClick()
+        rule.onNodeWithText("Watch").performClick()
+        assertEquals(listOf("see [India]", "watch [India]"), asked)
+
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.onNodeWithText("See stories").assertDoesNotExist()
+    }
+
+    @Test
+    fun cardPictures() {
+        val host = show()
+        scrollTo("India")
+        rule.onNodeWithText("India").performClick()
+        rule.waitForIdle()
+        rule.captureVariants(host, "map_country")
     }
 
     @Test
