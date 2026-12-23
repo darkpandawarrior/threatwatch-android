@@ -26,6 +26,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.CadenceKind
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
+import io.github.darkpandawarrior.threatwatch.core.model.FilterOption
 import io.github.darkpandawarrior.threatwatch.core.model.PublishedRange
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
@@ -51,8 +52,10 @@ class EditorScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val now = Instant.parse("2026-12-22T12:00:00Z")
+    private val categories =
+        listOf("Ransomware Activity", "Incidents and Breaches", "Notable Vulnerabilities").map { FilterOption(it, it) }
     private val filters = SubscriptionFilters().with(FilterField.RansomwareFamilies, listOf("LockBit"))
-    private val draft = EditorDraft(name = "LockBit", filters = mapOf("ransomware_families" to listOf("LockBit")), kind = "Daily", time = "09:00")
+    private val draft = EditorDraft(name = "LockBit", filters = mapOf("categories" to listOf("Ransomware Activity"), "ransomware_families" to listOf("LockBit")), kind = "Daily", time = "09:00")
     private val from = Instant.parse("2026-12-15T09:00:00Z")
     private val ready =
         EstimateState.Ready(EstimateLine.Sent(CadenceKind.Daily, checks = 7, alerts = 2, stories = 3, largest = 2), filters, from, now)
@@ -89,7 +92,7 @@ class EditorScreenTest {
         now = now,
         snackbar = remember { SnackbarHostState() },
         cadence = CadenceActions({}, {}, {}, {}, {}, {}),
-        optionsOf = { MutableStateFlow(OptionsState.Ready("", emptyList())) },
+        optionsOf = { field -> MutableStateFlow(OptionsState.Ready("", if (field == FilterField.Categories) categories else emptyList())) },
         queryOf = { MutableStateFlow("") },
         onBack = onBack,
         onNameChange = {},
@@ -138,6 +141,11 @@ class EditorScreenTest {
     }
 
     @Test
+    fun aServerErrorOnSaveNamesItsCode() {
+        assertTrue("503" in DataError.Network.Server(503).message(rule.activity))
+    }
+
+    @Test
     fun backWithoutChangesLeavesAtOnce() {
         var left = 0
         rule.setScreen { Editor(ui(), onBack = { left++ }) }
@@ -155,6 +163,7 @@ class EditorScreenTest {
             }
         rule.waitForIdle()
         rule.onNodeWithText("Not part of a watch: dates, TLP.").assertIsDisplayed()
+        rule.onNodeWithText("Ransomware Activity").assertIsDisplayed()
         rule.captureVariants(host, "editor_prefilled")
         rule.onNodeWithText("This name is not in the server's list, so it may not be accepted.").performScrollTo().assertIsDisplayed()
         rule
@@ -194,7 +203,7 @@ class EditorScreenTest {
         says("Checking past stories")
         estimate = EstimateState.Failed
         says("Could not load an estimate.")
-        rule.onNodeWithText("Retry").performScrollTo().performClick()
+        rule.onNodeWithText("Try again").performScrollTo().performClick()
         assertEquals(1, retries)
         rule.onNodeWithText("Create watch").assertIsEnabled()
 

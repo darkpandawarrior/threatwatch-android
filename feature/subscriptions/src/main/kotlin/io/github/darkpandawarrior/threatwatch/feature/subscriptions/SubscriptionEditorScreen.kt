@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -154,18 +155,24 @@ fun SubscriptionEditorDestination(
 }
 
 /** A [DataError] in words, for the places a composable is not on the stack (a LaunchedEffect). */
-private fun DataError.message(context: android.content.Context): String =
-    context.getString(
-        when (this) {
-            DataError.Network.NoConnection -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_offline
-            DataError.Network.Timeout -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_timeout
-            is DataError.Network.Server -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_generic
-            DataError.Network.Unauthorized -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_unauthorized
-            DataError.Network.Unknown -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_generic
-            DataError.NotFound -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_not_found
-            is DataError.Validation -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_generic
-        },
-    )
+internal fun DataError.message(context: android.content.Context): String =
+    if (this is DataError.Network.Server) {
+        context.getString(io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_server, code)
+    } else {
+        context.getString(messageId())
+    }
+
+@StringRes
+private fun DataError.messageId(): Int =
+    when (this) {
+        DataError.Network.NoConnection -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_offline
+        DataError.Network.Timeout -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_timeout
+        is DataError.Network.Server -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_generic
+        DataError.Network.Unauthorized -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_unauthorized
+        DataError.Network.Unknown -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_generic
+        DataError.NotFound -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_not_found
+        is DataError.Validation -> io.github.darkpandawarrior.threatwatch.core.designsystem.R.string.ds_error_generic
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -2,7 +2,7 @@
 <resources>
     <string name="subs_title">Watches</string>
     <string name="subs_create">Create watch</string>
-    <string name="subs_retry">Retry</string>
+    <string name="subs_retry">Try again</string>
     <string name="subs_undo">Undo</string>
     <string name="subs_loading_description">Loading watches</string>
     <string name="subs_empty_title">No watches yet</string>

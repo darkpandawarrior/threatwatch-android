@@ -266,7 +266,7 @@ class RadarScreenTest {
         var retried = 0
         show(state(null, emptyList(), previous = Half.Failed), RadarActions(onRetryPrevious = { retried++ }))
         assertShown("Could not load the earlier stories.")
-        rule.onNodeWithText("Retry").performClick()
+        rule.onNodeWithText("Try again").performClick()
         assertShown("Scattered Spider")
         assertEquals(1, retried)
     }

@@ -51,7 +51,7 @@ class CategoryChipsTest {
         options.value = OptionsState.Failed(DataError.Network.NoConnection)
         show()
         savedChipWorks()
-        rule.onNodeWithText("Retry").assertExists()
+        rule.onNodeWithText("Try again").assertExists()
     }
 
     @Test

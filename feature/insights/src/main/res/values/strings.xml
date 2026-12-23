@@ -54,7 +54,7 @@
     <string name="radar_changed">The list changed while loading. Refresh to compare.</string>
     <string name="radar_failed">Could not load the stories.</string>
     <string name="radar_earlier_failed">Could not load the earlier stories.</string>
-    <string name="radar_retry">Retry</string>
+    <string name="radar_retry">Try again</string>
     <string name="radar_loading">Loading</string>
     <string name="radar_show_all">Show all</string>
 
