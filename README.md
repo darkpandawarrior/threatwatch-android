@@ -37,7 +37,8 @@ Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AG
   address with no scheme. The check shows where words came from, not that they're true. Tested with a stand-in model that
   obeys the attacker, not with Gemini Nano itself.
 - **AMBER+STRICT leaves through Share** after a question, by choice.
-- Opened stories, TLP:RED included, are cached unencrypted until you sign out. Alert titles carry no TLP marking.
+- Stories the app reads in full, TLP:RED included, are cached unencrypted until you sign out. That is each one you
+  open, and new ones Now reads for its headline. Alert titles carry no TLP marking.
 - No certificate pinning until a real host is known.
 
 The Lab and [SECURITY.md](SECURITY.md) list more.

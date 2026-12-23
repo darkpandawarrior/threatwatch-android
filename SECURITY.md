@@ -45,7 +45,7 @@ The same code read against each OWASP MASVS control, with the ones not met: [doc
 Limits of the sign-out rows:
 
 - Sign-out is a button on the Lab tab only, so a live release has none.
-- Sign-out deletes the saved feed rows and the opened stories, TLP:RED included, and doesn't save the answer to a
+- Sign-out deletes the saved feed rows and the stories read in full, TLP:RED included, and doesn't save the answer to a
   request already sent (`SignOutCacheTest`). It deletes rows; it doesn't overwrite the database files. If the process
   dies before the delete, the rows stay until the app next starts. A delete that fails is reported and tried again only
   at a start that is still signed out, so signing in before then keeps those rows.
@@ -229,7 +229,8 @@ refuse a system-trusted but wrong certificate.
   read. The app's sandbox and no-backup rules keep them from other apps and backups, not from someone who can
   read the app's files. SQLCipher would add a dependency
   and a key-management story for a modest gain. This includes restricted stories: any story
-  you open, TLP:RED included, is cached unencrypted until you sign out. Skipping or encrypting the cache for
+  the app reads in full, TLP:RED included, is cached unencrypted until you sign out. That is each one you open, and also
+  new ones Now reads for its headline: the marking is only known once the story is read. Skipping or encrypting the cache for
   restricted markings is the next step.
 - **Gradle dependency verification.** There's no `verification-metadata.xml`, so library and plugin downloads aren't
   checked against recorded checksums or signatures. Versions are fixed in `gradle/libs.versions.toml`, the Gradle
