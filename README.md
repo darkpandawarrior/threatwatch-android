@@ -52,8 +52,7 @@ a schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose 
 </table>
 
 There's also an app lock, a tile, a widget (CLEAR and GREEN stories only), launcher shortcuts and a tablet layout.
-[docs/MANUAL.md](docs/MANUAL.md) explains each screen. The pictures come from the screenshot tests, with reduced motion
-on.
+[docs/MANUAL.md](docs/MANUAL.md) explains each screen.
 
 ## Build and run
 
@@ -62,13 +61,15 @@ JDK 17 (or a current Android Studio) and the Android SDK with platform 37.1. `mi
 ```
 ./gradlew assembleDebug      # both flavors
 ./gradlew installFakeDebug   # fake backend, on a connected device or emulator
+scripts/review.sh            # build, ask, install, start
 ```
 
 `google-services.json` is committed so a plain build works. It's client configuration, not a secret
 ([SECURITY.md](SECURITY.md)).
 
 A prebuilt debug APK and a screen recording will be available after publication, on the
-[v1.0.0 release](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0).
+[v1.0.0 release](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0)
+([check a download](docs/VERIFY_RELEASE.md)).
 
 The release build is minified with R8 and signed with the debug key, so you can install it with no signing setup (it
 isn't a store build). The fake release has the same Debug tab as the debug build, and the live release leaves it out.
@@ -153,9 +154,7 @@ message on `9f4880f` only). None was sent there with the app in the foreground o
 
 ## Check Crashlytics
 
-In a fake build or a live debug build: Debug, Tools, "Record test non-fatal", or "Force crash" and open the app again. Reports carry
-`backend`, `screen`, `last_http_status` and, on subscription screens, `subscription_id`. The user id is the install id
-shown on the same card.
+In a fake build or a live debug build: Debug, Tools, "Record test non-fatal", or "Force crash" and open the app again. What a report carries is in [SECURITY.md](SECURITY.md).
 
 To see an R8 crash report with readable names, follow
 [the steps in the reviewer guide](docs/REVIEWER_GUIDE.md#an-r8-crash-report-with-readable-names).
@@ -202,15 +201,15 @@ The scale proofs ran at `1d0bce8` against the fake server on a Mac, so they say 
 ./gradlew verifyRoborazziDebug   # compare screenshots
 ```
 
-CI (`.github/workflows/ci.yml`) checks the documents (`python3 scripts/check-docs.py`), then runs `assembleDebug`, the
-first command, `:app:lintFakeDebug` and `:app:assembleFakeRelease`. It doesn't run the other two. What the scale proofs
-showed, and what they don't, is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
+[CI](.github/workflows/ci.yml) checks documents and scripts, then runs `assembleDebug`, the first command, lint and the
+release build. It doesn't run the other two.
 
 ## Documents
 
 [Reviewer guide](docs/REVIEWER_GUIDE.md), [decisions](DECISIONS.md), [API notes](API_NOTES.md),
 [AI usage](AI_USAGE.md) (how AI tools were used and what they got wrong), [architecture](docs/ARCHITECTURE.md), [security](SECURITY.md), [manual](docs/MANUAL.md),
-[performance](docs/PERFORMANCE.md), [design](DESIGN.md), [third party notices](THIRD_PARTY_NOTICES.md).
+[performance](docs/PERFORMANCE.md), [design](DESIGN.md), [MASVS](docs/MASVS.md), [third party notices](THIRD_PARTY_NOTICES.md).
+`python3 site/build.py` writes a tour page.
 
 ## Licence
 
