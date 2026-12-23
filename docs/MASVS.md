@@ -1,11 +1,10 @@
 # The app against OWASP MASVS 2.1.0
 
-[OWASP MASVS](https://mas.owasp.org/MASVS/) 2.1.0 is the latest release of the standard. It has 24 controls. This is my
-own reading of the code against each one. It is not a certification, no independent person checked it, and I have not
-run the MASTG tests.
+[OWASP MASVS](https://mas.owasp.org/MASVS/) 2.1.0 is the latest release of the standard. It has 24 controls. This is a
+reading of the code against each one, made with AI tools. It is not a certification, no independent person checked it,
+and the MASTG tests have not been run.
 
-Status is one of **Met**, **Partly**, **Not met** or **N/A** (does not apply). The control text is summarised in my
-words. Source paths use these short forms:
+Status is one of **Met**, **Partly**, **Not met** or **N/A** (does not apply). The control text is shortened. Source paths use these short forms:
 
 - `app:` is `app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/`
 - `net:`, `data:` and `sec:` are `core/network`, `core/data` and `core/security`, each followed by
