@@ -165,7 +165,7 @@ curl -X POST https://fcm.googleapis.com/v1/projects/threatwatch-sp26/messages:se
 
 A force stopped app gets nothing until you open it again. [API_NOTES.md](API_NOTES.md#push-payloads) lists which
 push cases were tried on a real phone: messages to a closed app (a data message on build `30b2518`, a notification
-message on `9f4880f` only). None was sent there with the app in the foreground or background.
+message on `9f4880f` only), and both kinds with the app in front and in the background (`8782e7f`).
 
 ## Check Crashlytics
 

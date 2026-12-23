@@ -101,18 +101,15 @@ An agent broke these four guards on purpose to see a test fail.
 
 What did run on an emulator, and on which build, is in the
 [reviewer guide](docs/REVIEWER_GUIDE.md#on-an-emulator). An emulator isn't a phone. What did run on a phone, on builds
-`6892dd3`, `30b2518`, `be6c535` and `aec0c7f`, is [there too](docs/REVIEWER_GUIDE.md#on-a-phone).
+`6892dd3`, `30b2518`, `be6c535`, `aec0c7f` and `8782e7f`, is [there too](docs/REVIEWER_GUIDE.md#on-a-phone).
 
 - The debug controls in the release build on a phone, other than Sign out and Sign in (`30b2518`).
 - The date on an old saved copy, seen on a phone.
 - The voice of Listen. On the phone (`6892dd3`, volume at 0) it moved from sentence 1 to sentence 2 of 5, and nobody
   listened. The emulator image has no speech engine.
-- The model on the phone and the app functions, on any device. Tests use a fake model, and no assistant has been seen
-  calling the functions.
 - TalkBack. It hasn't been run. UI tests assert semantics, and a script looked for unlabelled controls on the emulator.
 - Certificate pinning against a real host, anything else against a real backend, and the `live` flavour on a device.
-- A real push with the app in the foreground or background on a phone, or from the Firebase console form, and a
-  notification message on `30b2518`.
+- A push from the Firebase console form, and a notification message to a closed app on a build later than `9f4880f`.
 - Pause from the notification, app lock, the tile, Share, offline use, the widget and the dropped push after sign out
   on a phone.
 - A fully quiet 10 seconds on a phone, to count the frames of a resting screen. Cold start on `6892dd3` is one reading,

@@ -21,7 +21,7 @@ Only an app built notification gets the story titles and the Pause button. A not
 neither.
 
 Here's what was run on 22 and 23 December 2026. The date of each row follows from its build: `9f4880f` on the 22nd,
-`6892dd3` and `30b2518` on the 23rd.
+`6892dd3`, `30b2518` and `8782e7f` on the 23rd.
 
 | Case | Device | Result |
 |---|---|---|
@@ -29,6 +29,7 @@ Here's what was run on 22 and 23 December 2026. The date of each row follows fro
 | Notification message, app closed | same phone and build | shown by Android; tap opened the same 3 stories |
 | Data message, no process (not force stopped), through the FCM HTTP v1 API | same phone, release build `6892dd3`, fake flavor | shown within 3.3 s including sending, 3 story titles 6 s later; tap, again with no process, opened the alert screen with the right 3 stories |
 | The same case again: data message, no process (ended with `am stop-app`, not force stopped), HTTP v1 | same phone, release build `30b2518`, fake flavor | shown within 2.2 s including sending, 3 story titles 6 s later, Pause action present, lock screen version "New threat alert, Unlock to read it"; tap, again with no process, opened the alert screen with the right 3 stories |
+| Data message and notification message, app in front and app in the background, HTTP v1 | same phone, release build `8782e7f`, fake flavor | each shown within 3.0 s including sending; a tap opened the right 3 stories. The background data message was sent twice, because the first time the test script did not find the alert to tap |
 | Data message, process killed | API 37 emulator | same result as the `9f4880f` rows |
 | Tap routing for foreground, background and closed, simulated with `adb shell am start` and the debug button | API 37 emulator | opened the alert screen |
 
@@ -45,10 +46,9 @@ notification showed and the tap opened the 3 seeded stories.
 For a notification message with the app closed or in the background there are no story titles in the notification to
 compare, so the opened stories were checked by eye.
 
-On the phone, the notification message wasn't sent again on `6892dd3` or `30b2518`.
+On the phone, a notification message to a closed app was last sent on `9f4880f`.
 
-Not run: a real push of either kind with the app in the foreground or background on a phone; through FCM on this
-emulator, a notification message to a closed or foreground app or a data message to a background app; a send from the
+Not run: through FCM on this emulator, a notification message to a closed or foreground app or a data message to a background app; a send from the
 Firebase console form; a swipe from Recents by hand.
 
 ## Auth and errors

@@ -105,7 +105,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | P3 | Token before sign in registers once signed in | `DeviceRegistrar.kt` | `DeviceRegistrarTest` | Done |
 | P4 | Android 13 permission, including denial | `core/designsystem/.../permission/NotificationPermissionState.kt`, `OnboardingScreen.kt` | `NotificationPermissionStateTest`, `OnboardingScreenTest` (allow, denied and granted paths) | Done; denial never blocks the intro |
 | P5 | Notification channels | `core/data/.../push/NotificationChannelManager.kt` | `MessagingServiceTest` (the channel is created), `AlertNotifierTest` (the declared channels) | Done |
-| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `MainActivityLaunchTest`, `AlertNavigationTest`, `PushScaleTest` (200 pushes) | Done; on a phone, a data message (`30b2518`) and a notification message (`9f4880f`) sent to a closed app opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
+| P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `MainActivityLaunchTest`, `AlertNavigationTest`, `PushScaleTest` (200 pushes) | Done; on a phone, a data message (`30b2518`) and a notification message (`9f4880f`) sent to a closed app opened the 3 seeded stories, and so did both kinds with the app in front and in the background (`8782e7f`) ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
 | D1 | Debug: latency, force 401, 500, timeout | `feature/debug/.../DebugScreen.kt`, `BackendControls.kt` | `DebugViewModelTest`, `DebugControlsTest` | Done |
 | D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugToolsTest` (both rows are shown, and each copy button puts the whole value on the clipboard), `DebugViewModelTest` | Done; a long value is shown shortened |
 | D3 | Debug: force test crash | `DebugViewModel.crashNow()`, asks for confirmation first | `DebugViewModelTest`; a fatal and a non-fatal arrived in the Crashlytics console | Done |
@@ -164,16 +164,22 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 
 ## On a phone
 
-Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, 23 December 2026: build `aec0c7f` from 18:29 to
+Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, 23 December 2026: build `8782e7f` from 20:12 to
+20:16 IST, `aec0c7f` from 18:29 to
 18:38 and 19:03 to 19:05 IST, `be6c535` from 17:21 to 17:26, `30b2518` from 12:11 to 12:16, and `6892dd3` about 02:20 to 02:30. The scripts
 are not in the repository.
 
 | What ran | Result | Build |
 |---|---|---|
+| "hospital" typed in the Ask sheet, nothing pressed | "2 stories" and both titles came up, and "hospital network" narrowed them to one | `8782e7f` |
+| "attacks on banks by russian spies" again | no group was named. The model chose Finance, and the United States, which nobody typed; the note asked to check | `8782e7f` |
+| The bin on a watch | the dialog asked, and Keep left the watch as it was; Delete was not pressed | `8782e7f` |
+| Four pushes through FCM HTTP v1: a data and a notification message, each with the app in front and in the background | each shown within 3.0 s including sending; a tap opened the right 3 stories each time. The first try at tapping the background data message failed, because the script did not find the alert in the panel; it was sent again and opened | `8782e7f` |
+| The crash log after this run | no entry for the app | `8782e7f` |
 | Five cold starts; 12 scroll cycles on Now ([figures](PERFORMANCE.md#on-a-real-phone)) | 125 to 151 ms, 287 ms the first time; 2.27% janky | `aec0c7f` |
 | Attack everything, in Lab | held 8, got through 2: Share of AMBER+STRICT, by choice, and the story that gives orders. 317 shots bounced, 4 got over | `aec0c7f` |
 | The headline on Now, with the phone's own model (`nano-v4-fast`, already on the phone) | two sentences, marked as written by the model, one more left out by the check | `aec0c7f` |
-| "attacks on banks by russian spies" in the Ask bar | the model added groups nobody typed: APT29 and Sandworm, then FIN7 and BlackCat. A later commit stops that | `be6c535`, `aec0c7f` |
+| "attacks on banks by russian spies" in the Ask bar | the model added groups nobody typed: APT29 and Sandworm, then FIN7 and BlackCat. A later commit stops that, as the row for `8782e7f` shows | `be6c535`, `aec0c7f` |
 | "ransomware on hospitals in India this week" | read by plain rules, one story | both |
 | One data push with no app process (ended with `am kill`, not force stopped) | shown within 2.9 s including sending, 3 story titles 6 s later, with Pause watch and Remind me in 1 hour | `aec0c7f` |
 | A second push with no process (ended with `am stop-app`), then a tap on the alert, again with no process | shown within 2.4 s; the app opened on the right 3 stories | `aec0c7f` |
@@ -192,7 +198,7 @@ are not in the repository.
 | The crash log after this run | no entry for the app | `30b2518` |
 | Listen with the Samsung speech engine, volume at 0 | moved from "Sentence 1 of 5" to "2 of 5"; the voice was not listened to | `6892dd3` |
 
-Not done on a phone: saving an export, tapping Remind me in 1 hour, the widget, offline use, app lock, the tile, a push with the app in the foreground or background,
+Not done on a phone: saving an export, tapping Remind me in 1 hour, the widget, offline use, app lock, the tile, pressing Delete in the dialog,
 TalkBack and the debug controls of the release build other than Sign out and Sign in. No notification message was sent
 to `30b2518`.
 
@@ -235,8 +241,8 @@ Still unproven:
 - TalkBack: not run.
 - The debug controls of the release build on a phone, other than Sign out and Sign in.
 - Offline as the failure mode for the next request only, in the release build.
-- On a phone: saving an export, tapping Remind me in 1 hour, the widget, offline use, app lock, the tile, a push with the app in the foreground or background, and a
-  notification message on `30b2518`.
+- On a phone: saving an export, tapping Remind me in 1 hour, the widget, offline use, app lock, the tile, and a
+  notification message to a closed app on a build later than `9f4880f`.
 - An expired window arriving by push: the script for it cannot fail.
 
 ## An R8 crash report with readable names

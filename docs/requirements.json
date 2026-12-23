@@ -619,8 +619,8 @@
         "./gradlew -Pscale :core:data:testDebugUnitTest --tests '*.PushScaleTest'"
       ],
       "limits": [
-        "On a phone, only messages to a closed app were sent; none in the foreground or background.",
-        "The notification message was last sent to a phone on build 9f4880f.",
+        "On a phone, both kinds of message were sent with the app closed, in front and in the background, not all on one build.",
+        "A notification message to a closed app was last sent to a phone on build 9f4880f.",
         "A force stopped app receives nothing until it is opened."
       ]
     },
