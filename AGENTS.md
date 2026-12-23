@@ -94,7 +94,7 @@ Keep each rule. Run the named test after a change near it.
 | Rule | Guard |
 |---|---|
 | Parallel 401 responses cause one token refresh when the source issues a new token, those queued behind a running refresh share it, and a request retries once | `TokenAuthenticatorConcurrencyTest`, `SessionManagerTest` |
-| Results of an older search never replace results of a newer one | `FeedViewModelTest` |
+| Results of an older search never replace results of a newer one | `AskViewModelTest`, `FeedViewModelTest` |
 | After rapid pause taps, the switch and the server agree; replies lost for more than 15 s can break this until a refresh | `PauseCoordinatorTest` |
 | A PATCH holds only changed fields, and the editor never sends `is_paused` | `DiffTest`, `SubscriptionWireTest` |
 | Features stay independent; `:core:model` and `:core:domain` import no Android, except `PagingData` for `:core:domain` | `ModuleBoundaryTest` |

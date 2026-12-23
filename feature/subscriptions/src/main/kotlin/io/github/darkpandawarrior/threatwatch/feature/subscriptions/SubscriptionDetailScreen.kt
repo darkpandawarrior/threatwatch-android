@@ -1,5 +1,11 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import io.github.darkpandawarrior.threatwatch.core.domain.RelativeTime
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryRow
 import androidx.compose.foundation.layout.Arrangement
@@ -114,6 +120,9 @@ fun SubscriptionDetailDestination(
         if (pause?.lastError != null && pause?.reported == false) viewModel.onFailureShown()
     }
 
+    val deletion by viewModel.deletion.collectAsStateWithLifecycle()
+    LaunchedEffect(deletion) { if (deletion == Deletion.Done) onBack() }
+
     // The pager's refresh state is the matches half of the detail state; the ViewModel decides what it means.
     val refresh = matches.loadState.refresh
     val count = matches.itemCount
@@ -146,6 +155,9 @@ fun SubscriptionDetailDestination(
         onOpenSubscriptions = onOpenSubscriptions,
         activity = activity,
         onExport = { viewModel.openExport(matches.itemSnapshotList.items) },
+        deletion = deletion,
+        onDelete = viewModel::delete,
+        onDeleteDismissed = viewModel::onDeleteDismissed,
     )
 }
 
@@ -170,8 +182,23 @@ fun SubscriptionDetailScreen(
     onOpenSubscriptions: () -> Unit = {},
     activity: MatchActivity? = null,
     onExport: (() -> Unit)? = null,
+    deletion: Deletion = Deletion.Idle,
+    onDelete: () -> Unit = {},
+    onDeleteDismissed: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
+    var askingDelete by rememberSaveable { mutableStateOf(false) }
+    if (askingDelete && state is DetailState.Content) {
+        DeleteDialog(
+            name = state.subscription.name,
+            deletion = deletion,
+            onDelete = onDelete,
+            onDismiss = {
+                askingDelete = false
+                onDeleteDismissed()
+            },
+        )
+    }
     var openGroups by rememberSaveable { mutableStateOf(emptyList<FilterField>()) }
     // The name is the screen's heading; the top bar repeats it only once the header has scrolled away.
     val headerGone by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
@@ -195,6 +222,7 @@ fun SubscriptionDetailScreen(
                     if (state is DetailState.Content) {
                         if (onExport != null && matches.itemCount > 0) ExportButton(onExport)
                         IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, stringResource(R.string.subs_edit)) }
+                        IconButton(onClick = { askingDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.subs_delete_watch)) }
                     }
                     HelpIconButton(
                         title = stringResource(R.string.subs_detail_help_title),
@@ -468,3 +496,35 @@ private val EMPTY_HEIGHT = 340.dp
 private val SCENE_MAX_WIDTH = 360.dp
 private val SKELETON_ROW_HEIGHT = 76.dp
 private const val SKELETON_ROWS = 3
+
+/** It cannot be left while the delete is running, so its answer is always seen. A failure stays here to be tried again. */
+@Composable
+private fun DeleteDialog(
+    name: String,
+    deletion: Deletion,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val free = deletion !is Deletion.Running && deletion !is Deletion.Done
+    AlertDialog(
+        onDismissRequest = { if (free) onDismiss() },
+        title = { Text(stringResource(R.string.subs_delete_title, name)) },
+        text = {
+            if (deletion is Deletion.Failed) {
+                Text(
+                    stringResource(R.string.subs_delete_failed_why, deletion.error.userMessage()),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error,
+                )
+            } else {
+                Text(stringResource(R.string.subs_delete_body))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDelete, enabled = free, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                Text(stringResource(if (free) R.string.subs_action_delete else R.string.subs_deleting))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = free) { Text(stringResource(R.string.subs_keep_watch)) } },
+    )
+}

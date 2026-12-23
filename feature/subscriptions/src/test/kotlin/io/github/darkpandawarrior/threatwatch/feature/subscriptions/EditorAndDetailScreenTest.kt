@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.subscriptions
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import kotlin.test.assertTrue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.foundation.layout.padding
@@ -100,6 +101,8 @@ class EditorAndDetailScreenTest {
         onPausedChange: (Boolean) -> Unit = {},
         activity: MatchActivity? = null,
         onExport: (() -> Unit)? = null,
+        deletion: Deletion = Deletion.Idle,
+        onDelete: () -> Unit = {},
     ) = SubscriptionDetailScreen(
         state = state,
         pause = pause,
@@ -117,9 +120,33 @@ class EditorAndDetailScreenTest {
         onOpenSubscriptions = onOpenSubscriptions,
         activity = activity,
         onExport = onExport,
+        deletion = deletion,
+        onDelete = onDelete,
     )
 
     private val sub = subscription("s1", "Qilin watch")
+
+    @Test
+    fun theBinAsksBeforeItDeletes() {
+        var deletes = 0
+        var deletion by mutableStateOf<Deletion>(Deletion.Idle)
+        rule.setScreen { Detail(DetailState.Content(sub, MatchesLoad.Empty), deletion = deletion, onDelete = { deletes++ }) }
+        rule.onNodeWithContentDescription("Delete watch").performClick()
+        rule.onNodeWithText("Delete Qilin watch?").assertIsDisplayed()
+        assertEquals(0, deletes)
+
+        rule.onNodeWithText("Delete").performClick()
+        assertEquals(1, deletes)
+        deletion = Deletion.Running
+        rule.onNodeWithText("Deleting").assertIsNotEnabled()
+        rule.onNodeWithText("Keep").assertIsNotEnabled()
+
+        deletion = Deletion.Failed(DataError.Network.Timeout)
+        rule.onNodeWithText("It was not deleted.", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Keep").performClick()
+        rule.onNodeWithText("Delete Qilin watch?").assertDoesNotExist()
+        assertEquals(1, deletes)
+    }
 
     @Test
     fun aSubscriptionWithNoMatchesShowsTheAllClearSketch() {

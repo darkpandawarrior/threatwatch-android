@@ -130,13 +130,13 @@ cat <<NEXT
 
 Five things to try. They expect a fake build: a live one has no built-in server and no seeded data.
 
-1. Allow notifications, then Debug, Tools, "Fire seeded push locally", and tap the notification.
+1. Allow notifications, then Lab, Tools, "Fire seeded push locally", and tap the notification.
    core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/push/AlertNotifier.kt
 2. Open a story marked TLP AMBER or RED and take a screenshot: it is blocked.
    core/security/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/security/SecurityPolicy.kt
-3. Debug, Tools, "Expire token now", then pull to refresh: a 401, one refresh, and the request succeeds.
+3. Lab, Tools, "Expire token now", then pull to refresh: a 401, one refresh, and the request succeeds.
    core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/auth/SessionManager.kt
-4. Debug, Tools, failure mode Offline, "Every request", then refresh the feed: the saved stories under a banner.
+4. Lab, Tools, failure mode Offline, "Every request", then refresh the feed: the saved stories under a banner.
    Set it back to None afterwards.
    core/network-fake/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/networkfake/FakeDispatcher.kt
 5. Send a link with ids that are not UUIDs. The app opens and goes to no alert:

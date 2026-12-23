@@ -201,7 +201,7 @@ A row shows the name, what it watches and its schedule.
 | Filter | All, Active, Paused or Due soon |
 | Sort | newest, next to fire or name |
 | Switch | pauses and resumes; it moves at once, and goes back if the server says no |
-| Swipe left | deletes, with Undo for 5 seconds, or longer if your accessibility settings give you more time to act |
+| Swipe left | deletes, with Undo for 5 seconds, or longer if your accessibility settings give you more time to act. The bin on the watch's own page asks first and has no Undo |
 
 When a next run time passes, the app asks the server for the new one.
 

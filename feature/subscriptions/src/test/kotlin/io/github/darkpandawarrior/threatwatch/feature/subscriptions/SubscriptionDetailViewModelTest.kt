@@ -264,4 +264,34 @@ class SubscriptionDetailViewModelTest {
             assertNull(shownError(vm))
         }
 
+
+    @Test
+    fun `a delete runs once and ends as done`() =
+        runTest {
+            repo.getResult = { Outcome.Success(sub) }
+            val vm = viewModel()
+            runCurrent()
+            vm.delete()
+            assertEquals(Deletion.Running, vm.deletion.value)
+            vm.delete()
+            runCurrent()
+            assertEquals(listOf("s1"), controls.deleteCalls)
+            assertEquals(Deletion.Done, vm.deletion.value)
+        }
+
+    @Test
+    fun `a failed delete says why and can be tried again`() =
+        runTest {
+            repo.getResult = { Outcome.Success(sub) }
+            controls.deleteResult = { Outcome.Failure(DataError.Network.Timeout) }
+            val vm = viewModel()
+            vm.delete()
+            runCurrent()
+            assertEquals(Deletion.Failed(DataError.Network.Timeout), vm.deletion.value)
+
+            controls.deleteResult = { Outcome.Success(Unit) }
+            vm.delete()
+            runCurrent()
+            assertEquals(Deletion.Done, vm.deletion.value)
+        }
 }

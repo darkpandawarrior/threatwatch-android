@@ -25,8 +25,8 @@ Also here:
    - `core/data/.../subscription/PauseCoordinator.kt`, test `PauseCoordinatorTest`.
    - `core/domain/.../SubscriptionPatch.kt`, test `DiffTest`.
 3. **Minute 4 to 6, run it.** `./gradlew installFakeDebug`, open the app, watch the status line, scroll the feed (80
-   seeded stories), search, open a story and tap a name, open Radar, go to Subscriptions, pause a subscription several
-   times quickly, swipe a row away and undo. Stay on the feed for a minute or two and a new story arrives, or publish one from Debug, Tools.
+   seeded stories), search, open a story and tap a name, open Map, go to Watches, pause a subscription several
+   times quickly, swipe a row away and undo, or open one and tap the bin. Stay on the feed for a minute or two and a new story arrives, or publish one from Lab, Tools.
 4. **Minute 6 to 8, security.** On the Lab tab, press Attack everything and read what each run measured. Then read
    [../SECURITY.md](../SECURITY.md) and `app/src/test/.../ManifestPolicyTest.kt`.
 5. **Minute 8 to 10, decisions.** Skim [../DECISIONS.md](../DECISIONS.md) and [../API_NOTES.md](../API_NOTES.md).
@@ -88,7 +88,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest`, `StoryDetailScreenTest` | Done |
 | S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest`, `DueRunCheckTest` (a passed next run is read again), `SubscriptionsScaleTest`, `CadenceScaleTest` | Done |
 | S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done; if replies stay lost for more than 15 s the switch can be wrong until a refresh |
-| S8 | Delete with undo | `feature/subscriptions/.../SwipeDeleteBox.kt`, `SubscriptionsViewModel.kt` | `SubscriptionsViewModelTest` (virtual time), `UndoTimeoutTest` (accessibility timeout) | Done |
+| S8 | Delete with undo, or with a confirmation | `feature/subscriptions/.../SwipeDeleteBox.kt`, `SubscriptionsViewModel.kt`; the bin in `SubscriptionDetailScreen.kt` | `SubscriptionsViewModelTest` (virtual time), `UndoTimeoutTest` (accessibility timeout), `SubscriptionDetailViewModelTest`, `EditorAndDetailScreenTest` | Done |
 | S9 | Create and edit: name, filters, cadence, timezone, categories from filter-options | `SubscriptionEditorViewModel.kt`, `SubscriptionEditorScreen.kt` | `SubscriptionEditorViewModelTest`, `EditorScreenTest` | Done |
 | S10 | Cadence fields follow the rules, only valid combinations | `core/model/.../Cadence.kt`, `core/domain/.../SubscriptionDraft.kt`, `CadenceEditor.kt` | `CadenceTest`, `SubscriptionDraftTest`, `EditorPureTest`, `CadenceScaleTest` | Done |
 | S11 | PATCH carries only what changed | `core/domain/.../SubscriptionPatch.kt`, `core/data/.../subscription/SubscriptionWire.kt` | `DiffTest`, `SubscriptionWireTest` | Done |
@@ -249,7 +249,7 @@ The fake release is minified and has the "Force crash" button, so no code needs 
    ./gradlew :app:installFakeRelease -Pthreatwatch.uploadMapping=true
    ```
 
-2. Open the app, then Debug, Tools, "Force crash", "Crash". Open the app again so the report is sent.
+2. Open the app, then Lab, Tools, "Force crash", "Crash". Open the app again so the report is sent.
 3. In the Firebase console, project `threatwatch-sp26`, open Crashlytics. The issue is a `DebugCrashException`,
    "Intentional test crash from the Lab tab". With the mapping applied the stack names `DebugViewModel` and
    `crashNow`. It can take a few minutes to appear.
@@ -269,7 +269,7 @@ mapping upload, while the published release uploads its mapping (`.github/workfl
 
 ## Running the fake backend demos
 
-The controls sit behind an interface, `BackendControls`. In a fake build, debug or release, they are under Debug,
+The controls sit behind an interface, `BackendControls`. In a fake build, debug or release, they are under Lab,
 Tools. "Applies to" picks "Next request" (fires once, then resets) or "Every request" (stays on until you change it).
 
 | Demo | Setting | What you should see |

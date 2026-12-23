@@ -29,7 +29,7 @@
     <string name="subs_help_pause_heading">Pausing</string>
     <string name="subs_help_pause_body">The switch pauses or resumes a watch. It answers at once and syncs in the background; if the server says no, it snaps back.</string>
     <string name="subs_help_delete_heading">Deleting</string>
-    <string name="subs_help_delete_body">Swipe a row to the left, or use the Delete action with a screen reader. You have five seconds to undo.</string>
+    <string name="subs_help_delete_body">Swipe a row to the left, or use the Delete action with a screen reader, and you have five seconds to undo. Or open the watch and tap the bin, which asks first.</string>
     <string name="subs_filter_all">All</string>
     <string name="subs_filter_due_soon">Due soon</string>
     <string name="subs_filter_chip">%1$s %2$d</string>

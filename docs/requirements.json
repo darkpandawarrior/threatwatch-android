@@ -381,15 +381,18 @@
     },
     {
       "id": "S8",
-      "requirement": "Delete with undo",
+      "requirement": "Delete with undo, or with a confirmation",
       "status": "Done",
       "code": [
         "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SwipeDeleteBox.kt",
-        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionsViewModel.kt"
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionsViewModel.kt",
+        "feature/subscriptions/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/subscriptions/SubscriptionDetailScreen.kt"
       ],
       "tests": [
         "SubscriptionsViewModelTest",
-        "UndoTimeoutTest"
+        "UndoTimeoutTest",
+        "SubscriptionDetailViewModelTest",
+        "EditorAndDetailScreenTest"
       ],
       "commands": [
         "./gradlew :feature:subscriptions:testDebugUnitTest --tests '*.SubscriptionsViewModelTest' --tests '*.UndoTimeoutTest'"

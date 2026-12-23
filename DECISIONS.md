@@ -277,11 +277,11 @@ with AND and match almost nothing.
 ### A phone on its side gets a rail
 
 In a window under 480dp high and at least 600dp wide the bottom bar becomes a navigation rail and the newest story is a
-plain row. With the portrait layout only the top edge of the first story showed. The title shares a row with the search
-box only where the list itself is at least 600dp wide: beside a story it isn't, and a shared row cut both.
+plain row. With the portrait layout only the top edge of the first story showed. The title shares a row with the
+headline only where the list itself is at least 600dp wide: beside a story it isn't, and a shared row cut both.
 
 A section name that doesn't fit under its icon is made smaller instead of broken in two, so at large text
-"Subscriptions" stays small while the others grow. The tab doesn't get a shorter name than the screen.
+a long name stays small while the others grow.
 
 ## Attack lab
 
@@ -358,6 +358,10 @@ One undo window in the ViewModel, testable in virtual time: 5 seconds, or longer
 take action" setting asks for it. The commit goes through `SubscriptionControls`, so it survives the ViewModel. A
 failed delete brings the row back.
 A process killed during the undo window sends no delete, so the subscription is kept.
+
+A swipe can't be seen, and a keyboard can't make one, so a watch's own page also has a bin. It asks first and has no undo:
+the page it was on is gone, and one safety step is enough. While the delete runs the dialog can't be closed, so a failure
+is always shown, with the button ready to try again.
 
 ### Next runs are read again when they pass
 

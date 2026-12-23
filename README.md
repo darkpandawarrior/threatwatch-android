@@ -150,7 +150,7 @@ adb shell am start -n io.github.darkpandawarrior.threatwatch/.MainActivity \
 ```
 
 **3. Through FCM.** The project is `threatwatch-sp26` and the reviewer account has the Editor role. Copy the token from
-Debug, Tools, press Home, run `adb shell am kill io.github.darkpandawarrior.threatwatch`, then:
+Lab, Tools, press Home, run `adb shell am kill io.github.darkpandawarrior.threatwatch`, then:
 
 ```
 curl -X POST https://fcm.googleapis.com/v1/projects/threatwatch-sp26/messages:send \
@@ -169,7 +169,7 @@ message on `9f4880f` only). None was sent there with the app in the foreground o
 
 ## Check Crashlytics
 
-In a fake build or a live debug build: Debug, Tools, "Record test non-fatal", or "Force crash" and open the app again. What a report carries is in [SECURITY.md](SECURITY.md).
+In a fake build or a live debug build: Lab, Tools, "Record test non-fatal", or "Force crash" and open the app again. What a report carries is in [SECURITY.md](SECURITY.md).
 
 To see an R8 crash report with readable names, follow
 [the steps in the reviewer guide](docs/REVIEWER_GUIDE.md#an-r8-crash-report-with-readable-names).

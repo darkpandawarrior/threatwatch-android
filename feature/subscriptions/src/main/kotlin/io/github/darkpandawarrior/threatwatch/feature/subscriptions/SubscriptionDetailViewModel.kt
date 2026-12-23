@@ -11,6 +11,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.ExportFormat
 import io.github.darkpandawarrior.threatwatch.core.model.ExportSink
 import io.github.darkpandawarrior.threatwatch.core.model.ExportState
@@ -37,6 +38,19 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
+
+/** Where a delete asked for on this screen stands. */
+sealed interface Deletion {
+    data object Idle : Deletion
+
+    data object Running : Deletion
+
+    data class Failed(
+        val error: DataError,
+    ) : Deletion
+
+    data object Done : Deletion
+}
 
 /**
  * One subscription and the stories it matches, as TWO INDEPENDENT loads that both start in `init`: the
@@ -174,6 +188,26 @@ class SubscriptionDetailViewModel
 
         fun onMatchesState(load: MatchesLoad) {
             matchesLoad.value = load
+        }
+
+        private val _deletion = MutableStateFlow<Deletion>(Deletion.Idle)
+        val deletion: StateFlow<Deletion> = _deletion
+
+        /** The dialog has already asked. A second tap while one is running does nothing. */
+        fun delete() {
+            if (_deletion.value == Deletion.Running || _deletion.value == Deletion.Done) return
+            _deletion.value = Deletion.Running
+            viewModelScope.launch {
+                _deletion.value =
+                    when (val result = controls.delete(id)) {
+                        is Outcome.Failure -> Deletion.Failed(result.error)
+                        is Outcome.Success -> Deletion.Done
+                    }
+            }
+        }
+
+        fun onDeleteDismissed() {
+            if (_deletion.value is Deletion.Failed) _deletion.value = Deletion.Idle
         }
 
         fun onTogglePause(paused: Boolean) = controls.setPaused(id, paused)

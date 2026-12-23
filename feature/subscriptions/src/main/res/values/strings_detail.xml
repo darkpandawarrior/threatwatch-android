@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="subs_edit">Edit watch</string>
+    <string name="subs_delete_watch">Delete watch</string>
+    <string name="subs_delete_title">Delete %1$s?</string>
+    <string name="subs_delete_body">Its alerts stop. This cannot be undone.</string>
+    <string name="subs_delete_failed_why">It was not deleted. %1$s</string>
+    <string name="subs_deleting">Deleting</string>
+    <string name="subs_keep_watch">Keep</string>
     <string name="subs_edit_filters">Edit filters</string>
     <string name="subs_gone_title">This watch is no longer available</string>
     <string name="subs_gone_body">It was deleted, or this device can no longer see it.</string>
