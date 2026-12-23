@@ -108,7 +108,8 @@ The alert's Pause and reminder actions go to a receiver that isn't exported, thr
 phone is locked (`AlertActionReceiverTest`, `AlertReminderTest`).
 
 A pending reminder keeps the push's title, body and story count in WorkManager's database, which is app private and not
-encrypted by the app. Sign out cancels the reminder and prunes its row. The picture on an alert is drawn from
+encrypted by the app. Once it has run, WorkManager keeps the finished row for about a day.
+Sign out cancels pending reminders and prunes these rows. The picture on an alert is drawn from
 publication times and category names, and the lock screen version has no picture (`AlertPictureTest`).
 
 ## What the app lock does not do

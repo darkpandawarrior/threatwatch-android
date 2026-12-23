@@ -208,7 +208,7 @@ class AlertReminderTest {
         n.post(content())
         n.remindLater(content().target)
         n.clear()
-        assertTrue(reminders().none { !it.state.isFinished })
+        assertEquals(emptyList(), reminders())
     }
 
     @Test
