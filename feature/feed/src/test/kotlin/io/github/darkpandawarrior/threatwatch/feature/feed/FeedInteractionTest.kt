@@ -63,6 +63,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.TimeZone
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -82,7 +83,8 @@ class FeedInteractionTest {
     @After
     fun restoreZone() = TimeZone.setDefault(zone)
 
-    private val now = Instant.parse("2026-12-22T12:00:00Z")
+    /** Noon of the real day: the screen decides what "Today" is from the phone's clock. */
+    private val now = Instant.now().truncatedTo(ChronoUnit.DAYS).plus(12, ChronoUnit.HOURS)
 
     /** [perDay] stories for each day, newest first: today is "0.x", yesterday "1.x". */
     private fun days(
@@ -202,7 +204,7 @@ class FeedInteractionTest {
             }
         }
         rule.waitForIdle()
-        collapsed.value = setOf(java.time.LocalDate.of(2026, 12, 22))
+        collapsed.value = setOf(now.atZone(ZoneOffset.UTC).toLocalDate())
         rule.waitUntil(5_000) { shown("Title 1.0") }
     }
 
