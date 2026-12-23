@@ -10,6 +10,7 @@
     <string name="detail_products">Products</string>
     <string name="detail_source">Source</string>
     <string name="detail_source_named">Source: %1$s</string>
+    <string name="detail_source_rss">RSS feed</string>
     <string name="detail_row_actor">Actor</string>
     <string name="detail_row_malware">Malware</string>
     <string name="detail_row_exploits">Exploits</string>

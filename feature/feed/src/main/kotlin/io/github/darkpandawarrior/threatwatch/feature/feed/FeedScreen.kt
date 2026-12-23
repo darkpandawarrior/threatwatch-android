@@ -419,6 +419,7 @@ fun FeedScreen(
                             now = now,
                             asked = asked,
                             lead = !narrowed,
+                            signedOut = live.signedOut,
                         )
                     }
                     Box(Modifier.weight(1f)) {
@@ -441,6 +442,7 @@ fun FeedScreen(
                                 errorMadeGood = madeGood,
                                 asked = asked,
                                 lead = !narrowed,
+                                signedOut = live.signedOut,
                             )
                         }
                         NewStories(
@@ -764,6 +766,7 @@ internal fun StoryList(
     errorMadeGood: Boolean = false,
     asked: FeedQuery? = null,
     lead: Boolean = false,
+    signedOut: Boolean = false,
 ) {
     // One full scene per screen: none while the splash sketch is up, and the hidden list behind an open search stays
     // plain. A short window has no room for one.
@@ -828,7 +831,7 @@ internal fun StoryList(
             onRetry = items::refresh,
             // Paging back to a saved position is brief and silent, so no scene flashes past.
             loading = { LoadingSkeleton(scenes && !restoring) },
-            empty = { NoStories(query, filtered, scenes, onClearSearch, onClearFilters) },
+            empty = { NoStories(query, filtered, scenes, signedOut, onClearSearch, onClearFilters) },
         ) {
             // Another query is another list: its rows are placed afresh, not flown across from the old ones.
             key(answered) {
@@ -1013,9 +1016,15 @@ private fun NoStories(
     query: String,
     filtered: Boolean,
     scenes: Boolean,
+    signedOut: Boolean,
     onClearSearch: () -> Unit,
     onClearFilters: () -> Unit,
 ) {
+    // Nothing is loaded or kept after sign-out, so an empty list says nothing about what has been published.
+    if (signedOut) {
+        EmptyState(stringResource(R.string.feed_signed_out_title), body = stringResource(R.string.feed_signed_out_body), icon = Icons.Filled.Search)
+        return
+    }
     if (query.isBlank() && !filtered) {
         EmptyState(stringResource(R.string.feed_empty_title), body = stringResource(R.string.feed_empty_body), icon = Icons.Filled.Search)
         return

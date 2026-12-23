@@ -32,6 +32,8 @@
     <string name="feed_search_clear">Clear search text</string>
     <string name="feed_section_all">All</string>
     <string name="feed_loading_description">Loading stories</string>
+    <string name="feed_signed_out_title">You are signed out</string>
+    <string name="feed_signed_out_body">Stories are not loaded or kept until you sign in again.</string>
     <string name="feed_empty_title">No stories yet</string>
     <string name="feed_empty_body">New threat reports will show up here as they are published.</string>
     <string name="feed_empty_search_title">No results for \"%1$s\"</string>

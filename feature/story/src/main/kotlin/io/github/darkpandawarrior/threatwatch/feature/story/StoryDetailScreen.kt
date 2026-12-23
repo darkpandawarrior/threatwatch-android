@@ -531,7 +531,7 @@ private fun LazyListScope.storySections(
             val summary =
                 when (section) {
                     StorySection.Entities -> groups.map { stringResource(it.first) }.joinToString(separator)
-                    StorySection.Source -> story.source.takeIf { it.isNotBlank() }
+                    StorySection.Source -> story.source.takeIf { it.isNotBlank() }?.let { sourceName(it) }
                     StorySection.Summary, StorySection.HowItWorks, StorySection.AnalystObservation -> null
                 }
             SectionCard(
@@ -572,6 +572,10 @@ private fun LazyListScope.storySections(
         }
     }
 }
+
+/** The API sends a key for the feed it read; an unknown value is shown as it came. */
+@Composable
+private fun sourceName(raw: String): String = if (raw == "rss_feed") stringResource(R.string.detail_source_rss) else raw
 
 /** A kind of name and the names of that kind beside it; above them once large text leaves no room beside. */
 @Composable
@@ -640,7 +644,7 @@ private fun SourceLinks(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
         if (story.source.isNotBlank()) {
             Text(
-                stringResource(R.string.detail_source_named, story.source),
+                stringResource(R.string.detail_source_named, sourceName(story.source)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

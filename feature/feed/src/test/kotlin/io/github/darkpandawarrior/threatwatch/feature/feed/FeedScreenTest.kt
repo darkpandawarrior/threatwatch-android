@@ -260,6 +260,8 @@ class FeedScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("SIGNED OUT").assertIsDisplayed()
         rule.onNodeWithText("LOADING").assertDoesNotExist()
+        rule.onNodeWithText("You are signed out").assertExists()
+        rule.onNodeWithText("No stories yet").assertDoesNotExist()
     }
 
     @Test
