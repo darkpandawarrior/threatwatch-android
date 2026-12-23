@@ -82,7 +82,7 @@ class SubscriptionDetailViewModel
                     repository.matches(id) { _matchCount.value = it }
                 }.cachedIn(viewModelScope)
 
-        /** One request per set of filters and day, for the newest matches of the chart's days. [retryMatches] asks again. */
+        /** Up to [ACTIVITY_PAGES] requests per set of filters and day, for the newest matches of the chart's days. [retryMatches] asks again. */
         @OptIn(ExperimentalCoroutinesApi::class)
         val activity: StateFlow<MatchActivity> =
             combine(
@@ -96,7 +96,7 @@ class SubscriptionDetailViewModel
                         val (zone, today) = day
                         val from = today.minusDays(ACTIVITY_DAYS - 1L).atStartOfDay(zone).toInstant()
                         emit(
-                            when (val sample = insights.cardsIn(filters, from, Instant.now())) {
+                            when (val sample = insights.cardsIn(filters, from, Instant.now(), ACTIVITY_PAGES)) {
                                 is Outcome.Success -> matchActivity(sample.value, today, zone)
                                 is Outcome.Failure -> MatchActivity.Failed
                             },

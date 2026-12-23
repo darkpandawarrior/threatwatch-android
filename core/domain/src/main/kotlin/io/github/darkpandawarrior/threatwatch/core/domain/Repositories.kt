@@ -124,11 +124,12 @@ data class CardSample(
 
 /** Reads made to say something about stories, not to list them. */
 interface InsightRepository {
-    /** One request for the newest stories fitting [filters] that were published from [from] to [to]. */
+    /** The newest stories fitting [filters] that were published from [from] to [to]: at most [pages] requests of 50. */
     suspend fun cardsIn(
         filters: SubscriptionFilters,
         from: Instant,
         to: Instant,
+        pages: Int = 1,
     ): Outcome<CardSample>
 
     /** The stories published from [from] to [to] with their names, newest first: at most 200 of them. */

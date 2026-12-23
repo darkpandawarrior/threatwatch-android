@@ -11,6 +11,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.WindowSample
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Subscription
 import io.github.darkpandawarrior.threatwatch.core.model.SubscriptionFilters
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
@@ -34,11 +35,23 @@ class InsightRepositoryImpl
             filters: SubscriptionFilters,
             from: Instant,
             to: Instant,
-        ): Outcome<CardSample> =
-            reporter.outcome(
-                "insight-cards",
-                { api.feedCards(FeedQuery(filters = FeedFilters(entities = filters)), from, to, SAMPLE_LIMIT, offset = 0) },
-            ) { page -> CardSample(page.items.map { it.toModel() }, page.count) }
+            pages: Int,
+        ): Outcome<CardSample> {
+            val query = FeedQuery(filters = FeedFilters(entities = filters))
+            val cards = mutableListOf<StoryCard>()
+            var read = 0
+            while (true) {
+                val result =
+                    reporter.outcome("insight-cards", { api.feedCards(query, from, to, SAMPLE_LIMIT, offset = cards.size) }) { it }
+                val page =
+                    when (result) {
+                        is Outcome.Failure -> return result
+                        is Outcome.Success -> result.value
+                    }
+                cards += page.items.map { it.toModel() }
+                if (++read >= pages || !page.hasNext || page.items.isEmpty()) return Outcome.Success(CardSample(cards, page.count))
+            }
+        }
 
         override suspend fun storiesIn(
             from: Instant,

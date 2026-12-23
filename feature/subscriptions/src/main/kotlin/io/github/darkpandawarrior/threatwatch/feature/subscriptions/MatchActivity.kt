@@ -24,6 +24,9 @@ import java.time.format.DateTimeFormatter
 
 internal const val ACTIVITY_DAYS = 14
 
+/** Pages of 50. One page put every match of a busy watch on today. */
+internal const val ACTIVITY_PAGES = 4
+
 /** Matches per day for the last [ACTIVITY_DAYS] days, oldest first and today last. */
 sealed interface MatchActivity {
     data object Loading : MatchActivity
