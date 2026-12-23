@@ -42,6 +42,10 @@ absent in the live one:
 Proofs named `*ScaleTest` are not in that command or in CI. Run them with `./gradlew scaleTest`
 ([results and limits](PERFORMANCE.md#scale-proofs)).
 
+A fresh clone of `4a3e836` without a local.properties file built and passed the CI steps on a Mac with JDK 17, except one
+test that failed in the UTC+14 time zone and was fixed afterwards (`85a3ba6`). All unit tests also ran in Los Angeles
+time.
+
 ## Requirement to file and test
 
 Paths are shortened: `core/network/...` stands for `core/network/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/network/...`
@@ -79,7 +83,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | S1 | Feed cards, paged on scroll | `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `feature/feed/.../FeedScreen.kt` | `FeedPagingSourceTest` (stops before offset 10000), `FeedRemoteMediatorTest`, `KeepPlacePagingSourceTest`, `PagingScaleTest`, `ScreensScaleTest` | Done |
 | S2 | Filter by section | `FeedViewModel.kt` | `FeedViewModelTest` | Done |
 | S3 | Debounced search, older never replaces newer | `FeedViewModel.kt` | `FeedViewModelTest` (one request per burst, slow old query is dropped), `SearchScaleTest` | Done |
-| S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; `PullToRefreshTest` swipes a list with stories, answered and refused; `FeedLayoutTest` pulls an empty and a failed feed | Done; the swipe is under Robolectric, not timed or repeated on a phone |
+| S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; `PullToRefreshTest` swipes a list with stories, answered and refused; `FeedLayoutTest` pulls an empty and a failed feed | Done; the swipe ran under Robolectric and on an [emulator](#on-an-emulator), not timed or repeated on a phone |
 | S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest`, `StoryDetailScreenTest` | Done |
 | S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest`, `DueRunCheckTest` (a passed next run is read again), `SubscriptionsScaleTest`, `CadenceScaleTest` | Done |
 | S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done; after a lost reply the switch can be wrong until a refresh |
@@ -179,6 +183,11 @@ scripts are not in the repository. None of this is a phone result; the phone res
 | Cold start, frames, scrolling, 10,000 stories, stress run ([figures](PERFORMANCE.md#on-an-emulator)) | passed | `505c1f8`, night of 22 to 23 December |
 | Push states through FCM and injected ([table](../API_NOTES.md#push-payloads)) | passed | `505c1f8`, same night |
 | Quick Settings tile, permission banner after Back twice, debug backend and push tools, forced crash in a debug build | passed | `505c1f8`, same night |
+| Debug menu in the minified release: latency, each failure mode, expire token, scenarios, publish, data size, stress run, sign out and in, copies, seeded and expired push, composer, screen protection, diagnostics, non-fatal, forced crash, request details, cURL, share, motion and sketch pages | every control operated, except Offline as the failure mode for the next request only | `3dcbc35`, 23 December |
+| Sign-out with stories cached, then sign-in | no old rows on screen; the feed filled within about 1.5 s of signing in | `3dcbc35`, 23 December |
+| Notification tapped with no process (ended with `am kill`), from one local push and one injected FCM broadcast, so not a real FCM delivery | the alert opened with the right 3 stories | `3dcbc35`, 23 December |
+| Search, the token notice in both orientations, and the pull spinner with server errors and offline | behaved | `3dcbc35`, 23 December |
+| The log of that release run | one crash, the forced one; no ANR | `3dcbc35`, 23 December |
 
 On the offline rows: the fake server is on loopback, which airplane mode does not cut, so a story on screen proves
 nothing about storage. The proof is the header's time, which after a restart still names a minute from before it.
@@ -194,7 +203,9 @@ Still unproven:
 - Listen by ear: the emulator image has no speech engine, and the phone run was at volume 0.
 - TalkBack: not run.
 - The R8 crash report steps below: not run.
-- The debug menu in a release build, on an emulator or a phone.
+- The debug menu in a release build on a phone.
+- Offline as the failure mode for the next request only, in the release build.
+- The fatal and non-fatal reports sent from the `3dcbc35` run: their arrival in the Crashlytics console is not checked yet.
 - The builds after `6892dd3` on a real phone.
 - An expired window arriving by push: the script for it cannot fail.
 

@@ -301,7 +301,7 @@
         "./gradlew :feature:feed:testDebugUnitTest --tests '*.FeedScreenTest' --tests '*.FeedLayoutTest' :app:testFakeDebugUnitTest --tests '*.PullToRefreshTest'"
       ],
       "limits": [
-        "The swipe on a list with stories is run under Robolectric, not timed or repeated on a phone."
+        "The swipe on a list with stories ran under Robolectric and on an emulator, not timed or repeated on a phone."
       ]
     },
     {
@@ -626,7 +626,8 @@
         "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest' --tests '*.DebugControlsTest'"
       ],
       "limits": [
-        "The debug controls of the release build have not run on a phone."
+        "The debug controls of the release build ran on an emulator (3dcbc35), not on a phone.",
+        "Offline as the failure mode for the next request only was not tried in that run."
       ]
     },
     {

@@ -47,13 +47,12 @@ widget, offline header and layout fixes.
 
 ## Scale proofs
 
-Long seeded tests, run with `./gradlew scaleTest`. These results are from commit `1d0bce8` on 22 December 2026, run on a
-Mac: plain JVM and Robolectric. They are not device timings. The third review's fixes were merged after that commit and
-the table has not been measured again.
+Long seeded tests, run with `./gradlew scaleTest`. These results are from commit `4a3e836` on 23 December 2026, run on a
+Mac with JDK 17 in a fresh clone: plain JVM and Robolectric. They are not device timings.
 
 | Proof | What was done | Result | Seed |
 |---|---|---|---|
-| Paging, `PagingScaleTest` | 10,000 stories served, read down to the 2,000th, back up, again after a restart offline, then to the end, with 12 published while reading | 9,988 saved, 4,064 KB, at most 2,028 rows held, 0 jumps | 6006 |
+| Paging, `PagingScaleTest` | 10,000 stories served, read down to the 2,000th, back up, again after a restart offline, then to the end, with 12 published while reading | 9,988 saved, 4,060 KB, at most 2,028 rows held, 0 jumps | 6006 |
 | Search, `SearchScaleTest` | 2,000 changing queries with slow replies | 0 stale answers shown | 7007 |
 | Token refresh, `TokenRefreshScaleTest` | 50 rounds of 100 parallel calls | one refresh in each round | 1001 |
 | Pause, `PauseScaleTest` | 1,000 taps with 18 restarts, 38 rejected writes and 125 lost replies | 0 switches wrong after a refresh, 10 wrong before one | 2002 |
