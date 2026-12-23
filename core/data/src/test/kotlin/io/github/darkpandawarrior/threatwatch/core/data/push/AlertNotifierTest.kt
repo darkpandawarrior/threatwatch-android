@@ -96,7 +96,8 @@ class AlertNotifierTest {
             val alert = notificationManager.activeNotifications.single()
             assertEquals(AlertNotifier.idFor(content().target), alert.id)
             assertEquals(listOf("One", "Two", "Three", "Four", "Five"), alert.notification.lines())
-            assertEquals("+2 more", alert.notification.text(Notification.EXTRA_SUMMARY_TEXT))
+            val summary = alert.notification.text(Notification.EXTRA_SUMMARY_TEXT).orEmpty()
+            assertTrue(summary.startsWith("+2 more \u00b7 Dial shows Ransomware at "), summary)
             assertEquals(7, alert.notification.number)
             assertTrue(alert.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
             assertEquals(listOf<Any?>(SUB, W1, 5, 0), api.asked.single(), "one small request, not the whole window")
@@ -142,7 +143,7 @@ class AlertNotifierTest {
         runTest {
             allowNotifications()
             val n =
-                AlertNotifier(context, { error("no network stack") }, FlagStore()).apply {
+                AlertNotifier(context, { error("no network stack") }, FlagStore(), { error("nothing to draw") }).apply {
                     launchIntent = { Intent(Intent.ACTION_MAIN).setClassName(context.packageName, "x.Main") }
                 }
             assertTrue(n.postThenAddTitles(content()))
@@ -308,6 +309,6 @@ class AlertNotifierTest {
             assertEquals(2, alerts().size)
             assertEquals(1, notificationManager.activeNotifications.count { it.tag == AlertNotifier.SUMMARY_TAG })
             assertEquals(listOf("First story", "Second story", "Third story"), alerts().first().lines())
-            assertEquals("Pause subscription", alerts().first().actions.single().title.toString())
+            assertEquals(BOTH_ACTIONS, alerts().first().actionTitles())
         }
 }

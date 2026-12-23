@@ -59,19 +59,17 @@ class AlertActionReceiverTest {
         runCurrent()
     }
 
-    private fun pauseIntent(): Intent = shadowOf(alerts().single().actions.single().actionIntent).savedIntent
+    private fun pauseIntent(): Intent = shadowOf(alerts().single().actions.first().actionIntent).savedIntent
 
     private fun serverSays(paused: Boolean) =
         controls.setState(SUB, PauseUiState(desired = paused, confirmed = paused, syncing = false))
-
-    private fun Notification.actionTitles() = actions.orEmpty().map { it.title.toString() }
 
     private fun shownText() = alerts().single().text(Notification.EXTRA_TEXT)
 
     @Test
     fun `the action is an immutable explicit broadcast to a private receiver and needs an unlock`() {
         notifier().post(content())
-        val action = alerts().single().actions.single()
+        val action = alerts().single().actions.first()
         assertEquals("Pause subscription", action.title.toString())
         assertTrue(action.isAuthenticationRequired)
         val pending = shadowOf(action.actionIntent)
@@ -113,7 +111,7 @@ class AlertActionReceiverTest {
             serverSays(false)
             runCurrent()
             assertEquals("Could not pause. Try again.", shownText())
-            assertEquals(listOf("Pause subscription"), alerts().single().actionTitles())
+            assertEquals(BOTH_ACTIONS, alerts().single().actionTitles())
             assertEquals(1, finished)
         }
 
@@ -127,7 +125,7 @@ class AlertActionReceiverTest {
             assertEquals(0, finished)
             advanceUntilIdle()
             assertEquals("Could not confirm. Open the app to check.", shownText())
-            assertEquals(listOf("Pause subscription"), alerts().single().actionTitles())
+            assertEquals(BOTH_ACTIONS, alerts().single().actionTitles())
             assertEquals(1, finished)
         }
 
@@ -217,7 +215,7 @@ class AlertActionReceiverTest {
             tap(pauserFor(server))
             advanceUntilIdle()
             assertEquals("Could not confirm. Open the app to check.", shownText())
-            assertEquals(listOf("Pause subscription"), alerts().single().actionTitles())
+            assertEquals(BOTH_ACTIONS, alerts().single().actionTitles())
             assertEquals(1, finished)
         }
 
@@ -287,7 +285,7 @@ class AlertActionReceiverTest {
             tap(pauser())
             assertEquals(emptyList(), controls.pauseCalls)
             assertEquals("Unlock your phone, then pause again.", shownText())
-            assertEquals(listOf("Pause subscription"), alerts().single().actionTitles())
+            assertEquals(BOTH_ACTIONS, alerts().single().actionTitles())
             assertEquals(1, finished)
         }
 

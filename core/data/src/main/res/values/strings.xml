@@ -9,6 +9,10 @@
     <string name="alert_public_body">Unlock to read it.</string>
     <string name="alert_summary_title">Threat alerts</string>
     <string name="alert_action_pause">Pause subscription</string>
+    <string name="alert_action_remind">Remind me in 1 hour</string>
+    <string name="alert_remind_locked">Unlock your phone, then tap again.</string>
+    <string name="alert_picture_at">Dial shows %1$s at %2$s</string>
+    <string name="alert_picture_span">Dial shows %1$s, %2$s to %3$s</string>
     <string name="alert_pausing">Pausing this subscription.</string>
     <string name="alert_paused">Paused. Resume it from the Subscriptions tab.</string>
     <string name="alert_pause_failed">Could not pause. Try again.</string>
