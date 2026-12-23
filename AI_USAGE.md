@@ -2,6 +2,12 @@
 
 AI tools wrote most of the code, tests and documents in this repository. I am responsible for all of it.
 
+## My part
+
+I set the direction and the agents did most of the typing. I sent the first redesign back because it still looked the
+same. I asked for code to be reused unless more than 70% of it had to change. I also wanted an architecture simple
+enough that I could add a screen or a filter by hand.
+
 ## Tools and time
 
 - Claude Code (Anthropic), with Claude Opus for planning and review and Claude Sonnet for most of the building.
