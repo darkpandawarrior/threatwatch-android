@@ -1042,6 +1042,84 @@
       ]
     },
     {
+      "id": "X8",
+      "requirement": "Typed words become an ordinary feed query and new stories a counted brief, by plain code",
+      "status": "Partial",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/Rules.kt",
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/Vocabulary.kt"
+      ],
+      "tests": [
+        "UnderstandByRulesTest",
+        "BriefByRulesTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*ByRulesTest'"
+      ],
+      "limits": [
+        "No screen calls it in this change."
+      ]
+    },
+    {
+      "id": "X9",
+      "requirement": "The model on the phone proposes filters and a brief, and each is checked before use",
+      "status": "Partial",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/OnDeviceAsk.kt",
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/Grounding.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/ask/MlKitPhoneModel.kt"
+      ],
+      "tests": [
+        "OnDeviceAskTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*.OnDeviceAskTest'"
+      ],
+      "limits": [
+        "Tested against a fake model; it has not run on a device.",
+        "No screen calls it in this change."
+      ]
+    },
+    {
+      "id": "X10",
+      "requirement": "App functions for an assistant, off by default, that never name a restricted story",
+      "status": "Partial",
+      "code": [
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/assistant/AppFunctionsBase.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/assistant/AssistantFunctions.kt"
+      ],
+      "tests": [
+        "AssistantFunctionsTest",
+        "ManifestPolicyTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.AssistantFunctionsTest'"
+      ],
+      "limits": [
+        "Not run on a device, and no assistant has been seen calling them.",
+        "The switch has no screen in this change."
+      ]
+    },
+    {
+      "id": "X11",
+      "requirement": "What the new libraries add to the app and send to Google is written down",
+      "status": "Done",
+      "code": [
+        "SECURITY.md",
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/PermissionCatalog.kt"
+      ],
+      "tests": [
+        "ManifestPolicyTest",
+        "PermissionRowsTest"
+      ],
+      "commands": [
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.ManifestPolicyTest'"
+      ],
+      "limits": [
+        "What is sent is taken from Google's pages, not measured."
+      ]
+    },
+    {
       "id": "Sub1",
       "requirement": "Public repository with full history",
       "status": "TODO",

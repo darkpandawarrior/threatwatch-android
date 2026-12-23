@@ -41,7 +41,7 @@ class ManifestPolicyTest {
     }
 
     @Test
-    fun `the shipped app exports only our three components and five guarded library ones`() {
+    fun `the shipped app exports only our four components and five guarded library ones`() {
         val nodes = shipped.children("application").single().childNodes
         val exported = (0 until nodes.length).map { nodes.item(it) }.filterIsInstance<Element>().filter { it.getAttributeNS(ns, "exported") == "true" }
         val unguarded = exported.filter { it.getAttributeNS(ns, "permission").isEmpty() }
@@ -50,12 +50,16 @@ class ManifestPolicyTest {
             unguarded.map { it.getAttributeNS(ns, "name").substringAfterLast('.') }.sorted(),
         )
         assertEquals(
-            listOf("DiagnosticsReceiver", "FirebaseInstanceIdReceiver", "GlanceRemoteViewsService", "ProfileInstallReceiver", "SubscriptionsTileService", "SystemJobService"),
+            listOf("DiagnosticsReceiver", "FirebaseInstanceIdReceiver", "GlanceRemoteViewsService", "ProfileInstallReceiver", "SubscriptionsTileService", "SystemJobService", "ThreatWatchAppFunctionService"),
             exported.minus(unguarded.toSet()).map { it.getAttributeNS(ns, "name").substringAfterLast('.') }.sorted(),
         )
         // Only the system may bind the tile.
         val tile = exported.single { it.getAttributeNS(ns, "name").endsWith(".SubscriptionsTileService") }
         assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", tile.getAttributeNS(ns, "permission"))
+        // And only the system may bind the assistant's functions, from the Android that defines that permission.
+        val functions = exported.single { it.getAttributeNS(ns, "name").endsWith(".ThreatWatchAppFunctionService") }
+        assertEquals("android.permission.BIND_APP_FUNCTION_SERVICE", functions.getAttributeNS(ns, "permission"))
+        assertEquals("@bool/app_functions_supported", functions.getAttributeNS(ns, "enabled"))
     }
 
     @Test
@@ -83,10 +87,13 @@ class ManifestPolicyTest {
     }
 
     @Test
-    fun `only the launcher activity and the widget receiver are exported and nothing forces cleartext or debuggable`() {
+    fun `the source manifest exports the launcher, the widget and the function service and forces no cleartext or debuggable`() {
         val components = application.childNodes.let { n -> (0 until n.length).map { n.item(it) }.filterIsInstance<Element>() }
         val exported = components.filter { it.getAttributeNS(ns, "exported") == "true" }
-        assertEquals(listOf(".MainActivity", ".widget.ThreatsWidgetReceiver"), exported.map { it.getAttributeNS(ns, "name") })
+        assertEquals(
+            listOf(".MainActivity", ".widget.ThreatsWidgetReceiver", ".assistant.ThreatWatchAppFunctionService"),
+            exported.map { it.getAttributeNS(ns, "name") },
+        )
         // A widget host has to be able to reach the receiver; it may answer APPWIDGET_UPDATE and nothing else.
         val widget = exported.single { it.getAttributeNS(ns, "name") == ".widget.ThreatsWidgetReceiver" }
         val actions = widget.children("intent-filter").flatMap { it.children("action") }.map { it.getAttributeNS(ns, "name") }

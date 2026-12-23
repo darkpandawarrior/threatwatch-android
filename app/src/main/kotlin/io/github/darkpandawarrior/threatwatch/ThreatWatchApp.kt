@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch
 
+import io.github.darkpandawarrior.threatwatch.assistant.SystemAssistantAccess
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
 import io.github.darkpandawarrior.threatwatch.widget.WidgetStories
 import io.github.darkpandawarrior.threatwatch.widget.WidgetRefresh
@@ -43,6 +44,8 @@ class ThreatWatchApp : Application(), Configuration.Provider {
 
     @Inject lateinit var widgetStories: WidgetStories
 
+    @Inject lateinit var assistantAccess: SystemAssistantAccess
+
     @Inject
     @field:ApplicationScope
     lateinit var appScope: CoroutineScope
@@ -56,6 +59,8 @@ class ThreatWatchApp : Application(), Configuration.Provider {
         sessionObserver.start()
         pushBootstrap.start()
         crashContext.start(backend = BuildConfig.FLAVOR)
+        // The system is told the stored switch again: it forgets on reinstall and may not be ready on first try.
+        appScope.launch { assistantAccess.sync() }
         // Turning the app lock on must take the headlines off the home screen now, not at the widget's next refresh.
         appScope.launch {
             settings.prefs.map { it.appLock }.distinctUntilChanged().collect { ThreatsWidget().updateAll(this@ThreatWatchApp) }

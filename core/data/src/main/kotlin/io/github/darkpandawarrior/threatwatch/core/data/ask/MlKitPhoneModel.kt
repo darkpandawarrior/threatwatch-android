@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.data.ask
 
+import androidx.annotation.Keep
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.ExperimentalGenAiApi
 import com.google.mlkit.genai.common.FeatureStatus
@@ -23,6 +24,8 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// @Keep: the SDK builds these from the answer by their names, which R8 would otherwise change.
+@Keep
 @Generable(description = "Filters for a news feed")
 data class QueryAnswer(
     @Guide(description = "Names from the known list that the request asks for")
@@ -33,6 +36,7 @@ data class QueryAnswer(
     val text: String,
 )
 
+@Keep
 @Generable(description = "One sentence and the stories it came from")
 data class BriefSentence(
     @Guide(description = "One short sentence")
@@ -41,6 +45,7 @@ data class BriefSentence(
     val storyIds: List<String>,
 )
 
+@Keep
 @Generable(description = "What is new")
 data class BriefAnswer(
     @Guide(description = "At most three sentences", maxItems = 3)

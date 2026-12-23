@@ -39,6 +39,8 @@ internal object PermissionCatalog {
             Entry(Manifest.permission.RECEIVE_BOOT_COMPLETED, R.string.perm_boot_title, R.string.perm_boot_reason),
             Entry(Manifest.permission.FOREGROUND_SERVICE, R.string.perm_foreground_title, R.string.perm_foreground_reason, sinceSdk = 28),
             Entry("com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE", R.string.perm_referrer_title, R.string.perm_referrer_reason),
+            // Comes with ML Kit: how the app reaches the model the phone holds, in Google's AICore.
+            Entry("com.google.android.apps.aicore.service.BIND_SERVICE", R.string.perm_aicore_title, R.string.perm_aicore_reason),
             Entry("$packageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", R.string.perm_internal_title, R.string.perm_internal_reason),
         )
 }

@@ -88,6 +88,6 @@ internal fun grounded(
     if (known.any { occurs(it, rest) && !occurs(it, source) }) return false
     return TOKEN.findAll(rest).map { it.value.removeSuffix("'s").removeSuffix("’s") }.all { word ->
         val name = word.any { it.isUpperCase() || it.isDigit() } || '.' in word
-        !name || word.lowercase(Locale.ROOT) in PLAIN_WORDS || word.all { it.isDigit() } || occurs(word, source)
+        !name || word.lowercase(Locale.ROOT) in PLAIN_WORDS || word.all { it in '0'..'9' } || occurs(word, source)
     }
 }

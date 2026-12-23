@@ -63,7 +63,7 @@ class OnDeviceAsk(
                     PhoneStatus.Available ->
                         if (phone.structuredOutput()) ModelState.Ready(phone.name()) else ModelState.Unsupported
                 }
-            } ?: ModelState.Unsupported
+            } ?: _model.value.takeIf { it == ModelState.Resting } ?: ModelState.Unsupported
     }
 
     /** Only after the user agreed, and only when the phone says the model can be fetched. */

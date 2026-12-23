@@ -50,6 +50,8 @@ covered by the notices in those libraries and is not listed here.
 | Firebase Cloud Messaging, Crashlytics and Google DataTransport | Apache-2.0 |
 | Guava, JSpecify, Error Prone annotations, J2ObjC annotations, FindBugs JSR-305 annotations | Apache-2.0 |
 | Google Analytics for Firebase and Google Play services | Android Software Development Kit License |
+| ML Kit GenAI Prompt API and the ML Kit common libraries | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms) |
+| ML Kit GenAI schema | Android Software Development Kit License |
 | rough.js and hachure-fill (Kotlin ports, below) | MIT |
 | Checker Framework qualifiers (`checker-qual`), Copyright 2004-present by the Checker Framework developers | MIT |
 | Protocol Buffers Lite (`protobuf-lite`), repackaged by AndroidX DataStore and Glance, Copyright 2008 Google Inc. | BSD-3-Clause |

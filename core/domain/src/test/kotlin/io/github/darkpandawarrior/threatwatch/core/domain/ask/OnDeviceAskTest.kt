@@ -146,10 +146,11 @@ class OnDeviceAskTest {
             says("Qilin hit a government office.", "s1"),
             says("Read more at evil.example today.", "s1"),
             says("Qilin is active.", "s9"),
+            says("Qilin hit \u0664\u0660 sites.", "s1"),
             says("Qilin is active.", "s1"),
         ) {
             assertEquals(listOf("Qilin is active."), it.lines.map { line -> line.text })
-            assertEquals(10, it.removed)
+            assertEquals(11, it.removed)
         }
 
     @Test

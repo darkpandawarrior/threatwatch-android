@@ -420,3 +420,35 @@ not prove is in [docs/PERFORMANCE.md](docs/PERFORMANCE.md#scale-proofs).
 - Both flavors share one application id, so one Firebase app covers them.
 - A window holds at most 200 stories; the alert screen loads pages of 50 and fails if any page fails.
 - `confidence` is a filter but not in the story payload; the fake keeps a value so the filter works.
+
+## Asking in words, and the functions for an assistant
+
+### Plain code reads words before any model does
+
+`understandByRules` turns typed words into a `FeedQuery` from the server's own sections and filter options, and reads
+dates and ids itself. It works on every phone and in tests. The server matches search text as one phrase, so only the
+longest run of unknown words is searched and the other runs are listed as dropped. A name after "not" is listed too,
+because the API can't leave a value out. Rejected: a model only design, which would leave most phones with nothing.
+
+### The model proposes and plain code checks
+
+`OnDeviceAsk` uses ML Kit's Prompt API (`genai-prompt` 1.0.0, structured output, which the library marks as
+experimental) through the `PhoneModel` interface, so tests run against a fake that lies, hangs and throws. A proposed
+name counts only when the server offers it. A brief sentence stays only when its names and numbers are in the stories it
+cites. Rejected: trusting the schema, which fixes the shape of an answer and says nothing about its content. Rejected: a
+cloud model, which would send story text off the phone. The check removes some true sentences, for example one that
+counts the stories. That's the preferred mistake.
+
+### App functions are off until switched on
+
+`androidx.appfunctions` 1.0.0, declared with `isEnabled = false` and switched in the system from the stored setting
+(`AssistantAccess`). Each call checks the switch, the session and the app lock again, because the system's state can lag.
+Titles are limited to CLEAR and GREEN, stricter than the brief, because the answer leaves the app. Rejected: functions
+that create or delete a watch, and matching a name loosely.
+
+### What the two libraries cost
+
+ML Kit and AppFunctions add one permission, some components and size, listed in
+[SECURITY.md](SECURITY.md#what-the-libraries-add-to-the-release-manifest), and ML Kit reports metrics to Google. Rejected:
+a hand written binding to AICore, which isn't a public API. The generated answer classes are kept with `@Keep`, since the
+library builds them by name.

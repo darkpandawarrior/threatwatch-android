@@ -29,6 +29,7 @@ okhttp = "5.5.1"
 serialization = "1.13.0"
 coroutines = "1.11.0"
 genai = "1.0.0"
+appfunctions = "1.0.0"
 firebaseBom = "35.3.0"
 googleServices = "4.6.0"
 crashlyticsPlugin = "3.0.8"
@@ -125,6 +126,10 @@ firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "genai" }
 mlkit-genai-schema = { module = "com.google.mlkit:genai-schema", version.ref = "genai" }
 mlkit-genai-schema-compiler = { module = "com.google.mlkit:genai-schema-compiler", version.ref = "genai" }
+
+# Functions the app offers to the phone's assistant
+androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
+androidx-appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
 
 # Test
 junit = { module = "junit:junit", version.ref = "junit" }
