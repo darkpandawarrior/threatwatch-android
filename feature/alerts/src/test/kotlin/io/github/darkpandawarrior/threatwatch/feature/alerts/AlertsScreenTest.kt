@@ -53,11 +53,14 @@ class AlertsScreenTest {
 
     private val at = Instant.parse("2026-12-22T09:00:00Z")
 
+    /** The same under every card; only the lead story shows it. */
+    private val summary = "Attackers locked file servers and posted a sample of the stolen records."
+
     private fun card(
         key: String,
         title: String,
         section: String,
-    ) = StoryCard(key, title, "What happened, in a sentence.", at.plusSeconds(600), section, 3)
+    ) = StoryCard(key, title, summary, at.plusSeconds(600), section, 3)
 
     private val stories =
         listOf(
@@ -209,7 +212,7 @@ class AlertsScreenTest {
     fun theFirstStoryLeadsAndTheRestAreRows() {
         rule.setScreen { Screen() }
         rule.waitForIdle()
-        assertEquals(1, rule.onAllNodesWithText("What happened, in a sentence.", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(1, rule.onAllNodesWithText(summary, useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     @Test

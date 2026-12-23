@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ChipOption
@@ -97,7 +99,8 @@ class SceneGalleryTest {
                 Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Full scenes at their key pose")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val w = Modifier.width(190.dp)
+                        // Two to a row.
+                        val w = Modifier.width(186.dp)
                         DetectiveSearch(w); GuardAsleep(w); GuardWakes(w); ShieldDeflect(w); OfflineUmbrella(w)
                         WireFixer(w); AlarmBell(w); AllClearWave(w); SweepToBin(w); ChaosMonkey(w); ShushCamera(w); BugHunt(w); ShieldDrawOn(w)
                     }
@@ -110,6 +113,11 @@ class SceneGalleryTest {
         rule.waitForIdle()
         assertEquals(13, rule.sketchCount("sketch:full"))
         assertEquals(6, rule.sketchCount("sketch:mini"))
+        // The count includes a scene pushed off the picture, so look at where each one is.
+        for (tag in listOf("sketch:full", "sketch:mini")) {
+            val scenes = rule.onAllNodesWithTag(tag, useUnmergedTree = true)
+            repeat(rule.sketchCount(tag)) { scenes[it].assertIsDisplayed() }
+        }
         rule.captureVariants(host, "gallery_scenes")
     }
 }

@@ -156,6 +156,8 @@ and "Active" is written beside the switch when it is on.
 
 ## Push alert
 
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="../feature/alerts/src/test/screenshots/alerts_grouped_dark.png"><img src="../feature/alerts/src/test/screenshots/alerts_grouped_light.png" width="240" align="top" alt="An opened alert: three new stories with their time range and reading time, a link to the subscription, and the stories grouped by category"></picture></p>
+
 A notification shows the text sent with the push, then up to five story titles a moment later. **Pause subscription**
 pauses it from the notification; a locked phone asks you to unlock first. A lock screen set to hide private content
 shows a generic line.
