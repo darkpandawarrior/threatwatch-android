@@ -4,7 +4,10 @@
 Source: Natural Earth 5.1.2, "Admin 0, Countries" at 1:50m, public domain (naturalearthdata.com):
 https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson
 
-Usage: python3 scripts/make-world-map.py <ne_50m_admin_0_countries.geojson>
+India's outline is replaced with the one from Natural Earth's India point of view, which matches India's official map:
+https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_0_countries_ind.geojson
+
+Usage: python3 scripts/make-world-map.py <ne_50m_admin_0_countries.geojson> <ne_10m_admin_0_countries_ind.geojson>
 
 The grid is equirectangular, STEP degrees a cell, from 84N to 58S (Antarctica has no stories to show).
 A cell belongs to the country its centre lies in, and to the sea otherwise. A country too small to hold
@@ -61,8 +64,11 @@ def inside(lon, lat, ring_list):
     return found
 
 
-def main(path):
+def main(path, india_path):
     features = json.loads(Path(path).read_text(encoding="utf-8"))["features"]
+    india = next(
+        f for f in json.loads(Path(india_path).read_text(encoding="utf-8"))["features"] if f["properties"]["ADMIN"] == "India"
+    )
     # Sovereign states first, so a shared spelling goes to the state and not to a dependency.
     features.sort(key=lambda f: (f["properties"]["TYPE"] not in ("Sovereign country", "Country"), f["properties"]["NAME"]))
 
@@ -84,10 +90,13 @@ def main(path):
         if not keys:
             continue
         countries.append((p["NAME"], round(p["LABEL_X"], 2), round(p["LABEL_Y"], 2), keys))
-        ring_list = rings(feature["geometry"])
+        ring_list = rings((india if p["NAME"] == "India" else feature)["geometry"])
         xs = [point[0] for ring in ring_list for point in ring]
         ys = [point[1] for ring in ring_list for point in ring]
         shapes.append((len(countries), (min(xs), max(xs), min(ys), max(ys)), ring_list))
+
+    # India first: a cell in both its outline and a neighbour's is India's.
+    shapes.sort(key=lambda shape: countries[shape[0] - 1][0] != "India")
 
     cells = []
     for row in range(ROWS):
@@ -150,6 +159,6 @@ def main(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) != 3:
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2])

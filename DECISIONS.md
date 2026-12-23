@@ -234,7 +234,8 @@ While a replay runs, the map and the numbers above it follow; the list under it 
 The map is dots on a `Canvas`, a 2 degree grid generated from Natural Earth (public domain) by
 `scripts/make-world-map.py`. Rejected: a map library, which needs a new dependency and tiles from a network, and the
 land mask of the earlier code it is adapted from, whose source artwork has no licence on record. Natural Earth shows
-borders as held on the ground, and at this size the dots take no side on any of them. A country too small for a cell is
+borders as held on the ground. India is the exception: its outline comes from Natural Earth's India point of view file,
+because the author works in India and its official map is the one expected there. A country too small for a cell is
 one dot, and a name with no position is listed with a note.
 
 ### What the app refuses to infer
