@@ -217,7 +217,7 @@ The phone rows name their build. The scripts that took them aren't in the reposi
 | The same phone and build, all ten lab attacks | held 8, got through 2 | [phone run](docs/REVIEWER_GUIDE.md#on-a-phone) |
 | The same phone, older fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
 
-The scale proof ran at `7bb961c` on a Mac, so it says nothing about speed on a phone. [More proofs](docs/PERFORMANCE.md#scale-proofs).
+The scale proof ran at `2170225` on a Mac, so it says nothing about speed on a phone. [More proofs](docs/PERFORMANCE.md#scale-proofs).
 
 ## Tests
 
