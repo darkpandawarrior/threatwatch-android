@@ -13,7 +13,10 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 import java.net.InetAddress
+import java.net.Socket
 import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -69,11 +72,77 @@ class TransportSecurityTest {
     }
 
     @Test
-    fun `client offers TLS 1_2 and 1_3 only, with no cleartext spec`() {
-        val builder = NetworkFactory.hardenedBuilder()
-        val specs = builder.build().connectionSpecs
-        assertEquals(listOf(ConnectionSpec.MODERN_TLS), specs)
-        assertEquals(listOf("TLSv1.3", "TLSv1.2"), ConnectionSpec.MODERN_TLS.tlsVersions!!.map { it.javaName })
+    fun `client offers TLS 1_3, and 1_2 with forward secret AEAD suites only, with no cleartext spec`() {
+        val spec = NetworkFactory.hardenedBuilder().build().connectionSpecs.single()
+        assertTrue(spec.isTls)
+        assertEquals(listOf("TLSv1.3", "TLSv1.2"), spec.tlsVersions!!.map { it.javaName })
+        assertEquals(
+            listOf(
+                "TLS_AES_128_GCM_SHA256",
+                "TLS_AES_256_GCM_SHA384",
+                "TLS_CHACHA20_POLY1305_SHA256",
+                "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+                "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+                "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+                "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+                "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+                "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+            ),
+            spec.cipherSuites!!.map { it.javaName },
+        )
+    }
+
+    /** An RSA certificate, so one server key serves both suites. A refusal can reach the client as a reset. */
+    @Test
+    fun `a TLS 1_2 server connects with an AEAD suite and is refused with a CBC one`() {
+        assertEquals("ok", getFromServerWithOnly("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"))
+        assertFailsWith<IOException> { getFromServerWithOnly("TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA") }
+    }
+
+    private fun getFromServerWithOnly(suite: String): String {
+        val cert = HeldCertificate.Builder().rsa2048().addSubjectAlternativeName("localhost").build()
+        val trusted = HandshakeCertificates.Builder().addTrustedCertificate(cert.certificate).build()
+        return MockWebServer().use { limited ->
+            limited.useHttps(OnlySuite(HandshakeCertificates.Builder().heldCertificate(cert).build().sslSocketFactory(), suite))
+            limited.enqueue(MockResponse.Builder().body("ok").build())
+            limited.start()
+            NetworkFactory.hardenedBuilder()
+                .sslSocketFactory(trusted.sslSocketFactory(), trusted.trustManager)
+                .dns { listOf(InetAddress.getByName(limited.hostName)) }
+                .build()
+                .newCall(Request.Builder().url(limited.url("/")).build())
+                .execute()
+                .use { it.body.string() }
+        }
+    }
+
+    /** A server side socket factory that speaks TLS 1.2 with one suite. */
+    private class OnlySuite(
+        private val real: SSLSocketFactory,
+        private val suite: String,
+    ) : SSLSocketFactory() {
+        private fun Socket.limited() =
+            apply {
+                this as SSLSocket
+                enabledProtocols = arrayOf("TLSv1.2")
+                enabledCipherSuites = arrayOf(suite)
+            }
+
+        override fun createSocket(s: Socket, host: String?, port: Int, autoClose: Boolean) = real.createSocket(s, host, port, autoClose).limited()
+
+        override fun createSocket(host: String?, port: Int) = real.createSocket(host, port).limited()
+
+        override fun createSocket(host: String?, port: Int, local: InetAddress?, localPort: Int) =
+            real.createSocket(host, port, local, localPort).limited()
+
+        override fun createSocket(host: InetAddress?, port: Int) = real.createSocket(host, port).limited()
+
+        override fun createSocket(address: InetAddress?, port: Int, local: InetAddress?, localPort: Int) =
+            real.createSocket(address, port, local, localPort).limited()
+
+        override fun getDefaultCipherSuites(): Array<String> = real.defaultCipherSuites
+
+        override fun getSupportedCipherSuites(): Array<String> = real.supportedCipherSuites
     }
 
     @Test

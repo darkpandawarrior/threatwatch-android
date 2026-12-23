@@ -367,7 +367,8 @@ failed on, which may be a restricted story. Custom keys come from an allow list 
 
 The threat model is [SECURITY.md](SECURITY.md).
 
-- **HTTPS only**, system CAs, `MODERN_TLS`; user CAs trusted only in debug builds.
+- **HTTPS only**, system CAs, TLS 1.3 or TLS 1.2 with ECDHE and an AEAD cipher; user CAs trusted only in debug builds.
+  A server with neither is refused. Android has the TLS 1.2 suites on every version from `minSdk`.
 - **The fake release has the debug menu**, so a reviewer can use it in the minified build too. The controls act on the
   server inside the app and on this phone, with one exception: a forced crash or test non-fatal is sent to the author's
   Firebase project. The price: anyone holding the phone can copy its push token, add such reports or turn off
