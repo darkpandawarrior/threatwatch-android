@@ -10,6 +10,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.ask.ModelState
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.Understood
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.VisitLog
 import java.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** An [AskEngine] that answers what the test sets, and keeps what it was asked. */
@@ -21,6 +22,8 @@ class FakeAskEngine : AskEngine {
     var downloads = 0
         private set
 
+    /** How long [understand] takes for these words, to let a later question overtake an earlier one. */
+    var understandDelayMs: (String) -> Long = { 0 }
     var answer: (String) -> Understood = { Understood(FeedQuery(text = it), emptyList(), AskSource.Rules) }
     var briefOf: (List<String>) -> Brief = { keys ->
         Brief(listOf(BriefLine("${keys.size} new stories.", keys)), removed = 0, source = AskSource.Rules)
@@ -34,6 +37,7 @@ class FakeAskEngine : AskEngine {
 
     override suspend fun understand(words: String): Understood {
         understoodWords += words
+        delay(understandDelayMs(words))
         return answer(words)
     }
 

@@ -75,6 +75,32 @@ class AskViewModelTest {
             assertNull(ask.pending.value)
         }
 
+    @Test
+    fun aSlowReadingOfOlderWordsNeverReplacesANewerQuestion() =
+        runTest {
+            engine.understandDelayMs = { if (it == "banks") 5_000 else 10 }
+            val ask = model()
+            ask.understand("banks")
+            advanceTimeBy(100)
+            ask.understand("hospitals")
+            advanceUntilIdle()
+
+            assertEquals("hospitals", ask.pending.value?.query?.text)
+        }
+
+    @Test
+    fun aSlowReadingNeverReplacesANewerPlainSearch() =
+        runTest {
+            engine.understandDelayMs = { 5_000 }
+            val ask = model()
+            ask.understand("banks")
+            advanceTimeBy(100)
+            ask.search("ransom")
+            advanceUntilIdle()
+
+            assertEquals("ransom", ask.pending.value?.query?.text)
+        }
+
     /** What the sheet was given, in order, while it was open. */
     private fun TestScope.shown(ask: AskViewModel): List<AskMatches?> =
         mutableListOf<AskMatches?>().also { seen -> backgroundScope.launch { ask.matches.collect { seen += it } } }

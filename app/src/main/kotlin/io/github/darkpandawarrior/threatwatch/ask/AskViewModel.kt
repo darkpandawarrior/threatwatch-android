@@ -147,16 +147,21 @@ internal class AskViewModel
                 }
         }
 
-        /** Words for the engine to read as filters. */
+        private var understanding: Job? = null
+
+        /** Words for the engine to read as filters. A newer question ends this one, so its answer can't come in late. */
         fun understand(words: String) {
-            viewModelScope.launch {
-                val understood = engine.understand(words)
-                _pending.value = AskedFeed(understood.query, understood.source, understood.dropped)
-            }
+            understanding?.cancel()
+            understanding =
+                viewModelScope.launch {
+                    val understood = engine.understand(words)
+                    _pending.value = AskedFeed(understood.query, understood.source, understood.dropped)
+                }
         }
 
         /** Words to search for as they are. */
         fun search(words: String) {
+            understanding?.cancel()
             _pending.value = AskedFeed(FeedQuery(text = words.trim()))
         }
 
