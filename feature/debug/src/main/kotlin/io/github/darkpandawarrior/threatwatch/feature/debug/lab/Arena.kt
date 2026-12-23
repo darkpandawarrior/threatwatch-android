@@ -137,7 +137,7 @@ internal fun Arena(
         }
         // Either side of the padlock, so none hides behind it or behind the wall.
         repeat((landed - flights.count { it.landed }).coerceIn(0, LANDED_PILE)) { i ->
-            val x = listOf(284f, 348f, 272f, 340f, 294f, 356f)[i]
+            val x = listOf(280f, 352f, 290f, 358f, 298f, 346f)[i]
             drawArrow(pen, Offset(x - 14f, GROUND - 30f), Offset(x, GROUND - 2f), p.danger, HEAD)
         }
         // Thrown and not yet judged: they hang outside the wall until the run ends.

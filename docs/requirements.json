@@ -1127,9 +1127,9 @@
         "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/lab/AttackLab.kt",
         "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/lab/Attack.kt"
       ],
-      "tests": ["AttackLabTest", "LabViewModelTest", "TokenStormAttackTest", "ForgedAlertAttackTest", "LeakStoryAttackTest", "TapWarAttackTest", "ServerFireAttackTest", "AlertFloodAttackTest", "TamperedSecretAttackTest", "PoisonedStoryAttackTest", "StoryExitsTest"],
+      "tests": ["AttackLabTest", "LabViewModelTest", "TokenStormAttackTest", "ForgedAlertAttackTest", "LeakStoryAttackTest", "TapWarAttackTest", "ServerFireAttackTest", "AlertFloodAttackTest", "TamperedSecretAttackTest", "PoisonedStoryAttackTest", "OrdersStoryAttackTest", "NosyAssistantAttackTest", "StoryExitsTest"],
       "commands": ["./gradlew :feature:debug:testDebugUnitTest :feature:story:testDebugUnitTest"],
-      "limits": ["Fake builds only.", "Not run on a phone or emulator."]
+      "limits": ["Fake builds only.", "Not run on a phone or emulator.", "The brief attack has not run with a real model on a device."]
     },
     {
       "id": "Sub1",

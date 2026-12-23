@@ -254,15 +254,27 @@ A section name that doesn't fit under its icon is made smaller instead of broken
 ### It measures, it does not act
 
 The debug console's first page attacks the server inside the app: a refresh stampede, forged alerts, a restricted
-report, a pause tap war, a server on fire, an alert flood, a tampered secret and a poisoned story. Every verdict is
+report, a pause tap war, a server on fire, an alert flood, a tampered secret, a poisoned story, a story that gives the
+model orders and a nosy assistant. Every verdict is
 measured in that run on the code that ships, and an attack can win. There is no scripted demo, because a result that
 cannot come out wrong tells a reader nothing. Each attack is one class behind `Attack`, bound into a Hilt set in its own
 file, so adding one touches no list. Its words live in that file and not in resources, for the same reason.
 
+Held needs a working control in the same run and at least one shot that met the defence; otherwise the card says Not
+tested. A shot the run could not judge on its own stays unjudged instead of taking the colour of the verdict.
+AMBER+STRICT through Share is reported as "Gets through, by choice", with the reason. The list of known gaps below the
+cards is written by hand and labelled so, apart from measured results.
+
+The story that gives orders gets through, and that is the finding. The sentence check asks only that ids, numbers,
+known names and capitalised or dotted words are written in the cited story. A claim in ordinary words passes, and so
+does anything the planted story itself holds, such as a web address with no scheme. It shows where words came from, not
+that they are true. No screen shows a brief in this change.
+
 Features stay independent: Share, Listen and the screenshot rule answer through `StoryExit` in `:core:security`, with
 the functions their own screen calls. A run puts back the server settings, the pause switch and the alerts, also after
-a failure or a cancel. Everything it changes lives in the process except its alerts, which carry a marked window id and
-are taken down on the next start. The first runs found two faults, both repaired: a pause switch left unlike the server
+a failure or a cancel. Its alerts carry a marked window id and are taken down on the next start. The flood does not run
+while another alert is showing, because the cap would take that one down first. The assistant attack reads its switch
+from a settings file of its own, so the user's settings are not written. The first runs found two faults, both repaired: a pause switch left unlike the server
 when the reply and the read back were lost, and a right to left override that reached story and alert titles.
 
 ## Subscriptions and editor
