@@ -13,6 +13,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.SocketEffect
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -20,7 +21,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.logging.HttpLoggingInterceptor
 import org.junit.After
 import org.junit.Test
+import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -96,6 +99,20 @@ class RequestLogTest {
         assertNull(newest.status)
         assertNotNull(newest.failure)
         assertEquals(204, log.lastStatus.value)
+    }
+
+    @Test
+    fun `a response whose body never arrives is recorded as a failure, and the caller still gets the exception`() {
+        val log = RequestLog(keepDetail = true)
+        val c = client(log)
+        // What the fake server's Offline scenario sends: the status line, then a closed socket instead of the body.
+        server.enqueue(MockResponse.Builder().code(200).body("{}").onResponseBody(SocketEffect.CloseSocket()).build())
+        assertFailsWith<IOException> { c.newCall(Request.Builder().url("http://x.invalid/ping").build()).execute().use { it.body.string() } }
+        val entry = log.entries.value.single()
+        assertNull(entry.status)
+        assertNotNull(entry.failure)
+        assertNull(entry.responseBody)
+        assertNull(log.lastStatus.value)
     }
 
     @Test

@@ -43,7 +43,7 @@ class RequestLog(
 
     private val _lastStatus = MutableStateFlow<Int?>(null)
 
-    /** HTTP status of the latest response (null before the first, and not changed by a failure with no response). */
+    /** HTTP status of the latest response (null before the first, and not changed by a request recorded as failed). */
     val lastStatus: StateFlow<Int?> = _lastStatus.asStateFlow()
 
     fun nextId(): Long = ids.incrementAndGet()
@@ -97,7 +97,8 @@ object RequestLogFormat {
 
 /**
  * Added LAST in the client so it sees the request exactly as it goes out (rewritten URL, bearer attached). A
- * failure with no response is recorded with the exception class only, never its message.
+ * failure is recorded with the exception class only, never its message: no response at all, or, where the
+ * log keeps detail, a body that stops short after the status line.
  *
  * Being an application interceptor it runs once per call, above OkHttp's own retries, so a 401 that the
  * authenticator recovered from is read back from the final response's `priorResponse` chain (which has no bodies).
@@ -121,8 +122,20 @@ class RequestLogInterceptor(private val log: RequestLog) : Interceptor {
             generateSequence(response.priorResponse) { it.priorResponse }.toList().asReversed().forEach { prior ->
                 record(prior.request, prior.code, prior.receivedResponseAtMillis - prior.sentRequestAtMillis, requestBody = requestBody)
             }
-            val responseBody = if (detail) runCatching { response.peekBody(Long.MAX_VALUE).string() }.getOrNull()?.let(RequestLogFormat::body) else null
-            record(request, response.code, ms(), requestBody = requestBody, responseBody = responseBody)
+            var failure: String? = null
+            val responseBody =
+                if (detail) {
+                    try {
+                        RequestLogFormat.body(response.peekBody(Long.MAX_VALUE).string())
+                    } catch (e: IOException) {
+                        // The caller gets the same exception when it reads the body.
+                        failure = e.javaClass.simpleName
+                        null
+                    }
+                } else {
+                    null
+                }
+            record(request, response.code.takeIf { failure == null }, ms(), failure = failure, requestBody = requestBody, responseBody = responseBody)
             return response
         } catch (e: IOException) {
             record(request, null, ms(), failure = e.javaClass.simpleName, requestBody = requestBody)
