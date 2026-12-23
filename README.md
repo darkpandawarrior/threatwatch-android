@@ -38,8 +38,8 @@ Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AG
   obeys the attacker, not with Gemini Nano itself.
 - **AMBER+STRICT leaves the app** by choice: Share sends its title and link after a question, and Export writes its
   summary and names to a file after naming the audience.
-- Stories the app reads in full, TLP:RED included, are cached unencrypted until you sign out. That is each one you
-  open, and new ones Now reads for its headline. Alert titles carry no TLP marking.
+- The saved list keeps titles and takeaways unencrypted until you sign out. Full stories are encrypted. Alert titles
+  carry no TLP marking.
 - No certificate pinning until a real host is known.
 
 The Lab and [SECURITY.md](SECURITY.md) list more.

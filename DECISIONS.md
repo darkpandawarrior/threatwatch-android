@@ -144,6 +144,9 @@ returns. An empty page with `has_next=true` ends the list.
 Room, filled by a Paging `RemoteMediator`. A cache under 15 minutes old is shown without a request. Only the plain feed
 is cached, not searches, because a wrong cached result is worse than an honest error. A story's detail is
 read back only when there's no connection, so a 404 or 5xx is never hidden. A corrupt row is a miss.
+A story is sealed with the Keystore key before it is saved, because Now reads new stories in full and may save a
+restricted one nobody opened. Rejected: sealing only restricted markings, which adds a rule to get wrong, and SQLCipher,
+a dependency for one column.
 With no network the header says the list is the saved copy, and from when, even if no request has failed: the phone's
 connectivity decides that, not the last answer. Asking the server to find out would be the very request a fresh copy avoids.
 

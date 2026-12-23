@@ -11,7 +11,7 @@ The same code read against each OWASP MASVS control, with the ones not met: [doc
 |---|---|---|
 | Access token | memory only (`SessionManager`). A developer token passed with `-Pthreatwatch.liveToken` is the exception: it is compiled into that live APK | grants API access as the user |
 | FCM registration token, server device id | the app's copy is in DataStore, sealed with an Android Keystore AES-256-GCM key (the Firebase SDK keeps its own token storage) | lets someone address or revoke this device |
-| TLP-restricted reports (AMBER, AMBER+STRICT, RED) | on screen; cached rows in the local database | sharing is limited to a named audience |
+| TLP-restricted reports (AMBER, AMBER+STRICT, RED) | on screen; full stories in the local database, sealed with the same key; titles and takeaways there in the clear | sharing is limited to a named audience |
 | Story titles on the home screen | the widget's own preferences file: title, section, publish time and key of up to three CLEAR or GREEN stories | readable by anyone who can see the home screen |
 | Firebase client config (`google-services.json`) | committed | identifies the Firebase project and grants no admin access. Its API key only works for Firebase APIs. It has no package or signing key restriction, so that a build signed with your own debug key still gets push |
 | Subscription definitions (actors, malware, sectors being watched) | server, mirrored in memory | reveals what the analyst is tracking |
@@ -228,10 +228,11 @@ refuse a system-trusted but wrong certificate.
 - **Encrypting the local database.** The cached stories are server data that the user is already allowed to
   read. The app's sandbox and no-backup rules keep them from other apps and backups, not from someone who can
   read the app's files. SQLCipher would add a dependency
-  and a key-management story for a modest gain. This includes restricted stories: any story
-  the app reads in full, TLP:RED included, is cached unencrypted until you sign out. That is each one you open, and also
-  new ones Now reads for its headline: the marking is only known once the story is read. Skipping or encrypting the cache for
-  restricted markings is the next step.
+  and a key-management story for a modest gain. Full stories are the exception: each one is
+  sealed with the Keystore key before it is saved, whatever its marking, and one that can't be sealed is not saved. That
+  covers the stories you open and the new ones Now reads for its headline. The saved list isn't sealed: it holds titles
+  and takeaways until you sign out, and the API sends no marking with a list row, so the app can't tell which are
+  restricted.
 - **Gradle dependency verification.** There's no `verification-metadata.xml`, so library and plugin downloads aren't
   checked against recorded checksums or signatures. Versions are fixed in `gradle/libs.versions.toml`, the Gradle
   distribution is checked by SHA-256 and CI pins its actions by commit. Recording the checksums is the next step.

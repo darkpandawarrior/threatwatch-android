@@ -291,7 +291,7 @@ The diagram shows the system tray case. For which cases were run on a real phone
 | Subscription creates with no answer | memory (`SubscriptionRepositoryImpl`) | process only |
 | Signed out flag | DataStore | restarts |
 | FCM token and device id | DataStore, sealed with `SecretBox` | restarts, not backup |
-| Feed, remote keys, story detail | Room, one file per backend | restarts |
+| Feed, remote keys, story detail | Room, one file per backend; story detail sealed with `SecretBox` | restarts |
 | Search query, section, editor draft, radar picks | `SavedStateHandle` | rotation and process death |
 | Settings (theme, motion, app lock and so on) | DataStore | restarts |
 | Time of the last answer, waiting stories | `LiveCheck` | process only; the time is restored from the saved feed |

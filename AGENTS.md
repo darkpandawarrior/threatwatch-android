@@ -147,7 +147,7 @@ Keep each rule. Run the named test after a change near it.
 - TalkBack, some push cases and features have not run on a phone
   ([not verified](AI_USAGE.md#not-verified)).
 - CI has not run on GitHub yet, and it compares no pictures ([guide, row O6](docs/REVIEWER_GUIDE.md#optional)).
-- The app caches restricted stories unencrypted ([SECURITY.md](SECURITY.md#out-of-scope-and-why)).
+- The saved list keeps titles and takeaways unencrypted; full stories are encrypted ([SECURITY.md](SECURITY.md#out-of-scope-and-why)).
 - Alert titles carry no TLP marking ([SECURITY.md](SECURITY.md#what-an-alert-shows)).
 - Some screens and Android entry points sit in the wrong module
   ([DECISIONS.md](DECISIONS.md#module-placement-that-is-not-ideal)).
