@@ -11,7 +11,9 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AdaptiveListDetail
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskBar
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskCommand
@@ -26,6 +28,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.ask.BriefLine
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.testing.story
+import io.github.darkpandawarrior.threatwatch.core.uitest.Variant
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.pagingItemsOf
 import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
@@ -145,6 +148,14 @@ class NowPicturesTest {
 
     @Test
     fun upright() = picture("now") { Upright { Now() } }
+
+    @Test
+    fun largeTextStillShowsAStoryOnTheFirstScreen() {
+        val host = rule.setScreen { Upright { Now() } }
+        host.variant = Variant.DarkLarge
+        rule.waitForIdle()
+        rule.onNodeWithText(cards.first().title).assertIsDisplayed()
+    }
 
     @Test
     @Config(qualifiers = "w852dp-h393dp-land-mdpi")

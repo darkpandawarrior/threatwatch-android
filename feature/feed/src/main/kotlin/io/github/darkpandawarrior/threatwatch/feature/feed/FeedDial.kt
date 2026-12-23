@@ -59,17 +59,20 @@ internal fun FeedDial(
     val summary = listOfNotNull(pluralStringResource(R.plurals.feed_dial_summary, count, count), alertSentence).joinToString(" ")
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        WatchDial(
-            dots = dots,
-            now = now,
-            zone = zone,
-            description = summary,
-            modifier = Modifier.fillMaxWidth().height(min(DIAL_HEIGHT, window * DIAL_SHARE)),
-            nextAlertAt = alert,
-            offline = offline,
-            // With no story on the face there is nothing to point at.
-            onPick = onPick.takeIf { count > 0 },
-        )
+        // Text this large needs the room: with the dial on top, no story shows on the first screen.
+        if (LocalDensity.current.fontScale <= SCENE_FONT_SCALE) {
+            WatchDial(
+                dots = dots,
+                now = now,
+                zone = zone,
+                description = summary,
+                modifier = Modifier.fillMaxWidth().height(min(DIAL_HEIGHT, window * DIAL_SHARE)),
+                nextAlertAt = alert,
+                offline = offline,
+                // With no story on the face there is nothing to point at.
+                onPick = onPick.takeIf { count > 0 },
+            )
+        }
         if (alert != null) NextAlert(alert, now, at, alertSentence.orEmpty())
     }
 }

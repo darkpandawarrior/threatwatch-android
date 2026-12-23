@@ -1081,7 +1081,7 @@ private const val RESTORE_TIMEOUT_MS = 10_000L
 private val SCENE_MAX_WIDTH = 360.dp
 
 /** Above this text size an empty list draws no scene, so its message and button have the room. */
-private const val SCENE_FONT_SCALE = 1.5f
+internal const val SCENE_FONT_SCALE = 1.5f
 private const val SKELETON_COUNT = 4
 private const val SKELETON_WITH_SCENE = 2
 private const val PULL_TIMEOUT_MS = 20_000L

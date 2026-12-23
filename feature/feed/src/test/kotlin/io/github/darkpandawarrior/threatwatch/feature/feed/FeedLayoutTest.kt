@@ -173,6 +173,9 @@ class FeedLayoutTest {
     /** Where the header ends: the dial is the last of it. */
     private fun headerEnd() = rule.onNodeWithTag("watch-dial").fetchSemanticsNode().let { it.positionInRoot.y + it.size.height }
 
+    /** Text this large hides the dial, so the header ends where the section chips start. */
+    private fun chipsTop() = rule.onNodeWithText("All").fetchSemanticsNode().positionInRoot.y
+
     /** Every story card composed, with where it sits. */
     private fun onScreen() =
         rule.onAllNodes(hasText("Title k", substring = true)).fetchSemanticsNodes().map { it.config[SemanticsProperties.Text].toString() to it.positionInRoot }
@@ -298,14 +301,14 @@ class FeedLayoutTest {
         refresh = LoadState.Loading
         rule.setScreen { Feed() }.variant = Variant.DarkLarge
         rule.waitForIdle()
-        val whileLoading = headerEnd()
+        val whileLoading = chipsTop()
 
         stories = rows
         refresh = LoadState.NotLoading(true)
         savedAt = Instant.parse("2026-12-22T10:30:00Z")
         rule.waitForIdle()
 
-        assertEquals(whileLoading, headerEnd())
+        assertEquals(whileLoading, chipsTop())
     }
 
     @Test
