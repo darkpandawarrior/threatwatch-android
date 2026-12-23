@@ -13,6 +13,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.SocketEffect
 import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -20,7 +21,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.logging.HttpLoggingInterceptor
 import org.junit.After
 import org.junit.Test
+import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -39,12 +42,13 @@ class RequestLogTest {
     private fun client(
         log: RequestLog,
         logger: HttpLoggingInterceptor.Logger? = null,
+        token: String? = "s3cr3t-bearer",
     ): okhttp3.OkHttpClient {
         server.start()
         val base = server.url("/api/v1/")
         val provider = object : BaseUrlProvider { override suspend fun baseUrl(): HttpUrl = base }
         val session = SessionManager(CountingTokenSource(), InMemoryFlagStore(), scope)
-        runBlocking { session.signIn(AccessToken("s3cr3t-bearer")) }
+        runBlocking { session.signIn(token?.let { AccessToken(it) }) }
         return NetworkFactory.okHttpClient(
             BaseUrlInterceptor(provider),
             AuthInterceptor(session),
@@ -99,6 +103,20 @@ class RequestLogTest {
     }
 
     @Test
+    fun `a response whose body never arrives is recorded as a failure, and the caller still gets the exception`() {
+        val log = RequestLog(keepDetail = true)
+        val c = client(log)
+        // What the fake server's Offline scenario sends: the status line, then a closed socket instead of the body.
+        server.enqueue(MockResponse.Builder().code(200).body("{}").onResponseBody(SocketEffect.CloseSocket()).build())
+        assertFailsWith<IOException> { c.newCall(Request.Builder().url("http://x.invalid/ping").build()).execute().use { it.body.string() } }
+        val entry = log.entries.value.single()
+        assertNull(entry.status)
+        assertNotNull(entry.failure)
+        assertNull(entry.responseBody)
+        assertNull(log.lastStatus.value)
+    }
+
+    @Test
     fun `a 401 the client recovered from is still in the log`() {
         val log = RequestLog(keepDetail = true)
         val c = client(log)
@@ -108,6 +126,24 @@ class RequestLogTest {
         assertEquals(listOf(200, 401), log.entries.value.map { it.status }, "newest first")
         assertEquals(200, log.lastStatus.value)
         assertFalse(log.entries.value.toString().contains("s3cr3t-bearer"))
+    }
+
+    @Test
+    fun `a bearer the authenticator added on the retry is in the retry's entry and its curl line`() {
+        val log = RequestLog(keepDetail = true)
+        // No token yet, as on the first call after the process starts.
+        val c = client(log, token = null)
+        server.enqueue(MockResponse.Builder().code(401).build())
+        server.enqueue(MockResponse.Builder().code(200).body("{}").build())
+        assertEquals(200, get(c))
+        server.takeRequest()
+        val sent = assertNotNull(server.takeRequest().headers["Authorization"]).removePrefix("Bearer ")
+        val (retry, first) = log.entries.value
+        assertEquals(listOf("Authorization" to RequestLogFormat.BEARER_PLACEHOLDER), retry.headers)
+        assertTrue(first.headers.isEmpty())
+        assertTrue("""-H "Authorization: Bearer ${'$'}TOKEN"""" in RequestLogFormat.curl(retry))
+        assertFalse(sent in log.entries.value.toString())
+        assertFalse(sent in RequestLogFormat.curl(retry))
     }
 
     @Test

@@ -53,9 +53,22 @@ class HeroStatusTest {
     }
 
     @Test
+    fun `signed out is said whatever the list is doing`() {
+        fun signedOut(
+            refresh: LoadState,
+            hasItems: Boolean,
+        ) = heroStatus(refresh, hasItems, null, LiveState(signedOut = true), now = at)
+
+        assertEquals(HeroStatus.SignedOut, signedOut(done, hasItems = false))
+        assertEquals(HeroStatus.SignedOut, signedOut(loading, hasItems = false))
+        assertEquals(HeroStatus.SignedOut, signedOut(serverError, hasItems = false))
+        assertEquals(HeroStatus.SignedOut, signedOut(done, hasItems = true))
+    }
+
+    @Test
     fun `only a list on screen is counted`() {
         val counted = listOf(HeroStatus.Live, HeroStatus.Saved(at), HeroStatus.NotUpdated)
-        val silent = listOf(HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded)
+        val silent = listOf(HeroStatus.Loading, HeroStatus.NotConnected, HeroStatus.NotLoaded, HeroStatus.SignedOut)
         assertEquals(counted, (counted + silent).filter { it.showsCount })
     }
 
