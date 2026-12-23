@@ -192,7 +192,7 @@ fun WatchDial(
                 val angle = DialMath.degrees(DialMath.dayFraction(dot.at, zone))
                 val age = pings.started[dot.key]?.let { play - it }
                 // A new story comes in from the rim.
-                val landed = if (age == null || still) 1f else (age / LAND_MS.toFloat()).coerceAtMost(1f)
+                val landed = if (hand == null || age == null || still) 1f else (age / LAND_MS.toFloat()).coerceAtMost(1f)
                 // Dots that can be picked keep their place when another lands.
                 val share = DialTouch.dotShare(if (hand == null) i else dot.key.hashCode())
                 val at = on(angle, radius * (1f - (1f - share) * landed))

@@ -82,6 +82,7 @@ internal class DialHand(
 
     fun dragFrom(turn: Float) {
         move?.cancel()
+        story = null
         dragged = turn
     }
 
@@ -209,7 +210,6 @@ internal fun Modifier.dialHand(hand: DialHand): Modifier =
                 change.consume()
                 if (up) {
                     hand.go()
-                    turning = false
                     break
                 }
                 hand.dragTo(DialTouch.turnAt(ring, change.position.x, change.position.y))
