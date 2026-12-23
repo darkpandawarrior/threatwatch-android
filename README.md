@@ -15,7 +15,7 @@ schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose an
 
 <img src="docs/images/tour.gif" width="300" alt="Four times real speed: a search, a story, a new watch and the threat map">
 
-**[Watch the recording](https://darkpandawarrior.github.io/threatwatch-android/media/threatwatch-push-demo.mp4)** (2:17, on an emulator, with a generated voice and captions). From 0:10 to 0:59 it's one uncut take: the app is
+**[Watch the recording](https://darkpandawarrior.github.io/threatwatch-android/media/threatwatch-push-demo.mp4)** (2:35, on an emulator, with a generated voice and captions). From 0:10 to 1:05 it's one uncut take: the app is
 swiped away, no process is left, a real push arrives, and a tap opens its stories. The same file is
 [in the repository](site/media/threatwatch-push-demo.mp4).
 

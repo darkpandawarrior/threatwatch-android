@@ -161,7 +161,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | Sub1 | Public repo with full history | repo | `git log` | Done |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
 | Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | Done |
-| Sub4 | Recording of a push with the app not running | [the recording](../site/media/threatwatch-push-demo.mp4), 0:10 to 0:59 | watch it: recorded on an API 37 emulator with the fake debug build of `8782e7f`; that part is uncut, and waits in the other scenes are shortened | Done |
+| Sub4 | Recording of a push with the app not running | [the recording](../site/media/threatwatch-push-demo.mp4), 0:10 to 1:05 | watch it: recorded on an API 37 emulator with the fake debug build of `2170225`; that part is uncut, and waits in the other scenes are shortened | Done |
 
 ## On a phone
 
