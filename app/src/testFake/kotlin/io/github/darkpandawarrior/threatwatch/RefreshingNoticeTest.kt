@@ -3,12 +3,17 @@ package io.github.darkpandawarrior.threatwatch
 import android.app.Application
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import dagger.hilt.android.EntryPointAccessors
 import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
 import io.github.darkpandawarrior.threatwatch.scale.ScaleEntryPoint
@@ -24,17 +29,34 @@ import org.robolectric.annotation.Config
 import java.time.Duration
 import kotlin.test.assertTrue
 
-/** "Refreshing your session" makes room for itself: it never lies over the title of the screen under it. */
+/**
+ * "Refreshing your session" makes room for itself. In every frame while it comes and goes, it does not lie over the
+ * title of the screen under it, and neither the title nor the side rail goes up under the status bar.
+ */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")
+@Config(sdk = [35])
 class RefreshingNoticeTest {
     @get:Rule val rule = createEmptyComposeRule()
 
     private val app: Application = RuntimeEnvironment.getApplication()
 
     @Test
-    fun `the notice sits above the screen, not on its title`() {
-        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    @Config(qualifiers = "w393dp-h852dp-mdpi")
+    fun `upright, every frame keeps the title clear`() = everyFrame(rail = false, motion = true)
+
+    @Test
+    @Config(qualifiers = "w852dp-h393dp-land-mdpi")
+    fun `sideways, every frame keeps the rail and the title clear`() = everyFrame(rail = true, motion = true)
+
+    @Test
+    @Config(qualifiers = "w852dp-h393dp-land-mdpi")
+    fun `with animations off, every frame keeps the rail and the title clear`() = everyFrame(rail = true, motion = false)
+
+    private fun everyFrame(
+        rail: Boolean,
+        motion: Boolean,
+    ) {
+        Settings.Global.putFloat(app.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, if (motion) 1f else 0f)
         runBlocking {
             AppSettings(app).run {
                 setOnboardingSeen(true)
@@ -44,26 +66,57 @@ class RefreshingNoticeTest {
         }
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup()
         try {
+            // Robolectric has no status bar of its own. At mdpi a pixel is a dp.
+            ViewCompat.dispatchApplyWindowInsets(
+                activity.get().window.decorView,
+                WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, STATUS_BAR, 0, 0))
+                    .build(),
+            )
             val tab = hasText("Radar") and isSelectable()
             await(tab)
             rule.mainClock.advanceTimeBy(SPLASH_OVER_MS)
+            rule.mainClock.autoAdvance = false
             EntryPointAccessors.fromApplication(app, ScaleEntryPoint::class.java).backend().expireTokenNow()
             rule.onNode(tab).performClick()
 
             val notice = hasText("Refreshing your session")
-            await(notice)
-            val pill = rule.onNode(notice, useUnmergedTree = true).getUnclippedBoundsInRoot()
-            val title = rule.onNode(hasText("Radar") and isHeading()).getUnclippedBoundsInRoot()
-            assertTrue(pill.bottom <= title.top, "the notice ($pill) lies on the title ($title)")
+            val title = hasText("Radar") and isHeading()
+            var shown = false
+            var after = 0
+            var frame = 0
+            while (after < FRAMES_AFTER && frame++ < FRAMES) {
+                rule.mainClock.advanceTimeByFrame()
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+                Thread.sleep(16) // the fake backend takes a second of real time to refresh
+
+                val there = exists(notice)
+                if (there) shown = true else if (shown) after++
+                if (!exists(title)) continue
+                val heading = rule.onNode(title).getUnclippedBoundsInRoot()
+                assertTrue(heading.top >= STATUS_BAR.dp, "frame $frame: the title is under the status bar at ${heading.top}")
+                if (rail) {
+                    val item = rule.onNode(hasText("Feed") and isSelectable()).getUnclippedBoundsInRoot()
+                    assertTrue(item.top >= STATUS_BAR.dp, "frame $frame: the rail is under the status bar at ${item.top}")
+                }
+                if (there) {
+                    val pill = rule.onNode(notice, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    assertTrue(pill.bottom <= heading.top, "frame $frame: the notice ($pill) lies on the title ($heading)")
+                }
+            }
+            assertTrue(shown, "the notice never appeared")
+            assertTrue(after >= FRAMES_AFTER, "the notice never left")
         } finally {
             shadowOf(Looper.getMainLooper()).idle()
             activity.close()
         }
     }
 
-    private fun await(matcher: androidx.compose.ui.test.SemanticsMatcher) {
+    private fun exists(matcher: SemanticsMatcher) = rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+    private fun await(matcher: SemanticsMatcher) {
         repeat(TRIES) {
-            if (rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()) return
+            if (exists(matcher)) return
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
             Thread.sleep(10)
         }
@@ -71,7 +124,10 @@ class RefreshingNoticeTest {
     }
 
     private companion object {
+        const val STATUS_BAR = 40
         const val TRIES = 600
+        const val FRAMES = 600
+        const val FRAMES_AFTER = 40
         const val SPLASH_OVER_MS = 2_000L
     }
 }

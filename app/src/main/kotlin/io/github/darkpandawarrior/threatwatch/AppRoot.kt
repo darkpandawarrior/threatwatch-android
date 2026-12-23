@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -11,11 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.EnterTransition
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
@@ -74,7 +71,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -218,20 +214,16 @@ fun AppRoot(
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Column(Modifier.fillMaxSize()) {
                 // The session shield: the one mini while the token is being refreshed (it outranks the patrol strip). It
-                // takes room of its own, so it never lies over a screen's title.
-                var noticeHeight by remember { mutableIntStateOf(0) }
-                Box(Modifier.fillMaxWidth().onSizeChanged { noticeHeight = it.height }, contentAlignment = Alignment.TopCenter) {
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = refreshing,
-                        enter = if (reduced) EnterTransition.None else fadeIn() + expandVertically(expandFrom = Alignment.Top),
-                        exit = if (reduced) ExitTransition.None else fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
-                    ) {
-                        Box(Modifier.statusBarsPadding().padding(vertical = DesignTokens.Spacing.xs)) { RefreshingShield() }
-                    }
+                // takes a row of its own, so it never lies over a screen's title. It comes and goes without animation:
+                // an animated height reached the insets below it a frame late, and the screen jumped under the status bar.
+                if (refreshing) {
+                    Box(
+                        Modifier.fillMaxWidth().statusBarsPadding().padding(vertical = DesignTokens.Spacing.xs),
+                        contentAlignment = Alignment.TopCenter,
+                    ) { RefreshingShield() }
                 }
-                // What the notice covers of the status bar, the screen below must not pad for a second time.
-                val noticeTop = with(LocalDensity.current) { noticeHeight.toDp() }
-                Row(Modifier.weight(1f).consumeWindowInsets(PaddingValues(top = noticeTop))) {
+                // Under the notice the status bar is already cleared, so the screen must not pad for it a second time.
+                Row(Modifier.weight(1f).then(if (refreshing) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
                     AnimatedVisibility(
                         visible = showSections && rail,
                         enter = if (reduced) EnterTransition.None else expandHorizontally(motionSpatialSpring(false)),
