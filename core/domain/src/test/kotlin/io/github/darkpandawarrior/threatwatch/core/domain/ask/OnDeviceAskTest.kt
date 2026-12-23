@@ -425,19 +425,31 @@ class OnDeviceAskTest {
             assertEquals("", got.query.text)
         }
 
-    /** Seen on a phone: the model copied the rest of the sentence as search text, and no story held that phrase. */
+    /** Both seen on a phone: search text that no story holds as a phrase, and a group that nobody typed. */
     @Test
-    fun wordsBesideAnAddedNameAreSaidAndNotSearched() =
+    fun wordsBesideAnAddedNameAreSaidAndAGuessedGroupIsNotAdded() =
         runTest {
             val setup = Setup().ready()
-            setup.phone.query = { ProposedQuery(names = listOf("APT29"), ransomware = "any", text = "attacks on banks") }
+            setup.phone.query = { ProposedQuery(names = listOf("Finance", "APT29"), ransomware = "any", text = "raids on lenders") }
 
-            val got = setup.ask.understand("attacks on banks by russian spies")
+            val got = setup.ask.understand("raids on lenders by russian spies")
 
-            assertEquals(listOf("APT29"), got.query.filters.entities[FilterField.Actors])
             assertEquals(listOf("Finance"), got.query.filters.entities[FilterField.TargetSectors])
+            assertEquals(emptyList(), got.query.filters.entities[FilterField.Actors])
             assertEquals("", got.query.text)
-            assertEquals(listOf("attacks on banks"), got.dropped)
+            assertEquals(listOf("raids on lenders"), got.dropped)
+        }
+
+    @Test
+    fun aGroupAloneFromTheModelLeavesTheReadingToPlainCode() =
+        runTest {
+            val setup = Setup().ready()
+            setup.phone.query = { ProposedQuery(names = listOf("APT29")) }
+
+            val got = setup.ask.understand("russian spies")
+
+            assertEquals(AskSource.Rules, got.source)
+            assertTrue(got.query.filters.entities.isEmpty)
         }
 
     @Test

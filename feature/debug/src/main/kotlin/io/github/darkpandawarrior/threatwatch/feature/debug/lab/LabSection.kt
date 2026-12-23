@@ -45,10 +45,6 @@ internal fun LabSection(
 ) {
     LazyColumn(modifier, contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m)) {
         item(key = "arena") { Scoreboard(state) }
-        items(state.cards, key = { it.info.id }) { card ->
-            AttackCard(card, number = state.cards.indexOf(card) + 1, busy = state.running, onRun = { onRun(card.info.id) }, onStop = onStop)
-        }
-        item(key = "gets-through") { GetsThrough() }
         item(key = "everything") {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
@@ -65,6 +61,10 @@ internal fun LabSection(
                 }
             }
         }
+        items(state.cards, key = { it.info.id }) { card ->
+            AttackCard(card, number = state.cards.indexOf(card) + 1, busy = state.running, onRun = { onRun(card.info.id) }, onStop = onStop)
+        }
+        item(key = "gets-through") { GetsThrough() }
     }
 }
 

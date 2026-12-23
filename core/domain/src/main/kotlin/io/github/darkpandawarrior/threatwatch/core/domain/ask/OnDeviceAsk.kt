@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.domain.ask
 
+import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -126,7 +127,7 @@ class OnDeviceAsk(
         val already =
             entities.values.flatMap { (field, values) -> values.map { KnownName.OfField(field, it) } } +
                 listOfNotNull(plain.query.sectionKey?.let { KnownName.OfSection(it) })
-        val added = found.mapNotNull { it.second }.distinct() - already.toSet() - refused.toSet()
+        val added = found.mapNotNull { it.second }.filter(::mayBeAdded).distinct() - already.toSet() - refused.toSet()
         val speaksOfRansom = RANSOM_WORDS.containsMatchIn(words)
         val ransomware =
             plain.query.filters.ransomware
@@ -227,6 +228,16 @@ class OnDeviceAsk(
             }
         }
     }
+
+    /**
+     * A section, sector or country can be another word for what was typed. A group, a malware family or an id is a claim
+     * about who or what, and nothing here can check a guess at one, so those count only when the reader typed them.
+     */
+    private fun mayBeAdded(name: KnownName): Boolean =
+        when (name) {
+            is KnownName.OfSection -> true
+            is KnownName.OfField -> name.field == FilterField.TargetSectors || name.field == FilterField.TargetCountries
+        }
 
     private companion object {
         val RANSOM_WORDS = Regex("(?i)ransom|extort|encrypt|locker")

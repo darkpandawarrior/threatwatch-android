@@ -187,7 +187,7 @@ class LabScreenshotTest {
     }
 
     @Test
-    fun `the foot of the page`() = capture("lab_foot", LabState(cards.map(::ran)), scrollTo = "Attack everything")
+    fun `the foot of the page`() = capture("lab_foot", LabState(cards.map(::ran)), scrollTo = "What gets through today")
 
     @Test
     @Config(qualifiers = "w852dp-h393dp-mdpi")
