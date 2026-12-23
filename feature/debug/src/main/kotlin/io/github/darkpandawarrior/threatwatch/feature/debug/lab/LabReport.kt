@@ -39,16 +39,16 @@ internal fun labReport(
             val result =
                 when (verdict.outcome) {
                     AttackOutcome.Held -> "HELD"
-                    AttackOutcome.GotThrough -> "GOT THROUGH"
+                    AttackOutcome.GotThrough -> if (verdict.byChoice) "GETS THROUGH, BY CHOICE" else "GOT THROUGH"
                     AttackOutcome.NotTested -> "NOT TESTED"
                 }
             appendLine("   $result, seed ${card.seed}, started ${card.startedAt?.truncatedTo(ChronoUnit.SECONDS)}, took ${card.tookMs} ms")
-            appendLine("   Shots: ${card.shots}, ${card.bounced} bounced, ${card.landed} got over")
+            appendLine("   Shots: ${card.shots}, ${card.bounced} bounced, ${card.landed} got over, ${card.waiting} judged together")
             verdict.facts.forEach { appendLine("   ${it.label}: ${it.value}") }
             verdict.note?.lines()?.forEach { appendLine("   $it") }
             appendLine("   Class: ${card.info.defence}. Test: ${card.info.test}")
         }
         appendLine()
-        appendLine("What gets through today")
+        appendLine("What gets through today (known gaps, written and not measured)")
         open.forEach { (threat, stop) -> appendLine("- $threat Would stop it: $stop") }
     }

@@ -7,6 +7,8 @@ import io.github.darkpandawarrior.threatwatch.core.data.subscription.Subscriptio
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionRepositoryImpl
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
+import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
+import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -66,7 +68,26 @@ class TapWarAttackTest {
             val run = runBlocking { TapWarAttack(server.api, stubborn, repository, server.backend, 100.milliseconds, 1.seconds).play() }
 
             assertEquals(AttackOutcome.GotThrough, run.verdict.outcome, run.verdict.toString())
-            assertEquals(run.card.shots, run.card.landed)
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `with no reply lost there is no pressure to test`() {
+        LiveServer().use { server ->
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val cache = SubscriptionCache()
+            val repository = SubscriptionRepositoryImpl(server.api, cache, { _, _ -> }, scope)
+            val controls = SubscriptionControlsImpl(PauseCoordinator(repository, cache, scope), repository, scope)
+            val keeping =
+                object : BackendControls by server.backend {
+                    override fun update(transform: (BackendConfig) -> BackendConfig) =
+                        server.backend.update { transform(it).copy(loseReplies = false) }
+                }
+
+            val run = runBlocking { TapWarAttack(server.api, controls, repository, keeping, 100.milliseconds, 5.seconds).play() }
+
+            assertEquals(AttackOutcome.NotTested, run.verdict.outcome, run.verdict.toString())
             scope.cancel()
         }
     }

@@ -55,6 +55,11 @@ class ForgedAlertAttack internal constructor(
             val window = random.uuid()
             val genuine =
                 fired(view("threatwatch://alerts/$subscription/$window")) != null &&
+                    fired(
+                        Intent(Intent.ACTION_VIEW)
+                            .putExtra(PushTarget.KEY_SUBSCRIPTION_ID, subscription)
+                            .putExtra(PushTarget.KEY_WINDOW_ID, window),
+                    ) != null &&
                     pushed(mapOf(PushTarget.KEY_SUBSCRIPTION_ID to subscription, PushTarget.KEY_WINDOW_ID to window)) != null
             var opened = 0
             var crashed = 0
@@ -79,12 +84,12 @@ class ForgedAlertAttack internal constructor(
             val facts = arrayOf(Fact("$COUNT", "forged inputs"), Fact("$opened", "opened something"), Fact("$crashed", "crashed a parser"))
             emit(
                 if (!genuine) {
-                    notTested("A real link and a real push did not open either, so refusing the forged ones proves nothing.", *facts)
+                    notTested("A real link, real extras and a real push did not all open, so refusing the forged ones proves nothing.", *facts)
                 } else {
                     verdict(
                         opened == 0 && crashed == 0,
                         *facts,
-                        note = "A real link and a real push opened in the same run. Shortcut and widget links are read elsewhere: LaunchLinksTest.",
+                        note = "A real link, real extras and a real push opened in the same run. Shortcut and widget links are read elsewhere: LaunchLinksTest.",
                     )
                 },
             )

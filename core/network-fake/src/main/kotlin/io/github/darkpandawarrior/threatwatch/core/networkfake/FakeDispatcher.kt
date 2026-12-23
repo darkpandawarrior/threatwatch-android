@@ -101,7 +101,9 @@ internal class FakeDispatcher(
                 errorReply(500, "internal error")
             }
         // The handler has run: a write is in, and only the answer is lost.
-        return if (settings.loseReplies) hangUp() else build(reply, settings.latencyMs)
+        if (!settings.loseReplies) return build(reply, settings.latencyMs)
+        store.repliesLost.incrementAndGet()
+        return hangUp()
     }
 
     /**

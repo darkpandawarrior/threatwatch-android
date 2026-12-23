@@ -83,13 +83,13 @@ class AttackLabTest {
         }
 
     @Test
-    fun `shots that only the end can judge fall the way the verdict does`() {
+    fun `shots nothing measured on its own stay unjudged, whatever the verdict`() {
         val pending = CardState(info).on(AttackEvent.Shot(null)).on(AttackEvent.Shot(null))
 
-        assertEquals(2, pending.waiting)
         assertNull(pending.verdict)
-        assertEquals(2, pending.on(verdict(true)).bounced)
-        assertEquals(2, pending.on(verdict(false)).landed)
-        assertEquals(0, pending.on(notTested("no")).shots)
+        listOf(verdict(true), verdict(false), notTested("no")).forEach {
+            val done = pending.on(it)
+            assertEquals(Triple(2, 0, 0), Triple(done.waiting, done.bounced, done.landed))
+        }
     }
 }

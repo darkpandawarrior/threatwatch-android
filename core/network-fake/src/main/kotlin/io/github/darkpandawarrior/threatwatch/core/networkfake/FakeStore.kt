@@ -235,9 +235,23 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
     /** The attack lab's stories: served by key, listed nowhere. */
     @Volatile
     private var planted: Map<String, FakeStory> = emptyMap()
+    private var plantedInWindows: List<FakeStory> = emptyList()
+    val repliesLost = java.util.concurrent.atomic.AtomicInteger()
 
     fun plant(stories: List<PlantedStory>) {
-        planted = stories.associate { it.key to seeded.first().copy(key = it.key, title = it.title, sourceUrl = it.sourceUrl) }
+        val base = seeded.first()
+        planted =
+            stories.associate {
+                it.key to
+                    base.copy(
+                        key = it.key,
+                        title = it.title,
+                        sourceUrl = it.sourceUrl,
+                        summary = it.summary ?: base.summary,
+                        actorNames = it.actor?.let(::listOf) ?: base.actorNames,
+                    )
+            }
+        plantedInWindows = stories.filter { it.inWindows }.mapNotNull { planted[it.key] }
     }
 
     fun story(key: String): FakeStory = planted[key] ?: stories.firstOrNull { it.key == key } ?: notFound("story")
@@ -328,7 +342,7 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
     fun window(subscriptionId: String, windowId: String): Pair<FakeWindow, List<FakeStory>> =
         synchronized(lock) {
             val window = windows.firstOrNull { it.id == windowId && it.subscriptionId == subscriptionId } ?: notFound("window")
-            window to seeded.filter { it.key in window.storyKeys }
+            window to plantedInWindows + seeded.filter { it.key in window.storyKeys }
         }
 
     // ---- devices -------------------------------------------------------------------------------------

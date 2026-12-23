@@ -32,9 +32,9 @@ internal fun parseInstant(raw: String): Instant =
         }
     }
 
-internal fun SectionDto.toModel() = Section(key = key, label = label)
+internal fun SectionDto.toModel() = Section(key = key, label = label.inReadingOrder())
 
-internal fun FilterOptionDto.toModel() = FilterOption(value = value, label = label)
+internal fun FilterOptionDto.toModel() = FilterOption(value = value, label = label.inReadingOrder())
 
 internal fun StoryDto.toCardDto() =
     StoryCardDto(
@@ -55,7 +55,7 @@ internal fun StoryCardDto.toModel() =
         title = title.inReadingOrder(),
         atAGlance = atAGlance.orEmpty().inReadingOrder(),
         publishedAt = parseInstant(publishedTs),
-        sectionLabel = sectionLabel,
+        sectionLabel = sectionLabel.inReadingOrder(),
         readTimeMinutes = readTimeMinutes ?: 0,
     )
 
@@ -67,7 +67,7 @@ internal fun StoryCardDto.toEntity(
     title = title.inReadingOrder(),
     atAGlance = atAGlance.orEmpty().inReadingOrder(),
     publishedAt = parseInstant(publishedTs).toEpochMilli(),
-    sectionLabel = sectionLabel,
+    sectionLabel = sectionLabel.inReadingOrder(),
     readTimeMinutes = readTimeMinutes ?: 0,
     position = position,
     cachedAt = cachedAt,
@@ -92,16 +92,16 @@ fun StoryDto.toModel() =
         sourceUrl = sourceUrl?.takeIf { it.isNotBlank() },
         tlp = Tlp.parse(tlp),
         isRansomware = isRansomware,
-        actorNames = actorNames,
-        sectionLabel = sectionLabel,
-        malware = malware,
-        tools = tools,
-        techniques = techniques,
-        cves = cves,
-        vendors = vendors,
-        products = products,
-        targetSectors = targetSectors,
-        targetCountries = targetCountries,
+        actorNames = actorNames.inReadingOrder(),
+        sectionLabel = sectionLabel.inReadingOrder(),
+        malware = malware.inReadingOrder(),
+        tools = tools.inReadingOrder(),
+        techniques = techniques.inReadingOrder(),
+        cves = cves.inReadingOrder(),
+        vendors = vendors.inReadingOrder(),
+        products = products.inReadingOrder(),
+        targetSectors = targetSectors.inReadingOrder(),
+        targetCountries = targetCountries.inReadingOrder(),
         publishedAt = parseInstant(publishedTs),
         analystObservation = analystObservation?.inReadingOrder()?.takeIf { it.isNotBlank() },
         atAGlance = atAGlance.orEmpty().inReadingOrder(),
@@ -123,7 +123,7 @@ internal fun NetworkError.toDataError(): DataError =
             when (code) {
                 HTTP_NOT_FOUND -> DataError.NotFound
                 HTTP_REQUEST_TIMEOUT, HTTP_TOO_MANY_REQUESTS -> DataError.Network.Server(code)
-                else -> DataError.Validation(field, message ?: "HTTP $code")
+                else -> DataError.Validation(field, message?.inReadingOrder() ?: "HTTP $code")
             }
         is NetworkError.Serialization -> DataError.Network.Unknown
         is NetworkError.Unknown -> DataError.Network.Unknown

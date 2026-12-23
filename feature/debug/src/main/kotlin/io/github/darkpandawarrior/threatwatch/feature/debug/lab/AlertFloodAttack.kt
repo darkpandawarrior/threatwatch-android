@@ -21,7 +21,9 @@ import javax.inject.Inject
 /**
  * Sends [PUSHES] pushes, each for its own window, through the same parse and the same poster as the messaging
  * service. Then counts what shows. Its alerts are marked by their window id and taken down again, also on the next
- * start if the process dies in between ([LabCleanup]); alerts that were showing before are put back.
+ * start if the process dies in between ([LabCleanup]). The cap takes down the oldest alerts first and nothing could
+ * bring yours back after the process died, so it does not run while any other alert is showing. One that arrives during
+ * the run can still be taken down, and the title requests queued for the lab's alerts can outlive the process.
  */
 class AlertFloodAttack
     @Inject
@@ -44,7 +46,10 @@ class AlertFloodAttack
 
         override fun run(seed: Long) =
             flow {
-                val restore = poster.keep()
+                if (poster.showing().any { !it.windowId.startsWith(LAB_WINDOWS) }) {
+                    emit(notTested("Alerts of yours are showing, and the flood would take them down. Clear them and launch again."))
+                    return@flow
+                }
                 val subscription = backend.seededPush?.subscriptionId ?: "$LAB_WINDOWS${"0".repeat(12)}"
                 val pushes =
                     (1..PUSHES).mapNotNull { n ->
@@ -74,6 +79,10 @@ class AlertFloodAttack
                         emit(notTested("No alert could be shown: notifications are off or you are signed out. ${info.test} covers this."))
                         return@flow
                     }
+                    if (posted <= AlertNotifier.MAX_ALERTS) {
+                        emit(notTested("Only $posted alerts were posted, so the cap of ${AlertNotifier.MAX_ALERTS} was never reached."))
+                        return@flow
+                    }
                     // notify() and cancel() are asynchronous.
                     delay(SETTLE_MS)
                     val showing = poster.showing()
@@ -90,8 +99,6 @@ class AlertFloodAttack
                 } finally {
                     withContext(NonCancellable) {
                         LabCleanup(poster).run()
-                        delay(SETTLE_MS)
-                        restore()
                     }
                 }
             }.flowOn(Dispatchers.Default)

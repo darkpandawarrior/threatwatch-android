@@ -7,8 +7,8 @@ import javax.inject.Inject
 internal const val LAB_WINDOWS = "1ab00000-0000-4000-8000-"
 
 /**
- * Takes down the lab's alerts. The app also calls it on start: everything else an attack changes is in the process
- * and goes with it, but a notification outlives a process that died.
+ * Takes down the lab's alerts. The app also calls it on start, because a notification outlives a process that died.
+ * The server's settings and planted stories go with the process. The title requests the flood queued do not.
  */
 class LabCleanup
     @Inject

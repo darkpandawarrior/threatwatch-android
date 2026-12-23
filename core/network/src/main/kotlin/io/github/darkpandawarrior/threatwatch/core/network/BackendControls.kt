@@ -51,13 +51,21 @@ data class ServerCounts(
     val unauthorized: Int = 0,
     /** Access tokens handed out, so one for every refresh. */
     val tokensIssued: Int = 0,
+    /** Requests that were handled and whose answer was then thrown away. */
+    val repliesLost: Int = 0,
 )
 
-/** A story the attack lab has the server hand out by its [key]. It is in no list, so no screen comes across it. */
+/**
+ * A story the attack lab has the server hand out by its [key]. It is in no list, so no screen comes across it, unless
+ * [inWindows] puts it at the head of every alert window while it is planted.
+ */
 data class PlantedStory(
     val key: String,
     val title: String,
     val sourceUrl: String,
+    val actor: String? = null,
+    val summary: String? = null,
+    val inWindows: Boolean = false,
 )
 
 /**

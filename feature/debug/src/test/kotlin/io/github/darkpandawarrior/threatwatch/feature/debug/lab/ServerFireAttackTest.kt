@@ -1,6 +1,10 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug.lab
 
 import androidx.paging.PagingData
+import androidx.room.Room
+import io.github.darkpandawarrior.threatwatch.core.data.NoOpErrorReporter
+import io.github.darkpandawarrior.threatwatch.core.data.NewsRepositoryImpl
+import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
@@ -17,9 +21,12 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Clock
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,17 +41,34 @@ class ServerFireAttackTest {
     private fun attack(news: NewsRepository) = ServerFireAttack(news, backend, fire = 300.milliseconds, step = 100.milliseconds)
 
     @Test
-    fun `a list that keeps its stories holds, and the faults are off afterwards`() =
+    fun `a fire that never reaches the app is not tested, and the faults are off afterwards`() =
         runBlocking {
             val news = FakeNewsRepository().apply { feedStories = { stories } }
 
             val run = attack(news).play()
 
-            assertEquals(AttackOutcome.Held, run.verdict.outcome, run.verdict.toString())
+            assertEquals(AttackOutcome.NotTested, run.verdict.outcome, run.verdict.toString())
             assertEquals("3 of 3", run.facts.first())
             assertEquals(FailureMode.None, backend.config.value.failureMode)
-            assertEquals(9, run.card.bounced)
         }
+
+    @Test
+    fun `the shipping repository over Room keeps the list through a real fire`() {
+        val db =
+            Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), ThreatWatchDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
+        LiveServer().use { server ->
+            val news = NewsRepositoryImpl(server.api, NoOpErrorReporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
+            val attack = ServerFireAttack(news, server.backend, fire = 900.milliseconds, step = 300.milliseconds)
+
+            val run = runBlocking { attack.play() }
+
+            assertEquals(AttackOutcome.Held, run.verdict.outcome, run.verdict.toString())
+            assertTrue(run.card.bounced > 0)
+        }
+        db.close()
+    }
 
     @Test
     fun `a list that empties when the server fails is reported as got through`() =

@@ -79,6 +79,7 @@ class TapWarAttack internal constructor(
 
             try {
                 backend.update { it.copy(loseReplies = true) }
+                val lostBefore = backend.serverCounts().repliesLost
                 var taps = 0
                 // Past the count, until the switch shows the other value: the last tap then always asks for a change.
                 while (taps < TAPS || (shown() == start && taps < MOST_TAPS)) {
@@ -90,6 +91,7 @@ class TapWarAttack internal constructor(
                 val settled = quiet()
                 delay(after)
                 backend.update { it.copy(loseReplies = false) }
+                val lost = backend.serverCounts().repliesLost - lostBefore
 
                 val clock = TimeSource.Monotonic.markNow()
                 var onServer = server()
@@ -100,19 +102,20 @@ class TapWarAttack internal constructor(
                     onServer = server()
                 }
                 val facts = arrayOf(Fact("$taps", "taps"), Fact(word(onServer), "on the server"), Fact(word(onSwitch), "on the switch"))
+                fun through(note: String) = verdict(false, *facts, note = note)
                 emit(
                     when {
                         onServer == null -> notTested("The server's copy could not be read back.", *facts)
+                        onServer != onSwitch -> through("The server and the switch hold different values.")
+                        // The last tap asked for the other value.
+                        onServer == start -> through("The last tap was lost: neither the server nor the switch has it.")
+                        lost == 0 -> notTested("No reply was lost, so the switch was never under pressure.", *facts)
+                        !settled -> through("They agree, but the switch was still sending after ${QUIET.inWholeSeconds} seconds.")
                         else ->
                             verdict(
-                                settled && onServer == onSwitch,
+                                true,
                                 *facts,
-                                note =
-                                    if (onServer == onSwitch) {
-                                        "They agree. Replies were lost for every tap and for ${after.inWholeSeconds} seconds after."
-                                    } else {
-                                        "The server took a write whose answer never arrived, and the switch still shows the old value."
-                                    },
+                                note = "They agree. The server took $lost writes whose replies were lost.",
                             )
                     },
                 )

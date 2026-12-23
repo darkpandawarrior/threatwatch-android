@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug.lab
 
+import io.github.darkpandawarrior.threatwatch.core.security.PushTarget
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,11 +35,19 @@ class ForgedAlertAttackTest {
     @Test
     fun `a parser that throws is reported as got through`() =
         runBlocking {
-            // Reads a link, and falls over on an intent that carries none.
-            val run = ForgedAlertAttack({ checkNotNull(it.dataString) }, { it }).play()
+            // Reads a link or a subscription id, and falls over on an intent that carries neither.
+            val run = ForgedAlertAttack({ it.dataString ?: checkNotNull(it.getStringExtra(PushTarget.KEY_SUBSCRIPTION_ID)) }, { it }).play()
 
             assertEquals(AttackOutcome.GotThrough, run.verdict.outcome, run.verdict.toString())
             assertNotEquals("0", run.facts[2])
+        }
+
+    @Test
+    fun `a parser that never reads extras proves nothing about forged extras`() =
+        runBlocking {
+            val run = ForgedAlertAttack({ it.dataString }, { it }).play()
+
+            assertEquals(AttackOutcome.NotTested, run.verdict.outcome)
         }
 
     @Test

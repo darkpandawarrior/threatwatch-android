@@ -21,6 +21,27 @@ class TamperedSecretAttackTest {
         }
 
     @Test
+    fun `a box that opens nothing, the untouched value too, is not tested`() =
+        runBlocking {
+            val shut =
+                object : SecretBox {
+                    override fun seal(
+                        plain: String,
+                        purpose: String,
+                    ) = SecretBox.Plain.seal(plain, purpose)
+
+                    override fun open(
+                        sealed: String,
+                        purpose: String,
+                    ): String? = null
+                }
+
+            val run = TamperedSecretAttack(shut).play()
+
+            assertEquals(AttackOutcome.NotTested, run.verdict.outcome, run.verdict.toString())
+        }
+
+    @Test
     fun `a box that does not authenticate is reported as got through`() =
         runBlocking {
             val run = TamperedSecretAttack(SecretBox.Plain).play()

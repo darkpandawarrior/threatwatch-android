@@ -41,7 +41,8 @@ class AttackLab
                     )
                 } finally {
                     backend.unplant()
-                    backend.update { before }
+                    // Only the faults it took off: a setting changed on the Tools page during the run stays changed.
+                    backend.update { it.copy(latencyMs = before.latencyMs, failureMode = before.failureMode, loseReplies = before.loseReplies) }
                 }
             }
     }

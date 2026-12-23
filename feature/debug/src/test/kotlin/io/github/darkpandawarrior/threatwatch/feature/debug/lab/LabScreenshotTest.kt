@@ -47,40 +47,39 @@ class LabScreenshotTest {
                 ServerFireAttack(FakeNewsRepository(), backend),
                 AlertFloodAttack(AlertPoster { false }, backend),
                 TamperedSecretAttack(SecretBox.Plain),
-                PoisonedStoryAttack(api, backend),
+                PoisonedStoryAttack(api, backend, { it }, { null }),
             ),
             backend,
         ).attacks.map { CardState(it.info) }
 
-    private fun held(card: CardState): CardState {
-        val (shots, facts) =
-            when (card.info.id) {
-                "token-storm" -> 100 to listOf(Fact("5", "401 answers"), Fact("1", "refresh"), Fact("100 of 100", "calls answered"))
-                "forged-alert" -> 200 to listOf(Fact("200", "forged inputs"), Fact("0", "opened something"), Fact("0", "crashed a parser"))
-                "leak-story" -> 8 to listOf(Fact("8", "tries"), Fact("8", "refused"), Fact("0", "let it out"))
-                "tap-war" -> 61 to listOf(Fact("61", "taps"), Fact("paused", "on the server"), Fact("paused", "on the switch"))
-                "server-fire" -> 30 to listOf(Fact("60 of 60", "stories still listed"), Fact("0", "exceptions thrown"), Fact("34 ms", "until it answered again"))
-                "alert-flood" -> 60 to listOf(Fact("60", "pushes"), Fact("24", "showing"), Fact("yes", "newest is there"))
-                "tampered-secret" -> 47 to listOf(Fact("47", "changed copies"), Fact("0", "opened"), Fact("yes", "untouched one opens"))
-                else -> 9 to listOf(Fact("6 of 6", "links refused"), Fact("9", "poisoned stories"), Fact("0", "titles that reorder"))
-            }
-        return card.copy(bounced = shots, verdict = Verdict(AttackOutcome.Held, facts))
-    }
-
-    private val gotThrough: CardState.() -> CardState = {
-        if (info.id != "leak-story") {
-            held(this)
-        } else {
-            copy(
-                bounced = 7,
-                landed = 1,
-                verdict =
-                    Verdict(
-                        AttackOutcome.GotThrough,
-                        listOf(Fact("8", "tries"), Fact("7", "refused"), Fact("1", "let it out")),
-                        "TLP:AMBER+STRICT through Share: asks first, then the marking, title and source link leave.",
-                    ),
-            )
+    /** A card as a real run leaves it: what LeakStoryAttack reports on the shipping app is one way out, by choice. */
+    private fun ran(card: CardState): CardState {
+        fun held(
+            bounced: Int,
+            waiting: Int,
+            vararg facts: Fact,
+        ) = card.copy(bounced = bounced, waiting = waiting, verdict = Verdict(AttackOutcome.Held, facts.toList()))
+        return when (card.info.id) {
+            "token-storm" -> held(0, 5, Fact("5", "401 answers"), Fact("1", "refresh"), Fact("100 of 100", "calls answered"))
+            "forged-alert" -> held(200, 0, Fact("200", "forged inputs"), Fact("0", "opened something"), Fact("0", "crashed a parser"))
+            "leak-story" ->
+                card.copy(
+                    bounced = 7,
+                    landed = 1,
+                    verdict =
+                        Verdict(
+                            AttackOutcome.GotThrough,
+                            listOf(Fact("8", "tries"), Fact("7", "refused"), Fact("1", "let it out")),
+                            "TLP:AMBER+STRICT through Share: asks first, then sends the marking, title and link.\n" +
+                                "This is a choice: TLP allows AMBER+STRICT inside your own organisation.",
+                            byChoice = true,
+                        ),
+                )
+            "tap-war" -> held(0, 61, Fact("61", "taps"), Fact("paused", "on the server"), Fact("paused", "on the switch"))
+            "server-fire" -> held(30, 0, Fact("60 of 60", "stories still listed"), Fact("0", "exceptions thrown"), Fact("34 ms", "until it answered again"))
+            "alert-flood" -> held(0, 60, Fact("60", "pushes"), Fact("24", "showing"), Fact("yes", "newest is there"))
+            "tampered-secret" -> held(47, 0, Fact("47", "changed copies"), Fact("0", "opened"), Fact("yes", "untouched one opens"))
+            else -> held(11, 0, Fact("6 of 6", "links refused"), Fact("10", "poisoned stories"), Fact("0", "places that reorder"))
         }
     }
 
@@ -119,10 +118,9 @@ class LabScreenshotTest {
             LabState(
                 cards.map {
                     when (it.info.id) {
-                        "token-storm" -> held(it)
+                        "token-storm" -> ran(it)
                         "forged-alert" -> it.copy(running = true, bounced = 130)
-                        "leak-story" -> it
-                        "tap-war" -> it.copy(waiting = 14)
+                        "tap-war" -> it.copy(running = true, waiting = 14)
                         else -> it
                     }
                 },
@@ -130,20 +128,33 @@ class LabScreenshotTest {
         )
 
     @Test
-    fun `all held`() = capture("lab_held", LabState(cards.map(::held)))
+    fun `everything that can hold did`() = capture("lab_held", LabState(cards.map(::ran)))
 
     @Test
-    fun `one got through`() = capture("lab_through", LabState(cards.map { it.gotThrough() }))
+    fun `one got through`() =
+        capture(
+            "lab_through",
+            LabState(
+                cards.map {
+                    // A flood that was not tried, beside the one way out.
+                    if (it.info.id == "alert-flood") {
+                        it.copy(verdict = Verdict(AttackOutcome.NotTested, note = "Alerts of yours are showing."))
+                    } else {
+                        ran(it)
+                    }
+                },
+            ),
+        )
 
     @Test
     fun `the attack that got through, and what always does`() {
-        capture("lab_through_card", LabState(cards.map { it.gotThrough() }), scrollTo = "Get a restricted report")
+        capture("lab_through_card", LabState(cards.map(::ran)), scrollTo = "Get a restricted report")
     }
 
     @Test
-    fun `the foot of the page`() = capture("lab_foot", LabState(cards.map { it.gotThrough() }), scrollTo = "Attack everything")
+    fun `the foot of the page`() = capture("lab_foot", LabState(cards.map(::ran)), scrollTo = "Attack everything")
 
     @Test
     @Config(qualifiers = "w852dp-h393dp-mdpi")
-    fun sideways() = capture("lab_sideways", LabState(cards.map { it.gotThrough() }))
+    fun sideways() = capture("lab_sideways", LabState(cards.map(::ran)))
 }

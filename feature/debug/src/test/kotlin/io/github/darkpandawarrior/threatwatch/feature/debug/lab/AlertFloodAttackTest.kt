@@ -60,17 +60,39 @@ class AlertFloodAttackTest {
         PushContent(AlertTarget("8127922c-a1f5-47c1-ac3e-9886058a9dce", "0d6b5c0e-9d57-4c8a-bd5a-${n.toString().padStart(12, '0')}"), "Real $n", null, 1)
 
     @Test
-    fun `the app's notifier shows at most its cap, and the alerts that were there come back`() {
+    fun `the app's notifier shows at most its cap, and the lab's alerts are taken down`() {
         val real = notifier()
-        real.post(push(1))
-        real.post(push(2))
 
         val run = runBlocking { AlertFloodAttack(poster(real), SettingsBackend()).play() }
 
         assertEquals(AttackOutcome.Held, run.verdict.outcome, run.verdict.toString())
         assertEquals(listOf("60", "${AlertNotifier.MAX_ALERTS}", "yes"), run.facts)
-        assertEquals(setOf(push(1).target, push(2).target), real.showing().toSet())
-        assertEquals(2, alerts().size)
+        assertEquals(emptyList<AlertTarget>(), real.showing())
+    }
+
+    @Test
+    fun `with an alert of yours showing the flood does not run, and it stays`() {
+        val real = notifier()
+        real.post(push(1))
+
+        val run = runBlocking { AlertFloodAttack(poster(real), SettingsBackend()).play() }
+
+        assertEquals(AttackOutcome.NotTested, run.verdict.outcome, run.verdict.toString())
+        assertEquals(listOf(push(1).target), real.showing())
+    }
+
+    @Test
+    fun `a flood that never reaches the cap is not tested`() {
+        val real = notifier()
+        var sent = 0
+        val few =
+            object : AlertPoster by real {
+                override fun deliver(content: PushContent) = sent++ < AlertNotifier.MAX_ALERTS && real.post(content)
+            }
+
+        val run = runBlocking { AlertFloodAttack(few, SettingsBackend()).play() }
+
+        assertEquals(AttackOutcome.NotTested, run.verdict.outcome, run.verdict.toString())
     }
 
     @Test

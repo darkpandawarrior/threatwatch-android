@@ -9,6 +9,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
@@ -92,7 +93,8 @@ class ServerFireAttack internal constructor(
                 suspend fun read(action: suspend () -> Outcome<*>?) {
                     var threw = false
                     try {
-                        if (action() is Outcome.Failure) failed++
+                        // Only what the faults do counts: a story that is not there fails with or without a fire.
+                        if ((action() as? Outcome.Failure)?.error is DataError.Network) failed++
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -134,14 +136,21 @@ class ServerFireAttack internal constructor(
                 reads.forEach { it.cancel() }
                 fewest = minOf(fewest, list.size)
 
-                send(
+                val judged =
                     verdict(
                         crashes == 0 && fewest >= before && back != null,
                         Fact("$fewest of $before", "stories still listed"),
                         Fact("$crashes", "exceptions thrown"),
                         Fact(back?.let { "${it.inWholeMilliseconds} ms" } ?: "never", "until it answered again"),
                         note = "$failed reads failed during the fire and came back as errors the screen can show.",
-                    ),
+                    )
+                val bad = judged.verdict.outcome == AttackOutcome.GotThrough
+                send(
+                    if (!bad && failed == 0) {
+                        notTested("No read failed, so the fire never reached the app.", *judged.verdict.facts.toTypedArray())
+                    } else {
+                        judged
+                    },
                 )
             } finally {
                 backend.update { it.quiet() }

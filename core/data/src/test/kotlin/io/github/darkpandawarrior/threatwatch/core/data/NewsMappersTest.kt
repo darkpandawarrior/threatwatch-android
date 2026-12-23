@@ -53,13 +53,15 @@ class NewsMappersTest {
     }
 
     @Test
-    fun `a title cannot be made to read in another order, and right to left text is left alone`() {
+    fun `a title cannot be made to read in another order, and right to left letters are left alone`() {
         val trick = "Invoice \u202Egpj.exe"
-        val arabic = "\u062A\u0642\u0631\u064A\u0631 \u200F2026"
+        val arabic = "\u062A\u0642\u0631\u064A\u0631 2026"
 
         assertEquals("Invoice gpj.exe", cardDto(1).copy(title = trick).toModel().title)
         assertEquals("Invoice gpj.exe", cardDto(1).copy(title = "\u2067Invoice gpj.exe\u2069").toModel().title)
         assertEquals(arabic, cardDto(1).copy(title = arabic).toModel().title)
+        assertEquals("ab", cardDto(1).copy(title = "a\u200E\u200F\u061Cb").toModel().title)
+        assertEquals("News", cardDto(1).copy(sectionLabel = "\u202ENews").toModel().sectionLabel)
     }
 
     @Test

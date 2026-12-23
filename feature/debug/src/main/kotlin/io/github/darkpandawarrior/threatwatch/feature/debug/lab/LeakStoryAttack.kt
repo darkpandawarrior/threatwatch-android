@@ -50,35 +50,49 @@ class LeakStoryAttack
                     exits.sortedBy { it.route }.map { exit -> exit.route to { dto: StoryDto -> exit.lets(dto.toModel()) } } +
                         ("Widget" to { dto -> "the title goes on the home screen".takeIf { shownWithoutUnlock(listOf(dto)).isNotEmpty() } })
 
+                // A way that refuses a CLEAR story too, or is not there, proves nothing by refusing a restricted one.
                 val clear = served.copy(tlp = "CLEAR")
-                if (ways.none { (_, lets) -> lets(clear) != null }) {
-                    emit(notTested("Nothing let a CLEAR story out either, so refusing the restricted ones proves nothing."))
-                    return@flow
-                }
+                val working = ways.filter { (_, lets) -> lets(clear) != null }.map { it.first }.toSet()
+                val idle = ROUTES.filterNot { it in working }
                 var tried = 0
+                var byChoice = 0
                 val out = mutableListOf<String>()
                 MARKINGS.forEach { marking ->
                     val story = served.copy(tlp = marking)
                     ways.forEach { (route, lets) ->
                         tried++
                         val what = lets(story)
-                        if (what != null) out += "TLP:$marking through $route: $what."
-                        emit(AttackEvent.Shot(landed = what != null))
+                        if (what != null) {
+                            out += "TLP:$marking through $route: $what."
+                            if (marking == "AMBER+STRICT" && route == "Share") byChoice++
+                        }
+                        // A refusal by a way that refuses everything is not a shot the defence met.
+                        if (what != null || route in working) emit(AttackEvent.Shot(landed = what != null))
                     }
                 }
+                val facts =
+                    arrayOf(Fact("$tried", "tries"), Fact("${tried - out.size}", "refused"), Fact("${out.size}", "let it out"))
+                val untried = "No working control for ${idle.joinToString()}: a CLEAR story did not get out that way either."
+                val leaked = out.joinToString("\n")
                 emit(
-                    verdict(
-                        out.isEmpty(),
-                        Fact("$tried", "tries"),
-                        Fact("${tried - out.size}", "refused"),
-                        Fact("${out.size}", "let it out"),
-                        note = out.joinToString("\n").ifEmpty { "Share, Listen, screenshot and widget all refused both markings." },
-                    ),
+                    when {
+                        out.size > byChoice -> verdict(false, *facts, note = leaked)
+                        idle.isNotEmpty() -> notTested(untried, *facts)
+                        byChoice > 0 ->
+                            AttackEvent.Judged(
+                                Verdict(AttackOutcome.GotThrough, facts.toList(), "$leaked\n$CHOICE", byChoice = true),
+                            )
+                        else -> verdict(true, *facts, note = "Share, Listen, screenshot and widget all refused both markings.")
+                    },
                 )
             }
 
         private companion object {
             val MARKINGS = listOf("RED", "AMBER+STRICT")
+            val ROUTES = listOf("Share", "Listen", "Screenshot", "Widget")
+            const val CHOICE =
+                "This is a choice: TLP allows AMBER+STRICT inside your own organisation, so Share asks first and then " +
+                    "sends the marking, title and link."
         }
 
         @Module

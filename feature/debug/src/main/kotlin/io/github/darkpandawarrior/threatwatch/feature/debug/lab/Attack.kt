@@ -58,6 +58,8 @@ data class Verdict(
     val outcome: AttackOutcome,
     val facts: List<Fact> = emptyList(),
     val note: String? = null,
+    /** What got through is a choice the app documents, and the note gives the reason. */
+    val byChoice: Boolean = false,
 )
 
 /** Held when [held]; the measurement is the same either way. */

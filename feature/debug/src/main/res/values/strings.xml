@@ -159,13 +159,16 @@
     <string name="lab_held">Held</string>
     <string name="lab_got_through">Gets through</string>
     <string name="lab_not_tested">Not tested here</string>
+    <string name="lab_by_choice">Gets through, by choice</string>
+    <string name="lab_known_gap">Known gap</string>
+    <string name="lab_counter_together">%1$d shots, judged together when the run ends</string>
     <string name="lab_counter">%1$d shots, %2$d bounced, %3$d got over</string>
     <string name="lab_why_held">Why it held</string>
     <string name="lab_the_defence">The defence</string>
     <string name="lab_evidence">Class: %1$s\nTest: %2$s</string>
     <string name="lab_score">Held %1$d, got through %2$d, not tested %3$d</string>
-    <string name="lab_score_shots">Shots: %1$d bounced, %2$d got over, %3$d in the air</string>
-    <string name="lab_arena_description">A guard on a wall and a gremlin shooting at it. %1$s. %2$s.</string>
+    <string name="lab_score_shots">Shots: %1$d bounced, %2$d got over, %3$d judged together</string>
+    <string name="lab_arena_description">A guard with a shield between your data and a gremlin shooting at it. %1$s. %2$s.</string>
     <string name="lab_gets_through">What gets through today</string>
     <string name="lab_would_stop">Would stop it: %1$s</string>
     <string-array name="lab_open_threats">
@@ -175,6 +178,14 @@
         <item>An expanded alert lists story titles with no marking, so a paired watch or a notification listener can read a restricted headline.</item>
         <item>The app lock gates the screen and encrypts nothing.</item>
         <item>Library and plugin downloads are not checked against recorded checksums.</item>
+        <item>A TLP:AMBER+STRICT story leaves through Share after a question, with its marking, title and link.</item>
+        <item>Headlines in lists can be captured in a screenshot and read by other accessibility services, whatever their marking.</item>
+        <item>With the app lock on, alerts, their Pause action and the tile count are reachable without opening the lock.</item>
+        <item>A sign-out while offline never revokes the device, screens keep their content, and cached rows survive if the process dies first.</item>
+        <item>In the fake release, whoever holds the unlocked phone can copy the push token and turn screenshot blocking off.</item>
+        <item>The release build is signed with the debug key.</item>
+        <item>A developer token passed to a live build is compiled into that APK.</item>
+        <item>If replies are lost for more than 15 seconds, the pause switch can disagree with the server until a refresh.</item>
     </string-array>
     <string-array name="lab_open_stops">
         <item>Play Integrity, checked by a server that acts on the answer.</item>
@@ -183,5 +194,13 @@
         <item>a marking for each title in the window response.</item>
         <item>a Keystore key that needs the user, around the cached data.</item>
         <item>Gradle dependency verification metadata.</item>
+        <item>turning Share off for AMBER+STRICT, as it is for RED.</item>
+        <item>blocking capture and marking text as sensitive on lists too.</item>
+        <item>putting those entry points behind the same lock.</item>
+        <item>a revoke that is queued and retried, and screens cleared on sign-out.</item>
+        <item>leaving the debug console out of every release.</item>
+        <item>a release key held outside the repository.</item>
+        <item>a sign-in that issues the token at run time.</item>
+        <item>a read back that keeps asking until the server answers.</item>
     </string-array>
 </resources>

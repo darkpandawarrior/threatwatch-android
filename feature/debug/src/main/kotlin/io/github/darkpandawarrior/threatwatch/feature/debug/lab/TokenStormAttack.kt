@@ -57,13 +57,14 @@ class TokenStormAttack
                                     false
                                 }
                             if (ok) answered.incrementAndGet()
-                            send(AttackEvent.Shot(landed = !ok))
                         }
                     }
                 }
                 val after = backend.serverCounts()
                 val refused = after.unauthorized - before.unauthorized
                 val refreshes = after.tokensIssued - before.tokensIssued
+                // Only these met the expired token. Which calls they were is not known, so the run judges them together.
+                repeat(refused) { send(AttackEvent.Shot(landed = null)) }
                 // A second refresh is one more request that got through to the token source.
                 repeat(refreshes - 1) { send(AttackEvent.Shot(landed = true)) }
                 val facts =
@@ -73,8 +74,8 @@ class TokenStormAttack
                         Fact("${answered.get()} of $CALLS", "calls answered"),
                     )
                 send(
-                    if (refused == 0) {
-                        notTested("The server refused nothing, so the token never expired.", *facts)
+                    if (refused < 2) {
+                        notTested("Fewer than two requests met the expired token, so there was no stampede to coalesce.", *facts)
                     } else {
                         verdict(
                             refreshes == 1 && answered.get() == CALLS,

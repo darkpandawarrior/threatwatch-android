@@ -80,7 +80,7 @@ private fun Scoreboard(state: LabState) {
         Arena(
             bounced = state.bounced,
             landed = state.landed,
-            waiting = state.waiting,
+            waiting = state.cards.filter { it.running }.sumOf { it.waiting },
             running = state.running,
             lost = through > 0,
             allHeld = held > 0 && held == state.cards.size,
@@ -120,12 +120,16 @@ private fun AttackCard(
                     card.verdict == null -> Button(onClick = onRun, enabled = !busy, modifier = button) { Text(stringResource(R.string.lab_launch)) }
                     else -> FilledTonalButton(onClick = onRun, enabled = !busy, modifier = button) { Text(stringResource(R.string.lab_again)) }
                 }
-                card.verdict?.let { Outcome(it.outcome) }
+                card.verdict?.let { Outcome(it) }
                 if (card.running) StatusPill(stringResource(R.string.lab_running), StatusTone.Info)
             }
             if (card.shots > 0) {
                 Text(
-                    stringResource(R.string.lab_counter, card.shots, card.bounced, card.landed),
+                    if (card.verdict != null && card.waiting > 0) {
+                        stringResource(R.string.lab_counter_together, card.shots)
+                    } else {
+                        stringResource(R.string.lab_counter, card.shots, card.bounced, card.landed)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontFamily = FontFamily.Monospace,
                 )
@@ -169,15 +173,20 @@ private fun Measured(
 
 /** A word, not only a colour. */
 @Composable
-private fun Outcome(outcome: AttackOutcome) {
-    when (outcome) {
+private fun Outcome(verdict: Verdict) {
+    when (verdict.outcome) {
         AttackOutcome.Held -> StatusPill(stringResource(R.string.lab_held), StatusTone.Success)
-        AttackOutcome.GotThrough -> StatusPill(stringResource(R.string.lab_got_through), StatusTone.Danger)
+        AttackOutcome.GotThrough ->
+            if (verdict.byChoice) {
+                StatusPill(stringResource(R.string.lab_by_choice), StatusTone.Warning)
+            } else {
+                StatusPill(stringResource(R.string.lab_got_through), StatusTone.Danger)
+            }
         AttackOutcome.NotTested -> StatusPill(stringResource(R.string.lab_not_tested), StatusTone.Neutral)
     }
 }
 
-/** What the app does not stop, from SECURITY.md, shown without a tap. */
+/** What the app does not stop, from SECURITY.md, shown without a tap. These rows are written, not measured. */
 @Composable
 private fun GetsThrough() {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
@@ -191,7 +200,7 @@ private fun GetsThrough() {
             val stops = stringArrayResource(R.array.lab_open_stops)
             open.zip(stops).forEach { (threat, stop) ->
                 Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
-                    StatusPill(stringResource(R.string.lab_got_through), StatusTone.Warning)
+                    StatusPill(stringResource(R.string.lab_known_gap), StatusTone.Neutral)
                     Text(threat, style = MaterialTheme.typography.bodyMedium)
                     Text(
                         stringResource(R.string.lab_would_stop, stop),

@@ -27,11 +27,8 @@ data class CardState(
                     null -> copy(waiting = waiting + 1)
                 }
             is AttackEvent.Judged ->
-                when (event.verdict.outcome) {
-                    AttackOutcome.Held -> copy(verdict = event.verdict, bounced = bounced + waiting, waiting = 0)
-                    AttackOutcome.GotThrough -> copy(verdict = event.verdict, landed = landed + waiting, waiting = 0)
-                    AttackOutcome.NotTested -> copy(verdict = event.verdict, waiting = 0)
-                }
+                // A shot nothing measured on its own stays unjudged: one verdict for the run says nothing about it.
+                copy(verdict = event.verdict)
         }
 }
 

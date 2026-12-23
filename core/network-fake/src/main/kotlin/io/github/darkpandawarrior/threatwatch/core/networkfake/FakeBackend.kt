@@ -82,7 +82,7 @@ class FakeBackend internal constructor(
 
     override fun unplant() = store.plant(emptyList())
 
-    override fun serverCounts(): ServerCounts = ServerCounts(unauthorized = auth.refusals, tokensIssued = auth.issued)
+    override fun serverCounts(): ServerCounts = ServerCounts(unauthorized = auth.refusals, tokensIssued = auth.issued, repliesLost = store.repliesLost.get())
 
     override suspend fun baseUrl(): HttpUrl =
         baseUrl ?: startLock.withLock {

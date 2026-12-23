@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug.lab
 
+import io.github.darkpandawarrior.threatwatch.core.network.BackendControls
 import io.github.darkpandawarrior.threatwatch.core.network.BaseUrlInterceptor
 import io.github.darkpandawarrior.threatwatch.core.network.NetworkFactory
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AuthInterceptor
@@ -16,8 +17,8 @@ class TokenStormAttackTest {
             assertEquals(AttackOutcome.Held, run.verdict.outcome, run.verdict.toString())
             assertEquals("1", run.facts[1])
             assertEquals("100 of 100", run.facts[2])
-            assertEquals(100, run.card.bounced)
-            assertEquals(0, run.card.landed)
+            // Only the calls that met the expired token are shots, and none is judged on its own.
+            assertEquals(run.facts[0].toInt(), run.card.waiting)
         }
     }
 
@@ -37,7 +38,20 @@ class TokenStormAttackTest {
             val run = runBlocking { TokenStormAttack(NetworkFactory.api(careless), server.backend).play() }
 
             assertEquals(AttackOutcome.GotThrough, run.verdict.outcome, run.verdict.toString())
-            assertEquals((run.facts[1].toInt() - 1), run.card.landed)
+        }
+    }
+
+    @Test
+    fun `with no expired token there is no stampede to test`() {
+        LiveServer().use { server ->
+            val never =
+                object : BackendControls by server.backend {
+                    override fun expireTokenNow() = Unit
+                }
+
+            val run = runBlocking { TokenStormAttack(server.api, never).play() }
+
+            assertEquals(AttackOutcome.NotTested, run.verdict.outcome, run.verdict.toString())
         }
     }
 }
