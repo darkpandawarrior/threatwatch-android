@@ -239,6 +239,8 @@ class MotionClockTest {
                         zone = ZoneOffset.UTC,
                         description = "dial",
                         nextAlertAt = start.plusSeconds(3_600),
+                        // With the hand on, which must not read the clock either.
+                        onPick = {},
                         modifier = Modifier.size(220.dp),
                     )
                 }

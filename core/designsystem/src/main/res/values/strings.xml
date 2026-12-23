@@ -19,4 +19,8 @@
     <string name="ds_error_generic">Something went wrong.</string>
     <string name="ds_day_watch">Day watch</string>
     <string name="ds_night_watch">Night watch</string>
+    <string name="ds_dial_previous">Previous story</string>
+    <string name="ds_dial_next">Next story</string>
+    <string name="ds_dial_go">Go to story</string>
+    <string name="ds_dial_story">%1$s, %2$s</string>
 </resources>
