@@ -35,9 +35,9 @@ class JourneyTest : RealAppTest("Feed") {
         // Watch from the list: the editor comes filled in, and saving lands on the new subscription.
         tap(chip("LockBit"))
         tap(WATCH)
-        await(hasText("New subscription"))
+        await(hasText("New watch"))
         rule.onNode(hasSetTextAction()).assertTextContains("LockBit")
-        tap(hasText("Create subscription") and hasClickAction())
+        tap(hasText("Create watch") and hasClickAction())
         await(DETAIL)
 
         // The notification for the seeded window, tapped while the app is open.
@@ -61,7 +61,7 @@ class JourneyTest : RealAppTest("Feed") {
         tap(hasText(STORY) and hasClickAction())
         tap(chip("LockBit"))
         tap(WATCH)
-        await(hasText("New subscription"))
+        await(hasText("New watch"))
         rule.onNode(hasSetTextAction()).performTextReplacement("LockBit everywhere")
 
         openAlert()
@@ -131,7 +131,7 @@ class JourneyTest : RealAppTest("Feed") {
     private companion object {
         const val STORY = "Ransomware group claims breach of regional hospital network"
         val WATCH = hasContentDescription("Watch")
-        val DETAIL = hasContentDescription("Edit subscription")
-        val OPEN_SUBSCRIPTION = hasText("Open subscription")
+        val DETAIL = hasContentDescription("Edit watch")
+        val OPEN_SUBSCRIPTION = hasText("Open watch")
     }
 }

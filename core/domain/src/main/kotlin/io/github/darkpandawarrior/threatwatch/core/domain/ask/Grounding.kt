@@ -6,7 +6,18 @@ import io.github.darkpandawarrior.threatwatch.core.model.Story
 import java.util.Locale
 
 private val IDS = Regex("(?i)\\b(CVE-\\d{4}-\\d{4,7}|T\\d{4}(\\.\\d{3})?)\\b")
-private val NUMBER = Regex("\\d+(\\.\\d+)*")
+
+/** A number with what is joined to it, so that a date or the tail of an id is one number and no part of it a count. */
+private val NUMBER = Regex("\\d+([.\\-/]\\d+)*")
+
+/** A web address, written plainly or with its dots bracketed. ponytail: "Node.js" reads as one too, and is dropped. */
+private val LINK =
+    Regex(
+        "(?i)://|www\\.|\\[(\\.|dot)]|\\(\\.\\)|[\\p{L}\\p{N}-]\\.\\p{L}{2,}(?![\\p{L}\\p{N}])|\\b\\d{1,3}(\\.\\d{1,3}){3}\\b",
+    )
+
+/** Shorter words are mostly grammar and are not counted as words of a story. */
+private const val COUNTED_WORD = 4
 private val THOUSANDS = Regex("(?<=\\d),(?=\\d{3})")
 
 /** "one" is left out: it is mostly not a count. */
@@ -44,7 +55,7 @@ private fun occurs(
     text: String,
 ): Boolean =
     Regex(
-        "(?<![\\p{L}\\p{N}])(?<!\\d\\.)${Regex.escape(term)}(?:s|es|'s|’s)?(?![\\p{L}\\p{N}])(?!\\.\\d)",
+        "(?<![\\p{L}\\p{N}])(?<!\\d[.\\-/])${Regex.escape(term)}(?:s|es|'s|’s)?(?![\\p{L}\\p{N}])(?![.\\-/]\\d)",
         RegexOption.IGNORE_CASE,
     ).containsMatchIn(text)
 
@@ -69,7 +80,8 @@ internal fun knownNames(
 
 /**
  * True when every id, number, known name and capitalised word of [sentence] is written in one of the [cited]
- * stories, and it holds no link or hidden character. This shows where a name came from, not that the sentence is true.
+ * stories, at least half of its longer words are too, and it holds no link or hidden character. This shows where the
+ * words came from, not that the sentence is true.
  */
 internal fun grounded(
     sentence: String,
@@ -77,7 +89,7 @@ internal fun grounded(
     known: Set<String>,
 ): Boolean {
     if (cited.isEmpty()) return false
-    if ("://" in sentence || sentence.contains("www.", ignoreCase = true)) return false
+    if (LINK.containsMatchIn(sentence)) return false
     if (sentence.any { it.category == CharCategory.FORMAT || it.category == CharCategory.CONTROL }) return false
     val source = cited.joinToString(" | ") { it.checkedText() }
     val said = sentence.replace(THOUSANDS, "")
@@ -86,7 +98,11 @@ internal fun grounded(
     val numbers = NUMBER.findAll(rest).map { it.value } + NUMBER_WORDS.asSequence().filter { occurs(it, rest) }
     if (numbers.any { !occurs(it, source) }) return false
     if (known.any { occurs(it, rest) && !occurs(it, source) }) return false
-    return TOKEN.findAll(rest).map { it.value.removeSuffix("'s").removeSuffix("’s") }.all { word ->
+    val words = TOKEN.findAll(rest).map { it.value.removeSuffix("'s").removeSuffix("’s") }.toList()
+    // Without this a sentence with no name or number would pass under any story it cared to cite.
+    val counted = words.filter { it.length >= COUNTED_WORD && it.lowercase(Locale.ROOT) !in PLAIN_WORDS }
+    if (counted.count { occurs(it, source) } * 2 < counted.size) return false
+    return words.all { word ->
         val name = word.any { it.isUpperCase() || it.isDigit() } || '.' in word
         !name || word.lowercase(Locale.ROOT) in PLAIN_WORDS || word.all { it in '0'..'9' } || occurs(word, source)
     }

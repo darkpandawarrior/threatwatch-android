@@ -70,7 +70,7 @@ class AlertActionReceiverTest {
     fun `the action is an immutable explicit broadcast to a private receiver and needs an unlock`() {
         notifier().post(content())
         val action = alerts().single().actions.first()
-        assertEquals("Pause subscription", action.title.toString())
+        assertEquals("Pause watch", action.title.toString())
         assertTrue(action.isAuthenticationRequired)
         val pending = shadowOf(action.actionIntent)
         assertTrue(pending.isBroadcast)
@@ -87,7 +87,7 @@ class AlertActionReceiverTest {
             notifier().postThenAddTitles(content())
             tap(pauser())
             assertEquals(listOf(SUB to true), controls.pauseCalls)
-            assertEquals("Pausing this subscription.", shownText())
+            assertEquals("Pausing this watch.", shownText())
             assertEquals(emptyList(), alerts().single().actionTitles())
             assertEquals(0, finished, "the broadcast stays open until the server answers")
 
@@ -185,7 +185,7 @@ class AlertActionReceiverTest {
             val server = ScriptedServer(Outcome.Success(model(SUB, paused = true)))
             notifier().post(content())
             tap(pauserFor(server, held = model(SUB, paused = true)))
-            assertEquals("Pausing this subscription.", shownText())
+            assertEquals("Pausing this watch.", shownText())
             advanceUntilIdle()
             assertEquals(listOf(true), server.patches)
             assertEquals("Paused. Resume it from the Watches tab.", shownText())

@@ -172,7 +172,7 @@ class FilteredFeedScreenTest {
         open(FeedFilters(cves = listOf("CVE-2026-12345")))
 
         rule.onNode(hasText("CVE-2026-12345") and isHeading()).assertIsDisplayed()
-        rule.onNodeWithText("CVEs cannot be watched. Subscriptions have no CVE filter.").assertIsDisplayed()
+        rule.onNodeWithText("CVEs cannot be watched. A watch has no CVE filter.").assertIsDisplayed()
         assertEquals(0, rule.onAllNodes(hasContentDescription("Watch")).fetchSemanticsNodes().size)
     }
 
@@ -181,7 +181,7 @@ class FilteredFeedScreenTest {
         open(filters(FilterField.Actors, "Qilin").copy(cves = listOf("CVE-2026-12345")))
 
         rule.onNodeWithText("Filtered stories").assertIsDisplayed()
-        assertEquals(0, count("CVEs cannot be watched. Subscriptions have no CVE filter."))
+        assertEquals(0, count("CVEs cannot be watched. A watch has no CVE filter."))
         rule.onNodeWithContentDescription("Watch").performClick()
         assertEquals(listOf(LeftOut.Cve), watched?.leftOut)
 

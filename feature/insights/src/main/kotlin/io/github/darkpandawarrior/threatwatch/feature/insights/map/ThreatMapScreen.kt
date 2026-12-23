@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.fadeMoreToScroll
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorState
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionLabel
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.GrowBar
@@ -342,12 +343,13 @@ private fun Headline(
     }
 }
 
-/** What each colour on the map means, for the categories on it: one row, which scrolls to the rest. */
+/** What each colour on the map means, for the categories on it: one row, which fades where it scrolls to the rest. */
 @Composable
 private fun Legend(heat: List<CountryHeat>) {
     val colors = categoryColors(heat.map { it.category }.distinct().sorted())
+    val scroll = rememberScrollState()
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("colour-key"),
+        Modifier.fillMaxWidth().testTag("colour-key").fadeMoreToScroll(scroll).horizontalScroll(scroll),
         horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
     ) {
         colors.forEach { (category, color) ->

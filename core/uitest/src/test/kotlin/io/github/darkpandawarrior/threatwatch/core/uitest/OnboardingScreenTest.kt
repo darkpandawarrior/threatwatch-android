@@ -18,7 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 
 private const val TITLE = "Hear about it first"
-private const val BODY = "ThreatWatch lists new threat reports and notifies you when one of your subscriptions finds a match."
+private const val BODY = "ThreatWatch lists new threat reports and notifies you when one of your watches finds a match."
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

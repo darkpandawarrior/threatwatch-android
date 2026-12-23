@@ -37,20 +37,27 @@ class OnDeviceAsk(
     private val _model = MutableStateFlow<ModelState>(ModelState.Unsupported)
     override val model: StateFlow<ModelState> = _model.asStateFlow()
 
-    private data class Remembered(val keys: Set<String>, val byModel: Boolean, val brief: Brief)
+    /** [read] is a hash of the stories as they were read, so an edit or a new marking writes the brief again. */
+    private data class Remembered(val keys: Set<String>, val read: Int, val byModel: Boolean, val brief: Brief)
 
     @Volatile
     private var remembered: Remembered? = null
 
-    /** Moved on by [forget], so a brief asked for before a sign-out is not kept after it. */
+    /**
+     * Moved on by [forget], so a brief asked for before a sign-out is not kept after it. [kept] makes the look at it
+     * and the write of [remembered] one step.
+     */
     @Volatile
     private var forgotten = 0
 
     private val briefing = Mutex()
+    private val kept = Any()
 
     override fun forget() {
-        forgotten++
-        remembered = null
+        synchronized(kept) {
+            forgotten++
+            remembered = null
+        }
     }
 
     override suspend fun refreshModel() {
@@ -109,7 +116,12 @@ class OnDeviceAsk(
     ): Understood {
         val refused = plain.dropped.filter { it.startsWith("not ") }.mapNotNull { index.find(it.removePrefix("not ")) }
         val found = proposed.names.map { it to index.find(it) }
-        val unknown = found.filter { it.second == null }.map { it.first.take(DROPPED_CHARS) }.take(SHOWN_DROPPED)
+        // Only what the reader typed is said back to them; a name the model made up is left out.
+        val unknown =
+            found
+                .filter { (name, known) -> known == null && words.contains(name, ignoreCase = true) }
+                .map { it.first.take(DROPPED_CHARS) }
+                .take(SHOWN_DROPPED)
         val entities = plain.query.filters.entities
         val already =
             entities.values.flatMap { (field, values) -> values.map { KnownName.OfField(field, it) } } +
@@ -136,17 +148,26 @@ class OnDeviceAsk(
         briefing.withLock {
             val keys = storyKeys.toSet()
             val byModel = _model.value is ModelState.Ready
-            remembered?.takeIf { it.keys == keys && it.byModel == byModel }?.let { return@withLock it.brief }
             val asked = forgotten
             val read = stories.briefable(storyKeys)
-            val brief = (if (byModel) modelBrief(read.stories) else null) ?: briefByRules(read.stories)
-            // A brief of a partly loaded set is not kept, so the next look reads again.
-            if (read.complete && asked == forgotten) remembered = Remembered(keys, byModel, brief)
+            val hash = read.stories.toSet().hashCode()
+            remembered
+                ?.takeIf { it.keys == keys && it.read == hash && it.byModel == byModel }
+                ?.let { return@withLock it.brief }
+            val written = if (byModel) modelBrief(read.stories, keys.size) else null
+            val brief = written ?: briefByRules(read.stories, keys.size)
+            // Not kept, so the next look tries again: a partly loaded set, and rules standing in for a model that failed.
+            if (read.complete && (!byModel || written != null)) {
+                synchronized(kept) { if (asked == forgotten) remembered = Remembered(keys, hash, byModel, brief) }
+            }
             brief
         }
 
     /** Null when the model could not be used. */
-    private suspend fun modelBrief(all: List<Story>): Brief? {
+    private suspend fun modelBrief(
+        all: List<Story>,
+        total: Int,
+    ): Brief? {
         if (all.isEmpty()) return null
         var read = all
         val proposed =
@@ -169,7 +190,7 @@ class OnDeviceAsk(
                     null
                 }
             }.take(LINES)
-        if (lines.isEmpty()) return briefByRules(all).copy(removed = removed)
+        if (lines.isEmpty()) return briefByRules(all, total).copy(removed = removed)
         return Brief(lines, removed, AskSource.Model)
     }
 

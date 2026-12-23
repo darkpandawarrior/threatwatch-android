@@ -184,7 +184,7 @@ class ScreensScaleTest {
         val opening =
             measureTime {
                 tap(hasText("watch", substring = true) and hasClickAction())
-                await(hasContentDescription("Edit subscription"))
+                await(hasContentDescription("Edit watch"))
             }
         val searching: Duration
         activity!!.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/search")))

@@ -5,7 +5,9 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.RegistrationLock
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionCache
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
+import io.github.darkpandawarrior.threatwatch.core.domain.AssistantAccess
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskMemory
+import io.github.darkpandawarrior.threatwatch.core.domain.ask.VisitLog
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
@@ -33,6 +35,8 @@ class SessionActions
         private val news: NewsRepository,
         private val subscriptions: SubscriptionCache,
         private val ask: AskMemory,
+        private val visits: VisitLog,
+        private val assistant: AssistantAccess,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         /**
@@ -59,10 +63,16 @@ class SessionActions
                     }
                     val token = session.currentToken()
                     session.signOut()
-                    alerts.clear()
-                    news.clearCache()
-                    subscriptions.clear()
-                    ask.forget()
+                    try {
+                        alerts.clear()
+                        news.clearCache()
+                        subscriptions.clear()
+                    } finally {
+                        // What is remembered of this account, and its leave for the assistant, go even if a delete failed.
+                        ask.forget()
+                        assistant.setEnabled(false)
+                        visits.forget()
+                    }
                     if (registrations.mutex.holdsLock(owner)) {
                         // Also after a failure, so the next sign-in registers again.
                         store.clearRegistration()

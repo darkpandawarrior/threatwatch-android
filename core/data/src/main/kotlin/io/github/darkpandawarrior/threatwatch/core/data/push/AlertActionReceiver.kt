@@ -35,7 +35,7 @@ internal enum class PauseStatus(
 }
 
 /**
- * The alert's "Pause subscription" and "Remind me in 1 hour" actions. Not exported, reached only through the
+ * The alert's "Pause watch" and "Remind me in 1 hour" actions. Not exported, reached only through the
  * immutable PendingIntents [AlertNotifier] builds, and it starts no activity. The work is in [PauseFromAlert].
  */
 @AndroidEntryPoint

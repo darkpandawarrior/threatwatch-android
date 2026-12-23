@@ -131,6 +131,15 @@ class BriefByRulesTest {
     }
 
     @Test
+    fun aCountOfTheStoriesReadIsNeverGivenAsTheCountOfAll() {
+        val read = listOf(story("a", actors = listOf("Qilin")), story("b", actors = listOf("Qilin")))
+
+        val lines = briefByRules(read, total = 45).lines.map { it.text }
+
+        assertEquals(listOf("45 new stories.", "Qilin is named in 2 of the 2 read."), lines)
+    }
+
+    @Test
     fun oneStoryIsNamedAndNoneSaysNothing() {
         assertEquals("1 new story: Title a", briefByRules(listOf(story("a"))).lines.single().text)
         assertEquals(emptyList(), briefByRules(emptyList()).lines)

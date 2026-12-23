@@ -49,7 +49,7 @@ JOURNEY = [
      "A TLP:AMBER story about Qilin affiliates, with a summary, Watch and Share buttons, and actor, malware, exploit and technique chips"),
     ("Subscription", "subscriptions", "editor_prefilled",
      "Watching a name opens the editor with that name already filled in.",
-     "New subscription form with LockBit filled in as the name and as a ransomware filter"),
+     "New watch form with LockBit filled in as the name and as a ransomware filter"),
 ]
 
 

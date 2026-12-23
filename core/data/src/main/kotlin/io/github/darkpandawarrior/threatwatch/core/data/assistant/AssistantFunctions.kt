@@ -85,6 +85,9 @@ class AssistantFunctions
             return when {
                 states == null -> "Asked for ${watch.name} to be $done. The server has not confirmed it yet."
                 states[watch.id]?.lastError != null -> "${watch.name} could not be $done."
+                // A tap in the app while this was in flight wins, so say what the server holds.
+                states[watch.id]?.let { it.confirmed != paused } == true ->
+                    "${watch.name} is not $done. It was changed again while this was being sent."
                 else -> "${watch.name} is $done."
             }
         }

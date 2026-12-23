@@ -16,21 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.R
@@ -61,24 +54,7 @@ fun SectionIndexBar(
     val jumpLabel = stringResource(R.string.ds_jump_to_section)
     val accent = MaterialTheme.colorScheme.primary
     Box(
-        modifier
-            // Its own layer, so the fade erases the tabs and not what is behind the bar.
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                if (scroll.canScrollForward) {
-                    val fade = FADE.toPx()
-                    val rtl = layoutDirection == LayoutDirection.Rtl
-                    val solid = if (rtl) fade else size.width - fade
-                    val clear = if (rtl) 0f else size.width
-                    drawRect(
-                        Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = solid, endX = clear),
-                        topLeft = Offset(minOf(solid, clear), 0f),
-                        size = Size(fade, size.height),
-                        blendMode = BlendMode.DstIn,
-                    )
-                }
-            },
+        modifier.fadeMoreToScroll(scroll),
     ) {
         Row(Modifier.horizontalScroll(scroll).padding(horizontal = DesignTokens.Spacing.s)) {
             sections.forEach { section ->
@@ -114,4 +90,3 @@ fun SectionIndexBar(
 
 private val TARGET = 48.dp
 private val UNDERLINE = 2.dp
-private val FADE = 32.dp

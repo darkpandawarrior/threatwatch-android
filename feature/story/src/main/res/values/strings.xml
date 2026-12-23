@@ -24,9 +24,9 @@
     <string name="detail_why_partly">Fits \"%1$s\" on %2$s. Category could not be checked.</string>
     <string name="detail_why_unchecked">Category could not be checked for \"%1$s\".</string>
     <string name="detail_why_not">This story does not fit the filters \"%1$s\" has now.</string>
-    <string name="detail_why_paused">This subscription is paused.</string>
-    <string name="detail_why_gone">This subscription is no longer available.</string>
-    <string name="detail_why_open">Open subscription</string>
+    <string name="detail_why_paused">This watch is paused.</string>
+    <string name="detail_why_gone">This watch is no longer available.</string>
+    <string name="detail_why_open">Open watch</string>
     <string name="detail_why_category">Category %1$s</string>
     <string name="detail_why_actor">Actor %1$s</string>
     <string name="detail_why_malware">Malware %1$s</string>

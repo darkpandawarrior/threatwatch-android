@@ -13,6 +13,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -101,7 +102,7 @@ class MainActivityScreenTest {
 
         activity.unlock()
 
-        awaitText("Open subscription") // only the alerts screen offers it
+        awaitText("Open watch") // only the alerts screen offers it
         assertNull(activity.get().alertLinks.target.value, "opened, so no longer waiting")
         assertGone("ThreatWatch is locked")
     }
@@ -146,7 +147,7 @@ class MainActivityScreenTest {
         awaitText("ThreatWatch is locked")
         assertEquals(alert, activity.get().alertLinks.target.value, "the alert waits")
         activity.unlock()
-        awaitText("Open subscription")
+        awaitText("Open watch")
     }
 
     @Test
@@ -257,6 +258,37 @@ class MainActivityScreenTest {
 
         rule.waitUntil(TIMEOUT) { rule.onAllNodesWithText("Appearance").fetchSemanticsNodes().isEmpty() }
         rule.onNode(hasText("Watches") and isSelectable()).assertIsSelected()
+    }
+
+    @Test
+    fun `the Search shortcut on a first start waits for the intro`() {
+        runBlocking {
+            settings.setAppLock(false)
+            settings.setOnboardingSeen(false)
+        }
+        launch(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/search")).setClass(app, MainActivity::class.java))
+        awaitText("Watches")
+        passSplash()
+
+        rule.onNodeWithTag("command-field").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a sheet left open when a tapped alert takes over does not come back`() {
+        runBlocking { settings.setAppLock(false) }
+        val activity = launch()
+        awaitText("Watches")
+        passSplash()
+        rule.onNodeWithTag("ask-bar").performClick()
+        rule.onNodeWithTag("command-field").assertExists()
+
+        activity.newIntent(tap())
+        awaitText("Open watch") // only the alerts screen offers it
+        rule.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+        awaitText("Now")
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("command-field").assertDoesNotExist()
     }
 
     @Test

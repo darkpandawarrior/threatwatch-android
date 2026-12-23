@@ -43,6 +43,7 @@ internal fun NavGraphBuilder.settingsGraph(
         val prefs = loaded ?: return@composable
         val assistant: AssistantViewModel = hiltViewModel()
         val model by assistant.model.collectAsStateWithLifecycle()
+        val functionsOn by assistant.functionsOn.collectAsStateWithLifecycle()
         LifecycleResumeEffect(assistant) {
             assistant.refresh()
             onPauseOrDispose {}
@@ -86,9 +87,10 @@ internal fun NavGraphBuilder.settingsGraph(
             assistant = {
                 AssistantSettings(
                     model = model,
-                    functionsOn = prefs.assistantFunctions,
+                    functionsSupported = assistant.functionsSupported,
+                    functionsOn = functionsOn,
                     onDownload = assistant::download,
-                    onFunctions = shell::onAssistantFunctions,
+                    onFunctions = assistant::setFunctions,
                 )
             },
         )

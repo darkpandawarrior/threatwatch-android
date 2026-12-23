@@ -21,8 +21,14 @@ class AssistantSettingsTest {
 
     private var downloads = 0
 
-    private fun show(model: ModelState) =
-        rule.setContent { Column { AssistantSettings(model, functionsOn = false, onDownload = { downloads++ }, onFunctions = {}) } }
+    private fun show(
+        model: ModelState,
+        functionsSupported: Boolean = true,
+    ) = rule.setContent {
+        Column {
+            AssistantSettings(model, functionsSupported, functionsOn = false, onDownload = { downloads++ }, onFunctions = {})
+        }
+    }
 
     @Test
     fun theModelIsOnlyFetchedAfterTheReaderAgrees() {
@@ -43,5 +49,12 @@ class AssistantSettingsTest {
 
         rule.onNodeWithText("Download the model").assertDoesNotExist()
         rule.onNode(isToggleable()).assertIsOff()
+    }
+
+    @Test
+    fun whereAndroidHasNoAppFunctionsThereIsNoSwitch() {
+        show(ModelState.Unsupported, functionsSupported = false)
+
+        rule.onNode(isToggleable()).assertDoesNotExist()
     }
 }

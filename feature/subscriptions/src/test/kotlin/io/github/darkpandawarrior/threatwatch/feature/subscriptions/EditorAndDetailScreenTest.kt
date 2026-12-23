@@ -327,7 +327,7 @@ class EditorAndDetailScreenTest {
         rule.setScreen { Detail(DetailState.Error(DataError.NotFound), onOpenSubscriptions = { opened++ }) }
         rule.waitForIdle()
         rule.onNodeWithText("Try again").assertDoesNotExist()
-        rule.onNodeWithText("Open subscriptions").performClick()
+        rule.onNodeWithText("Open watches").performClick()
         assertEquals(1, opened)
     }
 }

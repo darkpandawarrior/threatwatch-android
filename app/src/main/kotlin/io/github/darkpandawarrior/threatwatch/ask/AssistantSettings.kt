@@ -21,19 +21,32 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.darkpandawarrior.threatwatch.R
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.settings.SwitchRow
+import io.github.darkpandawarrior.threatwatch.core.domain.AssistantAccess
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskEngine
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.ModelState
-import io.github.darkpandawarrior.threatwatch.core.domain.ask.ScreenAsk
 import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 internal class AssistantViewModel
     @Inject
     constructor(
-        @ScreenAsk private val engine: AskEngine,
+        private val engine: AskEngine,
+        private val access: AssistantAccess,
     ) : ViewModel() {
         val model = engine.model
+
+        /** False where Android has no app functions, and then no switch is shown. */
+        val functionsSupported = access.supported
+
+        val functionsOn: StateFlow<Boolean> = access.enabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+        fun setFunctions(on: Boolean) {
+            viewModelScope.launch { access.setEnabled(on) }
+        }
 
         fun refresh() {
             viewModelScope.launch { engine.refreshModel() }
@@ -49,6 +62,7 @@ internal class AssistantViewModel
 @Composable
 internal fun AssistantSettings(
     model: ModelState,
+    functionsSupported: Boolean,
     functionsOn: Boolean,
     onDownload: () -> Unit,
     onFunctions: (Boolean) -> Unit,
@@ -70,12 +84,14 @@ internal fun AssistantSettings(
             Text(stringResource(R.string.assistant_download))
         }
     }
-    SwitchRow(
-        title = stringResource(R.string.assistant_functions),
-        detail = stringResource(R.string.assistant_functions_detail),
-        checked = functionsOn,
-        onChange = onFunctions,
-    )
+    if (functionsSupported) {
+        SwitchRow(
+            title = stringResource(R.string.assistant_functions),
+            detail = stringResource(R.string.assistant_functions_detail),
+            checked = functionsOn,
+            onChange = onFunctions,
+        )
+    }
     if (asking) {
         AlertDialog(
             onDismissRequest = { asking = false },

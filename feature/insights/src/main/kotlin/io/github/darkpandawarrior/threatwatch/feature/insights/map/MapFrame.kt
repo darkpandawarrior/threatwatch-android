@@ -9,11 +9,10 @@ import kotlin.math.floor
 import kotlin.math.min
 
 /**
- * Rows sit a little further apart than columns, so the map is not squat on a phone. A box taller than that spreads
- * them further, up to [STRETCH_MOST], so the height goes to the map and not to sea above and below it.
+ * Rows sit a little further apart than columns, so the map is not squat on a phone. No further in a taller box, or
+ * the countries are drawn too tall; the map is centred in what is left.
  */
-private const val STRETCH = 1.2f
-private const val STRETCH_MOST = 1.5f
+private const val STRETCH = 1.15f
 
 /** Which part of the grid is looked at: [zoom] times the whole world, centred on [column], [row]. */
 internal data class Camera(
@@ -35,7 +34,7 @@ internal class MapFrame(
     camera: Camera,
 ) {
     val pitchX = min(box.width / WorldAtlas.COLUMNS, box.height / (WorldAtlas.ROWS * STRETCH)) * camera.zoom
-    val pitchY = pitchX * (box.height * camera.zoom / (WorldAtlas.ROWS * pitchX)).coerceIn(STRETCH, STRETCH_MOST)
+    val pitchY = pitchX * STRETCH
     private val left = edge(box.width, WorldAtlas.COLUMNS * pitchX, camera.column * pitchX)
     private val top = edge(box.height, WorldAtlas.ROWS * pitchY, camera.row * pitchY)
 

@@ -447,9 +447,9 @@ class StoryDetailScreenTest {
         }
 
         says("Fits \"Watch\": Category Incidents and Breaches, Sector Healthcare")
-        rule.onNodeWithText("Open subscription").performClick()
+        rule.onNodeWithText("Open watch").performClick()
         assertEquals("sub-7", opened)
-        rule.onAllNodes(hasText("This subscription is paused.")).assertCountEquals(0)
+        rule.onAllNodes(hasText("This watch is paused.")).assertCountEquals(0)
 
         why = checked(MatchResult.Unknown(on.drop(1)))
         says("Fits \"Watch\" on Sector Healthcare. Category could not be checked.")
@@ -457,17 +457,17 @@ class StoryDetailScreenTest {
         says("Category could not be checked for \"Watch\".")
         why = checked(MatchResult.DoesNotFit, paused = true)
         says("This story does not fit the filters \"Watch\" has now.")
-        says("This subscription is paused.")
+        says("This watch is paused.")
         why = WhyMatched.Unavailable
-        says("This subscription is no longer available.")
-        rule.onAllNodes(hasText("Open subscription")).assertCountEquals(0)
+        says("This watch is no longer available.")
+        rule.onAllNodes(hasText("Open watch")).assertCountEquals(0)
     }
 
     @Test
     fun aStoryFromTheFeedHasNoWhyLine() {
         show(StoryDetailState.Loaded(story()))
         rule.waitForIdle()
-        rule.onAllNodes(hasText("Open subscription")).assertCountEquals(0)
+        rule.onAllNodes(hasText("Open watch")).assertCountEquals(0)
         rule.onAllNodes(hasText("Fits", substring = true)).assertCountEquals(0)
     }
 

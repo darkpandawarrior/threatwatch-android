@@ -34,8 +34,8 @@ internal class AskMoves(
 
 /**
  * The rows for [words]: a whole CVE id, then what the screen offers, screens, watches and names that hold every
- * word, best first, then the words themselves, to be read as filters or searched as they are. Enter runs the
- * first row, so words that name nothing go to the engine.
+ * word, best first, then the words themselves, to be read as filters or searched as they are, and last the pauses
+ * and resumes. Enter runs the first row, so it never changes a watch, and words that name nothing go to the engine.
  */
 @Composable
 internal fun askRows(
@@ -51,10 +51,11 @@ internal fun askRows(
     val watch = res.getString(R.string.ask_kind_watch)
     val all = offered.toMutableList()
     places.forEach { place -> all += AskCommand(res.getString(place.title), go) { moves.goTo(place) } }
+    val changes = mutableListOf<AskCommand>()
     watches.forEach { held ->
         val pause = if (held.paused) R.string.ask_resume else R.string.ask_pause
-        all += AskCommand(res.getString(pause, held.name), watch) { moves.setPaused(held.id, held.name, !held.paused) }
         all += AskCommand(res.getString(R.string.ask_open, held.name), watch) { moves.openWatch(held.id) }
+        changes += AskCommand(res.getString(pause, held.name), watch) { moves.setPaused(held.id, held.name, !held.paused) }
     }
     names.forEach { named ->
         val kind =
@@ -70,13 +71,15 @@ internal fun askRows(
     }
 
     val typed = words.trim()
-    val found = searchCommands(all, typed) { "${it.title} ${it.kind}" }
-    if (typed.isEmpty()) return found
+    fun matching(rows: List<AskCommand>) = searchCommands(rows, typed) { "${it.title} ${it.kind}" }
+    if (typed.isEmpty()) return all + changes
+    val found = matching(all)
     val cve = cveIn(typed)?.takeIf { id -> all.none { it.title.equals(id, ignoreCase = true) } }
     val cveRow = cve?.let { id -> AskCommand(res.getString(R.string.ask_cve, id), res.getString(R.string.ask_kind_cve)) { moves.openName(EntityField.Cve, id) } }
     return listOfNotNull(cveRow) + found +
         AskCommand(res.getString(R.string.ask_understand, typed), res.getString(R.string.ask_understand_kind)) { moves.understand(typed) } +
-        AskCommand(res.getString(R.string.ask_search, typed), res.getString(R.string.ask_search_kind)) { moves.search(typed) }
+        AskCommand(res.getString(R.string.ask_search, typed), res.getString(R.string.ask_search_kind)) { moves.search(typed) } +
+        matching(changes)
 }
 
 /** The feed filters for one name. Only a CVE has no filter of its own in a subscription and goes in its own slot. */

@@ -148,7 +148,7 @@ class RadarScreenTest {
     fun aRowSaysBothNumbersOrThatThereWereNone() {
         show()
         assertShown("Technique T1190: 5 stories, up from 1 in the 7 days before")
-        assertShown("None of these 5 stories fits a subscription.")
+        assertShown("None of these 5 stories fits a watch.")
         assertShown("Akira: 3 stories, none in the 7 days before")
         assertShown("The same stories also name Megazord")
         assertShown("Only \"All\" fits these stories, and it is paused.")
@@ -160,9 +160,9 @@ class RadarScreenTest {
         show()
         fun left(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot().left
         scrollTo("Watch")
-        assertEquals(left("None of these 5 stories fits a subscription.").value, left("Watch").value, 0.5f)
-        scrollTo("Open subscription")
-        assertEquals(left("Only \"All\" fits these stories, and it is paused.").value, left("Open subscription").value, 0.5f)
+        assertEquals(left("None of these 5 stories fits a watch.").value, left("Watch").value, 0.5f)
+        scrollTo("Open watch")
+        assertEquals(left("Only \"All\" fits these stories, and it is paused.").value, left("Open watch").value, 0.5f)
     }
 
     @Test
@@ -179,8 +179,8 @@ class RadarScreenTest {
         scrollTo("Technique T1190: 5 stories, up from 1 in the 7 days before")
         rule.onNodeWithText("Technique T1190: 5 stories, up from 1 in the 7 days before").performClick()
         rule.onNodeWithContentDescription("Watch T1190").performClick()
-        scrollTo("Open subscription")
-        rule.onNodeWithText("Open subscription").performClick()
+        scrollTo("Open watch")
+        rule.onNodeWithText("Open watch").performClick()
         scrollTo("Qilin")
         rule.onNodeWithText("Qilin").performClick()
         assertEquals(listOf("open Technique T1190", "watch Technique T1190", "subscription s1", "open Actor Qilin"), asked)
@@ -206,8 +206,8 @@ class RadarScreenTest {
         var opened = 0
         val both = row("Akira", EntityField.Actor, 2, 0, Coverage.PausedOnly(listOf(paused, paused.copy(id = "s2"))))
         show(state(Comparison.Compared(listOf(both.standout)), listOf(both)), RadarActions(onOpenSubscriptions = { opened++ }))
-        assertShown("Only paused subscriptions fit these stories.")
-        rule.onNodeWithText("Open subscriptions").performClick()
+        assertShown("Only paused watches fit these stories.")
+        rule.onNodeWithText("Open watches").performClick()
         assertEquals(1, opened)
     }
 

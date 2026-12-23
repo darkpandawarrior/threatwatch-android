@@ -167,9 +167,11 @@ A scene sits where there's nothing to read, or beside the words that carry the m
 
 ## Now and Ask
 
-Now opens with one sentence in `headlineMedium`, set straight on the background with no card. It keeps two lines and a two line caption (one of each in
-a short window, where it shares a row with the title) in every state, so nothing under it moves when the answer arrives. Each part of a brief is
-a link. Longer text opens only when the reader taps "Read all".
+Now opens with a headline set straight on the background with no card: the first sentence in `headlineSmall`, the next
+in `titleMedium`. Each sentence is its own button, at least 48dp tall, with a chevron and no underline. The room for two
+sentences and a two line caption is kept in every state, so nothing under it moves when the answer arrives. In a short
+window the sentences stand side by side, in the room the title leaves. More text opens only when the reader taps
+"Read all".
 
 The Ask bar is a line on the navigation's own surface with a small still radar mark, not a box. It is one component and one
 sheet for every main screen; a screen adds rows with `OfferAskCommands`. Search, filter and help live there, not in the

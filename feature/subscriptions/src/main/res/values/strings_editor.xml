@@ -3,9 +3,9 @@
     <string name="subs_back">Back</string>
     <string name="subs_ok">OK</string>
     <string name="subs_cancel">Cancel</string>
-    <string name="subs_editor_title_new">New subscription</string>
-    <string name="subs_editor_title_edit">Edit subscription</string>
-    <string name="subs_editor_loading">Loading subscription</string>
+    <string name="subs_editor_title_new">New watch</string>
+    <string name="subs_editor_title_edit">Edit watch</string>
+    <string name="subs_editor_loading">Loading watch</string>
     <string name="subs_name">Name</string>
     <string name="subs_filters">Filters</string>
     <string name="subs_filters_hint">Stories must match every field you fill, and any value inside a field.</string>
@@ -37,7 +37,7 @@
     <string name="subs_save_changes">Save changes</string>
     <string name="subs_saving">Saving</string>
     <string name="subs_save_timeout">No answer in time, so this may or may not be saved. Saving it again unchanged will not make a copy.</string>
-    <string name="subs_error_name">Give the subscription a name.</string>
+    <string name="subs_error_name">Give the watch a name.</string>
     <string name="subs_error_filters">Choose at least one filter.</string>
     <string name="subs_error_cadence_missing">Choose the %1$s.</string>
     <string name="subs_error_cadence_range">The %1$s is out of range.</string>
@@ -46,7 +46,7 @@
     <string name="subs_field_day_of_week">day of the week</string>
     <string name="subs_field_day_of_month">day of the month</string>
     <string name="subs_field_month">month</string>
-    <string name="subs_editor_help_title">Subscription editor</string>
+    <string name="subs_editor_help_title">Watch editor</string>
     <string name="subs_editor_help_filters_heading">Filters</string>
     <string name="subs_editor_help_filters_body">Pick categories directly, and search the other fields. A story must match every field you fill and any one value inside a field.</string>
     <string name="subs_editor_help_cadence_heading">Schedule</string>
@@ -56,7 +56,7 @@
     <string name="subs_discard_title">Discard changes?</string>
     <string name="subs_discard">Discard</string>
     <string name="subs_keep_editing">Keep editing</string>
-    <string name="subs_left_out">Not part of a subscription: %1$s.</string>
+    <string name="subs_left_out">Not part of a watch: %1$s.</string>
     <string name="subs_left_cve">CVEs</string>
     <string name="subs_left_tlp">TLP</string>
     <string name="subs_left_confidence">confidence</string>

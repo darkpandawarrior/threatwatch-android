@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -184,13 +185,29 @@ fun AskList(
         found.firstOrNull()?.let(::run)
     }
 
+    // Rows arrive while the sheet is open. Each has a key, so a press stays with the row it began on. Two watches can
+    // share a name, and a list refuses two rows with one key, hence the count.
+    val named = mutableMapOf<String, Int>()
+    val rows =
+        found.map { command ->
+            val name = "${command.kind}\n${command.title}"
+            val nth = named.getOrDefault(name, 0)
+            named[name] = nth + 1
+            "$name\n$nth" to command
+        }
+    val list = rememberLazyListState()
+    // A list still at the top stays there: by key alone it would hold its old first row and hide new ones above it.
+    SideEffect { if (!list.canScrollBackward) list.requestScrollToItem(0) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Column(modifier) {
         // A prompt over a line, not a boxed field: the same mark as the bar it opened from.
         TextField(
             value = query,
-            onValueChange = { query = it },
+            onValueChange = {
+                query = it
+                list.requestScrollToItem(0)
+            },
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -214,8 +231,8 @@ fun AskList(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { runFirst() }),
         )
-        LazyColumn(Modifier.fillMaxWidth().padding(top = DesignTokens.Spacing.s)) {
-            items(found) { command ->
+        LazyColumn(Modifier.fillMaxWidth().padding(top = DesignTokens.Spacing.s), list) {
+            items(rows, key = { it.first }) { (_, command) ->
                 // What it is sits at the end of the row, and drops under the name when there is no room beside it.
                 FlowRow(
                     Modifier

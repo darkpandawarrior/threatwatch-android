@@ -6,7 +6,7 @@
     <string name="ds_notif_open_settings">Open settings</string>
     <string name="ds_notif_dismiss">Dismiss</string>
     <string name="ds_notif_rationale_title">Why notifications?</string>
-    <string name="ds_notif_rationale_body">A subscription fires on its own schedule. A notification is the only way to learn about a new batch without opening the app. Nothing else is sent.</string>
+    <string name="ds_notif_rationale_body">A watch fires on its own schedule. A notification is the only way to learn about a new batch without opening the app. Nothing else is sent.</string>
     <string name="ds_notif_rationale_continue">Continue</string>
     <string name="ds_notif_rationale_cancel">Not now</string>
 </resources>

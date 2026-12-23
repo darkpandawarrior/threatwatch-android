@@ -235,13 +235,23 @@ fun understandByRules(
 
 private const val SHARED = 2
 
-/** A counted brief of [stories], newest first. The caller has already left out the restricted ones. */
-fun briefByRules(stories: List<Story>): Brief {
+/**
+ * A counted brief of [stories], newest first. The caller has already left out the restricted ones. [total] is how
+ * many were asked about, when more than were read.
+ */
+fun briefByRules(
+    stories: List<Story>,
+    total: Int = stories.size,
+): Brief {
     if (stories.isEmpty()) return Brief(emptyList(), removed = 0, source = AskSource.Rules)
     val keys = stories.map { it.activityKey }
     val ransomware = stories.count { it.isRansomware }
+    // Only some of a long or partly restricted set is read, and then no count of them is given as a count of all.
+    val all = total == stories.size
+    val of = if (all) "of them" else "of the ${stories.size} read"
     val opening =
         when {
+            !all -> "$total new stories."
             stories.size == 1 -> "1 new story: ${stories.single().title}"
             ransomware == 0 -> "${stories.size} new stories."
             else -> "${stories.size} new stories, $ransomware of them about ransomware."
@@ -257,11 +267,11 @@ fun briefByRules(stories: List<Story>): Brief {
     }
 
     val who =
-        shared(EntityField.Actor) { name, count -> "$name is named in $count of them." }
-            ?: shared(EntityField.Malware) { name, count -> "$name appears in $count of them." }
+        shared(EntityField.Actor) { name, count -> "$name is named in $count $of." }
+            ?: shared(EntityField.Malware) { name, count -> "$name appears in $count $of." }
     val what =
-        shared(EntityField.Cve) { name, count -> "$name is in $count of them." }
-            ?: shared(EntityField.Sector) { name, count -> "$name is the most named target sector, in $count." }
-            ?: shared(EntityField.Country) { name, count -> "$name is the most named target country, in $count." }
+        shared(EntityField.Cve) { name, count -> "$name is in $count $of." }
+            ?: shared(EntityField.Sector) { name, count -> "$name is the most named target sector, in $count${if (all) "" else " $of"}." }
+            ?: shared(EntityField.Country) { name, count -> "$name is the most named target country, in $count${if (all) "" else " $of"}." }
     return Brief(listOfNotNull(BriefLine(opening, keys), who, what), removed = 0, source = AskSource.Rules)
 }

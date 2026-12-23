@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.darkpandawarrior.threatwatch.core.data.device.FlagStore
 import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
 import io.github.darkpandawarrior.threatwatch.core.domain.CardSample
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
@@ -12,6 +13,8 @@ import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionContr
 import io.github.darkpandawarrior.threatwatch.core.testing.card
 import io.github.darkpandawarrior.threatwatch.core.testing.story
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -96,6 +99,18 @@ class AssistantFunctionsTest {
             }
 
             assertEquals(AssistantRefused.Reason.SignedOut, refusal { functions.latestTitles("Banks") })
+        }
+
+    @Test
+    fun `a pause undone while it was in flight is not reported as done`() =
+        runTest {
+            val functions = functions(settings().apply { setAssistantAccess(true) })
+            val answer = async { functions.setPaused("Banks", paused = true) }
+            controls.pauseStates.first { "1" in it }
+
+            controls.setState("1", PauseUiState(desired = false, confirmed = false, syncing = false))
+
+            assertEquals("Banks is not paused. It was changed again while this was being sent.", answer.await())
         }
 
     @Test

@@ -114,10 +114,10 @@ class EditorScreenTest {
         val gone = ui().copy(isEdit = true, load = EditorLoad.Failed(DataError.NotFound), canSave = false)
         rule.setScreen { Editor(gone, onOpenSubscriptions = { opened++ }) }
 
-        rule.onNodeWithText("This subscription is no longer available").assertIsDisplayed()
+        rule.onNodeWithText("This watch is no longer available").assertIsDisplayed()
         rule.onNodeWithText("Try again").assertDoesNotExist()
         rule.onNodeWithText("Save changes").assertDoesNotExist()
-        rule.onNodeWithText("Open subscriptions").performClick()
+        rule.onNodeWithText("Open watches").performClick()
         assertEquals(1, opened)
     }
 
@@ -154,7 +154,7 @@ class EditorScreenTest {
                 Editor(ui(leftOut = listOf(LeftOut.Published, LeftOut.Tlp), unlisted = true), ready, onOpenFiltered = { opened += it })
             }
         rule.waitForIdle()
-        rule.onNodeWithText("Not part of a subscription: dates, TLP.").assertIsDisplayed()
+        rule.onNodeWithText("Not part of a watch: dates, TLP.").assertIsDisplayed()
         rule.captureVariants(host, "editor_prefilled")
         rule.onNodeWithText("This name is not in the server's list, so it may not be accepted.").performScrollTo().assertIsDisplayed()
         rule
@@ -196,7 +196,7 @@ class EditorScreenTest {
         says("Could not load an estimate.")
         rule.onNodeWithText("Retry").performScrollTo().performClick()
         assertEquals(1, retries)
-        rule.onNodeWithText("Create subscription").assertIsEnabled()
+        rule.onNodeWithText("Create watch").assertIsEnabled()
 
         showing(EstimateLine.Realtime(15, Span(7)))
         says("15 stories matched in the last 7 days. Each could arrive as its own alert.")

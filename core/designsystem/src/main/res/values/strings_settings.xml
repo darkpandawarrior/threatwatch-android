@@ -68,6 +68,8 @@
     <string name="privacy_protect_token">The saved push token is encrypted with a key held on this phone.</string>
     <string name="privacy_shared">Crash reports and usage statistics are sent to Google Firebase.</string>
     <string name="privacy_registration">The app registers for alerts on its own after it first starts. This sends this phone\'s maker and model, and an id made for this install (the push token), to the alert server.</string>
+    <string name="privacy_model">On a phone that has the model, what you type into Ask and the new stories are read on this phone to make filters and the brief. That text stays here. Google\'s ML Kit, which reaches the model, sends usage metrics and identifiers to Google. The model is downloaded only after you agree.</string>
+    <string name="privacy_assistant">From Android 16 you can let the phone\'s assistant use the app. It is off until you turn it on. What it is told leaves the app: when a watch\'s next alert is due and titles marked TLP CLEAR or GREEN. It can also pause or resume a watch. Signing out turns it off.</string>
     <string name="privacy_app_settings">Open app settings</string>
 
     <string name="licences_title">Open source licences</string>

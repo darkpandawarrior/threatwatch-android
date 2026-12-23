@@ -34,8 +34,8 @@ The same code read against each OWASP MASVS control, with the ones not met: [doc
 | **A push after sign-out** | sign-out asks the server to revoke the device and takes down the alerts on screen. The app then drops any message it receives (`ThreatWatchMessagingService`) and the notifier refuses to post. Notification delegation is off so that Play services hands notification messages to the app. See the limits under this table | `AlertNotifierTest`, `SessionActionsTest`, `MessagingServiceTest`, `PushPolicyTest` |
 | **Someone holding the unlocked phone** opens the app | optional app lock, off by default: biometrics or the screen lock on a new process and after a chosen time in the background, and the app's card in Recents is blanked (before Android 13 with `FLAG_SECURE`, which also blocks screenshots). See "What the app lock does not do". | `AppLockTest`, `MainActivityScreenTest`, `ScreenProtectionTest` |
 | **Advertising access** added by a library | the three advertising permissions Firebase Analytics brings are removed in the manifest and ad ID collection is off; every remaining permission is listed with its reason on the "Privacy and permissions" page | `ManifestPolicyTest` (merged release manifest) |
-| **Hostile story text reaching the model** on the phone | the model has no tools, links or actions; story and typed text go between tags with `&`, `<` and `>` escaped; RED, AMBER+STRICT and unknown markings are never read; a proposed filter must match a server option; a brief sentence is removed when a name, id, number or capitalised word in it is not in the stories it cites, or it holds a link | `OnDeviceAskTest` |
-| **An assistant asking for what it should not have** | app functions are off until switched on, and disabled in the system while off; refused after sign-out and with the app lock on; only CLEAR and GREEN titles; a watch is found by its exact name only; only the system may bind the service | `AssistantFunctionsTest`, `ManifestPolicyTest` |
+| **Hostile story text reaching the model** on the phone | the model has no tools, links or actions; story and typed text go between tags with `&`, `<` and `>` escaped; RED, AMBER+STRICT and unknown markings are never read; a proposed filter must match a server option; a brief sentence is removed when a name, id, number or capitalised word in it is not in the stories it cites, fewer than half of its longer words are, or it holds a web address | `OnDeviceAskTest` |
+| **An assistant asking for what it should not have** | app functions are off until switched on, and sign-out switches them off; each call checks the switch, and the system is also asked to disable them, which is best effort; refused after sign-out and with the app lock on; only CLEAR and GREEN titles; a watch is found by its exact name only; only the system may bind the service | `AssistantFunctionsTest`, `SignOutCacheTest`, `ManifestPolicyTest` |
 | Intent hijack of notification taps | every `PendingIntent` must carry `FLAG_IMMUTABLE` | `ManifestPolicyTest` source scan; lint `UnspecifiedImmutableFlag` is an error |
 | **Log leakage** | HTTP console logging only when the APK is debuggable, headers only with `Authorization` redacted, so no body and no push token reaches logcat; the debug console's request log stays in memory, keeps headers and bodies only in a build that has the console, with tokens blanked, and sharing it sends status, timing, method, path and redacted headers, never a body; R8 deletes `Log.v/d/i` in release; a story cache that cannot be read or written is reported by endpoint and exception type only, never the decoder's message, which can quote the story; crash report custom keys are limited to `backend`, `screen`, `subscription_id`, `last_http_status`, `endpoint` and `error`, and the user id is an anonymous install id | `ManifestPolicyTest` (log stripping), `CrashReportKeysTest`, `AllowListedErrorReporterTest`, `RequestLogTest` (console log), `DebugToolsTest` (shared log) |
 | **Reverse engineering** | R8 minify + obfuscate + shrink in release, full mode (AGP default; the opt-out property is banned by test), minimal keep rules. It slows reading the code and is not a security boundary | `ManifestPolicyTest` |
@@ -103,16 +103,24 @@ release would need a consent choice.
 ## The model on the phone, and functions for an assistant
 
 Words can be turned into filters, and new stories into a short brief, by Gemini Nano through the ML Kit GenAI Prompt
-API. Plain code does both on a phone without the model. No screen in this change calls it yet.
+API. Plain code does both on a phone without the model. The Ask sheet sends typed words to it, and Now asks it for the
+headline; each says whether the model or plain rules wrote the answer.
 
-What the check on a brief proves is narrow. It shows that the names and numbers in a sentence are written in the stories
-it cites. It doesn't show that the sentence is true: a story that states something false, or that orders the model to
-repeat a claim in plain words, can still be summarised. The number "one" isn't checked. Prompts and answers aren't
-logged or stored; one brief is held in memory and dropped at sign-out. There's no cloud fallback.
+What the check on a brief proves is narrow. It shows that the names and numbers in a sentence, and at least half of its
+words of four letters or more, are written in the stories it cites. It doesn't show that the sentence is true, or that
+those stories say it: a claim made of their words, or one that an injected story phrases to fit and pins on another
+story, can pass. A sentence that cites several stories can join a name from one to a name from another, and a number can
+be one the story uses for something else. The number "one" isn't checked.
+
+The query prompt also holds the server's section and filter names, which carry no TLP marking. Prompts and answers
+aren't logged or stored; one brief is held in memory and dropped at sign-out. There's no cloud fallback.
 
 From Android 16 the app also declares four app functions: when a watch's next alert is due, its latest titles, and
-pause and resume by exact name. A caller needs a permission that the system gives only to assistants it trusts. What a
-function answers leaves the app, and the assistant may send it elsewhere. No assistant has been seen calling them, and
+pause and resume by exact name. A caller needs `EXECUTE_APP_FUNCTIONS`, and who can hold it depends on the Android
+version. In the API 36 and 37.0 platform images it is internal and privileged, so an app a user installs can't get it.
+The 37.1 image also gives it to apps signed with certificates the platform lists. In the 37.2 image it is a normal
+permission, which any app can hold. The 37.1 platform source also describes access granted per agent; what gates a
+caller on 37.2 has not been checked, so treat the switch as letting other apps on the phone ask. What a function answers leaves the app, and the caller may send it elsewhere. No assistant has been seen calling them, and
 they haven't run on a device.
 
 ### What the libraries add to the release manifest
@@ -124,8 +132,8 @@ they haven't run on a device.
 | This app | the `ThreatWatchAppFunctionService` service, exported behind `BIND_APP_FUNCTION_SERVICE` and enabled from Android 16 |
 
 No new runtime permission. The fake release APK is 5,397,634 bytes, about 0.1 MB more than a
-build of an earlier commit without these libraries, so the difference is approximate. R8 removes much of the model
-client while no screen calls it, so expect it to grow when one does.
+build of an earlier commit without these libraries, so the difference is approximate. Both numbers were taken before any
+screen called the model, so R8 had removed much of its client. The size has not been measured since.
 
 ### What the libraries send to Google
 

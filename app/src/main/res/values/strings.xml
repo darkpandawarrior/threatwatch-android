@@ -11,7 +11,7 @@
     <string name="shortcut_search_short">Search</string>
     <string name="shortcut_search_long">Search threats</string>
     <string name="shortcut_new_short">New</string>
-    <string name="shortcut_new_long">New subscription</string>
+    <string name="shortcut_new_long">New watch</string>
     <string name="shortcut_alerts_short">Alerts</string>
     <string name="shortcut_alerts_long">Manage alerts</string>
     <string name="widget_title">Latest threats</string>
@@ -25,7 +25,7 @@
     <string name="pane_pick_title">Pick a story</string>
     <string name="pane_pick_body">Choose a story from the list to read it here.</string>
 
-    <string name="ask_new_subscription">New subscription</string>
+    <string name="ask_new_subscription">New watch</string>
     <string name="ask_settings">Settings</string>
     <string name="ask_kind_go">Go to</string>
     <string name="ask_kind_watch">Watch</string>
@@ -47,10 +47,6 @@
         <item quantity="one">%1$d story</item>
         <item quantity="other">%1$d stories</item>
     </plurals>
-    <plurals name="ask_plain_brief">
-        <item quantity="one">%1$d new story since you last looked.</item>
-        <item quantity="other">%1$d new stories since you last looked.</item>
-    </plurals>
 
     <string name="assistant_title">Assistant</string>
     <string name="assistant_model_unsupported">This phone has no model for this app. Ask and the brief work without one.</string>
@@ -64,5 +60,5 @@
     <string name="assistant_download_yes">Download</string>
     <string name="assistant_download_no">Not now</string>
     <string name="assistant_functions">Let the phone\'s assistant use ThreatWatch</string>
-    <string name="assistant_functions_detail">Off by default. On, an authorised assistant may read story titles for a watch and when its next alert is due, and pause or resume a watch by name. It cannot create or delete a watch. Stories marked TLP:RED or AMBER+STRICT are never given, nothing is given after sign-out, and app lock still applies.</string>
+    <string name="assistant_functions_detail">Off by default. On, an app that Android lets call app functions, usually the phone\'s assistant, may read story titles for a watch and when its next alert is due, and pause or resume a watch by name. Which apps Android allows differs between versions. It cannot create or delete a watch. Only titles marked TLP:CLEAR or GREEN are given, nothing is given after sign-out or while app lock is on, and signing out turns this off.</string>
 </resources>

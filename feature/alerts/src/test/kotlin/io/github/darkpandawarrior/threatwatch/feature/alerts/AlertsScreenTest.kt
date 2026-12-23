@@ -300,7 +300,7 @@ class AlertsScreenTest {
         var opened = 0
         rule.setScreen { Screen(onOpenSubscription = { opened++ }) }
         rule.waitForIdle()
-        rule.onNodeWithText("Open subscription").performClick()
+        rule.onNodeWithText("Open watch").performClick()
         assertEquals(1, opened)
     }
 
@@ -310,7 +310,7 @@ class AlertsScreenTest {
         rule.setScreen { Screen(state = AlertsState.Failed(DataError.NotFound), onOpenSubscriptions = { opened++ }) }
         rule.waitForIdle()
         rule.onNodeWithText("Try again").assertDoesNotExist()
-        rule.onNodeWithText("Open subscriptions").performClick()
+        rule.onNodeWithText("Open watches").performClick()
         assertEquals(1, opened)
     }
 }

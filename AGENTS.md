@@ -61,7 +61,12 @@ Paths are under `src/main/kotlin/`; `...` stands for the package folders.
 - Paging: `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `KeepPlacePagingSource.kt`.
 - Threat map: counting, replay, search and the country grid in `core/domain/.../map`; drawing and controls in
   `feature/insights/.../map`; the tab's two views in `feature/insights/.../RadarHome.kt`; the command list in
-  `RadarCommands.kt`; a screen it can go to in `AppScreen.kt` and `app/.../AppRoot.kt`.
+  `RadarCommands.kt`; a screen the Ask sheet can go to in `app/.../ask/AskCommands.kt` and `app/.../AppRoot.kt`.
+- Ask and the headline on Now: `core/domain/.../ask/OnDeviceAsk.kt` (the model proposes, plain code checks,
+  `Rules.kt` answers without it), `core/data/.../ask/MlKitPhoneModel.kt` (the only ML Kit code), `app/.../ask`,
+  `feature/feed/.../BriefViewModel.kt`, `BriefHeader.kt`.
+- App functions (Android 16 and later, off until switched on): `app/.../assistant`,
+  `core/data/.../assistant/AssistantFunctions.kt`.
 - Live check: `core/data/.../live/LiveFeedCheck.kt`, `core/domain/.../LiveCheck.kt`.
 - Pause: `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt`.
 - Editor and PATCH: `feature/subscriptions/.../SubscriptionEditorViewModel.kt`, `EditorDraft.kt`, `core/domain/.../SubscriptionDraft.kt`,
@@ -94,6 +99,10 @@ Keep each rule. Run the named test after a change near it.
 | Crash reports carry only allow-listed keys | `CrashReportKeysTest`, `AllowListedErrorReporterTest` |
 | AMBER, RED and unknown stories block screenshots and limit Share | `SecurityPolicyTest`, `StoryDetailSecureWindowTest`, `TlpSharingTest` |
 | The widget shows only CLEAR and GREEN stories | `NewsRepositoryCacheTest` |
+| The model has no tools; what it proposes is checked, and RED, AMBER+STRICT and unknown stories never reach it | `OnDeviceAskTest` |
+| App functions answer only while switched on, signed in and unlocked, with CLEAR and GREEN titles only | `AssistantFunctionsTest` |
+| Sign-out turns the assistant switch off and forgets the last visit | `SignOutCacheTest` |
+| Enter in the Ask sheet never pauses or resumes a watch | `AskRowsTest` |
 | No alert shows after sign-out | `MessagingServiceTest`, `AlertNotifierTest` |
 | Sign-out deletes the saved stories | `SignOutCacheTest` |
 | Fake builds have the debug menu; a live release does not | `DebugMenuTest` |
@@ -123,6 +132,8 @@ Keep each rule. Run the named test after a change near it.
 ## Known limits
 
 - Nothing has run against a real backend ([API_NOTES.md](API_NOTES.md)).
+- The model on the phone and the app functions have run only against fakes in tests, not on a device, and no assistant
+  has been seen calling the functions ([SECURITY.md](SECURITY.md#the-model-on-the-phone-and-functions-for-an-assistant)).
 - A live build cannot get a new access token ([README.md](README.md#fake-and-live-flavors)). Its token source
   returns the same token, so a 401 that arrives after a refresh has ended calls it again.
 - A live release has no sign-out button, because it has no debug screen.

@@ -92,6 +92,6 @@ internal fun Notification.lines(): List<String>? = extras.getCharSequenceArray(N
 internal fun Notification.actionTitles(): List<String> = actions.orEmpty().map { it.title.toString() }
 
 /** The buttons of an alert that has not been acted on. */
-internal val BOTH_ACTIONS = listOf("Pause subscription", "Remind me in 1 hour")
+internal val BOTH_ACTIONS = listOf("Pause watch", "Remind me in 1 hour")
 
 internal fun Notification.text(key: String): String? = extras.getCharSequence(key)?.toString()

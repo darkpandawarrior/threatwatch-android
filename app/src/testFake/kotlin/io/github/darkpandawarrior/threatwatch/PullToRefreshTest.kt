@@ -69,7 +69,8 @@ class PullToRefreshTest : RealAppTest("Feed") {
     /** Drags the list down with the finger and says when. */
     private fun pull(): Long {
         val started = rule.mainClock.currentTime
-        rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("feed-story"))).performTouchInput { swipeDown() }
+        // The finger goes on past the foot of the list: under a tall header the list alone is shorter than a pull.
+        rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("feed-story"))).performTouchInput { swipeDown(endY = top + PULL_PX) }
         return started
     }
 
@@ -96,6 +97,7 @@ class PullToRefreshTest : RealAppTest("Feed") {
 
     private companion object {
         const val SPINNER_GIVES_UP_MS = 20_000L
+        const val PULL_PX = 500f
 
         /** The header's "80 stories"; the Ask bar says "Ask, or jump to a name". */
         val COUNT = SemanticsMatcher("a story count") { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { STORY_COUNT.matches(it.text) } }

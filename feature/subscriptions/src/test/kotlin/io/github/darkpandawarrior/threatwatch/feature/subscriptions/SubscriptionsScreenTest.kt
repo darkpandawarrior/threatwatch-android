@@ -77,7 +77,7 @@ class SubscriptionsScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("Incident alert").assertIsDisplayed()
         assertEquals(1, rule.sketchCount("sketch:full"), "one guard, asleep on the paused card")
-        rule.onNodeWithContentDescription("Create subscription").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Create watch").assertIsDisplayed()
         assertEquals(0, rule.sketchCount("sketch:mini"))
         rule.assertSketchBudget()
         rule.captureVariants(host, "subs_content")
@@ -98,11 +98,11 @@ class SubscriptionsScreenTest {
         var created = 0
         val host = rule.setScreen { Screen(pagingItemsOf(emptyList()), onCreate = { created++ }) }
         rule.waitForIdle()
-        rule.onNodeWithText("No subscriptions yet").assertIsDisplayed()
+        rule.onNodeWithText("No watches yet").assertIsDisplayed()
         assertEquals(1, rule.sketchCount("sketch:full"))
         rule.assertSketchBudget()
-        rule.onNodeWithText("Create subscription").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Create subscription").assertDoesNotExist()
+        rule.onNodeWithText("Create watch").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Create watch").assertDoesNotExist()
         rule.captureVariants(host, "subs_empty")
     }
 

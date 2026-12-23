@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.core.testing
 
+import io.github.darkpandawarrior.threatwatch.core.domain.AssistantAccess
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedQuery
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskEngine
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskSource
@@ -50,5 +51,21 @@ class FakeVisitLog(
 
     override suspend fun visited(at: Instant) {
         last = at
+    }
+
+    override suspend fun forget() {
+        last = null
+    }
+}
+
+/** An [AssistantAccess] held in memory. */
+class FakeAssistantAccess(
+    on: Boolean = false,
+) : AssistantAccess {
+    override val supported = true
+    override val enabled = MutableStateFlow(on)
+
+    override suspend fun setEnabled(on: Boolean) {
+        enabled.value = on
     }
 }

@@ -54,6 +54,8 @@ fun PrivacyScreen(
             if (appLockOn) R.string.settings_lock_on else R.string.settings_lock_off,
             R.string.privacy_shared,
             R.string.privacy_registration,
+            R.string.privacy_model,
+            R.string.privacy_assistant,
         ).forEach {
             Text(
                 stringResource(it),

@@ -1,7 +1,19 @@
 package io.github.darkpandawarrior.threatwatch.ask
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskCommand
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskList
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -58,8 +70,48 @@ class AskRowsTest {
 
     @Test
     fun aPausedWatchOffersResume() {
-        first("resume akira")
+        ask("resume akira")
+        rows.single { it.title == "Resume Akira watch" }.run()
         assertEquals(listOf("pause s2 false"), done)
+    }
+
+    @Test
+    fun aWatchIsOpenedBeforeItIsPaused() {
+        val titles = ask("india")
+        assertEquals("Open India watch", titles.first())
+        assertEquals("Pause India watch", titles.last())
+    }
+
+    @Test
+    fun enterNeverPausesOrResumesAWatch() {
+        rule.setContent { AskList({ typed -> askRows(typed, emptyList(), AskPlace.entries, watches, names, moves) }, onDone = {}) }
+
+        listOf("India watch", "india", "watch", "pause", "pause india watch", "resume", "Resume Akira").forEach {
+            rule.onNodeWithTag("command-field").performTextReplacement(it)
+            rule.onNodeWithTag("command-field").performImeAction()
+            rule.waitForIdle()
+        }
+
+        assertEquals("watch s1", done.first())
+        assertEquals(emptyList(), done.filter { it.startsWith("pause ") })
+    }
+
+    @Test
+    fun aPressStaysWithItsRowWhenTheWatchesArrive() {
+        var held by mutableStateOf(emptyList<AskWatch>())
+        rule.setContent { AskList({ typed -> askRows(typed, emptyList(), AskPlace.entries, held, emptyList(), moves) }, onDone = {}) }
+        rule.onNodeWithTag("command-field").performTextInput("india")
+        val search = rule.onNodeWithText("Search the text for \"india\"")
+        val aimed = search.fetchSemanticsNode().boundsInRoot.center
+
+        rule.onRoot().performTouchInput { down(aimed) }
+        held = watches
+        rule.waitForIdle()
+        rule.onRoot().performTouchInput { up() }
+        rule.waitForIdle()
+
+        assertEquals(emptyList(), done.filter { it != "search india" })
+        rule.onNodeWithText("Open India watch").assertIsDisplayed()
     }
 
     @Test

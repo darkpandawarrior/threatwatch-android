@@ -9,6 +9,8 @@ import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
 import io.github.darkpandawarrior.threatwatch.core.data.push.PushContent
 import io.github.darkpandawarrior.threatwatch.core.data.session.SessionActions
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionCache
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeAssistantAccess
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeVisitLog
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
@@ -139,7 +141,7 @@ class DebugViewModelTest {
         }
         val store = MemoryStore()
         return DebugViewModel(
-            controls, session, SessionActions(devices, store, session, poster, RegistrationLock(), FakeNewsRepository(), SubscriptionCache(), {}, CoroutineScope(Dispatchers.Unconfined)), store, poster, reporter,
+            controls, session, SessionActions(devices, store, session, poster, RegistrationLock(), FakeNewsRepository(), SubscriptionCache(), {}, FakeVisitLog(), FakeAssistantAccess(), CoroutineScope(Dispatchers.Unconfined)), store, poster, reporter,
             InstallIdSource { "install-1" }, policy, policy, RequestLog(), live,
         )
     }

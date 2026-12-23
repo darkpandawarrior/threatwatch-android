@@ -63,7 +63,8 @@ class ShortWindowTest : RealAppTest("Feed") {
 
     private fun assertWholeStory() {
         val screen = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        val stories = rule.onAllNodes(hasTestTag("feed-story")).fetchSemanticsNodes()
+        // A row the list has composed ahead has no size, and would pass for a whole one.
+        val stories = rule.onAllNodes(hasTestTag("feed-story")).fetchSemanticsNodes().filter { it.size.height > 0 }
         assertTrue(
             stories.any { it.boundsInRoot.height >= it.size.height && it.boundsInRoot.bottom <= screen.bottom },
             "no whole story in $screen: ${stories.map { "${it.boundsInRoot} of height ${it.size.height}" }}",

@@ -198,7 +198,7 @@ fun WatchDial(
                 val at = on(angle, radius * (1f - (1f - share) * landed))
                 val lit = beam?.let { (1f - ((it - angle + 720f) % 360f) / 90f).coerceAtLeast(0f) } ?: 0f
                 val big = if (dot.key == chosen?.key) 1f else lit
-                drawCircle(dot.color.copy(alpha = (0.75f + 0.25f * big) * landed), 3.5.dp.toPx() * (1f + 0.6f * big), at)
+                drawCircle(dot.color.copy(alpha = landed), 3.5.dp.toPx() * (1f + 0.6f * big), at)
                 if (age != null && age < liftedFor && lanternLift(age) > 0f) {
                     lifted = at
                     liftedFor = age

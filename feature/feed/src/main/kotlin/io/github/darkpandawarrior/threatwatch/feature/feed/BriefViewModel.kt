@@ -9,7 +9,6 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskEngine
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskSource
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.BriefLine
-import io.github.darkpandawarrior.threatwatch.core.domain.ask.ScreenAsk
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.VisitLog
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import java.time.Clock
@@ -32,8 +31,9 @@ sealed interface BriefUi {
 
     data object FirstVisit : BriefUi
 
+    /** [since] is null when only the last week was read, so nothing is claimed about the time before it. */
     data class NothingNew(
-        val since: Instant,
+        val since: Instant?,
     ) : BriefUi
 
     data object NotReached : BriefUi
@@ -42,7 +42,7 @@ sealed interface BriefUi {
 
     /** [fresh] counts the new stories; [stories] holds them by key, to open the ones a line speaks of. */
     data class Ready(
-        val since: Instant,
+        val since: Instant?,
         val lines: List<BriefLine>,
         val removed: Int,
         val source: AskSource,
@@ -56,7 +56,7 @@ sealed interface BriefUi {
 class BriefViewModel
     @Inject
     constructor(
-        @ScreenAsk private val engine: AskEngine,
+        private val engine: AskEngine,
         private val insights: InsightRepository,
         private val visits: VisitLog,
         private val clock: Clock = Clock.systemUTC(),
@@ -64,7 +64,9 @@ class BriefViewModel
         private val _brief = MutableStateFlow<BriefUi>(BriefUi.Loading)
         val brief: StateFlow<BriefUi> = _brief.asStateFlow()
 
+        /** When the answer held was read. */
         private var answeredAt: Instant? = null
+        private var seen: BriefUi? = null
         private var job: Job? = null
 
         /**
@@ -73,21 +75,31 @@ class BriefViewModel
          */
         fun look() {
             val now = clock.instant()
-            val held = answeredAt
-            if (held != null && Duration.between(held, now) < AGAIN_AFTER) return
             if (job?.isActive == true) return
             job =
                 viewModelScope.launch {
-                    val since = visits.lastVisit()
-                    if (since == null) {
+                    val last = visits.lastVisit()
+                    // Sign-out deletes the last visit, so this also drops what was held for the account that left.
+                    if (last == null) {
                         _brief.value = BriefUi.FirstVisit
                         answeredAt = now
-                        return@launch
                     }
-                    when (val read = insights.storiesIn(maxOf(since, now - FURTHEST_BACK), now)) {
-                        is Outcome.Failure -> _brief.value = BriefUi.NotReached
+                    engine.refreshModel()
+                    if (last == null) return@launch
+                    val held = answeredAt?.let { Duration.between(it, now) }
+                    // Negative when the clock was set back, and then the answer is not held.
+                    if (held != null && !held.isNegative && held < AGAIN_AFTER) return@launch
+                    val earliest = now - FURTHEST_BACK
+                    // Null when the last visit is older than a week, or ahead of the clock.
+                    val since = last.takeIf { !it.isBefore(earliest) && !it.isAfter(now) }
+                    val from = since ?: earliest
+                    when (val read = insights.storiesIn(from, now)) {
+                        is Outcome.Failure -> {
+                            _brief.value = BriefUi.NotReached
+                            answeredAt = null
+                        }
                         is Outcome.Success -> {
-                            val fresh = read.value.stories.filter { it.publishedAt.isAfter(since) }
+                            val fresh = read.value.stories.filter { it.publishedAt.isAfter(from) }
                             _brief.value = if (fresh.isEmpty()) BriefUi.NothingNew(since) else answer(since, fresh)
                             answeredAt = now
                         }
@@ -96,17 +108,26 @@ class BriefViewModel
         }
 
         private suspend fun answer(
-            since: Instant,
+            since: Instant?,
             fresh: List<Story>,
         ): BriefUi.Ready {
-            val written = engine.brief(fresh.map { it.activityKey })
+            val written = engine.brief(fresh.sortedByDescending { it.publishedAt }.map { it.activityKey })
             return BriefUi.Ready(since, written.lines, written.removed, written.source, fresh.size, fresh.associateBy { it.activityKey })
         }
 
-        /** The reader is leaving Now. Nothing is marked as seen unless an answer was shown. */
+        /** [shown] is on screen. A list the reader searched or filtered shows no brief. */
+        fun onShown(shown: BriefUi) {
+            if (shown == _brief.value) seen = shown
+        }
+
+        /**
+         * The reader is leaving Now. Nothing is marked as seen unless the answer was on screen, and what is marked is
+         * the time it was read, so a story published since then is still new next time.
+         */
         fun left() {
-            if (answeredAt == null) return
-            viewModelScope.launch { visits.visited(clock.instant()) }
+            val read = answeredAt ?: return
+            if (seen != _brief.value) return
+            viewModelScope.launch { visits.visited(read) }
         }
 
         private companion object {

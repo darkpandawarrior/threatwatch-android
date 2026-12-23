@@ -470,11 +470,17 @@ into the Ask sheet, which is one component in `:core:designsystem`. A screen add
 the map's command list and the app's are one sheet. The cost: a filter is one tap further away, and search results no
 longer update inside a full screen search box while you type.
 
-The screens use the `AskEngine` bound in the app, when there is one. Without one, a stand-in in `:app` searches typed
-words as text and counts the new stories. It writes no summary.
+The screens use one `AskEngine`, `OnDeviceAsk`, bound in `:core:data`. Plain code answers wherever the model can't, and
+the screen says which of the two wrote a line.
 
-"Since you last looked" is the time Now last left the screen after showing an answer. An answer stays for ten minutes, so
-reading a story and coming back does not replace it with "nothing new".
+"Since you last looked" is the time the answer on screen was read, saved when the reader leaves Now with it in front of
+them. An answer a search or a filter hid saves nothing. An answer stays for ten minutes, so reading a story and coming
+back does not replace it with "nothing new". Sign-out deletes the time, drops the held answer, and turns the assistant
+switch off, so none of the three carries to the next account.
+
+On screen a saved filter is a watch. The code and the API keep the name subscription.
+
+In the Ask sheet a pause or a resume is listed after the typed words, so Enter never changes a watch.
 
 ## Testing
 

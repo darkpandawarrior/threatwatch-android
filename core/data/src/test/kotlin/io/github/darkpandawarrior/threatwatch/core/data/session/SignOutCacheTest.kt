@@ -5,6 +5,9 @@ import androidx.paging.LoadType
 import androidx.paging.PagingConfig
 import androidx.paging.PagingState
 import androidx.paging.RemoteMediator.MediatorResult
+import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeVisitLog
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeAssistantAccess
 import io.github.darkpandawarrior.threatwatch.core.data.FakeThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.data.NewsRepositoryImpl
 import io.github.darkpandawarrior.threatwatch.core.data.RecordingErrorReporter
@@ -29,7 +32,9 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
 import io.github.darkpandawarrior.threatwatch.core.network.dto.StoryDto
 import java.time.Clock
+import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.TestScope
@@ -65,7 +70,7 @@ class SignOutCacheTest {
     @After
     fun close() = db.close()
 
-    private suspend fun TestScope.signOut(news: NewsRepositoryImpl = repo) {
+    private suspend fun TestScope.signOut(news: NewsRepository = repo) {
         val devices =
             object : DeviceRepository {
                 override suspend fun register(token: String): Outcome<NotificationDevice> = error("not used")
@@ -79,16 +84,33 @@ class SignOutCacheTest {
                 override fun clear() = Unit
             }
         val session = SessionManager(FixedTokenSource(), FlagStore(), appScope())
-        SessionActions(devices, InMemoryPushTokenStore(PushTokenState("t")), session, alerts, RegistrationLock(), news, subscriptions, { briefsForgotten++ }, appScope()).signOut()
+        SessionActions(devices, InMemoryPushTokenStore(PushTokenState("t")), session, alerts, RegistrationLock(), news, subscriptions, { briefsForgotten++ }, visits, assistant, appScope()).signOut()
     }
 
     private var briefsForgotten = 0
+    private val visits = FakeVisitLog(Instant.EPOCH)
+    private val assistant = FakeAssistantAccess(on = true)
 
     private suspend fun assertNothingSaved() {
         assertEquals(0, db.feedDao().count(), "feed rows")
         assertNull(db.feedDao().remoteKeys(FEED_KEY), "remote keys")
         assertNull(db.storyDetailDao().get("story-1"), "opened story")
     }
+
+    @Test
+    fun `sign-out forgets the last visit and the leave for the assistant, even when a delete throws`() =
+        runTest {
+            val broken =
+                object : NewsRepository by repo {
+                    override suspend fun clearCache() = error("disk full")
+                }
+
+            assertFailsWith<IllegalStateException> { signOut(broken) }
+
+            assertEquals(1, briefsForgotten)
+            assertNull(visits.last)
+            assertEquals(false, assistant.enabled.value)
+        }
 
     @Test
     fun `sign-out deletes the saved feed, its resume key and the opened stories`() =

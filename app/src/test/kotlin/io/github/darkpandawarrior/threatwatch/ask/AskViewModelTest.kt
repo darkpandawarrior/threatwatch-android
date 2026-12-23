@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.ask
 
 import io.github.darkpandawarrior.threatwatch.core.domain.PauseEvent
+import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeAskEngine
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionControls
@@ -34,6 +35,21 @@ class AskViewModelTest {
 
             ask.onPauseFailureShown("s1")
             advanceUntilIdle()
+            assertNull(ask.pauseFailed.value)
+        }
+
+    @Test
+    fun aPauseThatWentThroughDoesNotClaimALaterFailure() =
+        runTest {
+            val ask = model()
+            ask.setPaused("s1", "India watch", true)
+            advanceUntilIdle()
+            controls.setState("s1", PauseUiState(desired = true, confirmed = true, syncing = false))
+            advanceUntilIdle()
+
+            controls.emit(PauseEvent.Failed("s1"))
+            advanceUntilIdle()
+
             assertNull(ask.pauseFailed.value)
         }
 

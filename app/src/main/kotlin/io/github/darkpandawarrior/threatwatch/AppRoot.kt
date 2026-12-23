@@ -195,6 +195,9 @@ fun AppRoot(
         showSections &&
             listOf(FeedRoute::class, RadarRoute::class, SubscriptionsRoute::class).any { destination?.hasRoute(it) == true }
 
+    // Leaving the screens that have the bar closes the sheet, or it would open again on the way back.
+    LaunchedEffect(destination) { if (destination != null && !showAsk) asking = false }
+
     // Crash context: which screen (and subscription) the user is on, kept current so a fatal crash carries it.
     DisposableEffect(navController, shell) {
         val listener =
@@ -412,7 +415,8 @@ fun AppRoot(
             AskHost(
                 viewModel = ask,
                 registry = askRegistry,
-                open = asking && showAsk,
+                // The Search shortcut on a first start waits for the intro to finish.
+                open = asking && showAsk && !showIntro,
                 onClose = { asking = false },
                 messages = askMessages,
                 places = AskPlace.entries.filter { it != AskPlace.Lab || BuildConfig.DEBUG_MENU },

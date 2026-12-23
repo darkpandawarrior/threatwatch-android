@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -50,8 +51,8 @@ import java.time.LocalDate
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
@@ -212,6 +213,7 @@ fun FeedDestination(
         scopes = scopes,
         onOpenSettings = onOpenSettings,
         brief = brief,
+        onBriefShown = { briefViewModel?.onShown(it) },
         onOpenBriefStory = onOpenBriefStory,
         askNote = askNote,
         onAskNoteDismissed = viewModel::onAskNoteDismissed,
@@ -248,6 +250,7 @@ fun FeedScreen(
     scopes: SharedScopes? = null,
     onOpenSettings: (() -> Unit)? = null,
     brief: BriefUi = BriefUi.Hidden,
+    onBriefShown: (BriefUi) -> Unit = {},
     onOpenBriefStory: (Story) -> Unit = {},
     askNote: AskNote? = null,
     onAskNoteDismissed: () -> Unit = {},
@@ -323,6 +326,7 @@ fun FeedScreen(
                     }
                     // A list the reader narrowed is what they asked to see, so the sentence steps aside for it.
                     val shownBrief = if (narrowed) BriefUi.Hidden else if (live.signedOut) BriefUi.SignedOut else brief
+                    LaunchedEffect(shownBrief) { onBriefShown(shownBrief) }
                     // In a short window the sentence and the chips scroll away with the header, or the stories get no room.
                     val bar: @Composable ((() -> Unit)?) -> Unit = { settings ->
                         val settled = if (madeGood) LoadState.NotLoading(endOfPaginationReached = false) else refresh
@@ -341,12 +345,13 @@ fun FeedScreen(
                     }
                     if (short) {
                         CollapsingHeader(header) {
-                            // Sideways there is width to spare and no height, so the title and the sentence share a
-                            // row. Judged by this pane, not the window: beside a story the list has only part of it.
+                            // Sideways there is width to spare and no height, so the title and the headline share a
+                            // row: the title takes what its words need and the headline all the rest. Judged by this
+                            // pane, not the window: beside a story the list has only part of it.
                             BoxWithConstraints {
                                 if (maxWidth >= SHARED_ROW_FROM && shownBrief != BriefUi.Hidden) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.weight(1f)) { bar(null) }
+                                        Box(Modifier.width(IntrinsicSize.Max)) { bar(null) }
                                         BriefHeader(shownBrief, onOpenBriefStory, Modifier.weight(1f), compact = true)
                                         onOpenSettings?.let { SettingsButton(it) }
                                     }
@@ -521,7 +526,9 @@ private fun FeedHeader(
         Modifier
             .fillMaxWidth()
             .heightIn(min = HEADER_HEIGHT)
-            .padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs, top = DesignTokens.Spacing.xs, bottom = DesignTokens.Spacing.xs),
+            .padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs, top = DesignTokens.Spacing.xs)
+            // Sharing its row with the headline the title has no button of its own, and the stories need the height.
+            .padding(bottom = if (onOpenSettings == null) 0.dp else DesignTokens.Spacing.xs),
     ) {
         Column(Modifier.fillMaxWidth()) {
             Text(
@@ -1062,7 +1069,8 @@ private val HEADER_BUTTON_ROOM = 48.dp
 private val MINI_SWEEP = 32.dp
 
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */
-/** From this width the title and the sentence share a row in a short window. */
+
+/** A pane at least this wide holds the title and the headline side by side. */
 private val SHARED_ROW_FROM = 600.dp
 
 private val SHORT_WINDOW = 600.dp

@@ -2,13 +2,13 @@
 <!-- One title and one plain reason per permission the app requests. See PermissionCatalog. -->
 <resources>
     <string name="perm_notifications_title">Show notifications</string>
-    <string name="perm_notifications_reason">Posts your subscription alerts. Without it, alerts arrive but you do not see them.</string>
+    <string name="perm_notifications_reason">Posts the alerts of your watches. Without it, alerts arrive but you do not see them.</string>
     <string name="perm_biometric_title">Ask you to unlock</string>
     <string name="perm_biometric_reason">For app lock. The phone checks your fingerprint or face; the app only learns yes or no.</string>
     <string name="perm_fingerprint_title">Ask for a fingerprint on older phones</string>
     <string name="perm_fingerprint_reason">The same, under its name before Android 9.</string>
     <string name="perm_internet_title">Use the internet</string>
-    <string name="perm_internet_reason">Loads stories and saves your subscriptions.</string>
+    <string name="perm_internet_reason">Loads stories and saves your watches.</string>
     <string name="perm_network_state_title">See whether the phone is online</string>
     <string name="perm_network_state_reason">Added by Firebase and the background job library, so queued work waits for a connection.</string>
     <string name="perm_push_title">Receive push messages</string>

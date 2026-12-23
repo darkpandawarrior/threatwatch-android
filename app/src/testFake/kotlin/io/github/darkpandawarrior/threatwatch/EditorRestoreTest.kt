@@ -27,35 +27,35 @@ import kotlin.test.assertNotSame
 class EditorRestoreTest : RealAppTest("Subscriptions") {
     @Test
     fun `a new subscription's name, filters and schedule come back after process death`() {
-        tap(hasContentDescription("Create subscription"))
-        await(hasText("New subscription"))
+        tap(hasContentDescription("Create watch"))
+        await(hasText("New watch"))
         fillIn()
 
         val before = activity.get()
         dieAndComeBack()
 
         assertNotSame(before, activity.get())
-        await(hasText("New subscription"))
+        await(hasText("New watch"))
         assertFilledIn()
     }
 
     @Test
     fun `changes to a subscription being edited come back after process death`() {
         tap(hasText("Incident alert"))
-        tap(hasContentDescription("Edit subscription"))
+        tap(hasContentDescription("Edit watch"))
         await(hasText("Incident alert") and hasSetTextAction())
         fillIn()
 
         dieAndComeBack()
 
-        await(hasText("Edit subscription"))
+        await(hasText("Edit watch"))
         assertFilledIn()
     }
 
     @Test
     fun `a rotation keeps the form, and the picker that was open over it`() {
-        tap(hasContentDescription("Create subscription"))
-        await(hasText("New subscription"))
+        tap(hasContentDescription("Create watch"))
+        await(hasText("New watch"))
         fillIn()
         openPicker()
 

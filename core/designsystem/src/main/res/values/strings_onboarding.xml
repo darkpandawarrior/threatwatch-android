@@ -2,7 +2,7 @@
 <resources>
     <string name="onb_done">Get started</string>
     <string name="onb_notify_title">Hear about it first</string>
-    <string name="onb_notify_body">ThreatWatch lists new threat reports and notifies you when one of your subscriptions finds a match.</string>
+    <string name="onb_notify_body">ThreatWatch lists new threat reports and notifies you when one of your watches finds a match.</string>
     <string name="onb_notify_allow">Allow notifications</string>
     <string name="onb_not_now">Not now</string>
     <string name="onb_notify_on">Notifications are on.</string>

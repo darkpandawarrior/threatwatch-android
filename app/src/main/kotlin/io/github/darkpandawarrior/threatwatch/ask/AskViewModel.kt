@@ -8,7 +8,6 @@ import io.github.darkpandawarrior.threatwatch.core.domain.InsightRepository
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionControls
 import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskEngine
-import io.github.darkpandawarrior.threatwatch.core.domain.ask.ScreenAsk
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.topValues
 import io.github.darkpandawarrior.threatwatch.feature.feed.AskedFeed
@@ -44,7 +43,7 @@ internal data class AskName(
 internal class AskViewModel
     @Inject
     constructor(
-        @ScreenAsk private val engine: AskEngine,
+        private val engine: AskEngine,
         private val insights: InsightRepository,
         private val controls: SubscriptionControls,
     ) : ViewModel() {
@@ -73,10 +72,22 @@ internal class AskViewModel
                     ?.let { it.key to it.value }
             }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+        init {
+            // A pause that went through is forgotten, so a later failure from another screen is not said here.
+            viewModelScope.launch {
+                controls.pauseStates.collect { pauses ->
+                    asked.update { waiting ->
+                        waiting.filterKeys { id -> pauses[id]?.let { it.syncing || (it.lastError != null && !it.reported) } ?: true }
+                    }
+                }
+            }
+        }
+
         private var loading: Job? = null
 
         /** Reads the watches and the names again, so a sheet opened after a sign-out lists neither. */
         fun open(now: Instant = Instant.now()) {
+            viewModelScope.launch { engine.refreshModel() }
             loading?.cancel()
             held.value = emptyList()
             _names.value = emptyList()

@@ -76,7 +76,7 @@ class AlertColdStartTest {
                     assertEquals(1, colours, "something was drawn before the alert, at frame $frames")
                 }
                 // Only the alerts screen offers it.
-                opened = "Open subscription" in said
+                opened = "Open watch" in said
             }
             assertTrue(opened, "the alert never opened")
             assertTrue(window.coloursInTheMiddle() > 1, "the drawn check sees nothing even with the alert up")
