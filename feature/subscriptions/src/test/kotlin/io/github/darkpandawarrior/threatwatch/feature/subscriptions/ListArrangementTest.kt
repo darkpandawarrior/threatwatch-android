@@ -57,6 +57,12 @@ class ListArrangementTest {
     }
 
     @Test
+    fun `order by oldest sorts on the creation time`() {
+        val made = listOf(subscription("new", "a").copy(createdAt = at(0)), subscription("old", "b").copy(createdAt = at(-48)))
+        assertEquals(listOf("old", "new"), arrange(made, ListControls(order = SubscriptionOrder.Oldest), emptyMap(), now).map { it.id })
+    }
+
+    @Test
     fun `a held row stays listed and keeps its place while its switch moves`() {
         val pauses = mapOf("soon" to tapped(true))
         val held = mapOf("soon" to false)

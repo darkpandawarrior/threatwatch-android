@@ -10,7 +10,7 @@ import java.time.Instant
 enum class SubscriptionFilter { All, Active, Paused, DueSoon }
 
 /** How the list is ordered. [Newest] is the order the server sends. */
-enum class SubscriptionOrder { Newest, NextFire, Name }
+enum class SubscriptionOrder { Newest, Oldest, NextFire, Name }
 
 /**
  * What the user chose for the list. [held] maps a row toggled since that choice to whether it was paused before
@@ -64,6 +64,7 @@ internal fun arrange(
         }
     return when (controls.order) {
         SubscriptionOrder.Newest -> shown
+        SubscriptionOrder.Oldest -> shown.sortedBy { it.createdAt }
         SubscriptionOrder.Name -> shown.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         // Paused rows will not fire, so they go last; then the unscheduled ("on demand") after the scheduled.
         SubscriptionOrder.NextFire ->

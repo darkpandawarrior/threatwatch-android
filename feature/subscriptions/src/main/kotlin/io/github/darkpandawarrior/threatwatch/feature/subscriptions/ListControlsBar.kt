@@ -130,6 +130,7 @@ private val SubscriptionOrder.label: Int
     get() =
         when (this) {
             SubscriptionOrder.Newest -> R.string.subs_order_newest
+            SubscriptionOrder.Oldest -> R.string.subs_order_oldest
             SubscriptionOrder.NextFire -> R.string.subs_order_next_fire
             SubscriptionOrder.Name -> R.string.subs_order_name
         }
