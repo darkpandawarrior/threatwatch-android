@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -23,6 +24,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
+import java.util.Date
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.milliseconds
@@ -52,6 +55,9 @@ fun interface AlertPoster {
  * content on the lock screen behind a generic public version, because the text names a threat topic.
  *
  * Alerts share one group. A summary is added once two are showing.
+ *
+ * With the titles comes a large picture from [AlertPicture], and two actions: Pause, and a reminder in one hour
+ * ([AlertReminderWorker]). The lock screen version has neither the picture nor the titles.
  */
 @Singleton
 class AlertNotifier
@@ -61,12 +67,18 @@ class AlertNotifier
         // Lazy: nothing of the network stack is built until the alert is already out.
         private val titles: Lazy<AlertTitles>,
         private val session: SessionFlagStore,
+        private val picture: AlertPicture,
     ) : AlertPoster {
         /** Where a tap goes. Overridable in tests, which have no launcher activity to resolve. */
         internal var launchIntent: () -> Intent? = { context.packageManager.getLaunchIntentForPackage(context.packageName) }
 
         /** How the titles step is started. Overridable in tests, which call [addTitles] themselves. */
         internal var queueTitles: (AlertTarget) -> Unit = { AlertTitlesWorker.enqueue(context, it) }
+
+        /** How "Remind me in 1 hour" is kept. It returns once the work is saved, and throws when it cannot be. */
+        internal var queueReminder: (PushContent) -> Unit = { AlertReminderWorker.enqueue(context, it) }
+
+        internal var cancelReminders: () -> Unit = { AlertReminderWorker.cancelAll(context) }
 
         private val manager get() = NotificationManagerCompat.from(context)
 
@@ -103,6 +115,9 @@ class AlertNotifier
             synchronized(pauseStatuses) {
                 pauseStatuses.clear()
                 manager.cancelAll()
+                // A reminder must not outlive the session, and it holds the text of its push.
+                runCatching { cancelReminders() }
+                    .onFailure { Log.w(TAG, "Could not cancel reminders (${it.javaClass.simpleName})") }
             }
         }
 
@@ -116,8 +131,26 @@ class AlertNotifier
                 pauseStatuses[id] = status
                 val extras = active(id)?.extras ?: return
                 if (!permitted()) return
-                val listed = extras.getStringArray(EXTRA_LINES)?.let { WindowTitles(it.toList(), extras.getInt(EXTRA_TOTAL)) }
-                build(extras.content(target), listed, status, arrivedAt(id))?.let { show(id, it) }
+                build(extras.content(target), extras.listed(), status, arrivedAt(id))?.let { show(id, it) }
+            }
+        }
+
+        /**
+         * Takes a showing alert down and keeps it for one hour. The work is saved before the alert goes, so one
+         * that cannot be saved stays where it is. One no longer showing is left alone.
+         */
+        internal fun remindLater(target: AlertTarget) {
+            val id = idFor(target)
+            synchronized(pauseStatuses) {
+                val extras = active(id)?.extras ?: return
+                // Under the lock, so that a sign-out's cancel cannot run before the work it has to cancel exists.
+                runCatching { queueReminder(extras.content(target)) }.onFailure {
+                    Log.w(TAG, "Could not set a reminder (${it.javaClass.simpleName})")
+                    return
+                }
+                pauseStatuses.remove(id)
+                manager.cancel(id)
+                if (alerts().none { it.id != id }) manager.cancel(SUMMARY_TAG, SUMMARY_ID)
             }
         }
 
@@ -155,6 +188,15 @@ class AlertNotifier
                 body = getString(EXTRA_BODY),
                 matchedCount = getInt(EXTRA_COUNT),
             )
+
+        /** The titles a showing alert lists, with what its picture was drawn from. */
+        private fun Bundle.listed(): WindowTitles? {
+            val lines = getStringArray(EXTRA_LINES) ?: return null
+            val sections = getStringArray(EXTRA_SECTIONS).orEmpty()
+            val times = getLongArray(EXTRA_TIMES) ?: LongArray(0)
+            val stories = times.toList().zip(sections) { time, section -> AlertStory(Instant.ofEpochMilli(time), section) }
+            return WindowTitles(lines.toList(), getInt(EXTRA_TOTAL), stories)
+        }
 
         private fun permitted(): Boolean =
             (
@@ -249,13 +291,25 @@ class AlertNotifier
                     listed?.let {
                         putStringArray(EXTRA_LINES, it.lines.toTypedArray())
                         putInt(EXTRA_TOTAL, it.total)
+                        putLongArray(EXTRA_TIMES, it.stories.map { story -> story.publishedAt.toEpochMilli() }.toLongArray())
+                        putStringArray(EXTRA_SECTIONS, it.stories.map { story -> story.section }.toTypedArray())
                     }
+                }
+            // A large icon and not BigPictureStyle: that style would take the place of the list of titles.
+            // The picture is only worth having, so failing to draw it must not cost the titles.
+            val stories = listed?.stories.orEmpty()
+            val drawn =
+                stories.takeIf { it.isNotEmpty() }?.let {
+                    runCatching { picture.draw(it) }
+                        .onFailure { e -> Log.w(TAG, "Could not draw the alert picture (${e.javaClass.simpleName})") }
+                        .getOrNull()
                 }
             return NotificationCompat.Builder(context, ThreatWatchChannels.ALERTS)
                 .setSmallIcon(R.drawable.ic_stat_alert)
+                .setLargeIcon(drawn)
                 .setContentTitle(title)
                 .setContentText(statusText ?: body)
-                .setStyle(style(body, listed, statusText))
+                .setStyle(style(body, listed, statusText, drawn?.let { describe(stories) }))
                 .apply { countLabel?.let(::setSubText) }
                 .setNumber(content.matchedCount)
                 .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
@@ -270,7 +324,12 @@ class AlertNotifier
                 .setGroup(GROUP)
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
                 .addExtras(kept)
-                .apply { if (status?.offersPause != false) addAction(pauseAction(target)) }
+                .apply {
+                    if (status?.offersPause != false) {
+                        addAction(action(target, AlertActionReceiver.ACTION_PAUSE, R.string.alert_action_pause))
+                        addAction(action(target, AlertActionReceiver.ACTION_REMIND, R.string.alert_action_remind))
+                    }
+                }
                 .build()
         }
 
@@ -278,29 +337,53 @@ class AlertNotifier
             body: String,
             listed: WindowTitles?,
             statusText: String?,
+            pictured: String?,
         ): NotificationCompat.Style {
             // A status has to be readable when expanded, so it leads the text in place of the inbox list.
             if (statusText != null) {
                 val rest = listed?.lines ?: listOf(body)
-                return NotificationCompat.BigTextStyle().bigText((listOf(statusText) + rest).joinToString("\n"))
+                val text = (listOf(statusText) + rest).joinToString("\n")
+                val big = NotificationCompat.BigTextStyle().bigText(text)
+                pictured?.let { big.setSummaryText(it) }
+                return big
             }
             if (listed == null) return NotificationCompat.BigTextStyle().bigText(body)
             val inbox = NotificationCompat.InboxStyle()
             listed.lines.forEach(inbox::addLine)
             val more = listed.total - listed.lines.size
-            if (more > 0) inbox.setSummaryText(context.resources.getQuantityString(R.plurals.alert_more, more, more))
+            val moreText = if (more > 0) context.resources.getQuantityString(R.plurals.alert_more, more, more) else null
+            val summary = listOfNotNull(moreText, pictured).joinToString(" \u00b7 ")
+            if (summary.isNotEmpty()) inbox.setSummaryText(summary)
             return inbox
         }
 
+        /** The picture in words. Android gives a large icon no description, so the alert's summary line says it. */
+        private fun describe(stories: List<AlertStory>): String {
+            val clock = DateFormat.getTimeFormat(context)
+            val byTime = stories.sortedBy { it.publishedAt }
+            val sections = byTime.map { it.section }.distinct().joinToString(", ")
+            val first = clock.format(Date.from(byTime.first().publishedAt))
+            val last = clock.format(Date.from(byTime.last().publishedAt))
+            return if (first == last) {
+                context.getString(R.string.alert_picture_at, sections, first)
+            } else {
+                context.getString(R.string.alert_picture_span, sections, first, last)
+            }
+        }
+
         /** From API 31 the system asks for an unlock first; [PauseFromAlert] checks the lock itself below that. */
-        private fun pauseAction(target: AlertTarget): NotificationCompat.Action {
+        private fun action(
+            target: AlertTarget,
+            name: String,
+            label: Int,
+        ): NotificationCompat.Action {
             val intent =
                 Intent(context, AlertActionReceiver::class.java)
-                    .setAction(AlertActionReceiver.ACTION_PAUSE)
+                    .setAction(name)
                     .setData(AlertLinks.uri(target))
             val send =
                 PendingIntent.getBroadcast(context, idFor(target), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            return NotificationCompat.Action.Builder(R.drawable.ic_stat_alert, context.getString(R.string.alert_action_pause), send)
+            return NotificationCompat.Action.Builder(R.drawable.ic_stat_alert, context.getString(label), send)
                 .setAuthenticationRequired(true)
                 .build()
         }
@@ -318,6 +401,8 @@ class AlertNotifier
             private const val EXTRA_LINES = "threatwatch.lines"
             private const val EXTRA_TOTAL = "threatwatch.total"
             private const val EXTRA_STATUS = "threatwatch.status"
+            private const val EXTRA_TIMES = "threatwatch.times"
+            private const val EXTRA_SECTIONS = "threatwatch.sections"
 
             /** The alert is already out, so a server that does not answer only costs the titles. */
             private val TITLES_TIMEOUT = 4.seconds

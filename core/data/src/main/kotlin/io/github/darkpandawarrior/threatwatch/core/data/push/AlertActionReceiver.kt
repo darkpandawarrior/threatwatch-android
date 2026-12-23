@@ -21,7 +21,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
-/** What the alert says after its Pause action was tapped, and whether it still offers the action. */
+/** What the alert says after one of its actions was tapped, and whether it still offers them. */
 internal enum class PauseStatus(
     @StringRes val text: Int,
     val offersPause: Boolean,
@@ -31,11 +31,12 @@ internal enum class PauseStatus(
     Failed(R.string.alert_pause_failed, true),
     Unconfirmed(R.string.alert_pause_unconfirmed, true),
     Locked(R.string.alert_pause_locked, true),
+    RemindLocked(R.string.alert_remind_locked, true),
 }
 
 /**
- * The alert's "Pause subscription" action. Not exported, reached only through the immutable PendingIntent
- * [AlertNotifier] builds, and it starts no activity. The work is in [PauseFromAlert].
+ * The alert's "Pause subscription" and "Remind me in 1 hour" actions. Not exported, reached only through the
+ * immutable PendingIntents [AlertNotifier] builds, and it starts no activity. The work is in [PauseFromAlert].
  */
 @AndroidEntryPoint
 class AlertActionReceiver : BroadcastReceiver() {
@@ -51,12 +52,14 @@ class AlertActionReceiver : BroadcastReceiver() {
 
     internal companion object {
         const val ACTION_PAUSE = "io.github.darkpandawarrior.threatwatch.action.PAUSE_SUBSCRIPTION"
+        const val ACTION_REMIND = "io.github.darkpandawarrior.threatwatch.action.REMIND_ALERT"
     }
 }
 
 /**
  * Pauses through [SubscriptionControls], so the rules for rapid taps still hold, and writes the result back
- * onto the alert. It does not collect `pauseEvents`, which has one consumer (the subscriptions list).
+ * onto the alert. It does not collect `pauseEvents`, which has one consumer (the subscriptions list). The reminder
+ * comes this way too, so that it is under the same unlock rule.
  */
 @Singleton
 class PauseFromAlert
@@ -82,10 +85,15 @@ class PauseFromAlert
         }
 
         private suspend fun handle(intent: Intent) {
-            if (intent.action != AlertActionReceiver.ACTION_PAUSE) return
+            val remind = intent.action == AlertActionReceiver.ACTION_REMIND
+            if (!remind && intent.action != AlertActionReceiver.ACTION_PAUSE) return
             val target = AlertLinks.fromUri(intent.dataString) ?: return
             if (lockedBelowApi31()) {
-                notifier.showPauseStatus(target, PauseStatus.Locked)
+                notifier.showPauseStatus(target, if (remind) PauseStatus.RemindLocked else PauseStatus.Locked)
+                return
+            }
+            if (remind) {
+                notifier.remindLater(target)
                 return
             }
             notifier.showPauseStatus(target, PauseStatus.Pausing)

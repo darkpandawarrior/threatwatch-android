@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import io.github.darkpandawarrior.threatwatch.core.data.FakeThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.RecordingSink
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
@@ -20,6 +21,7 @@ import org.robolectric.Shadows.shadowOf
 internal const val SUB = "8127922c-a1f5-47c1-ac3e-9886058a9dce"
 internal const val W1 = "0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10"
 internal const val W2 = "1e7c6d1f-ae68-4d9b-8e6b-7a4b8b4a3c21"
+internal const val PICTURE_PX = 96
 
 internal val context: Application get() = RuntimeEnvironment.getApplication()
 
@@ -68,7 +70,8 @@ internal class WindowApi(
 internal fun notifier(
     api: ThreatWatchApi = WindowApi(),
     session: SessionFlagStore = FlagStore(),
-) = AlertNotifier(context, { AlertTitles(api, RecordingSink()) }, session).apply {
+    picture: AlertPicture = AlertPicture { Bitmap.createBitmap(PICTURE_PX, PICTURE_PX, Bitmap.Config.ARGB_8888) },
+) = AlertNotifier(context, { AlertTitles(api, RecordingSink()) }, session, picture).apply {
         launchIntent = { Intent(Intent.ACTION_MAIN).setClassName(context.packageName, "x.Main") }
         queueTitles = {} // no WorkManager here: [postThenAddTitles] runs the step itself
     }
@@ -85,5 +88,10 @@ internal fun alerts(): List<Notification> =
     notificationManager.activeNotifications.filter { it.tag == null }.map { it.notification }
 
 internal fun Notification.lines(): List<String>? = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.map { it.toString() }
+
+internal fun Notification.actionTitles(): List<String> = actions.orEmpty().map { it.title.toString() }
+
+/** The buttons of an alert that has not been acted on. */
+internal val BOTH_ACTIONS = listOf("Pause subscription", "Remind me in 1 hour")
 
 internal fun Notification.text(key: String): String? = extras.getCharSequence(key)?.toString()

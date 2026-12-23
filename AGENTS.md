@@ -64,7 +64,7 @@ Paths are under `src/main/kotlin/`; `...` stands for the package folders.
 - Editor and PATCH: `feature/subscriptions/.../SubscriptionEditorViewModel.kt`, `EditorDraft.kt`, `core/domain/.../SubscriptionDraft.kt`,
   `SubscriptionPatch.kt`, `core/data/.../subscription/SubscriptionWire.kt`.
 - Push, message to screen, in order: `app/.../push/ThreatWatchMessagingService.kt`,
-  `core/data/.../push/PushContent.kt`, `AlertNotifier.kt`, `AlertTitlesWorker.kt`; on tap `app/.../MainActivity.kt`,
+  `core/data/.../push/PushContent.kt`, `AlertNotifier.kt`, `AlertTitlesWorker.kt`, `AlertReminderWorker.kt`; on tap `app/.../MainActivity.kt`,
   `core/data/.../push/AlertLinks.kt`, `core/security/.../PushTarget.kt`, `core/domain/.../AlertTarget.kt` (holds
   `AlertLinkBus`), `app/.../ShellViewModel.kt`, `AppRoot.kt`, `AlertNavigation.kt`,
   `feature/alerts/.../AlertsViewModel.kt`.

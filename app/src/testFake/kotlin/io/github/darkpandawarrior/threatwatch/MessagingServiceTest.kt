@@ -9,6 +9,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.google.firebase.messaging.RemoteMessage
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertNotifier
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertTitles
+import io.github.darkpandawarrior.threatwatch.push.AlertDialPicture
 import io.github.darkpandawarrior.threatwatch.core.data.push.ThreatWatchChannels
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.networkfake.FakeSeed
@@ -110,7 +111,7 @@ class MessagingServiceTest {
     fun `five pushes in a burst are all posted while the backend does not answer`() {
         val windows = (1..5).map { "0d6b5c0e-9d57-4c8a-bd5a-00000000000$it" }
         val service = service()
-        service.notifier = AlertNotifier(app, { AlertTitles(silentBackend()) { _, _ -> } }, service.session)
+        service.notifier = AlertNotifier(app, { AlertTitles(silentBackend()) { _, _ -> } }, service.session, AlertDialPicture(app))
 
         val start = System.nanoTime()
         windows.forEachIndexed { i, window -> service.onMessageReceived(push(window, "Alert $i")) }
