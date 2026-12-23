@@ -223,6 +223,20 @@ percentage or risk score, and asking for an endpoint that doesn't exist. It has 
 stories that were read completely (up to four pages of 50), needs at least 5 earlier stories, and is wrong by as much as
 publish times are late. It counts reports, not attacks.
 
+### The threat map shows targets, never attacks
+
+The Radar tab opens on a world map that lights each country the window's stories name in `target_countries`. The data
+says who is targeted and nothing about where an attack came from, so there are no arrows, routes or origins. The
+colour is the section with the most of that country's stories, and brightness follows the count. It counts reports,
+not attacks, over the same window and the same 200 story limit as the radar, and says when it counted only a part.
+While a replay runs, the map and the numbers above it follow; the list under it stays the whole window.
+
+The map is dots on a `Canvas`, a 2 degree grid generated from Natural Earth (public domain) by
+`scripts/make-world-map.py`. Rejected: a map library, which needs a new dependency and tiles from a network, and the
+land mask of the earlier code it is adapted from, whose source artwork has no licence on record. Natural Earth shows
+borders as held on the ground, and at this size the dots take no side on any of them. A country too small for a cell is
+one dot, and a name with no position is listed with a note.
+
 ### What the app refuses to infer
 
 No severity or risk, no "first seen", no "often reported together" (the seeded data gives each actor one malware, so it

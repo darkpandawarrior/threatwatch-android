@@ -59,6 +59,9 @@ Paths are under `src/main/kotlin/`; `...` stands for the package folders.
 
 - Auth refresh: `core/network/.../auth/TokenAuthenticator.kt`, `SessionManager.kt`.
 - Paging: `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `KeepPlacePagingSource.kt`.
+- Threat map: counting, replay, search and the country grid in `core/domain/.../map`; drawing and controls in
+  `feature/insights/.../map`; the tab's two views in `feature/insights/.../RadarHome.kt`; the command list in
+  `RadarCommands.kt`; a screen it can go to in `AppScreen.kt` and `app/.../AppRoot.kt`.
 - Live check: `core/data/.../live/LiveFeedCheck.kt`, `core/domain/.../LiveCheck.kt`.
 - Pause: `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt`.
 - Editor and PATCH: `feature/subscriptions/.../SubscriptionEditorViewModel.kt`, `EditorDraft.kt`, `core/domain/.../SubscriptionDraft.kt`,

@@ -1042,6 +1042,34 @@
       ]
     },
     {
+      "id": "X8",
+      "requirement": "Threat map of targeted countries, with replay and a command bar",
+      "status": "Done",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/map/CountryHeat.kt",
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/map/Replay.kt",
+        "feature/insights/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/insights/map/ThreatMapScreen.kt",
+        "feature/insights/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/insights/RadarCommands.kt",
+        "feature/insights/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/insights/RadarHome.kt"
+      ],
+      "tests": [
+        "CountryHeatTest",
+        "ReplayTest",
+        "WorldAtlasTest",
+        "CommandSearchTest",
+        "ThreatMapScreenTest",
+        "ThreatMapMotionTest",
+        "CommandBarTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*.map.*' :feature:insights:testDebugUnitTest"
+      ],
+      "limits": [
+        "Tested with Robolectric only, not on an emulator or a phone.",
+        "It counts the newest 200 stories of a window and says so."
+      ]
+    },
+    {
       "id": "Sub1",
       "requirement": "Public repository with full history",
       "status": "TODO",

@@ -84,6 +84,28 @@ the phone, with pause, stop and speed, and stops when you leave the screen. Both
 | RED | off | no | blocked |
 | one the app cannot read | off | no | blocked |
 
+## Threat map
+
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/map_content_dark.png"><img src="../feature/insights/src/test/screenshots/map_content_light.png" width="240" align="top" alt="Threat map for seven days: nine countries lit as dots in their category colours, the time bar and the newest headline"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/map_replay_dark.png"><img src="../feature/insights/src/test/screenshots/map_replay_light.png" width="240" align="top" alt="A replay part way through the week, with fewer countries lit and the later columns of the time bar dimmed"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/map_country_dark.png"><img src="../feature/insights/src/test/screenshots/map_country_light.png" width="240" align="top" alt="The map zoomed on India with its card: 9 stories, See stories and Watch"></picture>
+</p>
+
+The Radar tab opens on the map. **Radar**, at the top, shows the radar below; **Map** comes back.
+
+- A country lights when a story in the window names it as a target. More stories make it brighter. The colour is the
+  section most of those stories are in, and the key under the map names each colour. The map shows targets only, never
+  where an attack came from.
+- **Replay** plays the window from its start. You can also drag the time bar, which shows one column of stories per
+  slice of the window. The counts, the date and the newest headline follow, and the phone ticks on each new day.
+- Tap a country, on the map or in the list, for its count and the actors and malware most named there. **See stories**
+  opens the feed filtered to it, and **Watch** starts a subscription for it.
+- The search button opens the command bar. Type a country, actor, malware, CVE, subscription or screen, then tap a row
+  or press Enter for the first one. It also pauses and resumes subscriptions and changes the window.
+
+With reduced motion the map is still, and a replay steps a day (or an hour) at a time.
+
 ## Radar
 
 <p>
