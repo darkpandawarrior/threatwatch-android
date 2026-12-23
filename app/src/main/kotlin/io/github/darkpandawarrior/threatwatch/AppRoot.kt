@@ -98,6 +98,8 @@ import io.github.darkpandawarrior.threatwatch.feature.alerts.alertsGraph
 import io.github.darkpandawarrior.threatwatch.feature.debug.DebugDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
+import io.github.darkpandawarrior.threatwatch.feature.insights.AppScreen
+import io.github.darkpandawarrior.threatwatch.launch.LaunchTarget
 import io.github.darkpandawarrior.threatwatch.feature.insights.RadarDestination
 import io.github.darkpandawarrior.threatwatch.feature.insights.RadarRoute
 import io.github.darkpandawarrior.threatwatch.feature.story.StoryDetailDestination
@@ -325,6 +327,14 @@ fun AppRoot(
                                 composable<RadarRoute> {
                                     RadarDestination(
                                         onOpenStory = { card -> navController.openStory(card) },
+                                        onGoTo = { screen ->
+                                            when (screen) {
+                                                AppScreen.Feed -> navController.navigateTopLevel(FeedRoute)
+                                                AppScreen.Subscriptions -> navController.navigateTopLevel(SubscriptionsRoute)
+                                                AppScreen.NewSubscription -> navController.openLaunch(LaunchTarget.NewSubscription) {}
+                                                AppScreen.Settings -> openSettings()
+                                            }
+                                        },
                                         onOpenValue = navController::openFiltered,
                                         onWatch = navController::openWatch,
                                         onOpenSubscription = navController::openSubscription,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -107,6 +108,9 @@ internal data class RadarActions(
     val onOpenStory: (StoryCard) -> Unit = {},
     val onSeeCountry: (CountryHeat) -> Unit = {},
     val onWatchCountry: (CountryHeat) -> Unit = {},
+    val onSetPaused: (id: String, paused: Boolean) -> Unit = { _, _ -> },
+    val onPauseFailureShown: (id: String) -> Unit = {},
+    val onGoTo: (AppScreen) -> Unit = {},
 )
 
 /**
@@ -121,6 +125,7 @@ fun RadarDestination(
     onOpenSubscriptions: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenStory: (StoryCard) -> Unit = {},
+    onGoTo: (AppScreen) -> Unit = {},
     viewModel: RadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -149,6 +154,9 @@ fun RadarDestination(
                 onOpenStory = onOpenStory,
                 onSeeCountry = { onOpenValue(storiesTargeting(it.spellings, state.from, state.to)) },
                 onWatchCountry = { onWatch(watchTargeting(it.spellings)) },
+                onSetPaused = viewModel::setPaused,
+                onPauseFailureShown = viewModel::onPauseFailureShown,
+                onGoTo = onGoTo,
             ),
         modifier = modifier,
     )
@@ -162,6 +170,7 @@ internal fun RadarScreen(
     actions: RadarActions,
     modifier: Modifier = Modifier,
     title: @Composable () -> Unit = { Text(stringResource(R.string.radar_title), Modifier.semantics { heading() }) },
+    topActions: @Composable RowScope.() -> Unit = {},
     belowTitle: @Composable () -> Unit = {},
 ) {
     Scaffold(
@@ -172,6 +181,7 @@ internal fun RadarScreen(
                 TopAppBar(
                     title = title,
                     actions = {
+                        topActions()
                         TextButton(onClick = actions.onRefresh) { Text(stringResource(R.string.radar_refresh)) }
                         RadarHelpButton()
                     },

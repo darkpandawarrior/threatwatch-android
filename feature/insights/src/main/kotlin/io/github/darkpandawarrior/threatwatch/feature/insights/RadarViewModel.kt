@@ -79,6 +79,9 @@ data class RadarState(
     /** The last failed load was for want of a connection. */
     val offline: Boolean = false,
     val signedOut: Boolean = false,
+    /** Every subscription with its switch as last tapped; null when the list could not be read. */
+    val subscriptions: List<Subscription>? = null,
+    val pauses: Map<String, PauseUiState> = emptyMap(),
 )
 
 /** The stories of the two windows, and which times they were asked for. */
@@ -122,7 +125,7 @@ class RadarViewModel
     constructor(
         private val insights: InsightRepository,
         private val news: NewsRepository,
-        controls: SubscriptionControls,
+        private val controls: SubscriptionControls,
         private val clock: Clock,
         saved: SavedStateHandle,
         private val live: LiveCheck,
@@ -192,6 +195,15 @@ class RadarViewModel
         fun onShowAllValues() {
             allValues.value = true
         }
+
+        /** The command bar's pause and resume: the same request the switch on the subscriptions screen makes. */
+        fun setPaused(
+            id: String,
+            paused: Boolean,
+        ) = controls.sendPaused(id, paused)
+
+        /** The screen has told the user that a pause failed. */
+        fun onPauseFailureShown(id: String) = controls.markFailureReported(id)
 
         /** Reads both windows again, counted back from now. */
         fun refresh() {
@@ -315,6 +327,11 @@ class RadarViewModel
                 allValues = picks.allValues,
                 offline = load.offline,
                 signedOut = signedOut,
+                subscriptions =
+                    watchers.subscriptions?.map { held ->
+                        pauses[held.id]?.let { held.copy(isPaused = it.desired) } ?: held
+                    },
+                pauses = pauses,
             )
         }
 
