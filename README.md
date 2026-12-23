@@ -191,7 +191,7 @@ This is simplified (`insights` is the radar). [Every module and arrow](docs/ARCH
 | Paging through 10,000 stories served | 0 jumps | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
 | Galaxy S26 Ultra, fake build `6892dd3`, 30 scroll cycles | 0 freezes, 0.25% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
 
-The scale proofs ran at `1d0bce8` against the fake server on a Mac, so they say nothing about speed on a phone. The third review's fixes came later and those proofs haven't been measured again.
+The scale proofs ran at `4a3e836` against the fake server on a Mac, so they say nothing about speed on a phone.
 
 ## Tests
 

@@ -64,7 +64,8 @@ The run also showed a tab name broken mid word and a sideways header with little
     fault. Frame work lost with one test's looper left Compose's main dispatcher waiting for good. `DrainFrames` now runs
     those frames, and `DrainFramesTest` covers it.
 12. **A feed test was tied to 22 December.** It fixed "now" on that day while the screen takes "Today" from the phone's
-    clock, so it would have failed from the next day. It now takes noon of the real day.
+    clock, so it would have failed from the next day. It now takes noon of the real day. A test of a long day also
+    failed in the UTC+14 time zone, in a run from a fresh clone; `85a3ba6` keeps it on one day in every zone.
 
 ## Where output was rejected or corrected
 
