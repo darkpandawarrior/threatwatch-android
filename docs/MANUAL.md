@@ -215,7 +215,9 @@ At most 24 alerts show at once; a new one takes down the oldest.
 When the titles arrive, the alert also gets a small picture: the watch dial, with a dot in each listed story's category
 colour at the time it came out. The expanded alert also says it in words. **Remind me in 1 hour** takes the
 alert down and brings it back after at least an hour; Android may be later to save battery. It stays away if you sign
-out, pause the subscription or turn notifications off, or if the server can't be asked whether it is paused.
+out, pause the subscription or turn notifications off, or if the server can't be asked whether it is paused. In the
+default fake build the server starts again with the app's process and forgets a subscription you made, so a reminder
+for one is dropped if Android has closed the app in between.
 
 Tapping it opens the stories behind that alert, including when the app was closed. The screen shows the time range, how
 late it was sent, the reading time, a link to the subscription, and the stories grouped by category.
