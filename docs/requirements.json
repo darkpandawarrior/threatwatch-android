@@ -1347,15 +1347,13 @@
     {
       "id": "Sub1",
       "requirement": "Public repository with full history",
-      "status": "TODO",
+      "status": "Done",
       "code": [],
       "tests": [],
       "commands": [
         "git log --oneline"
       ],
-      "limits": [
-        "Not published yet."
-      ]
+      "limits": []
     },
     {
       "id": "Sub2",
@@ -1376,23 +1374,23 @@
     {
       "id": "Sub3",
       "requirement": "Debug APK on a GitHub release",
-      "status": "TODO",
+      "status": "Done",
       "code": [],
       "tests": [],
       "commands": [],
-      "limits": [
-        "Not published yet."
-      ]
+      "limits": []
     },
     {
       "id": "Sub4",
       "requirement": "Recording of a push with the app not running",
-      "status": "TODO",
-      "code": [],
+      "status": "Done",
+      "code": [
+        "site/media/threatwatch-push-demo.mp4"
+      ],
       "tests": [],
       "commands": [],
       "limits": [
-        "Not published yet."
+        "Recorded on an emulator. Only 0:10 to 0:59 is uncut."
       ]
     }
   ]

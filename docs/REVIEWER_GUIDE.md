@@ -157,10 +157,10 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | X18 | App functions for an assistant, off by default | `app/.../assistant/AppFunctionsBase.kt`, `core/data/.../assistant/AssistantFunctions.kt` | `AssistantFunctionsTest`, `ManifestPolicyTest` | Partial; two of four answered `adb` on a [phone](#on-a-phone), and no assistant has been seen calling them |
 | X19 | What the new libraries add and send is written down | [SECURITY.md](../SECURITY.md#the-model-on-the-phone-and-functions-for-an-assistant), `PermissionCatalog.kt` | `ManifestPolicyTest`, `PermissionRowsTest` | Done; what is sent is from Google's pages, not measured |
 | X20 | Attack lab: try to break the app from inside it | `feature/debug/.../lab/AttackLab.kt`, `Attack.kt` | `AttackLabTest`, `LabViewModelTest`, `TokenStormAttackTest`, `ForgedAlertAttackTest`, `LeakStoryAttackTest`, `TapWarAttackTest`, `ServerFireAttackTest`, `AlertFloodAttackTest`, `TamperedSecretAttackTest`, `PoisonedStoryAttackTest`, `OrdersStoryAttackTest`, `NosyAssistantAttackTest`, `StoryExitsTest` | Done; fake builds only; all ten ran on a [phone](#on-a-phone), attack 9 with a stand-in model |
-| Sub1 | Public repo with full history | repo | `git log` | TODO until published |
+| Sub1 | Public repo with full history | repo | `git log` | Done |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
-| Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | TODO until published |
-| Sub4 | Recording of a push with the app not running | the release | the recording | TODO until published |
+| Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | Done |
+| Sub4 | Recording of a push with the app not running | [the recording](../site/media/threatwatch-push-demo.mp4), 0:10 to 0:59 | watch it: recorded on an API 37 emulator with the fake debug build of `8782e7f`; that part is uncut, and waits in the other scenes are shortened | Done |
 
 ## On a phone
 

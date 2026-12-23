@@ -13,7 +13,11 @@
 It's an Android app for security analysts. You read cyber threat news, save a filter as a watch and get a push on a
 schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose and Material 3.
 
-<!-- HERO CLIP NOT IN THE REPO YET. When docs/images/tour.gif exists, show it here, 300 wide. -->
+<img src="docs/images/tour.gif" width="300" alt="Four times real speed: a search, a story, a new watch and the threat map">
+
+**[Watch the recording](https://darkpandawarrior.github.io/threatwatch-android/media/threatwatch-push-demo.mp4)** (2:17, with voice and captions). From 0:10 to 0:59 it's one uncut take: the app is
+swiped away, no process is left, a real push arrives, and a tap opens its stories. The same file is
+[in the repository](site/media/threatwatch-push-demo.mp4).
 
 ## Two minutes
 
@@ -43,7 +47,6 @@ The Lab and [SECURITY.md](SECURITY.md) list more.
 - The model picks wrong filters at times. On a phone it named groups nobody typed, so now it can't add one.
 - Nothing has run against a real backend, and a live build can't get a new access token.
 - TalkBack hasn't been run ([not verified](AI_USAGE.md#not-verified)).
-- The debug APK and the recording aren't published yet, and CI hasn't run on GitHub.
 - A live release has no sign-out button.
 
 ## What it does
@@ -84,7 +87,7 @@ scripts/review.sh            # build, ask, install, start
 `google-services.json` is committed so a plain build works. It's client configuration, not a secret
 ([SECURITY.md](SECURITY.md)).
 
-A prebuilt debug APK and a screen recording will be available after publication, on the
+A prebuilt debug APK and the recording are on the
 [v1.0.0 release](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0)
 ([check a download](docs/VERIFY_RELEASE.md)).
 
