@@ -95,7 +95,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | P5 | Notification channels | `core/data/.../push/NotificationChannelManager.kt` | `MessagingServiceTest` (the channel is created), `AlertNotifierTest` (the declared channels) | Done |
 | P6 | Tap push opens window stories (foreground, background, killed) | `PushTarget.kt`, `core/data/.../push/AlertLinks.kt`, `MainActivity` | `PushTargetTest`, `AlertLinksTest`, `AlertLinkBusTest`, `MessagingServiceTest`, `MainActivityLaunchTest`, `AlertNavigationTest`, `PushScaleTest` (200 pushes) | Done; on a phone, a data message (`6892dd3`) and a notification message (`9f4880f`) sent to a closed app opened the 3 seeded stories ([API_NOTES.md](../API_NOTES.md#push-payloads)) |
 | D1 | Debug: latency, force 401, 500, timeout | `feature/debug/.../DebugScreen.kt`, `BackendControls.kt` | `DebugViewModelTest`, `DebugControlsTest` | Done |
-| D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugViewModelTest` | Built; no test checks that either value is shown or copied |
+| D2 | Debug: FCM token and device id, copyable | `ToolsSection.kt` (Push card) | `DebugToolsTest` (both rows are shown, and each copy button puts the whole value on the clipboard), `DebugViewModelTest` | Done; a long value is shown shortened |
 | D3 | Debug: force test crash | `DebugViewModel.crashNow()`, asks for confirmation first | `DebugViewModelTest`; a fatal and a non-fatal arrived in the Crashlytics console | Done |
 | D4 | Debug, fake flavor: data size and a seeded stress run | `feature/debug/.../ScaleCards.kt`, `StressRun.kt` | `StressRunTest`, `DebugControlsTest` | Done; run on an [emulator](#on-an-emulator), not on a phone |
 

@@ -631,18 +631,19 @@
     {
       "id": "D2",
       "requirement": "The FCM token and device id are shown and can be copied",
-      "status": "Built",
+      "status": "Done",
       "code": [
         "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/ToolsSection.kt"
       ],
       "tests": [
+        "DebugToolsTest",
         "DebugViewModelTest"
       ],
       "commands": [
-        "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugViewModelTest'"
+        "./gradlew :feature:debug:testDebugUnitTest --tests '*.DebugToolsTest' --tests '*.DebugViewModelTest'"
       ],
       "limits": [
-        "No test checks that either value is shown or copied."
+        "A long value is shown shortened. The copy button copies it whole."
       ]
     },
     {

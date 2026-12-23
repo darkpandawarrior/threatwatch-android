@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -64,13 +65,13 @@ class DebugToolsTest {
             lastStatus = { 503 },
         )
 
-    private fun tools() {
+    private fun tools(push: PushTokenState = PushTokenState("secret-fcm-token", "secret-fcm-token", "dev-1")) {
         val state =
             DebugUiState(
                 isFake = true,
                 config = BackendConfig(),
                 signedIn = true,
-                push = PushTokenState("secret-fcm-token", "secret-fcm-token", "dev-1"),
+                push = push,
                 installId = "install-1",
                 screenProtection = true,
                 canFireSeededPush = true,
@@ -102,6 +103,22 @@ class DebugToolsTest {
         rule.onNode(hasSetTextAction() and hasText(seed.windowId)).performTextReplacement("nope")
         rule.onNodeWithText("Needs a UUID").assertExists()
         rule.onNodeWithText("Send push").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `the push token and device id are shown, and each copy button copies the whole value`() {
+        val token = "c7Kq2mXnTfa:APA91bHPRgkF3xTzq8vWm5nYd2LsQe7JcUo4iA0ZbN9t"
+        val deviceId = "5b1c9a52-4f0e-4b7e-9a55-2d3c1f8e6a10"
+        tools(PushTokenState(token, token, deviceId))
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        for ((label, value) in listOf("FCM token" to token, "Device id" to deviceId)) {
+            scrollTo(label)
+            // The row shows the ends of a long value.
+            rule.onNodeWithText(value.take(8) + "..." + value.takeLast(6)).assertExists()
+            rule.onNodeWithContentDescription("Copy $label").performClick()
+            rule.waitForIdle()
+            assertEquals(value, clipboard.primaryClip?.getItemAt(0)?.text?.toString(), label)
+        }
     }
 
     @Test
