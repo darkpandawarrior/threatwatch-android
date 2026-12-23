@@ -21,7 +21,8 @@ Also here:
    (it is present in `fakeDebugRuntimeClasspath`).
 2. **Minute 2 to 4, the hard parts.** Open these files and their tests:
    - `core/network/.../auth/TokenAuthenticator.kt` and `SessionManager.kt`, test `TokenAuthenticatorConcurrencyTest`.
-   - `feature/feed/.../FeedViewModel.kt` (search pipeline), test `FeedViewModelTest`.
+   - `app/.../ask/AskViewModel.kt` (search while typing), test `AskViewModelTest`; `feature/feed/.../FeedViewModel.kt`
+     (the list for the words you pick), test `FeedViewModelTest`.
    - `core/data/.../subscription/PauseCoordinator.kt`, test `PauseCoordinatorTest`.
    - `core/domain/.../SubscriptionPatch.kt`, test `DiffTest`.
 3. **Minute 4 to 6, run it.** `./gradlew installFakeDebug`, open the app, watch the status line, scroll the feed (80
