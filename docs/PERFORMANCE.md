@@ -71,7 +71,7 @@ widget, offline header and layout fixes.
 
 ## Scale proofs
 
-Long seeded tests, run with `./gradlew scaleTest`. These results are from the code of commit `7bb961c` on 23 December
+Long seeded tests, run with `./gradlew scaleTest`. These results are from the code of commit `2170225` on 24 December
 2026, run on a Mac with JDK 25: plain JVM and Robolectric. They are not device timings.
 
 | Proof | What was done | Result | Seed |
