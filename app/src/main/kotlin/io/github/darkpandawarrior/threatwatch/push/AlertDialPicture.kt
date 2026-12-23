@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 private const val ICON_DP = 48
 private const val MIN_PX = 96
 
-/** ponytail: 144 px is 83 KB, far under what one notification may carry, and sharp up to xxhdpi. */
+/** 144 px is 83 KB, far under what one notification may carry, and sharp up to xxhdpi. */
 internal const val MAX_PICTURE_PX = 144
 
 /** The alert's picture: the watch dial, in the theme of the system, which is the theme of the shade. */

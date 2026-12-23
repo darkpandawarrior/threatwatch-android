@@ -143,7 +143,7 @@ class OnDeviceAsk(
         val search = if (added.isEmpty()) text else ""
         val unused = listOf(text).filter { it.isNotEmpty() && added.isNotEmpty() && index.find(it) == null }
         val query = queryOf(already + added, ransomware, plain.query.filters.cves, readFixed(words, now, zone), search)
-        // ponytail: words plain code did not know are taken as explained by the names the model added.
+        // Words plain code did not know are taken as explained by the names the model added.
         val dropped = plain.dropped.filter { it.startsWith("not ") } + unknown + unused
         return Understood(query, dropped.distinct(), AskSource.Model)
     }

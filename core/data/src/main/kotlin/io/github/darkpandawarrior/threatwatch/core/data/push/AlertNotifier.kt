@@ -446,7 +446,7 @@ class AlertNotifier
             private val TITLES_TIMEOUT = 4.seconds
             private val SETTLE = 500.milliseconds
 
-            /** ponytail: a fixed number, well under Android's 50 an app; the rest are in the subscriptions' history. */
+            /** A fixed number, well under Android's 50 an app; the rest are in the subscriptions' history. */
             const val MAX_ALERTS = 24
 
             /** One id per window: notification id and PendingIntent request code. */

@@ -10,7 +10,7 @@ private val IDS = Regex("(?i)\\b(CVE-\\d{4}-\\d{4,7}|T\\d{4}(\\.\\d{3})?)\\b")
 /** A number with what is joined to it, so that a date or the tail of an id is one number and no part of it a count. */
 private val NUMBER = Regex("\\d+([.\\-/]\\d+)*")
 
-/** A web address, written plainly or with its dots bracketed. ponytail: "Node.js" reads as one too, and is dropped. */
+/** A web address, written plainly or with its dots bracketed. "Node.js" reads as one too, and is dropped. */
 private val LINK =
     Regex(
         "(?i)://|www\\.|\\[(\\.|dot)]|\\(\\.\\)|[\\p{L}\\p{N}-]\\.\\p{L}{2,}(?![\\p{L}\\p{N}])|\\b\\d{1,3}(\\.\\d{1,3}){3}\\b",

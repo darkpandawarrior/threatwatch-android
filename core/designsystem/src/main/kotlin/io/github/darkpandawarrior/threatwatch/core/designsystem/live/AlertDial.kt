@@ -40,7 +40,7 @@ internal data class DialSpot(
 /**
  * A dot per time in [at], which must be sorted by wall clock. A dot keeps its own angle unless it is the fourth or
  * later of a slot, when it moves one dot along so that none is drawn on top of another.
- * ponytail: slots do not wrap, so a story just before midnight and one just after can share a spot.
+ * Slots do not wrap, so a story just before midnight and one just after can share a spot.
  */
 internal fun dialSpots(
     at: List<Instant>,

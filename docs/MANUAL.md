@@ -61,7 +61,7 @@ Stories marked TLP:RED, AMBER+STRICT or one the app can't read are never read fo
 ## The list on Now
 
 <p>
-<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/feed_content_dark.png"><img src="../feature/feed/src/test/screenshots/feed_content_light.png" width="240" align="top" alt="Feed marked LIVE with the watch dial, search, section chips and stories grouped under Today and Yesterday"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/feed_content_dark.png"><img src="../feature/feed/src/test/screenshots/feed_content_light.png" width="240" align="top" alt="Feed marked LIVE with the watch dial, section chips and stories grouped under Today and Yesterday"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/feed_filter_sheet_dark.png"><img src="../feature/feed/src/test/screenshots/feed_filter_sheet_light.png" width="240" align="top" alt="Filter sheet with Ransomware only, published range, TLP marking, confidence and a button showing 12 stories"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/feed_filtered_dark.png"><img src="../feature/feed/src/test/screenshots/feed_filtered_light.png" width="240" align="top" alt="Filtered feed marked LOADED, with removable filter chips and Clear all"></picture>
 </p>

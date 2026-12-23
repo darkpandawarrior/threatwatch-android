@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-// The search bar and pull to refresh wiring is adapted from androidx-material3-samples/.../samples/SearchBarSamples.kt
-// (`SimpleSearchBarSample`) and PullToRefreshSamples.kt, changes: the input field is bound to a `TextFieldState` that
-// feeds the ViewModel; results are the paged feed; expressive refresh indicator.
+// The pull to refresh wiring is adapted from androidx-material3-samples/.../samples/PullToRefreshSamples.kt, changes:
+// expressive refresh indicator.
 
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
@@ -68,7 +67,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -682,7 +680,7 @@ internal fun FeedBody(
                 var seenLoading = false
                 // A reload that fails fast, as with no network, can be over before it is seen loading. A new
                 // failure ends the pull too.
-                // ponytail: a success that fast would still wait out the limit; it takes a round trip, so it is not.
+                // A success that fast would still wait out the limit; it takes a round trip, so it is not.
                 snapshotFlow { items.loadState.refresh }.first { now ->
                     if (now is LoadState.Loading) seenLoading = true
                     now !is LoadState.Loading && (seenLoading || (now is LoadState.Error && now != before))

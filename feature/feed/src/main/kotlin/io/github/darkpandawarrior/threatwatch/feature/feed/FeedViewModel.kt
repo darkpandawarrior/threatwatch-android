@@ -237,7 +237,7 @@ class FeedViewModel
 
         /**
          * New stories waiting for the plain feed. A narrowed list says nothing: whether they belong in it is not known.
-         * ponytail: a section or search list picks them up on its next reload, not by itself.
+         * A section or search list picks them up on its next reload, not by itself.
          */
         val newCount: StateFlow<Int> =
             combine(check.state, _query, _section, _filters) { state, text, section, filters ->
@@ -257,7 +257,7 @@ class FeedViewModel
          * Passes on the soonest alert, waits for its time and reads the subscriptions again for the one after. A
          * time that has passed and is still the answer means the server has not moved it on: it is asked again
          * shortly. With no time at all there is nothing to wait for.
-         * ponytail: a read that fails ends the wait; the next check that finds something starts it again.
+         * A read that fails ends the wait; the next check that finds something starts it again.
          */
         private suspend fun followAlerts(show: suspend (Instant?) -> Unit) {
             while (true) {

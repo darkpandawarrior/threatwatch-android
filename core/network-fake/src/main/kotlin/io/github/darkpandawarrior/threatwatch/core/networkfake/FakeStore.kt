@@ -119,7 +119,7 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
     private val toPublish by lazy { storiesToPublish(seeded) }
 
     /** When each story went out, oldest first. Its place here says which story it was. */
-    // ponytail: grows by one line per story and is rewritten whole; a demo install never gets big enough to care.
+    // Grows by one line per story and is rewritten whole; a demo install never gets big enough to care.
     private val publishedAt: MutableList<Instant> by lazy { readLog().toMutableList() }
     private var nextDue: Instant? = null
     private var all: List<FakeStory>? = null
