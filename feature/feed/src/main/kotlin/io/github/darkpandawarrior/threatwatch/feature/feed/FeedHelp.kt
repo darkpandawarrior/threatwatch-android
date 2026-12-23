@@ -2,13 +2,13 @@ package io.github.darkpandawarrior.threatwatch.feature.feed
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIconButton
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpSheet
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpItem
 
-/** What the feed's parts mean. It sits at the end of the search row, so it takes no height from the list. */
+/** What the parts of Now mean. The Ask sheet opens it. */
 @Composable
-internal fun FeedHelpButton() {
-    HelpIconButton(
+internal fun FeedHelpSheet(onDismiss: () -> Unit) {
+    HelpSheet(
         title = stringResource(R.string.feed_title),
         items =
             listOf(
@@ -18,5 +18,6 @@ internal fun FeedHelpButton() {
                 HelpItem(stringResource(R.string.feed_help_sections_heading), stringResource(R.string.feed_help_sections_body)),
                 HelpItem(stringResource(R.string.feed_help_search_heading), stringResource(R.string.feed_help_search_body)),
             ),
+        onDismiss = onDismiss,
     )
 }

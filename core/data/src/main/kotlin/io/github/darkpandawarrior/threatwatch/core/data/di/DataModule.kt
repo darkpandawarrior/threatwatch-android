@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data.di
 
+import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
+import io.github.darkpandawarrior.threatwatch.core.domain.ask.VisitLog
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -35,6 +37,9 @@ import kotlinx.coroutines.flow.map
 abstract class DataModule {
     @Binds
     abstract fun newsRepository(impl: NewsRepositoryImpl): NewsRepository
+
+    @Binds
+    abstract fun visitLog(impl: AppSettings): VisitLog
 
     @Binds
     abstract fun insightRepository(impl: InsightRepositoryImpl): InsightRepository

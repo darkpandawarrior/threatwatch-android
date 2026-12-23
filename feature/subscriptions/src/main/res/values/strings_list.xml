@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="subs_title">Subscriptions</string>
+    <string name="subs_title">Watches</string>
     <string name="subs_create">Create subscription</string>
     <string name="subs_retry">Retry</string>
     <string name="subs_undo">Undo</string>
@@ -23,7 +23,7 @@
     <string name="subs_values_more">%1$s +%2$d</string>
     <string name="subs_schedule_status">%1$s, %2$s</string>
     <string name="subs_state_syncing">Syncing, %1$s</string>
-    <string name="subs_help_title">Subscriptions</string>
+    <string name="subs_help_title">Watches</string>
     <string name="subs_help_what_heading">What this is</string>
     <string name="subs_help_what_body">A subscription watches the feed for the filters you choose and sends a push when stories match, on the schedule you set.</string>
     <string name="subs_help_pause_heading">Pausing</string>

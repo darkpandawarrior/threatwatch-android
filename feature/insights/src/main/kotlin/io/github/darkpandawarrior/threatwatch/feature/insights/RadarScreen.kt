@@ -108,9 +108,6 @@ internal data class RadarActions(
     val onOpenStory: (StoryCard) -> Unit = {},
     val onSeeCountry: (CountryHeat) -> Unit = {},
     val onWatchCountry: (CountryHeat) -> Unit = {},
-    val onSetPaused: (id: String, paused: Boolean) -> Unit = { _, _ -> },
-    val onPauseFailureShown: (id: String) -> Unit = {},
-    val onGoTo: (AppScreen) -> Unit = {},
 )
 
 /**
@@ -125,7 +122,6 @@ fun RadarDestination(
     onOpenSubscriptions: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenStory: (StoryCard) -> Unit = {},
-    onGoTo: (AppScreen) -> Unit = {},
     viewModel: RadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -154,9 +150,6 @@ fun RadarDestination(
                 onOpenStory = onOpenStory,
                 onSeeCountry = { onOpenValue(storiesTargeting(it.spellings, state.from, state.to)) },
                 onWatchCountry = { onWatch(watchTargeting(it.spellings)) },
-                onSetPaused = viewModel::setPaused,
-                onPauseFailureShown = viewModel::onPauseFailureShown,
-                onGoTo = onGoTo,
             ),
         modifier = modifier,
     )

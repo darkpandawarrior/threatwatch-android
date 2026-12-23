@@ -1,5 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.core.data.settings
 
+import io.github.darkpandawarrior.threatwatch.core.domain.ask.VisitLog
+import java.time.Instant
+import kotlinx.coroutines.flow.first
+import androidx.datastore.preferences.core.longPreferencesKey
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -37,6 +41,8 @@ data class AppPrefs(
     val startScreen: String? = null,
     val appLock: Boolean = false,
     val lockAfterSeconds: Int = DEFAULT_LOCK_AFTER_SECONDS,
+    /** Whether the phone's assistant may use the app. Off until the reader turns it on. */
+    val assistantFunctions: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_LOCK_AFTER_SECONDS = 60
@@ -50,7 +56,7 @@ data class AppPrefs(
 @Singleton
 class AppSettings internal constructor(
     private val store: DataStore<Preferences>,
-) {
+) : VisitLog {
     @Inject constructor(
         @ApplicationContext context: Context,
     ) : this(context.settingsDataStore)
@@ -66,6 +72,7 @@ class AppSettings internal constructor(
                 startScreen = it[START_SCREEN],
                 appLock = it[APP_LOCK] ?: false,
                 lockAfterSeconds = it[LOCK_AFTER_SECONDS] ?: AppPrefs.DEFAULT_LOCK_AFTER_SECONDS,
+                assistantFunctions = it[ASSISTANT_FUNCTIONS] ?: false,
             )
         }
 
@@ -101,7 +108,19 @@ class AppSettings internal constructor(
         store.edit { it[LOCK_AFTER_SECONDS] = seconds }
     }
 
+    suspend fun setAssistantFunctions(on: Boolean) {
+        store.edit { it[ASSISTANT_FUNCTIONS] = on }
+    }
+
+    override suspend fun lastVisit(): Instant? = store.data.first()[LAST_VISIT]?.let(Instant::ofEpochMilli)
+
+    override suspend fun visited(at: Instant) {
+        store.edit { it[LAST_VISIT] = at.toEpochMilli() }
+    }
+
     private companion object {
+        val ASSISTANT_FUNCTIONS = booleanPreferencesKey("assistant_functions")
+        val LAST_VISIT = longPreferencesKey("last_visit")
         val THEME = stringPreferencesKey("theme_mode")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val WALLPAPER_COLORS = booleanPreferencesKey("wallpaper_colors")

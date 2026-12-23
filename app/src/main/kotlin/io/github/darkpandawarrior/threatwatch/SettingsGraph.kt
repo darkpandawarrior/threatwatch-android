@@ -1,5 +1,9 @@
 package io.github.darkpandawarrior.threatwatch
 
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.darkpandawarrior.threatwatch.ask.AssistantSettings
+import io.github.darkpandawarrior.threatwatch.ask.AssistantViewModel
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -37,6 +41,12 @@ internal fun NavGraphBuilder.settingsGraph(
         val context = LocalContext.current
         val loaded by shell.prefs.collectAsStateWithLifecycle()
         val prefs = loaded ?: return@composable
+        val assistant: AssistantViewModel = hiltViewModel()
+        val model by assistant.model.collectAsStateWithLifecycle()
+        LifecycleResumeEffect(assistant) {
+            assistant.refresh()
+            onPauseOrDispose {}
+        }
         SettingsScreen(
             ui =
                 SettingsUi(
@@ -73,6 +83,14 @@ internal fun NavGraphBuilder.settingsGraph(
             },
             onBack = { navController.navigateUp() },
             quickSettings = { AddTileButton(Modifier.padding(horizontal = DesignTokens.Spacing.screen)) },
+            assistant = {
+                AssistantSettings(
+                    model = model,
+                    functionsOn = prefs.assistantFunctions,
+                    onDownload = assistant::download,
+                    onFunctions = shell::onAssistantFunctions,
+                )
+            },
         )
     }
     composable<PrivacyRoute> {

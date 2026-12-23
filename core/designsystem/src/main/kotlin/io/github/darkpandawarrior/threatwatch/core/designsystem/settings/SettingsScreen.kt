@@ -36,7 +36,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.R
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleSection
 import io.github.darkpandawarrior.threatwatch.core.designsystem.theme.ThemeMode
 
-private enum class Group { Appearance, Start, Notifications, Security, Privacy, About }
+private enum class Group { Appearance, Start, Notifications, Security, Assistant, Privacy, About }
 
 /**
  * The user's settings, grouped. A closed group shows its current value, so the page reads as a summary. It lives
@@ -49,6 +49,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     quickSettings: @Composable () -> Unit = {},
+    assistant: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(listOf(Group.Appearance)) }
 
@@ -146,6 +147,9 @@ fun SettingsScreen(
                 }
             }
         }
+        if (assistant != null) {
+            group(Group.Assistant, R.string.settings_group_assistant, null, assistant)
+        }
         group(Group.Privacy, R.string.settings_group_privacy, null) {
             Detail(stringResource(R.string.settings_privacy_detail))
             PageButton(R.string.settings_privacy_open) { onAction(SettingsAction.Privacy) }
@@ -202,7 +206,7 @@ private fun <T> SegmentedChoice(
 }
 
 @Composable
-private fun SwitchRow(
+fun SwitchRow(
     title: String,
     detail: String,
     checked: Boolean,

@@ -26,8 +26,8 @@
     <string name="settings_motion_detail">System follows your phone\'s setting for removing animations.</string>
 
     <string name="settings_start_label">Open the app on</string>
-    <string name="settings_start_feed">Feed</string>
-    <string name="settings_start_subscriptions">Subscriptions</string>
+    <string name="settings_start_feed">Now</string>
+    <string name="settings_start_subscriptions">Watches</string>
     <string name="settings_start_detail">Applies the next time the app opens. Tapping an alert still opens that alert.</string>
 
     <string name="settings_alerts_state">Alerts: %1$s</string>
@@ -93,4 +93,5 @@
     <string name="lock_prompt_title">Unlock ThreatWatch</string>
     <string name="lock_prompt_enable">Turn on app lock</string>
     <string name="lock_prompt_disable">Turn off app lock</string>
+    <string name="settings_group_assistant">Assistant</string>
 </resources>

@@ -20,6 +20,10 @@
 
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskCommand
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.OfferAskCommands
+import io.github.darkpandawarrior.threatwatch.core.model.Story
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -47,7 +51,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -65,24 +68,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -170,11 +164,29 @@ fun FeedDestination(
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
     onOpenSettings: (() -> Unit)? = null,
-    searchRequested: Boolean = false,
-    onSearchRequestHandled: () -> Unit = {},
+    asked: AskedFeed? = null,
+    onAskedTaken: () -> Unit = {},
+    briefViewModel: BriefViewModel? = null,
+    onOpenBriefStory: (Story) -> Unit = {},
     onWatch: (Watch) -> Unit = {},
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
+    LaunchedEffect(asked) {
+        asked?.let {
+            viewModel.onAsked(it)
+            onAskedTaken()
+        }
+    }
+    val brief = briefViewModel?.brief?.collectAsStateWithLifecycle()?.value ?: BriefUi.Hidden
+    val offline by viewModel.offlineSince.collectAsStateWithLifecycle()
+    if (briefViewModel != null) {
+        // Also read again when a saved copy gives way to the live list.
+        LifecycleStartEffect(briefViewModel, offline == null) {
+            briefViewModel.look()
+            onStopOrDispose { briefViewModel.left() }
+        }
+    }
+    val askNote by viewModel.askNote.collectAsStateWithLifecycle(null)
     val query by viewModel.query.collectAsStateWithLifecycle()
     val section by viewModel.selectedSection.collectAsStateWithLifecycle()
     val sections by viewModel.sections.collectAsStateWithLifecycle()
@@ -201,8 +213,10 @@ fun FeedDestination(
         modifier = modifier,
         scopes = scopes,
         onOpenSettings = onOpenSettings,
-        searchRequested = searchRequested,
-        onSearchRequestHandled = onSearchRequestHandled,
+        brief = brief,
+        onOpenBriefStory = onOpenBriefStory,
+        askNote = askNote,
+        onAskNoteDismissed = viewModel::onAskNoteDismissed,
         filters = filters,
         onFiltersChange = viewModel::onFiltersChange,
         collapsedDays = collapsedDays,
@@ -235,8 +249,10 @@ fun FeedScreen(
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
     onOpenSettings: (() -> Unit)? = null,
-    searchRequested: Boolean = false,
-    onSearchRequestHandled: () -> Unit = {},
+    brief: BriefUi = BriefUi.Hidden,
+    onOpenBriefStory: (Story) -> Unit = {},
+    askNote: AskNote? = null,
+    onAskNoteDismissed: () -> Unit = {},
     filters: FeedFilters = FeedFilters(),
     onFiltersChange: (FeedFilters) -> Unit = {},
     collapsedDays: Set<LocalDate> = emptySet(),
@@ -257,33 +273,20 @@ fun FeedScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
-    // The text box owns what is typed; the ViewModel just follows it (and debounces).
-    val textState = rememberTextFieldState(initialQuery)
-    LaunchedEffect(textState) { snapshotFlow { textState.text.toString() }.collect(onQueryChange) }
-    val searchBarState = rememberSearchBarState()
-    val queryText = textState.text.toString()
-    val searchExpanded = searchBarState.currentValue == SearchBarValue.Expanded
-    // The Search app shortcut: open the search bar once, then tell the host it was handled.
-    LaunchedEffect(searchRequested) {
-        if (searchRequested) {
-            searchBarState.animateToExpanded()
-            onSearchRequestHandled()
-        }
-    }
+    val queryText = initialQuery
+    var showHelp by rememberSaveable { mutableStateOf(false) }
 
     val short = isShortWindow()
     val header = rememberSaveable(saver = HeaderCollapse.Saver) { HeaderCollapse() }
 
     // A list the reader asks for starts at its top. What the lists show is saved, so coming back to the same
     // one (from a story, a rotation, a death of the process) is no change and keeps the place.
-    val searchListState = rememberLazyListState()
     val wanted = "$selectedSection|${queryText.trim()}|${FeedFiltersCodec.encode(filters)}"
     var shown by rememberSaveable { mutableStateOf(wanted) }
     SideEffect {
         if (shown != wanted) {
             shown = wanted
             listState.requestScrollToItem(0)
-            searchListState.requestScrollToItem(0)
             header.fraction = 0f
         }
     }
@@ -314,47 +317,15 @@ fun FeedScreen(
             WakeMotion(live.revision)
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                    val inputField =
-                        @Composable {
-                            SearchBarDefaults.InputField(
-                                textFieldState = textState,
-                                searchBarState = searchBarState,
-                                onSearch = { scope.launch { searchBarState.animateToCollapsed() } },
-                                placeholder = { SearchHint() },
-                                leadingIcon = {
-                                    if (searchBarState.currentValue == SearchBarValue.Expanded) {
-                                        IconButton(onClick = { scope.launch { searchBarState.animateToCollapsed() } }) {
-                                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.feed_search_back))
-                                        }
-                                    } else {
-                                        Icon(Icons.Filled.Search, contentDescription = null)
-                                    }
-                                },
-                                trailingIcon = {
-                                    if (queryText.isNotEmpty()) {
-                                        IconButton(onClick = { textState.clearText() }) {
-                                            Icon(Icons.Filled.Close, stringResource(R.string.feed_search_clear))
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    val searchRow: @Composable (Modifier) -> Unit = { place ->
-                        Row(
-                            place.padding(start = DesignTokens.Spacing.screen, end = DesignTokens.Spacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SearchBar(state = searchBarState, inputField = inputField, modifier = Modifier.weight(1f))
-                            FilterButton(filters.activeCount, onClick = { showFilters = true })
-                            FeedHelpButton()
-                        }
-                    }
                     val narrowing: @Composable () -> Unit = {
                         SectionsRow(sections, selectedSection, onSectionSelected, onRetrySections)
                         ActiveFilters(filters, onFiltersChange, sections.labels())
+                        AskedLine(queryText, askNote, onClearText = { onQueryChange("") }, onDismissNote = onAskNoteDismissed)
                         CannotWatchLine(watch, filters)
                     }
-                    // In a short window the search box and the chips scroll away with the header, or the stories get no room.
+                    // A list the reader narrowed is what they asked to see, so the sentence steps aside for it.
+                    val shownBrief = if (narrowed) BriefUi.Hidden else if (live.signedOut) BriefUi.SignedOut else brief
+                    // In a short window the sentence and the chips scroll away with the header, or the stories get no room.
                     val bar: @Composable ((() -> Unit)?) -> Unit = { settings ->
                         val settled = if (madeGood) LoadState.NotLoading(endOfPaginationReached = false) else refresh
                         FeedHeader(
@@ -372,27 +343,14 @@ fun FeedScreen(
                     }
                     if (short) {
                         CollapsingHeader(header) {
-                            // Sideways there is width to spare and no height, so the title and the search box share a
-                            // row. Judged by this pane, not the window: beside a story the list has only part of it.
-                            BoxWithConstraints {
-                                if (maxWidth >= SHARED_ROW_FROM) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.weight(1f)) { bar(null) }
-                                        searchRow(Modifier.weight(1f))
-                                        onOpenSettings?.let { SettingsButton(it) }
-                                    }
-                                } else {
-                                    Column {
-                                        bar(onOpenSettings)
-                                        searchRow(Modifier.fillMaxWidth())
-                                    }
-                                }
-                            }
+                            bar(onOpenSettings)
+                            BriefHeader(shownBrief, onOpenBriefStory, lines = 1)
                             narrowing()
                         }
                     } else {
                         bar(onOpenSettings)
                         CollapsingHeader(header) {
+                            BriefHeader(shownBrief, onOpenBriefStory)
                             // Each query asked for starts its own dial, so another list pings nothing. The words typed run
                             // ahead of the query, and a dial started on them would first hold the old results.
                             key(asked) {
@@ -401,30 +359,7 @@ fun FeedScreen(
                                 }
                             }
                         }
-                        searchRow(Modifier.fillMaxWidth())
                         narrowing()
-                    }
-                    ExpandedFullScreenSearchBar(state = searchBarState, inputField = inputField) {
-                        // The same paged results, so they update as you type. No shared scopes here: the card in
-                        // the list behind owns the shared keys, and two owners of one key is an error.
-                        StoryList(
-                            items = items,
-                            query = queryText,
-                            filtered = !filters.isEmpty,
-                            collapsedDays = collapsedDays,
-                            offlineSince = offlineSince,
-                            listState = searchListState,
-                            onClearSearch = { textState.clearText() },
-                            onClearFilters = { onFiltersChange(FeedFilters()) },
-                            onToggleDay = onToggleDay,
-                            onOpenStory = onOpenStory,
-                            scopes = null,
-                            showScenes = true,
-                            now = now,
-                            asked = asked,
-                            lead = !narrowed,
-                            signedOut = live.signedOut,
-                        )
                     }
                     Box(Modifier.weight(1f)) {
                         FeedBody(items, header.connection, onRetrySections = onRetrySections, modifier = Modifier.fillMaxSize()) {
@@ -435,12 +370,12 @@ fun FeedScreen(
                                 collapsedDays = collapsedDays,
                                 offlineSince = offlineSince,
                                 listState = listState,
-                                onClearSearch = { textState.clearText() },
+                                onClearSearch = { onQueryChange("") },
                                 onClearFilters = { onFiltersChange(FeedFilters()) },
                                 onToggleDay = onToggleDay,
                                 onOpenStory = onOpenStory,
                                 scopes = scopes,
-                                showScenes = !searchExpanded,
+                                showScenes = true,
                                 now = now,
                                 bottomSpace = if (watch?.seed != null) WATCH_CLEARANCE else DesignTokens.Spacing.screen,
                                 errorMadeGood = madeGood,
@@ -452,7 +387,7 @@ fun FeedScreen(
                         NewStories(
                             count = newCount,
                             listState = listState,
-                            covered = searchExpanded,
+                            covered = false,
                             onShow = onShowNew,
                             onTop = {
                                 header.fraction = 0f
@@ -475,6 +410,26 @@ fun FeedScreen(
             }
         }
     }
+    OfferAskCommands(
+        listOfNotNull(
+            AskCommand(
+                if (filters.isEmpty) {
+                    stringResource(R.string.feed_ask_filter)
+                } else {
+                    stringResource(R.string.feed_ask_filter_on, filters.activeCount)
+                },
+                stringResource(R.string.feed_title),
+            ) { showFilters = true },
+            AskCommand(stringResource(R.string.feed_ask_help), stringResource(R.string.feed_title)) { showHelp = true },
+            AskCommand(stringResource(R.string.feed_ask_clear), stringResource(R.string.feed_title)) {
+                onQueryChange("")
+                onFiltersChange(FeedFilters())
+                onSectionSelected(null)
+                onAskNoteDismissed()
+            }.takeIf { narrowed },
+        ),
+    )
+    if (showHelp) FeedHelpSheet(onDismiss = { showHelp = false })
     if (showFilters) {
         FeedFilterSheet(
             filters = filters,
@@ -486,23 +441,6 @@ fun FeedScreen(
             onDismiss = { showFilters = false },
         )
     }
-}
-
-/**
- * One line even at large font sizes, so the box does not grow and push the list down. Words that do not fit are made
- * smaller, but never smaller than the chips under the box: then fewer words are shown instead.
- */
-@Composable
-private fun SearchHint() {
-    // Tried again when the window or the text size changes.
-    var short by remember(LocalWindowInfo.current.containerSize, LocalDensity.current) { mutableStateOf(false) }
-    Text(
-        stringResource(if (short) R.string.feed_search_hint_short else R.string.feed_search_hint),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        autoSize = TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.labelLarge.fontSize, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize),
-        onTextLayout = { if (it.isLineEllipsized(0)) short = true },
-    )
 }
 
 /** The filters that are on, each removable, with one tap to drop them all. Takes no space when there are none. */
@@ -1114,8 +1052,6 @@ private val MINI_SWEEP = 32.dp
 private val SHORT_WINDOW = 600.dp
 private val STATE_MIN_HEIGHT = 240.dp
 
-/** A short list at least this wide puts the title and the search box on one row; narrower, each takes its own. */
-private val SHARED_ROW_FROM = 600.dp
 private const val CONTENT_DAY = "day"
 private const val CONTENT_STORY = "story"
 private const val RESTORE_TIMEOUT_MS = 10_000L

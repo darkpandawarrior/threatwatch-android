@@ -1,5 +1,6 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskSource
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -123,6 +124,25 @@ class FeedViewModel
 
         private val _filters = savedState.getMutableStateFlow(KEY_FILTERS, startFilters ?: FeedFilters())
         val filters: StateFlow<FeedFilters> = _filters.asStateFlow()
+
+        private val _readBy = savedState.getMutableStateFlow<AskSource?>(KEY_READ_BY, null)
+        private val _dropped = savedState.getMutableStateFlow(KEY_DROPPED, ArrayList<String>())
+
+        /** Who read the words behind the query on screen, or null when nobody had to. */
+        val askNote: Flow<AskNote?> = combine(_readBy, _dropped) { by, dropped -> by?.let { AskNote(it, dropped) } }
+
+        /** Shows what the Ask bar asked for, in place of the search, section and filters that were on. */
+        fun onAsked(asked: AskedFeed) {
+            _query.value = asked.query.text
+            _section.value = asked.query.sectionKey
+            _filters.value = asked.query.filters
+            _readBy.value = asked.source
+            _dropped.value = ArrayList(asked.dropped)
+        }
+
+        fun onAskNoteDismissed() {
+            _readBy.value = null
+        }
 
         private val _collapsedDays = savedState.getMutableStateFlow(KEY_COLLAPSED, emptySet<LocalDate>())
         val collapsedDays: StateFlow<Set<LocalDate>> = _collapsedDays.asStateFlow()
@@ -305,6 +325,8 @@ class FeedViewModel
             const val SEARCH_DEBOUNCE_MS = 300L
             private const val STOP_TIMEOUT_MS = 5_000L
             private const val ALERT_REREAD_MS = 60_000L
+            private const val KEY_READ_BY = "ask_read_by"
+            private const val KEY_DROPPED = "ask_dropped"
             private const val KEY_QUERY = "query"
             private const val KEY_SECTION = "section"
             private const val KEY_FILTERS = "filters"

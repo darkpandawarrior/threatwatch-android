@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="debug_title">Debug console</string>
+    <string name="debug_title">Lab</string>
     <string name="debug_section_tools">Tools</string>
     <string name="debug_section_requests">Requests</string>
     <string name="debug_section_motion">Motion</string>
     <string name="debug_section_sketches">Sketches</string>
-    <string name="debug_help_title">Debug console</string>
+    <string name="debug_help_title">Lab</string>
     <string name="debug_help_tools_heading">Tools</string>
     <string name="debug_help_tools_body">Break the fake backend on purpose (latency, 401, 500, timeout, dropped connection), sign out and in, copy the push token, apply a ready made scenario, publish a new story, fire or compose a push locally, copy diagnostics, and test crash reporting.</string>
     <string name="debug_help_requests_heading">Requests</string>

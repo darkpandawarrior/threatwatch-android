@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tile_label">Subscriptions</string>
+    <string name="tile_label">Watches</string>
     <string name="tile_label_with_detail">Alerts: %1$s</string>
     <string name="tile_description">%1$s, %2$s</string>
     <plurals name="tile_active">

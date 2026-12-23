@@ -1,5 +1,16 @@
 package io.github.darkpandawarrior.threatwatch
 
+import io.github.darkpandawarrior.threatwatch.core.designsystem.navigation.navigateOnce
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import io.github.darkpandawarrior.threatwatch.ask.AskHost
+import io.github.darkpandawarrior.threatwatch.ask.AskPlace
+import io.github.darkpandawarrior.threatwatch.ask.AskViewModel
+import io.github.darkpandawarrior.threatwatch.ask.valueFilters
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskBar
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskRegistry
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LocalAskRegistry
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -58,8 +69,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -98,7 +109,6 @@ import io.github.darkpandawarrior.threatwatch.feature.alerts.alertsGraph
 import io.github.darkpandawarrior.threatwatch.feature.debug.DebugDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedDestination
 import io.github.darkpandawarrior.threatwatch.feature.feed.FeedRoute
-import io.github.darkpandawarrior.threatwatch.feature.insights.AppScreen
 import io.github.darkpandawarrior.threatwatch.launch.LaunchTarget
 import io.github.darkpandawarrior.threatwatch.feature.insights.RadarDestination
 import io.github.darkpandawarrior.threatwatch.feature.insights.RadarRoute
@@ -121,9 +131,9 @@ private val topLevelDestinations: List<TopLevel> = sectionsFor(BuildConfig.DEBUG
 internal fun sectionsFor(debugMenu: Boolean): List<TopLevel> =
     buildList {
         add(TopLevel(FeedRoute, FeedRoute::class, R.string.nav_feed, Icons.Filled.Home))
-        add(TopLevel(RadarRoute, RadarRoute::class, R.string.nav_radar, Icons.Filled.Search))
+        add(TopLevel(RadarRoute, RadarRoute::class, R.string.nav_radar, Icons.Filled.Place))
         add(TopLevel(SubscriptionsRoute, SubscriptionsRoute::class, R.string.nav_subscriptions, Icons.Filled.Notifications))
-        if (debugMenu) add(TopLevel(DebugRoute, DebugRoute::class, R.string.nav_debug, Icons.Filled.Settings))
+        if (debugMenu) add(TopLevel(DebugRoute, DebugRoute::class, R.string.nav_debug, Icons.Filled.Build))
     }
 
 /**
@@ -175,8 +185,15 @@ fun AppRoot(
     val showPermissionBanner =
         destination?.hasRoute(SubscriptionsRoute::class) == true || destination?.hasRoute(AlertsRoute::class) == true
     val launchToOpen by shell.launchToOpen.collectAsStateWithLifecycle()
-    // Set by the Search shortcut, cleared once the feed has opened its search bar.
-    var searchRequested by remember { mutableStateOf(false) }
+    // Whether the Ask sheet is up. The Search shortcut lands here too.
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val ask: AskViewModel = hiltViewModel()
+    val askRegistry = remember { AskRegistry() }
+    val askMessages = remember { SnackbarHostState() }
+    val question by ask.pending.collectAsStateWithLifecycle()
+    val showAsk =
+        showSections &&
+            listOf(FeedRoute::class, RadarRoute::class, SubscriptionsRoute::class).any { destination?.hasRoute(it) == true }
 
     // Crash context: which screen (and subscription) the user is on, kept current so a fatal crash carries it.
     DisposableEffect(navController, shell) {
@@ -212,6 +229,7 @@ fun AppRoot(
     CompositionLocalProvider(
         LocalFullSceneBusy provides (splashVisible || showIntro),
         LocalSessionRefreshing provides refreshing,
+        LocalAskRegistry provides askRegistry,
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Column(Modifier.fillMaxSize()) {
@@ -239,6 +257,7 @@ fun AppRoot(
                             Modifier.weight(1f).then(
                                 if (rail && showSections) Modifier.consumeWindowInsets(WindowInsets.systemBars.only(WindowInsetsSides.Start)) else Modifier,
                             ),
+                        snackbarHost = { SnackbarHost(askMessages) },
                         bottomBar = {
                             Column {
                                 // Over Subscriptions and Alerts, where a missing notification permission matters most.
@@ -250,6 +269,13 @@ fun AppRoot(
                                             channelId = ThreatWatchChannels.ALERTS,
                                         )
                                     }
+                                }
+                                if (showAsk) {
+                                    AskBar(
+                                        onOpen = { asking = true },
+                                        // Without a bar of sections under it, the line itself keeps off the system bar.
+                                        modifier = if (rail) Modifier.navigationBarsPadding() else Modifier,
+                                    )
                                 }
                                 AnimatedVisibility(
                                     visible = showSections && !rail,
@@ -275,7 +301,6 @@ fun AppRoot(
                                 popExitTransition = { popExit },
                             ) {
                                 composable<FeedRoute> {
-                                    val onSearchHandled = { searchRequested = false }
                                     if (rememberIsExpandedWidth()) {
                                         // Tablet, unfolded foldable, desktop window: the feed and the story it opened side by side.
                                         // The story is a pane here, not a route, so there is no shared-element flight between them.
@@ -283,8 +308,10 @@ fun AppRoot(
                                             list = { select ->
                                                 FeedDestination(
                                                     onOpenSettings = openSettings,
-                                                    searchRequested = searchRequested,
-                                                    onSearchRequestHandled = onSearchHandled,
+                                                    asked = question,
+                                                    onAskedTaken = ask::onPendingTaken,
+                                                    briefViewModel = hiltViewModel(),
+                                                    onOpenBriefStory = { story -> select(story.activityKey) },
                                                     onOpenStory = { card -> select(card.activityKey) },
                                                     onWatch = navController::openWatch,
                                                 )
@@ -303,8 +330,14 @@ fun AppRoot(
                                     } else {
                                         FeedDestination(
                                             onOpenSettings = openSettings,
-                                            searchRequested = searchRequested,
-                                            onSearchRequestHandled = onSearchHandled,
+                                            asked = question,
+                                            onAskedTaken = ask::onPendingTaken,
+                                            briefViewModel = hiltViewModel(),
+                                            onOpenBriefStory = { story ->
+                                                navController.navigateOnce(
+                                                    StoryRoute(story.activityKey, title = story.title, section = story.sectionLabel),
+                                                )
+                                            },
                                             onOpenStory = { card ->
                                                 navController.openStory(card)
                                             },
@@ -327,14 +360,6 @@ fun AppRoot(
                                 composable<RadarRoute> {
                                     RadarDestination(
                                         onOpenStory = { card -> navController.openStory(card) },
-                                        onGoTo = { screen ->
-                                            when (screen) {
-                                                AppScreen.Feed -> navController.navigateTopLevel(FeedRoute)
-                                                AppScreen.Subscriptions -> navController.navigateTopLevel(SubscriptionsRoute)
-                                                AppScreen.NewSubscription -> navController.openLaunch(LaunchTarget.NewSubscription) {}
-                                                AppScreen.Settings -> openSettings()
-                                            }
-                                        },
                                         onOpenValue = navController::openFiltered,
                                         onWatch = navController::openWatch,
                                         onOpenSubscription = navController::openSubscription,
@@ -375,7 +400,7 @@ fun AppRoot(
                             // Shortcuts and the widget land through the same navigation host, on existing routes only.
                             LaunchedEffect(launchToOpen) {
                                 launchToOpen?.let { target ->
-                                    navController.openLaunch(target) { searchRequested = true }
+                                    navController.openLaunch(target) { asking = true }
                                     shell.onLaunchHandled(target)
                                 }
                             }
@@ -383,6 +408,28 @@ fun AppRoot(
                     }
                 }
             }
+
+            AskHost(
+                viewModel = ask,
+                registry = askRegistry,
+                open = asking && showAsk,
+                onClose = { asking = false },
+                messages = askMessages,
+                places = AskPlace.entries.filter { it != AskPlace.Lab || BuildConfig.DEBUG_MENU },
+                goTo = { place ->
+                    when (place) {
+                        AskPlace.Now -> navController.navigateTopLevel(FeedRoute)
+                        AskPlace.Map -> navController.navigateTopLevel(RadarRoute)
+                        AskPlace.Watches -> navController.navigateTopLevel(SubscriptionsRoute)
+                        AskPlace.Lab -> navController.navigateTopLevel(DebugRoute)
+                        AskPlace.NewSubscription -> navController.openLaunch(LaunchTarget.NewSubscription) {}
+                        AskPlace.Settings -> openSettings()
+                    }
+                },
+                openWatch = navController::openSubscription,
+                openName = { field, name -> navController.openFiltered(valueFilters(field, name)) },
+                onAsked = { navController.navigateTopLevel(FeedRoute) },
+            )
 
             if (showIntro) {
                 OnboardingDestination(

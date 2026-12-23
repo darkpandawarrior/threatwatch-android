@@ -85,6 +85,10 @@ class ShellViewModel
             }
         }
 
+        fun onAssistantFunctions(on: Boolean) {
+            viewModelScope.launch { settings.setAssistantFunctions(on) }
+        }
+
         /** Saves one choice; the page, the theme and the cards follow from [prefs]. */
         fun onSettings(action: SettingsAction) {
             viewModelScope.launch {

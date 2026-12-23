@@ -3,10 +3,10 @@
     <string name="app_name">ThreatWatch</string>
     <!-- Must equal ThreatWatchChannels.ALERTS in :core:data; PushPolicyTest checks it. -->
     <string name="channel_alerts_id" translatable="false">alerts</string>
-    <string name="nav_feed">Feed</string>
-    <string name="nav_radar">Radar</string>
-    <string name="nav_subscriptions">Subscriptions</string>
-    <string name="nav_debug">Debug</string>
+    <string name="nav_feed">Now</string>
+    <string name="nav_radar">Map</string>
+    <string name="nav_subscriptions">Watches</string>
+    <string name="nav_debug">Lab</string>
     <string name="session_refreshing">Refreshing your session</string>
     <string name="shortcut_search_short">Search</string>
     <string name="shortcut_search_long">Search threats</string>
@@ -23,5 +23,46 @@
     <string name="widget_none_allowed">The newest stories are restricted. Open ThreatWatch to read them.</string>
     <string name="widget_story_meta">%1$s \u00b7 %2$s</string>
     <string name="pane_pick_title">Pick a story</string>
-    <string name="pane_pick_body">Choose a story from the feed to read it here.</string>
+    <string name="pane_pick_body">Choose a story from the list to read it here.</string>
+
+    <string name="ask_new_subscription">New subscription</string>
+    <string name="ask_settings">Settings</string>
+    <string name="ask_kind_go">Go to</string>
+    <string name="ask_kind_watch">Watch</string>
+    <string name="ask_kind_actor">Actor</string>
+    <string name="ask_kind_malware">Malware</string>
+    <string name="ask_kind_cve">CVE</string>
+    <string name="ask_pause">Pause %1$s</string>
+    <string name="ask_resume">Resume %1$s</string>
+    <string name="ask_open">Open %1$s</string>
+    <string name="ask_cve">Stories about %1$s</string>
+    <string name="ask_understand">Show stories for \"%1$s\"</string>
+    <string name="ask_understand_kind">Read the words as filters on Now</string>
+    <string name="ask_search">Search the text for \"%1$s\"</string>
+    <string name="ask_search_kind">Titles and summaries, as typed</string>
+    <string name="ask_pausing">Pausing %1$s</string>
+    <string name="ask_resuming">Resuming %1$s</string>
+    <string name="ask_pause_failed">%1$s could not be changed. Try it from Watches.</string>
+    <plurals name="ask_stories">
+        <item quantity="one">%1$d story</item>
+        <item quantity="other">%1$d stories</item>
+    </plurals>
+    <plurals name="ask_plain_brief">
+        <item quantity="one">%1$d new story since you last looked.</item>
+        <item quantity="other">%1$d new stories since you last looked.</item>
+    </plurals>
+
+    <string name="assistant_title">Assistant</string>
+    <string name="assistant_model_unsupported">This phone has no model for this app. Ask and the brief work without one.</string>
+    <string name="assistant_model_downloadable">The phone can fetch a model. Until then, Ask and the brief work without one.</string>
+    <string name="assistant_model_downloading">Downloading the model: %1$s so far.</string>
+    <string name="assistant_model_ready">Model ready: %1$s.</string>
+    <string name="assistant_model_resting">The model is busy or over its limit. Ask and the brief work without it for now.</string>
+    <string name="assistant_download">Download the model</string>
+    <string name="assistant_download_title">Download the model?</string>
+    <string name="assistant_download_body">The phone\'s AI service downloads it, which uses network data and storage. It then runs on this phone, to turn words into filters and to write the brief.</string>
+    <string name="assistant_download_yes">Download</string>
+    <string name="assistant_download_no">Not now</string>
+    <string name="assistant_functions">Let the phone\'s assistant use ThreatWatch</string>
+    <string name="assistant_functions_detail">Off by default. On, an authorised assistant may read story titles for a watch and when its next alert is due, and pause or resume a watch by name. It cannot create or delete a watch. Stories marked TLP:RED or AMBER+STRICT are never given, nothing is given after sign-out, and app lock still applies.</string>
 </resources>

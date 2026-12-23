@@ -138,24 +138,9 @@
     <string name="map_whole_window">The whole window</string>
     <string name="map_up_to">Up to %1$s %2$s</string>
 
-    <string name="command_open_bar">Search and commands</string>
-    <string name="command_hint">Country, actor, CVE, subscription or screen</string>
-    <string name="command_nothing">Nothing matches.</string>
-    <string name="command_go">Go to</string>
-    <string name="command_window">This window</string>
-    <string name="command_subscription">Subscription</string>
-    <string name="command_feed">Feed</string>
-    <string name="command_subscriptions">Subscriptions</string>
-    <string name="command_new_subscription">New subscription</string>
-    <string name="command_settings">Settings</string>
+    <string name="command_go">Map view</string>
+    <string name="command_window">Map window</string>
     <string name="command_show_window">Show %1$s</string>
-    <string name="command_pause">Pause %1$s</string>
-    <string name="command_resume">Resume %1$s</string>
-    <string name="command_open">Open %1$s</string>
-    <string name="command_search_cve">Stories about %1$s</string>
-    <string name="command_pausing">Pausing %1$s</string>
-    <string name="command_resuming">Resuming %1$s</string>
-    <string name="command_pause_failed">%1$s could not be changed. Try it from Subscriptions.</string>
 
     <string name="map_help_light_heading">What lights up</string>
     <string name="map_help_light_body">A country lights when a story in this window names it as a target. Its colour is the section most of those stories are in, and more stories make it brighter, with a wider glow. A ripple marks the newest story shown.</string>

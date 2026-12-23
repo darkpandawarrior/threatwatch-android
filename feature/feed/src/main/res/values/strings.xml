@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feed_title">Threat feed</string>
+    <string name="feed_title">Now</string>
     <string name="feed_live">LIVE</string>
     <string name="feed_status_loading">LOADING</string>
     <string name="feed_status_saved">SAVED %1$s</string>
@@ -26,9 +26,6 @@
     <string name="feed_filtered_title">Filtered stories</string>
     <string name="feed_watch">Watch</string>
     <string name="feed_watch_no_cve">CVEs cannot be watched. Subscriptions have no CVE filter.</string>
-    <string name="feed_search_hint">Search stories</string>
-    <string name="feed_search_hint_short">Search</string>
-    <string name="feed_search_back">Close search</string>
     <string name="feed_search_clear">Clear search text</string>
     <string name="feed_section_all">All</string>
     <string name="feed_loading_description">Loading stories</string>
@@ -104,6 +101,39 @@
     <string name="feed_help_new_body">At the top of the list, new stories appear by themselves. Further down the list stays put and a button says how many are new. Tap it to go up. This is for the whole feed, not a searched or filtered list.</string>
     <string name="feed_help_sections_heading">Sections</string>
     <string name="feed_help_sections_body">The chips show one section at a time. All brings every section back.</string>
-    <string name="feed_help_search_heading">Search</string>
-    <string name="feed_help_search_body">Search asks the server, so it needs a connection. The results change as you type.</string>
+    <string name="feed_help_search_heading">Ask</string>
+    <string name="feed_help_search_body">The line above the sections takes a name, a watch, a screen or plain words. Words are read as filters and shown as chips here, and what could not be read is named. Search asks the server, so it needs a connection.</string>
+
+    <string name="feed_asked_text">Text: %1$s</string>
+    <string name="feed_asked_model">Filters read by the model on this phone.</string>
+    <string name="feed_asked_rules">Filters read by plain rules.</string>
+    <string name="feed_asked_dropped">Left out: %1$s.</string>
+    <string name="feed_asked_dismiss">Hide this note</string>
+    <string name="feed_ask_filter">Filter stories</string>
+    <string name="feed_ask_filter_on">Filter stories, %1$d on</string>
+    <string name="feed_ask_help">What this screen shows</string>
+    <string name="feed_ask_clear">Clear search and filters</string>
+
+    <string name="brief_loading">Reading what changed.</string>
+    <string name="brief_first">This is your first look.</string>
+    <string name="brief_first_body">From the next visit, this says what changed.</string>
+    <string name="brief_nothing">Nothing new since %1$s.</string>
+    <string name="brief_nothing_body">Earlier stories are in the list.</string>
+    <string name="brief_unreached">What changed is not known.</string>
+    <string name="brief_unreached_body">The server could not be asked.</string>
+    <string name="brief_signed_out">Signed out.</string>
+    <string name="brief_signed_out_body">What changed shows after signing in.</string>
+    <string name="brief_since">Since %1$s</string>
+    <string name="brief_by_model">written by the model on this phone</string>
+    <string name="brief_by_rules">counted by plain rules</string>
+    <string name="brief_all">Read all</string>
+    <string name="brief_less">Show less</string>
+    <plurals name="brief_removed">
+        <item quantity="one">%1$d sentence left out</item>
+        <item quantity="other">%1$d sentences left out</item>
+    </plurals>
+    <plurals name="brief_unchecked">
+        <item quantity="one">%1$d new story, with no sentence that passed the check.</item>
+        <item quantity="other">%1$d new stories, with no sentence that passed the check.</item>
+    </plurals>
 </resources>

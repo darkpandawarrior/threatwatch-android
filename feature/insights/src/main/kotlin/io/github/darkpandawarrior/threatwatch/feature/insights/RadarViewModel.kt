@@ -196,15 +196,6 @@ class RadarViewModel
             allValues.value = true
         }
 
-        /** The command bar's pause and resume: the same request the switch on the subscriptions screen makes. */
-        fun setPaused(
-            id: String,
-            paused: Boolean,
-        ) = controls.sendPaused(id, paused)
-
-        /** The screen has told the user that a pause failed. */
-        fun onPauseFailureShown(id: String) = controls.markFailureReported(id)
-
         /** Reads both windows again, counted back from now. */
         fun refresh() {
             quietJob?.cancel()
