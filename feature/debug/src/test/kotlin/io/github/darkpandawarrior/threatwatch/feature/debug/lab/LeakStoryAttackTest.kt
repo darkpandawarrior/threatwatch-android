@@ -42,14 +42,14 @@ class LeakStoryAttackTest {
     }
 
     @Test
-    fun `ways that refuse even a CLEAR story prove nothing`() {
+    fun `with no way out of the app to ask there is nothing to test`() {
         LiveServer().use { server ->
             val none = object : StoryExit {
                 override val route = "Share"
 
                 override fun lets(story: Story): String? = null
             }
-            // The widget's filter still lets CLEAR out, so only an attack with no way at all is untested.
+            // One way that lets nothing out still leaves the widget's filter, which lets the CLEAR control through.
             val run = runBlocking { LeakStoryAttack(server.api, emptySet()).play() }
             val some = runBlocking { LeakStoryAttack(server.api, setOf(none)).play() }
 

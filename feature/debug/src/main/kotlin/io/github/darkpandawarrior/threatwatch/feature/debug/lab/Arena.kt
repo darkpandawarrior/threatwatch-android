@@ -113,8 +113,8 @@ internal fun Arena(
                 allHeld -> Expression.Happy
                 else -> Expression.Neutral
             }
-        drawStickFigure(pen, if (flying) Poses.Brace else Poses.Idle, joints, 228f, WALL_TOP, 52f, false, expression, Hat.Cap, f.blink())
-        drawShield(pen, joints.frontHandX - 8f, joints.frontHandY, 30f, p.info, tickColor = p.success, tick = if (allHeld) 1f else 0f)
+        drawStickFigure(pen, if (flying) Poses.Brace else Poses.Idle, joints, 232f, WALL_TOP, 62f, false, expression, Hat.Cap, f.blink())
+        drawShield(pen, joints.frontHandX - 14f, joints.frontHandY + 2f, 24f, p.info, tickColor = p.success, tick = if (allHeld) 1f else 0f)
         drawPadlock(pen, 318f, GROUND - 22f, 34f, if (lost) 1f else 0f, if (lost) p.danger else p.success)
 
         // What lies still: placed by its number, so the same counts draw the same picture.
@@ -123,9 +123,10 @@ internal fun Arena(
             val tilt = ((i * 13) % 7 - 3).toFloat()
             drawArrow(pen, Offset(x, GROUND - 3f - (i % 3) * 3f + tilt), Offset(x + 16f, GROUND - 3f - (i % 3) * 3f), p.ink.copy(alpha = 0.55f), 4f)
         }
+        // Either side of the padlock, so none hides behind it or behind the wall.
         repeat((landed - flights.count { it.landed }).coerceIn(0, PILE / 2)) { i ->
-            val x = 254f + (i * 29) % 92
-            drawArrow(pen, Offset(x - 8f, GROUND - 22f - (i % 4) * 2f), Offset(x, GROUND - 2f), p.danger, 5f)
+            val x = if (i % 2 == 0) 268f + (i * 13) % 26 else 340f + (i * 7) % 12
+            drawArrow(pen, Offset(x - 12f, GROUND - 30f - (i % 4) * 3f), Offset(x, GROUND - 2f), p.danger, 7f)
         }
         // Thrown and not yet judged: they hang outside the wall until the run says which way they fell.
         repeat(waiting.coerceAtMost(PILE)) { i ->
@@ -156,7 +157,7 @@ private fun flightAt(
     val from = Offset(58f, 90f)
     val rise = sin(PI.toFloat() * t)
     return if (flight.landed) {
-        val to = Offset(272f + flight.lane * 18f, GROUND - 8f)
+        val to = Offset(304f + flight.lane * 8f, GROUND - 24f)
         Offset(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - (90f - flight.lane * 4f) * rise)
     } else {
         val face = Offset(FACE, 58f + flight.lane * 9f)
@@ -198,7 +199,7 @@ private fun DrawScope.sparks(
 }
 
 private const val GROUND = 134f
-private const val WALL_TOP = 68f
+private const val WALL_TOP = 74f
 
 /** The wall's outer face, where a bounced arrow turns. */
 private const val FACE = 204f

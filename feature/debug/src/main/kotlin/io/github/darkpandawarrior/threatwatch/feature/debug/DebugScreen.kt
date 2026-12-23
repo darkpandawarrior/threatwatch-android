@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -29,8 +30,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -44,6 +47,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIt
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SketchGallery
 import io.github.darkpandawarrior.threatwatch.feature.debug.lab.LabSection
 import io.github.darkpandawarrior.threatwatch.feature.debug.lab.LabViewModel
+import io.github.darkpandawarrior.threatwatch.feature.debug.lab.buildLine
+import io.github.darkpandawarrior.threatwatch.feature.debug.lab.labReport
 import java.time.Instant
 import java.time.ZoneId
 
@@ -73,6 +78,10 @@ fun DebugDestination(
     labViewModel: LabViewModel = hiltViewModel(),
 ) {
     val lab by labViewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val copier = rememberCopier()
+    val reportLabel = stringResource(R.string.lab_report_label)
+    val open = stringArrayResource(R.array.lab_open_threats).zip(stringArrayResource(R.array.lab_open_stops))
     val stress by stressViewModel.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
@@ -110,7 +119,17 @@ fun DebugDestination(
         stress = stress,
         lab =
             if (state.isFake) {
-                { padding -> LabSection(lab, labViewModel::run, labViewModel::stop, padding, Modifier.fillMaxSize()) }
+                { padding ->
+                    LabSection(
+                        state = lab,
+                        onRun = labViewModel::run,
+                        onRunAll = labViewModel::runAll,
+                        onStop = labViewModel::stop,
+                        onCopyReport = { copier.copy(reportLabel, labReport(lab, buildLine(context), open), sensitive = false) },
+                        contentPadding = padding,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             } else {
                 null
             },
@@ -189,8 +208,8 @@ internal fun DebugScreen(
 }
 
 /**
- * The floating toolbar, or at large text and on a narrow window a panel that wraps: the toolbar is one row and cut
- * the last page's name off.
+ * The floating toolbar, or at large text a panel that wraps: the toolbar is one row and cut the last page's name off.
+ * Five names on a phone held upright take the same panel with tighter buttons, which fit on one row.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -200,17 +219,18 @@ private fun PageSwitcher(
     onSelect: (DebugSection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < ROW_WIDTH && pages.size > ROW_PAGES
+    val inner = if (narrow) PaddingValues(horizontal = 8.dp, vertical = 8.dp) else ButtonDefaults.ContentPadding
     val buttons: @Composable () -> Unit = {
         pages.forEach { page ->
             val name = stringResource(page.labelRes)
             if (page == selected) {
-                FilledTonalButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp)) { Text(name, maxLines = 1) }
+                FilledTonalButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp), contentPadding = inner) { Text(name, maxLines = 1) }
             } else {
-                TextButton(onClick = { onSelect(page) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(name, maxLines = 1) }
+                TextButton(onClick = { onSelect(page) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = inner) { Text(name, maxLines = 1) }
             }
         }
     }
-    val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < ROW_WIDTH && pages.size > ROW_PAGES
     if (LocalDensity.current.fontScale > LARGE_TEXT || narrow) {
         Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             FlowRow(Modifier.padding(8.dp), horizontalArrangement = Arrangement.Center) { buttons() }

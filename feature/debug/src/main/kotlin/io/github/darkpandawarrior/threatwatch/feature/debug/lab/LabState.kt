@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug.lab
 
+import java.time.Instant
+
 /** One attack and what its latest run has shown. */
 data class CardState(
     val info: AttackInfo,
@@ -9,6 +11,9 @@ data class CardState(
     /** Shots whose result only the end of the run can tell. */
     val waiting: Int = 0,
     val verdict: Verdict? = null,
+    /** The seed of the latest run, when it started and how long it took: what a report needs to say. */
+    val seed: Long? = null,
+    val startedAt: Instant? = null,
     val tookMs: Long? = null,
 ) {
     val shots: Int get() = bounced + landed + waiting
@@ -32,9 +37,6 @@ data class CardState(
 
 data class LabState(
     val cards: List<CardState> = emptyList(),
-    /** The seed of the latest run, and when it started. */
-    val seed: Long? = null,
-    val startedAt: java.time.Instant? = null,
 ) {
     val running: Boolean get() = cards.any { it.running }
     val bounced: Int get() = cards.sumOf { it.bounced }

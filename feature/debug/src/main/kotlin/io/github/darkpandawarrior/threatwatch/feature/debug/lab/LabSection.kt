@@ -37,7 +37,9 @@ import io.github.darkpandawarrior.threatwatch.feature.debug.R
 internal fun LabSection(
     state: LabState,
     onRun: (String) -> Unit,
+    onRunAll: () -> Unit,
     onStop: () -> Unit,
+    onCopyReport: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -47,6 +49,22 @@ internal fun LabSection(
             AttackCard(card, number = state.cards.indexOf(card) + 1, busy = state.running, onRun = { onRun(card.info.id) }, onStop = onStop)
         }
         item(key = "gets-through") { GetsThrough() }
+        item(key = "everything") {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s),
+            ) {
+                val button = Modifier.heightIn(min = 48.dp)
+                if (state.running) {
+                    OutlinedButton(onClick = onStop, modifier = button) { Text(stringResource(R.string.lab_stop)) }
+                } else {
+                    Button(onClick = onRunAll, modifier = button) { Text(stringResource(R.string.lab_everything)) }
+                }
+                OutlinedButton(onClick = onCopyReport, enabled = !state.running && state.cards.any { it.verdict != null }, modifier = button) {
+                    Text(stringResource(R.string.lab_copy_report))
+                }
+            }
+        }
     }
 }
 

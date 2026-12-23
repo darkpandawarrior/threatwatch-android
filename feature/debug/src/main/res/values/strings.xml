@@ -152,6 +152,9 @@
     <string name="lab_launch">Launch</string>
     <string name="lab_again">Launch again</string>
     <string name="lab_stop">Stop</string>
+    <string name="lab_everything">Attack everything</string>
+    <string name="lab_copy_report">Copy report</string>
+    <string name="lab_report_label">Attack lab report</string>
     <string name="lab_running">Running</string>
     <string name="lab_held">Held</string>
     <string name="lab_got_through">Gets through</string>

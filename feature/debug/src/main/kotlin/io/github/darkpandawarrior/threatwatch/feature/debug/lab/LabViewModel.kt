@@ -28,6 +28,9 @@ class LabViewModel
 
         fun run(id: String) = start(listOf(id))
 
+        /** Every attack in order, with one seed. */
+        fun runAll() = start(lab.attacks.map { it.info.id })
+
         /** Cancels the run. The attack puts back what it changed as it goes. */
         fun stop() {
             job?.cancel()
@@ -36,13 +39,12 @@ class LabViewModel
         private fun start(ids: List<String>) {
             if (job?.isActive == true) return
             val seed = Random.nextLong(1, 1_000_000)
-            _state.update { it.copy(seed = seed, startedAt = Instant.now()) }
             job =
                 viewModelScope.launch {
                     ids.forEach { id ->
                         val attack = lab.attacks.firstOrNull { it.info.id == id } ?: return@forEach
                         val started = TimeSource.Monotonic.markNow()
-                        card(id) { CardState(attack.info, running = true) }
+                        card(id) { CardState(attack.info, running = true, seed = seed, startedAt = Instant.now()) }
                         try {
                             lab.run(attack, seed).collect { event -> card(id) { it.on(event) } }
                         } finally {
