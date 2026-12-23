@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -131,8 +132,12 @@ class FeedViewModel
         /** Who read the words behind the query on screen, or null when nobody had to. */
         val askNote: Flow<AskNote?> = combine(_readBy, _dropped) { by, dropped -> by?.let { AskNote(it, dropped) } }
 
+        /** The query [onAsked] is on its way to. Its parts arrive one by one, and a mix of old and new asks for nothing. */
+        private var awaited: FeedQuery? = null
+
         /** Shows what the Ask bar asked for, in place of the search, section and filters that were on. */
         fun onAsked(asked: AskedFeed) {
+            awaited = asked.query.copy(text = asked.query.text.trim())
             _query.value = asked.query.text
             _section.value = asked.query.sectionKey
             _filters.value = asked.query.filters
@@ -209,14 +214,16 @@ class FeedViewModel
         private val grouped: Flow<PagingData<FeedRow>> =
             combine(
                 // Clearing the box is immediate; only non-empty typing waits for the pause.
-                _query.map { it.trim() }.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }.distinctUntilChanged(),
+                _query.map { it.trim() }.debounce { if (it.isEmpty() || it == awaited?.text) 0L else SEARCH_DEBOUNCE_MS }.distinctUntilChanged(),
                 _section,
                 _filters,
             ) { text, section, filters -> FeedQuery(sectionKey = section, text = text, filters = filters) }
+                .filter { awaited == null || it == awaited }
                 .distinctUntilChanged()
                 // A filtered list with nothing left to filter by is on its way back; it must not fetch the whole feed.
                 .filterNot { routeFilters != null && it.filters.isEmpty }
                 .onEach {
+                    awaited = null
                     ownTotal.value = null
                     _loadedAt.value = null
                     _asked.value = it
@@ -280,14 +287,17 @@ class FeedViewModel
             if (routeFilters == null) repository.feed(query) else repository.feed(query, onTotal = { ownTotal.value = it })
 
         fun onQueryChange(text: String) {
+            awaited = null
             _query.value = text
         }
 
         fun onSectionSelected(key: String?) {
+            awaited = null
             _section.value = key
         }
 
         fun onFiltersChange(filters: FeedFilters) {
+            awaited = null
             _filters.value = filters
         }
 

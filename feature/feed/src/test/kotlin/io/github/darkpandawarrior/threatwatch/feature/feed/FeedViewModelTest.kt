@@ -109,6 +109,20 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun `words from the Ask bar and the filters they replace make one request`() = runTest {
+        val model = viewModel(SavedStateHandle(mapOf("query" to "lockbit")))
+        PagingCollector(backgroundScope, main.testDispatcher).collect(model.feed)
+        model.onFiltersChange(FeedFilters(ransomware = true))
+        advanceUntilIdle()
+        val before = repo.feedCalls.size
+
+        model.onAsked(AskedFeed(FeedQuery(text = "qilin")))
+        advanceUntilIdle()
+
+        assertEquals(listOf(FeedQuery(text = "qilin")), repo.feedCalls.drop(before))
+    }
+
+    @Test
     fun `an older slow query never replaces a newer one`() = runTest {
         // "a" takes a full second to answer, "ab" answers in 10 ms.
         repo.feedDelayMs = { if (it.text == "a") 1_000 else 10 }
