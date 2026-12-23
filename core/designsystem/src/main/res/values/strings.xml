@@ -24,6 +24,6 @@
     <string name="ds_dial_go">Go to story</string>
     <string name="ds_dial_back">Back to now</string>
     <string name="ds_dial_story">%1$s, %2$s</string>
-    <string name="ask_bar_hint">Ask, or jump to a name</string>
+    <string name="ask_bar_hint">Search, ask, or jump to a name</string>
     <string name="ask_bar_open">Ask or search</string>
 </resources>

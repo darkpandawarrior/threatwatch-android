@@ -36,7 +36,7 @@ class AskBarTest {
             host.variant = variant
             rule.waitForIdle()
             val laid = mutableListOf<TextLayoutResult>()
-            rule.onNodeWithText("Ask, or jump to a name", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
+            rule.onNodeWithText("Search, ask, or jump to a name", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
             assertEquals(false, laid.single().let { it.isLineEllipsized(it.lineCount - 1) }, "cut in $variant")
         }
         rule.onNodeWithTag("ask-bar").assertHasClickAction().assertHeightIsAtLeast(48.dp).performClick()
