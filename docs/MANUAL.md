@@ -77,13 +77,15 @@ Stories marked TLP:RED, AMBER+STRICT or one the app can't read are never read fo
 
 Offline he stands still and there's no sweep. When you scroll, the dial folds into a slim bar.
 
-Put a finger on the ring and move it round: the hand follows, the middle shows that hour and the title of the nearest
-story, and the phone ticks as you pass each one. Lift, and the list moves to that story while the hand goes back to now.
-A tap on a dot does the same. A swipe across the ring is left alone. With a keyboard, move focus to the dial, step with
-the left and right arrows and press Enter; a screen reader has Previous story, Next story and Go to story. Only stories
-that are on the dial can be picked, so a folded day or a page not yet loaded adds none.
+Put a finger on the ring and move it round: the hand follows, the middle shows the title of the nearest story with the
+day and time it was published, and the phone ticks as you pass each one. Lift, and the list moves to that story while
+the hand goes back to now. A tap on a dot does the same. A swipe across the ring is left alone, but on its left and right
+sides an up or down swipe runs along the ring, so it turns the hand. With a keyboard, move focus to the dial, step with
+the left and right arrows, press Enter to go or Escape to let go; a screen reader has Previous story, Next story, Go to
+story and Back to now. Only stories that are on the dial can be picked, so a folded day or a page not yet loaded adds
+none.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/feed_dial_pointing_dark.png"><img src="../feature/feed/src/test/screenshots/feed_dial_pointing_light.png" width="240" alt="The watch dial under a finger: the hand near three o'clock and the middle showing the time and a story title"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/feed_dial_pointing_dark.png"><img src="../feature/feed/src/test/screenshots/feed_dial_pointing_light.png" width="240" alt="The watch dial under a finger: the hand near three o'clock, a ringed dot, and the middle showing when a story was published and its title"></picture>
 
 ### The status line
 

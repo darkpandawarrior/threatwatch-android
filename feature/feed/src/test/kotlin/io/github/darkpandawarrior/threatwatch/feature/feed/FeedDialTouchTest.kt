@@ -165,7 +165,7 @@ class FeedDialTouchTest {
 
         dragToThree()
 
-        assertEquals("Title k8, 3:00 AM", said())
+        assertEquals("Title k8, Tue 3:00 AM", said())
         assertEquals(4, ticks, "6, 5, 4 and 3 o'clock")
         rule.onNodeWithText("Title k1").assertIsDisplayed()
 
@@ -274,16 +274,22 @@ class FeedDialTouchTest {
         assertEquals(listOf("Previous story", "Next story"), actions().map { it.label })
 
         act("Previous story")
-        assertEquals("Title k0, 11:00 AM", said())
+        assertEquals("Title k0, Tue 11:00 AM", said())
         act("Previous story")
-        assertEquals("Title k1, 10:00 AM", said())
+        assertEquals("Title k1, Tue 10:00 AM", said())
         act("Next story")
-        assertEquals("Title k0, 11:00 AM", said())
+        assertEquals("Title k0, Tue 11:00 AM", said())
         act("Next story")
-        assertEquals("Title k19, 4:00 PM", said(), "round to the oldest")
+        assertEquals("Title k19, Mon 4:00 PM", said(), "round to the oldest")
         rule.mainClock.advanceTimeBy(10_000)
-        assertEquals("Title k19, 4:00 PM", said(), "it waits to be picked")
+        assertEquals("Title k19, Mon 4:00 PM", said(), "it waits to be picked")
 
+        assertEquals(listOf("Previous story", "Next story", "Go to story", "Back to now"), actions().map { it.label })
+        act("Back to now")
+        assertNull(said())
+        rule.onNodeWithText("Title k1").assertIsDisplayed()
+
+        act("Next story")
         act("Go to story")
 
         rule.onNodeWithText("Title k19").assertIsDisplayed()
@@ -299,7 +305,7 @@ class FeedDialTouchTest {
 
         dial().performKeyInput { pressKey(Key.DirectionRight) }
         rule.waitForIdle()
-        assertEquals("Title k19, 4:00 PM", said())
+        assertEquals("Title k19, Mon 4:00 PM", said())
         dial().performKeyInput { pressKey(Key.Enter) }
         rule.waitForIdle()
 
@@ -341,21 +347,19 @@ class FeedDialTouchTest {
         rule.mainClock.advanceTimeBy(600)
 
         assertEquals("a", picked)
-        assertEquals("Title a, 6:00 AM", said())
+        assertEquals("Title a, Tue 6:00 AM", said())
         rule.mainClock.advanceTimeBy(3_000)
         assertNull(said())
     }
 
     @Test
     fun `the dial under a finger`() {
-        // A headline of a real length, to see where it is cut in the middle of the dial.
+        // Real headline lengths and the server's section names, to see the colours and where a title is cut.
         val rows =
-            rows().map {
-                if (it is FeedRow.Story && it.card.activityKey == "k8") {
-                    it.copy(card = it.card.copy(title = "Qilin affiliates pivot to ESXi with a signed driver"))
-                } else {
-                    it
-                }
+            rows().mapIndexed { i, row ->
+                if (row !is FeedRow.Story) return@mapIndexed row
+                val (section, title) = HEADLINES[(i - 1) % HEADLINES.size]
+                FeedRow.Story(row.card.copy(sectionLabel = section, title = title, atAGlance = "Patches are out. Check exposed hosts first."), row.day)
             }
         val host = rule.setScreen { Feed(rows) }
         rule.waitForIdle()
@@ -365,3 +369,18 @@ class FeedDialTouchTest {
         rule.captureVariants(host, "feed_dial_pointing")
     }
 }
+
+/** The ninth is the one [FeedDialTouchTest]'s drag ends on. */
+private val HEADLINES =
+    listOf(
+        "Notable Vulnerabilities" to "Edge gateway flaw exploited before a fix shipped",
+        "Incidents and Breaches" to "Payroll provider reports stolen employee records",
+        "Ransomware Activity" to "Akira leak site lists three manufacturers",
+        "Third-Party / Supply Chain Risk" to "Poisoned build package reaches CI runners",
+        "Law Enforcement & Takedowns" to "Police seize servers behind a phishing kit",
+        "Geopolitical / Nation-State Watch" to "Espionage group targets grid operators",
+        "General Threat Activity" to "Fake update pages spread a new stealer",
+        "Notable Vulnerabilities" to "Mail server bug allows code execution",
+        "Ransomware Activity" to "Qilin affiliates pivot to ESXi with a signed driver",
+        "Incidents and Breaches" to "Hospital group restores systems after an intrusion",
+    )

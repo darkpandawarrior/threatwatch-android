@@ -120,6 +120,8 @@ fun WatchDial(
     val measurer = rememberTextMeasurer()
     val guard = remember { WatchGuard() }
     val shortTime = remember(zone) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone) }
+    // With the weekday: the face holds a day of stories, so 4:00 PM may be yesterday's.
+    val weekday = remember(zone) { DateTimeFormatter.ofPattern("EEE").withZone(zone) }
     val titleStyle = MaterialTheme.typography.bodySmall.copy(color = colors.onSurface, textAlign = TextAlign.Center)
     val scope = rememberCoroutineScope()
     val hand = remember { DialHand(scope) }.takeIf { onPick != null && dots.isNotEmpty() }
@@ -136,10 +138,13 @@ fun WatchDial(
         }
     }
     val chosen = hand?.story?.let { key -> dots.firstOrNull { it.key == key } }
-    val spoken = chosen?.let { stringResource(R.string.ds_dial_story, it.title, shortTime.format(it.at)) }
+    // When the named story was published, never where the hand is. The middle and the screen reader share it.
+    val published = chosen?.let { "${weekday.format(it.at)} ${shortTime.format(it.at)}" }
+    val spoken = chosen?.let { stringResource(R.string.ds_dial_story, it.title, published.orEmpty()) }
     val previous = stringResource(R.string.ds_dial_previous)
     val next = stringResource(R.string.ds_dial_next)
     val go = stringResource(R.string.ds_dial_go)
+    val back = stringResource(R.string.ds_dial_back)
 
     Canvas(
         modifier
@@ -155,6 +160,7 @@ fun WatchDial(
                             CustomAccessibilityAction(previous) { hand.step(-1) },
                             CustomAccessibilityAction(next) { hand.step(1) },
                             spoken?.let { CustomAccessibilityAction(go) { hand.go() } },
+                            spoken?.let { CustomAccessibilityAction(back) { hand.rest() } },
                         )
                 }
             },
@@ -187,6 +193,7 @@ fun WatchDial(
             // The newest arrival the lantern is still up for.
             var lifted: Offset? = null
             var liftedFor = Long.MAX_VALUE
+            var picked: Offset? = null
             dots.forEachIndexed { i, dot ->
                 if (!DialMath.onFace(dot.at, moment)) return@forEachIndexed
                 val angle = DialMath.degrees(DialMath.dayFraction(dot.at, zone))
@@ -198,6 +205,7 @@ fun WatchDial(
                 val at = on(angle, radius * (1f - (1f - share) * landed))
                 val lit = beam?.let { (1f - ((it - angle + 720f) % 360f) / 90f).coerceAtLeast(0f) } ?: 0f
                 val big = if (dot.key == chosen?.key) 1f else lit
+                if (dot.key == chosen?.key) picked = at
                 drawCircle(dot.color.copy(alpha = landed), 3.5.dp.toPx() * (1f + 0.6f * big), at)
                 if (age != null && age < liftedFor && lanternLift(age) > 0f) {
                     lifted = at
@@ -215,8 +223,22 @@ fun WatchDial(
                 drawCircle(alert, 4.dp.toPx() + beat, at)
             }
 
+            val standing = still || offline
+            val stance =
+                WatchGuard.Stance(
+                    station = guardStation(play, standing),
+                    stepMs = if (still) 0L else play,
+                    offline = offline,
+                    towards = lifted.takeUnless { standing },
+                    faceRight = standing || guardWalksRight(play),
+                    lift = if (lifted == null || standing) 0f else lanternLift(liftedFor),
+                    flicker = if (still) 0.5f else 0.5f + 0.5f * sin(play / 130f),
+                )
+            with(guard) { draw(stance, radius, tall, ink, alert) }
+
             val middle = radius * if (chosen == null) INNER else READOUT
             if (chosen != null) drawCircle(colors.surfaceContainer, middle)
+            picked?.let { drawCircle(colors.onSurface, 8.dp.toPx(), it, style = Stroke(1.5.dp.toPx())) }
             if (hand != null) {
                 val turn = hand.turn(nowTurn)
                 val angle = DialMath.degrees(turn)
@@ -232,7 +254,6 @@ fun WatchDial(
 
             val inside = middle * 2f - (if (chosen == null) 8.dp else 2.dp).toPx()
             if (hand != null && chosen != null) {
-                val hour = shortTime.format(DialTouch.momentAt(hand.turn(nowTurn), moment, zone))
                 // Wider with large text, then shrunk to fit, so words are not broken in half.
                 val width = (inside * TITLE_WIDTH * sqrt(fontScale.coerceAtLeast(1f))).toInt()
                 val title =
@@ -243,25 +264,12 @@ fun WatchDial(
                         maxLines = TITLE_LINES,
                         constraints = Constraints(minWidth = width, maxWidth = width),
                     )
-                centred(measurer.measure(hour, labelStyle, softWrap = false, maxLines = 1), title, inside)
+                centred(measurer.measure(published.orEmpty(), labelStyle, softWrap = false, maxLines = 1), title, inside)
             } else {
                 val clockLine = measurer.measure(time.format(moment), timeStyle, softWrap = false, maxLines = 1)
                 val watchLine = measurer.measure(if (DialMath.isNight(moment, zone)) nightWatch else dayWatch, labelStyle, softWrap = false, maxLines = 1)
                 centred(clockLine, watchLine, inside)
             }
-
-            val standing = still || offline
-            val stance =
-                WatchGuard.Stance(
-                    station = guardStation(play, standing),
-                    stepMs = if (still) 0L else play,
-                    offline = offline,
-                    towards = lifted.takeUnless { standing },
-                    faceRight = standing || guardWalksRight(play),
-                    lift = if (lifted == null || standing) 0f else lanternLift(liftedFor),
-                    flicker = if (still) 0.5f else 0.5f + 0.5f * sin(play / 130f),
-                )
-            with(guard) { draw(stance, radius, tall, ink, alert) }
         }
     }
 }

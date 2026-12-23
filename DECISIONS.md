@@ -199,12 +199,20 @@ guard in the header the character was lost. At most one large scene and one smal
 ### The dial picks stories
 
 The hand takes only a touch that starts on the ring and moves round it more than across it, decided once the finger
-passes touch slop. A movement across is never consumed, so anything that scrolls around the dial gets it. At 3 and 9
-o'clock round is up and down, so a swipe there turns the hand. In the feed the dial sits above the list, so a swipe on
-it never scrolled the list. The geometry is plain Kotlin (`DialTouch`), the state and input are one class (`DialHand`),
-and the feed only says where a picked story goes. The dots are still painted on one canvas, so a screen reader gets
-actions on the dial, not a node per dot. Dots that can be picked are spread by story key, or a new arrival would move
-all the others.
+passes touch slop. A movement across is never consumed, so anything that scrolls around the dial gets it. Round is up or
+down within 45 degrees of level with the centre, on both sides (03:00 to 09:00 and 15:00 to 21:00 on the face). So on
+half the ring a vertical swipe turns the hand, and lifting moves the list to the story it names. In the feed the dial
+sits above the list, so a swipe on it never scrolled or refreshed the list; the cost is that jump. Asking for some angle
+of travel before a pick counts would stop short swipes and also make short drags do nothing, and has not been tried.
+
+The middle names the publication day and time of the story, not the hour under the hand. With no limit on how far the
+nearest story may be, the hand's hour over a title would read as when it was published. The weekday is there because the
+face holds a day of stories, so an afternoon hour can be yesterday's.
+
+The geometry is plain Kotlin (`DialTouch`), the state and input are one class (`DialHand`), and the feed only says where
+a picked story goes. The dots are still painted on one canvas, so a screen reader gets actions on the dial, not a node
+per dot. A story named by an action stays named until Go to story or Back to now, with no timeout to race. Dots that can
+be picked are spread by story key, or a new arrival would move all the others.
 
 ### A shadow that froze a real phone
 
