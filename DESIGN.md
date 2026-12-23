@@ -54,7 +54,8 @@ launcher layers and the README banner use the same paths. `IconRenderTest` draws
 | Mark outside the rim, with a countdown under the dial | the next alert (the picture has none scheduled) |
 | Guard on the top half of the rim | the dial needs no space under it for him; a large scene behind the title pushed the first story down |
 | No sweep and a still guard when offline | nothing moves as if answers were still coming |
-| TalkBack hears one description | it is not told about ticks |
+| Hand at now, dragged round the ring or sent to a dot | cyan, so it reads as something to take hold of; while it names a story the middle grows to hold the title |
+| TalkBack hears one description and three actions | it is not told about ticks; the named story is the dial's state |
 
 ## Colour
 
