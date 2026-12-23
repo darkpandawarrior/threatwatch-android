@@ -1,17 +1,14 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.live
 
 import org.junit.Test
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DialTouchTest {
-    private val utc = ZoneOffset.UTC
     private val london = ZoneId.of("Europe/London")
     private val ring = DialRing(x = 100f, y = 100f, radius = 80f)
 
@@ -52,6 +49,9 @@ class DialTouchTest {
         // At the side it is the other way about.
         assertTrue(DialTouch.goesRound(ring, 180f, 100f, dx = 1f, dy = 10f))
         assertFalse(DialTouch.goesRound(ring, 180f, 100f, dx = 10f, dy = 1f))
+        // Up or down is round for 45 degrees each side of level: half the ring.
+        assertTrue(DialTouch.goesRound(ring, 160f, 50f, dx = 0f, dy = 10f))
+        assertFalse(DialTouch.goesRound(ring, 150f, 40f, dx = 0f, dy = 10f))
     }
 
     @Test
@@ -78,34 +78,12 @@ class DialTouchTest {
     }
 
     @Test
-    fun `a turn is the latest moment the clock read it`() {
-        val now = Instant.parse("2026-12-22T12:00:00Z")
-        assertEquals(Instant.parse("2026-12-22T09:00:00Z"), DialTouch.momentAt(9f / 24, now, utc))
-        // Later in the day than now is yesterday.
-        assertEquals(Instant.parse("2026-12-21T18:00:00Z"), DialTouch.momentAt(0.75f, now, utc))
-        assertEquals(Instant.parse("2026-12-22T00:00:00Z"), DialTouch.momentAt(1f, now, utc))
-    }
-
-    @Test
-    fun `the turn of a story reads back as its own minute`() {
-        val at = Instant.parse("2026-12-22T08:59:00Z")
-        assertEquals(at, DialTouch.momentAt(DialMath.dayFraction(at, utc), at.plusSeconds(60), utc))
-    }
-
-    @Test
-    fun `an hour the clocks skipped reads as the hour after`() {
-        // London goes from 01:00 to 02:00 on 28 March 2027.
-        val now = local("2027-03-28T12:00:00")
-        assertEquals(local("2027-03-28T02:30:00"), DialTouch.momentAt(1.5f / 24, now, london))
-        assertEquals(local("2027-03-28T03:00:00"), DialTouch.momentAt(3f / 24, now, london))
-    }
-
-    @Test
-    fun `an hour that came twice gives the later one that has happened`() {
-        // London reads 01:30 twice on 31 October 2027: first at 00:30 UTC, then at 01:30 UTC.
-        val half = 1.5f / 24
-        assertEquals(Instant.parse("2027-10-31T01:30:00Z"), DialTouch.momentAt(half, Instant.parse("2027-10-31T12:00:00Z"), london))
-        assertEquals(Instant.parse("2027-10-31T00:30:00Z"), DialTouch.momentAt(half, Instant.parse("2027-10-31T01:00:00Z"), london))
+    fun `on the days the clocks change a finger at 3 is on a story published at 3`() {
+        // London springs forward on 28 March 2027 and goes back on 31 October 2027.
+        val atThree = DialTouch.turnAt(ring, 142.43f, 57.57f)
+        listOf("2027-03-28", "2027-10-31").forEach { day ->
+            assertEquals(atThree, DialMath.dayFraction(local("${day}T03:00:00"), london), 0.001f, day)
+        }
     }
 
     @Test

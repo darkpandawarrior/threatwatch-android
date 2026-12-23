@@ -1,14 +1,10 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.live
 
-import java.time.Instant
-import java.time.LocalTime
-import java.time.ZoneId
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.hypot
-import kotlin.math.roundToLong
 
 /** The dial's centre and radius on its canvas, in pixels. */
 data class DialRing(
@@ -100,23 +96,6 @@ object DialTouch {
     }
 
     /**
-     * The latest moment, not after [now], at which the wall clock of [zone] read what [turn] shows. An hour the clocks
-     * skipped reads as the hour after it, and an hour that came twice gives the later one that has happened.
-     */
-    fun momentAt(
-        turn: Float,
-        now: Instant,
-        zone: ZoneId,
-    ): Instant {
-        val time = LocalTime.ofSecondOfDay((wrap(turn) * SECONDS_PER_DAY).roundToLong().mod(SECONDS_PER_DAY.toLong()))
-        val today = now.atZone(zone).toLocalDate()
-        return listOf(today, today.minusDays(1))
-            .flatMap { day -> day.atTime(time).atZone(zone).let { listOf(it.withLaterOffsetAtOverlap(), it.withEarlierOffsetAtOverlap()) } }
-            .map { it.toInstant() }
-            .first { !it.isAfter(now) }
-    }
-
-    /**
      * The story [by] steps on in time from [from] among [byTime] (oldest first), going round at the ends. From no story
      * a step back gives the newest and a step on gives the oldest, as the face does from the hand at now.
      */
@@ -133,5 +112,3 @@ object DialTouch {
 
     private fun wrap(turn: Float): Float = (turn - floor(turn)).let { if (it >= 1f) 0f else it }
 }
-
-private const val SECONDS_PER_DAY = 86_400
