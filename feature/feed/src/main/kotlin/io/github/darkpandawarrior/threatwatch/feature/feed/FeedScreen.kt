@@ -395,7 +395,11 @@ fun FeedScreen(
                         CollapsingHeader(header) {
                             // Each query asked for starts its own dial, so another list pings nothing. The words typed run
                             // ahead of the query, and a dial started on them would first hold the old results.
-                            key(asked) { FeedDial(listed, nextAlertAt, now, zone, offline = offlineSince != null) }
+                            key(asked) {
+                                FeedDial(listed, nextAlertAt, now, zone, offline = offlineSince != null) { picked ->
+                                    scope.launch { listState.showStory(items.itemSnapshotList, picked, animate = !reduced) }
+                                }
+                            }
                         }
                         searchRow(Modifier.fillMaxWidth())
                         narrowing()
@@ -940,6 +944,21 @@ private fun FollowTheTop(
 }
 
 private fun LazyListState.isAtTop(): Boolean = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+
+/**
+ * Brings the story [key] to the top of the list, just under where its day's heading pins. [rows] are the list's items
+ * in order. A story that has left the list is left alone.
+ */
+private suspend fun LazyListState.showStory(
+    rows: List<FeedRow?>,
+    key: String,
+    animate: Boolean,
+) {
+    val index = rows.indexOfFirst { it?.key == key }
+    if (index < 0) return
+    val heading = layoutInfo.visibleItemsInfo.firstOrNull { it.contentType == CONTENT_DAY }?.size ?: 0
+    if (animate) animateScrollToItem(index, -heading) else scrollToItem(index, -heading)
+}
 
 /**
  * What to do with stories the live check found. A reader at the top gets them straight away. Further down nothing
