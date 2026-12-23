@@ -243,7 +243,7 @@ publish times are late. It counts reports, not attacks.
 
 ### The threat map shows targets, never attacks
 
-The Radar tab opens on a world map that lights each country the window's stories name in `target_countries`. The data
+The Map tab opens on a world map that lights each country the window's stories name in `target_countries`. The data
 says who is targeted and nothing about where an attack came from, so there are no arrows, routes or origins. The
 colour is the section with the most of that country's stories, and brightness follows the count. It counts reports,
 not attacks, over the same window and the same 200 story limit as the radar, and says when it counted only a part.
