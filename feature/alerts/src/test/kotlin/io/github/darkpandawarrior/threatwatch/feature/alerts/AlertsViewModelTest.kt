@@ -3,9 +3,13 @@ package io.github.darkpandawarrior.threatwatch.feature.alerts
 import androidx.lifecycle.SavedStateHandle
 import io.github.darkpandawarrior.threatwatch.core.domain.WindowMatches
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.ExportState
+import io.github.darkpandawarrior.threatwatch.core.model.Story
+import io.github.darkpandawarrior.threatwatch.core.model.Tlp
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.PushWindow
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.MainDispatcherRule
 import io.github.darkpandawarrior.threatwatch.core.testing.subscription
@@ -38,7 +42,28 @@ class AlertsViewModelTest {
 
     private val clock = Clock.fixed(Instant.parse("2026-12-22T20:00:00.750Z"), ZoneOffset.UTC)
 
-    private fun viewModel(savedState: SavedStateHandle = route()) = AlertsViewModel(repo, savedState, clock)
+    private fun viewModel(savedState: SavedStateHandle = route()) = AlertsViewModel(repo, FakeNewsRepository(), savedState, clock)
+
+    @Test
+    fun `export reads each listed story and leaves out what may not be shared`() =
+        runTest {
+            val news = FakeNewsRepository()
+            news.storyResults = ArrayDeque(listOf(Outcome.Success(full("k0", Tlp.Green)), Outcome.Success(full("k1", Tlp.Red))))
+            repo.windowResult = { _, _ -> Outcome.Success(WindowMatches(window(250), cards(3))) }
+            val vm = AlertsViewModel(repo, news, route(), clock)
+            advanceUntilIdle()
+
+            vm.openExport()
+            advanceUntilIdle()
+
+            val summary = assertIs<ExportState.Ready>(vm.exportState.value).summary
+            assertEquals(listOf(1, 1, 1, 3, 250), listOf(summary.included, summary.red, summary.unread, summary.loaded, summary.total))
+        }
+
+    private fun full(
+        key: String,
+        tlp: Tlp,
+    ) = Story(key, key, "", "", null, tlp, false, emptyList(), "Ransomware", emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), at, null, "", null, 1)
 
     @Test
     fun `every section starts open and a folded one survives process death`() =

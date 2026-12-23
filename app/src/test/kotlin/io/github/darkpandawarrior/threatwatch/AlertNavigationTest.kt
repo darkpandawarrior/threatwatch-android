@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.darkpandawarrior.threatwatch.core.domain.AlertTarget
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.testing.FakeSubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.feature.alerts.AlertsRoute
 import io.github.darkpandawarrior.threatwatch.feature.alerts.AlertsViewModel
@@ -59,7 +60,7 @@ class AlertNavigationTest {
                 composable<TestStory> {}
                 composable<SubscriptionEditorRoute> {}
                 composable<AlertsRoute> {
-                    shown = viewModel { AlertsViewModel(repository, createSavedStateHandle()) }.windowId
+                    shown = viewModel { AlertsViewModel(repository, FakeNewsRepository(), createSavedStateHandle()) }.windowId
                 }
             }
         }

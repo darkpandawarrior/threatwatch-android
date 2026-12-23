@@ -4,10 +4,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.SubscriptionRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.WindowMatches
 import io.github.darkpandawarrior.threatwatch.core.model.DataError
+import io.github.darkpandawarrior.threatwatch.core.model.ExportFormat
+import io.github.darkpandawarrior.threatwatch.core.model.ExportSink
+import io.github.darkpandawarrior.threatwatch.core.model.ExportState
 import io.github.darkpandawarrior.threatwatch.core.model.Outcome
+import io.github.darkpandawarrior.threatwatch.core.security.export.ExportSession
+import io.github.darkpandawarrior.threatwatch.core.security.export.readForExport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +57,7 @@ class AlertsViewModel
     @Inject
     constructor(
         private val repository: SubscriptionRepository,
+        private val news: NewsRepository,
         savedState: SavedStateHandle,
         private val clock: Clock = Clock.systemUTC(),
     ) : ViewModel() {
@@ -69,6 +76,25 @@ class AlertsViewModel
 
         /** Categories whose section is collapsed. All start open. */
         val collapsed: StateFlow<List<String>> = closed.asStateFlow()
+
+        private val export = ExportSession()
+
+        /** Null while nothing is being exported. */
+        val exportState: StateFlow<ExportState?> = export.state
+
+        fun openExport() {
+            val loaded = _state.value as? AlertsState.Loaded ?: return
+            export.open(viewModelScope, loaded.matches.stories.map { it.activityKey }, loaded.total) {
+                readForExport(repository, news, subscriptionId, it)
+            }
+        }
+
+        fun saveExport(
+            format: ExportFormat,
+            sink: ExportSink,
+        ) = export.save(viewModelScope, format, sink)
+
+        fun dismissExport() = export.dismiss()
 
         init {
             load()

@@ -50,6 +50,8 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.HelpIt
 import io.github.darkpandawarrior.threatwatch.core.designsystem.DesignTokens
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleHeader
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.EmptyState
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ExportButton
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ExportHost
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LeadStory
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SkeletonBlock
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.StoryCardSkeleton
@@ -99,7 +101,10 @@ fun AlertsDestination(
         onExpandedChange = viewModel::onExpandedChange,
         onOpenSubscription = { onOpenSubscription(viewModel.subscriptionId) },
         onOpenSubscriptions = onOpenSubscriptions,
+        onExport = viewModel::openExport,
     )
+    val export by viewModel.exportState.collectAsStateWithLifecycle()
+    ExportHost(export, onSave = viewModel::saveExport, onDismiss = viewModel::dismissExport)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,6 +123,7 @@ fun AlertsScreen(
     onExpandedChange: (String, Boolean) -> Unit = { _, _ -> },
     onOpenSubscription: () -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
+    onExport: (() -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier,
@@ -134,6 +140,7 @@ fun AlertsScreen(
                 },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.alerts_back)) } },
                 actions = {
+                    if (onExport != null && state is AlertsState.Loaded && state.shown > 0) ExportButton(onExport)
                     HelpIconButton(
                         title = stringResource(R.string.alerts_title),
                         items =

@@ -80,6 +80,7 @@ class AlertsScreenTest {
         title: String? = null,
         onOpenSubscription: () -> Unit = {},
         onOpenSubscriptions: () -> Unit = {},
+        onExport: (() -> Unit)? = null,
         state: AlertsState = AlertsState.Loaded(WindowMatches(PushWindow("w1", at, at.plusSeconds(3_600), matched, sentAt), shown), now),
     ) = AlertsScreen(
         state = state,
@@ -93,6 +94,7 @@ class AlertsScreenTest {
         onExpandedChange = { section, open -> collapsed = if (open) collapsed - section else collapsed + section },
         onOpenSubscription = onOpenSubscription,
         onOpenSubscriptions = onOpenSubscriptions,
+        onExport = onExport,
     )
 
     /** Screens are shown still in tests. This one moves, in a window that has the focus. */
@@ -104,6 +106,20 @@ class AlertsScreenTest {
     @Composable
     private fun Moving(content: @Composable () -> Unit) =
         CompositionLocalProvider(LocalReducedMotion provides false, LocalWindowInfo provides focused, content = content)
+
+    @Test
+    fun exportIsOfferedForAListAndNotForAnEmptyOne() {
+        var shown by mutableStateOf(stories)
+        var exports = 0
+        rule.setScreen { Screen(shown = shown, onExport = { exports++ }) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Export").performClick()
+        assertEquals(1, exports)
+
+        shown = emptyList()
+        rule.waitForIdle()
+        rule.onNodeWithText("Export").assertDoesNotExist()
+    }
 
     /** A count on its way up would read "1 new stories". The number drawn first is the number. */
     @Test

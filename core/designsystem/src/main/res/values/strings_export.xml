@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_export">Export</string>
+    <string name="ds_export_title">Export these stories</string>
+    <string name="ds_export_reading">Reading story %1$d of %2$d to check its marking</string>
+    <plurals name="ds_export_ready">
+        <item quantity="one">%d story will be saved.</item>
+        <item quantity="other">%d stories will be saved.</item>
+    </plurals>
+    <string name="ds_export_nothing">There is nothing here that can be saved.</string>
+    <string name="ds_export_amber">%1$d marked TLP:AMBER. Pass the file only to your organisation and its clients who need to know.</string>
+    <string name="ds_export_amber_strict">%1$d marked TLP:AMBER+STRICT. Pass the file only within your organisation.</string>
+    <string name="ds_export_red">Left out: %1$d marked TLP:RED.</string>
+    <string name="ds_export_unmarked">Left out: %1$d with a marking this app cannot read.</string>
+    <string name="ds_export_unread">Left out: %1$d that could not be read, so the marking is not known.</string>
+    <string name="ds_export_partial">The list is only partly loaded: %1$d of %2$d stories. The rest are not in the file.</string>
+    <string name="ds_export_csv">Save as CSV</string>
+    <string name="ds_export_stix">Save as STIX 2.1</string>
+    <string name="ds_export_saving">Saving the file</string>
+    <plurals name="ds_export_saved">
+        <item quantity="one">Saved %d story.</item>
+        <item quantity="other">Saved %d stories.</item>
+    </plurals>
+    <string name="ds_export_failed_removed">The file could not be written. The unfinished file was removed.</string>
+    <string name="ds_export_failed_left">The file could not be written. An unfinished file may be where you saved it, so delete it.</string>
+    <string name="ds_export_lost_removed">Nothing was saved, because the app restarted while you were choosing a place. Export again.</string>
+    <string name="ds_export_lost_left">Nothing was saved, because the app restarted while you were choosing a place. Delete the empty file, then export again.</string>
+    <string name="ds_export_no_picker">No app on this phone can save a file.</string>
+    <string name="ds_export_close">Close</string>
+</resources>
