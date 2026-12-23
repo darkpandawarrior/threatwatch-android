@@ -556,6 +556,11 @@ cites. Rejected: trusting the schema, which fixes the shape of an answer and say
 cloud model, which would send story text off the phone. The check removes some true sentences, for example one that
 counts the stories. That's the preferred mistake.
 
+A run on a phone changed one rule. For "attacks on banks by russian spies" the model named two groups and copied the rest
+of the sentence as search text. No story held that phrase, so the list was empty. Now, when the model adds a name, its
+leftover words are listed as left out and not searched. It can still pick a wrong name, so the note under the chips says
+that the model chose them and asks the reader to check.
+
 ### App functions are off until switched on
 
 `androidx.appfunctions` 1.0.0, declared with `isEnabled = false` and switched in the system from the stored setting

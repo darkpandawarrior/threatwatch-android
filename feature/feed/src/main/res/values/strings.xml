@@ -105,7 +105,7 @@
     <string name="feed_help_search_body">The line above the sections takes a name, a watch, a screen or plain words. Words are read as filters and shown as chips here, and what could not be read is named. Search asks the server, so it needs a connection.</string>
 
     <string name="feed_asked_text">Text: %1$s</string>
-    <string name="feed_asked_model">Filters read by the model on this phone.</string>
+    <string name="feed_asked_model">Filters chosen by the model on this phone. Check them.</string>
     <string name="feed_asked_rules">Filters read by plain rules.</string>
     <string name="feed_asked_dropped">Left out: %1$s.</string>
     <string name="feed_asked_dismiss">Hide this note</string>

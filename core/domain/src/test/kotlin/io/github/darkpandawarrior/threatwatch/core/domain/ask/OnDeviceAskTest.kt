@@ -425,6 +425,21 @@ class OnDeviceAskTest {
             assertEquals("", got.query.text)
         }
 
+    /** Seen on a phone: the model copied the rest of the sentence as search text, and no story held that phrase. */
+    @Test
+    fun wordsBesideAnAddedNameAreSaidAndNotSearched() =
+        runTest {
+            val setup = Setup().ready()
+            setup.phone.query = { ProposedQuery(names = listOf("APT29"), ransomware = "any", text = "attacks on banks") }
+
+            val got = setup.ask.understand("attacks on banks by russian spies")
+
+            assertEquals(listOf("APT29"), got.query.filters.entities[FilterField.Actors])
+            assertEquals(listOf("Finance"), got.query.filters.entities[FilterField.TargetSectors])
+            assertEquals("", got.query.text)
+            assertEquals(listOf("attacks on banks"), got.dropped)
+        }
+
     @Test
     fun nonsenseChangesNothingAndANegatedNameStaysOut() =
         runTest {

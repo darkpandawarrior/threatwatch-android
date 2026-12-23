@@ -36,7 +36,8 @@ filters"; on the map the countries, the two views and the window. The answer to 
 filter chips, with what was left out and whether the model on the phone or plain rules read them.
 
 Plain rules read the words on any phone. On a phone that has Gemini Nano, the model reads them too and plain code checks
-what it proposes: a name counts only when the server offers it. The model is downloaded only after you agree, under
+what it proposes: a name counts only when the server offers it. A real name can still be the wrong one, so check the
+chips. The model is downloaded only after you agree, under
 Settings, Assistant.
 
 ## Now

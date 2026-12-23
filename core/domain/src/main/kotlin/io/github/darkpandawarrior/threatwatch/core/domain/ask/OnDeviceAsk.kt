@@ -104,7 +104,7 @@ class OnDeviceAsk(
 
     /**
      * The plain reading plus what the model adds that holds up: names the server offers, a ransomware choice the words
-     * speak of, and search text copied from the words. A model that adds nothing changes nothing.
+     * speak of, and, when it adds no name, search text copied from the words. A model that adds nothing changes nothing.
      */
     private fun checked(
         proposed: ProposedQuery,
@@ -138,9 +138,12 @@ class OnDeviceAsk(
         if (added.isEmpty() && ransomware == plain.query.filters.ransomware) return plain
 
         val text = proposed.text.trim().takeIf { it.isNotEmpty() && words.contains(it, ignoreCase = true) }.orEmpty()
-        val query = queryOf(already + added, ransomware, plain.query.filters.cves, readFixed(words, now, zone), text)
+        // The server matches text as one phrase, so words beside an added name would leave no story. They are said instead.
+        val search = if (added.isEmpty()) text else ""
+        val unused = listOf(text).filter { it.isNotEmpty() && added.isNotEmpty() && index.find(it) == null }
+        val query = queryOf(already + added, ransomware, plain.query.filters.cves, readFixed(words, now, zone), search)
         // ponytail: words plain code did not know are taken as explained by the names the model added.
-        val dropped = plain.dropped.filter { it.startsWith("not ") } + unknown
+        val dropped = plain.dropped.filter { it.startsWith("not ") } + unknown + unused
         return Understood(query, dropped.distinct(), AskSource.Model)
     }
 
