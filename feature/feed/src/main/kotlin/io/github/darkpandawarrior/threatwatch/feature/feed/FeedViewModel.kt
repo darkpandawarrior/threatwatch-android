@@ -22,6 +22,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.model.Section
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,12 +35,13 @@ import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -222,19 +224,32 @@ class FeedViewModel
                 if (routeFilters == null && text.isBlank() && section == null && filters.isEmpty) state.newKeys.size else 0
             }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
 
-        /** The soonest alert a subscription that is on will send, or null when none is known. */
+        /** The soonest alert a subscription that is on will send, or null when none is known. Read again once due. */
         @OptIn(ExperimentalCoroutinesApi::class)
         val nextAlertAt: StateFlow<Instant?> =
             check.state
                 .map { it.revision }
                 .distinctUntilChanged()
-                .mapLatest { if (routeFilters == null) soonestAlert() else null }
+                .transformLatest { if (routeFilters == null) followAlerts(::emit) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
-        private suspend fun soonestAlert(): Instant? {
-            val all = (insights.allSubscriptions() as? Outcome.Success)?.value.orEmpty()
-            val now = clock.instant()
-            return all.filterNot { it.isPaused }.mapNotNull { it.nextFireAt }.filter { it.isAfter(now) }.minOrNull()
+        /**
+         * Passes on the soonest alert, waits for its time and reads the subscriptions again for the one after. A
+         * time that has passed and is still the answer means the server has not moved it on: it is asked again
+         * shortly. With no time at all there is nothing to wait for.
+         * ponytail: a read that fails ends the wait; the next check that finds something starts it again.
+         */
+        private suspend fun followAlerts(show: suspend (Instant?) -> Unit) {
+            while (true) {
+                val all = (insights.allSubscriptions() as? Outcome.Success)?.value.orEmpty()
+                val times = all.filterNot { it.isPaused }.mapNotNull { it.nextFireAt }
+                val now = clock.instant()
+                val next = times.filter { it.isAfter(now) }.minOrNull()
+                show(next)
+                if (times.isEmpty()) return
+                // A millisecond over, so that the time has passed when it is read again.
+                delay(next?.let { Duration.between(now, it).toMillis() + 1 } ?: ALERT_REREAD_MS)
+            }
         }
 
         fun onShowNew() {
@@ -289,6 +304,7 @@ class FeedViewModel
         companion object {
             const val SEARCH_DEBOUNCE_MS = 300L
             private const val STOP_TIMEOUT_MS = 5_000L
+            private const val ALERT_REREAD_MS = 60_000L
             private const val KEY_QUERY = "query"
             private const val KEY_SECTION = "section"
             private const val KEY_FILTERS = "filters"

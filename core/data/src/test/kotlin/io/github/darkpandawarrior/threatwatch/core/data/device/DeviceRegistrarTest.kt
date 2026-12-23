@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.core.data.device
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.appScope
 import io.github.darkpandawarrior.threatwatch.core.network.auth.AccessToken
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -41,7 +42,7 @@ class DeviceRegistrarTest {
         runTest {
             store.setLatestToken("t1")
             val session = session(signedOut = true)
-            val observer = SessionObserver(session, registrar, appScope())
+            val observer = SessionObserver(session, registrar, FakeNewsRepository(), appScope())
             observer.start()
             observer.start() // idempotent
             advanceUntilIdle()
@@ -63,10 +64,19 @@ class DeviceRegistrarTest {
         }
 
     @Test
+    fun `a process that starts signed out deletes what an interrupted sign-out left`() =
+        runTest {
+            val news = FakeNewsRepository()
+            SessionObserver(session(signedOut = true), registrar, news, appScope()).start()
+            advanceUntilIdle()
+            assertEquals(1, news.cacheClears)
+        }
+
+    @Test
     fun `a process that starts signed in keeps the waiting registration`() =
         runTest {
             store.setLatestToken("t1")
-            SessionObserver(session(signedOut = false), registrar, appScope()).start()
+            SessionObserver(session(signedOut = false), registrar, FakeNewsRepository(), appScope()).start()
             advanceUntilIdle()
             assertEquals(listOf("keep"), scheduler.calls.toList())
         }
@@ -75,7 +85,7 @@ class DeviceRegistrarTest {
     fun `sign-in with nothing pending enqueues nothing`() =
         runTest {
             val session = session(signedOut = true)
-            SessionObserver(session, registrar, appScope()).start()
+            SessionObserver(session, registrar, FakeNewsRepository(), appScope()).start()
             advanceUntilIdle()
             session.signIn(AccessToken("a"))
             advanceUntilIdle()

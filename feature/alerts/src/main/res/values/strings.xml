@@ -28,6 +28,10 @@
         <item quantity="one">About %1$s for the %2$d story shown</item>
         <item quantity="other">About %1$s for the %2$d stories shown</item>
     </plurals>
+    <plurals name="alerts_reading_shown_some">
+        <item quantity="one">About %1$s for %2$d of the %3$d story shown; the rest have no reading time</item>
+        <item quantity="other">About %1$s for %2$d of the %3$d stories shown; the rest have no reading time</item>
+    </plurals>
     <string name="alerts_open_subscription">Open subscription</string>
     <string name="alerts_open_subscriptions">Open subscriptions</string>
     <string name="alerts_category_other">Other</string>
@@ -35,4 +39,10 @@
     <string name="alerts_empty_body">This window matched nothing that is still available.</string>
     <string name="alerts_gone_title">This alert is no longer available</string>
     <string name="alerts_gone_body">The subscription or the window was removed.</string>
+    <string name="alerts_help_stories_heading">Which stories</string>
+    <string name="alerts_help_stories_body">The stories that matched your subscription in this alert\'s time range, grouped by category. Open one to see which of your filters it fits. An alert with more than 200 stories lists 200 and says so.</string>
+    <string name="alerts_help_reading_heading">Read time</string>
+    <string name="alerts_help_reading_body">The reading times of the stories shown, added up. A story without one is left out, and the line says so. With one story there is no total.</string>
+    <string name="alerts_help_pause_heading">Pause</string>
+    <string name="alerts_help_pause_body">The notification has a Pause button that stops this subscription\'s alerts. A locked phone asks you to unlock first. To turn them on again, tap Open subscription and use its switch.</string>
 </resources>

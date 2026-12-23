@@ -46,6 +46,8 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")
 class FeedLongDayTest {
+    @get:Rule(order = -2) val drain = DrainFrames()
+
     @get:Rule val rule = createComposeRule()
 
     private fun card(

@@ -27,6 +27,8 @@ import kotlin.test.assertEquals
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, qualifiers = "w393dp-h852dp-mdpi")
 class PermissionDismissTest {
+    @get:Rule(order = -2) val drain = DrainFrames()
+
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var asked = 0

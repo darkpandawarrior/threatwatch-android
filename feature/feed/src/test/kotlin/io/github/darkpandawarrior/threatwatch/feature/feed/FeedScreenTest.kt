@@ -1,11 +1,20 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import android.os.Looper
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -17,10 +26,15 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.espresso.Espresso
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.FilterSheetContent
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
@@ -37,14 +51,6 @@ import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.pagingItemsOf
 import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
 import io.github.darkpandawarrior.threatwatch.core.uitest.sketchCount
-import org.junit.After
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -52,6 +58,16 @@ import java.time.ZoneOffset
 import java.util.TimeZone
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -130,6 +146,33 @@ class FeedScreenTest {
         live = LiveState(lastSuccessAt = now.minusSeconds(12)),
         loadedAt = now.minusSeconds(60),
     )
+
+    /** A reload that fails fast can be over before the screen has seen it start: it goes straight to the failure. */
+    @Test
+    fun aPullThatFailsBeforeItIsSeenLoadingTakesTheSpinnerAway() {
+        fun list(refresh: LoadState) =
+            PagingData.from(
+                rows(stories),
+                sourceLoadStates = LoadStates(refresh, prepend = LoadState.NotLoading(true), append = LoadState.NotLoading(true)),
+            )
+        val pages = MutableStateFlow(list(LoadState.NotLoading(false)))
+        rule.setScreen { Screen(pages.collectAsLazyPagingItems()) }
+        rule.waitForIdle()
+        val spinner = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate) and !hasAnyAncestor(hasScrollToIndexAction())
+
+        rule.mainClock.autoAdvance = false
+        rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("feed-story"))).performTouchInput { swipeDown() }
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNode(spinner).assertExists()
+
+        pages.value = list(LoadState.Error(IOException("no connection")))
+        // Paging takes the new list on the main looper, which the test clock does not turn.
+        shadowOf(Looper.getMainLooper()).idle()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithText("Showing what is already loaded", substring = true).assertIsDisplayed()
+
+        rule.onNode(spinner).assertDoesNotExist()
+    }
 
     @Test
     fun contentShowsAtLeastThreeCardsAndNoScene() {
@@ -368,5 +411,20 @@ class FeedScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("Show 12 stories").assertIsDisplayed()
         rule.captureVariants(host, "feed_filter_sheet")
+    }
+
+    @Test
+    fun helpExplainsTheFeedFromABigEnoughButton() = helpOpens()
+
+    @Test
+    @Config(qualifiers = "w832dp-h384dp-land-mdpi", fontScale = 2f)
+    fun helpIsStillThereSidewaysAtTwiceTheTextSize() = helpOpens()
+
+    private fun helpOpens() {
+        rule.setScreen { Screen(pagingItemsOf(rows(stories))) }
+
+        rule.onNodeWithContentDescription("Help").assertIsDisplayed().assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp).performClick()
+
+        rule.onNodeWithText("LIVE and Checked").assertIsDisplayed()
     }
 }

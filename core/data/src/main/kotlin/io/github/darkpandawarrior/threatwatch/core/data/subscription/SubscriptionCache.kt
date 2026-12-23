@@ -45,4 +45,8 @@ class SubscriptionCache
         }
 
         fun remove(id: String) = _state.update { it - id }
+
+        fun clear() {
+            _state.value = emptyMap()
+        }
     }

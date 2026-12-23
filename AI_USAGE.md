@@ -11,14 +11,14 @@ AI tools wrote most of the code, tests and documents in this repository. I am re
 
 ## How the work was done
 
-- A written plan came first: module layout, the hard parts, the test to prove each, and a table from each line of the
+- A written plan came first, with module layout, the hard parts, the test to prove each, and a table from each line of the
   task to a proof. I chose the stack and the multi-module style from options the AI laid out.
-- Several agents worked in parallel, each in its own git worktree with a written brief. That is why commits land in
+- Several agents worked in parallel, each in its own git worktree with a written brief. That's why commits land in
   batches.
 - Most review was done by a second AI pass, not by a person. Tests were run again instead of taking the first agent's
   word.
 - Commit messages and the author email address were tidied before the first push. No commits were squashed.
-- A few commits are marked `wip` and say they were not compiled or tested: the computer ran short of disk, too little to
+- A few commits are marked `wip` and say they weren't compiled or tested: the computer ran short of disk, too little to
   build. The combined tree was built and tested afterwards.
 - Some code is adapted from my own earlier projects and from open source
   ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
@@ -27,11 +27,11 @@ AI tools wrote most of the code, tests and documents in this repository. I am re
 
 1. **The app froze, and the emulator got the blame.** "Not responding" dialogs on the emulator were put down to a busy
    machine. A freeze on a real phone then showed an app bug: an elevation on a morphing shape hung the render thread.
-   Found from the phone's stack trace ([DECISIONS.md](DECISIONS.md#a-shadow-that-froze-a-real-phone)).
+   The phone's stack trace is what found it ([DECISIONS.md](DECISIONS.md#a-shadow-that-froze-a-real-phone)).
 2. **A fix for a damaged session file signed people in.** The first fix treated an unreadable flag as signed in. A
    verification pass caught it; the test was seen to fail, then pass.
 3. **The feed said LIVE and never checked.** It never fetched again by itself, and the fake never published a story, so
-   the status was decoration. Found by reading the code while planning motion for the screens. The status now comes from
+   the status was decoration. Reading the code, while planning motion for the screens, turned it up. The status now comes from
    the last answered check.
 4. **A redesign that looked still.** I rejected it, and the dial, clock and radar motion followed.
 5. **The guard disappeared** from the feed in a header change and had to be brought back.
@@ -43,25 +43,33 @@ AI tools wrote most of the code, tests and documents in this repository. I am re
 
 ### What the emulator run found that the unit tests had missed
 
-The unit tests were green. The device scripts were then run on an emulator (Android 17) on the night of 22 to
+The unit tests were green. Then the device scripts were run on an emulator (Android 17) on the night of 22 to
 23 December 2026.
 
 8. **The home screen widget never got a headline.** The app module lacked the Hilt compiler for WorkManager, so the
-   refresh worker could not be built on a device. The widget tests covered its store and its rows, never the factory.
+   refresh worker couldn't be built on a device. The widget tests covered its store and its rows, never the factory.
    `HiltWorkerTest` now makes every `@HiltWorker` through the real one. The device script had passed this widget
    falsely, because it took the footer as success while the widget showed only "No headlines yet".
 9. **Offline, the header stayed on "loading".** A saved copy under 15 minutes old makes no request, and the live check
    runs only online, so nothing told the header anything. Each half behaved as its own tests said.
-   `SavedFeedStatusTest` covers the two together. The offline script had passed too: it did not check the header.
+   `SavedFeedStatusTest` covers the two together. The offline script had passed too: it didn't check the header.
 10. **After signing in again the widget still said "signed out"** until the next hourly refresh. Found while rerunning
     the widget script for the first fix.
 
 The run also showed a tab name broken mid word and a sideways header with little room for the list. Both are fixed.
 
+### In the tests themselves
+
+11. **One failed UI test failed every test after it.** It read as a feed that never loads and was first taken for an app
+    fault. Frame work lost with one test's looper left Compose's main dispatcher waiting for good. `DrainFrames` now runs
+    those frames, and `DrainFramesTest` covers it.
+12. **A feed test was tied to 22 December.** It fixed "now" on that day while the screen takes "Today" from the phone's
+    clock, so it would have failed from the next day. It now takes noon of the real day.
+
 ## Where output was rejected or corrected
 
 - A fake backend built as an OkHttp interceptor: a short circuited 401 never reaches the `Authenticator`, so the refresh
-  path would not run. It is now a `MockWebServer`.
+  path wouldn't run. It's now a `MockWebServer`.
 - An offline mode that closed the connection before sending: OkHttp retried silently. A test caught it.
 - The Subscriptions tab crashed because the cache flow was combined with `Pager.flow`. Fixed per item, with a
   regression test.
@@ -83,7 +91,7 @@ An agent broke these four guards on purpose to see a test fail.
 ## Not verified
 
 What did run on an emulator, and on which build, is in the
-[reviewer guide](docs/REVIEWER_GUIDE.md#on-an-emulator). An emulator is not a phone. What did run on a phone, on build
+[reviewer guide](docs/REVIEWER_GUIDE.md#on-an-emulator). An emulator isn't a phone. What did run on a phone, on build
 `6892dd3`, is [there too](docs/REVIEWER_GUIDE.md#on-a-phone).
 
 - `5d6155a` (the debug menu in the fake release) and `8b32c21` (the date on an old saved copy) on a real phone. Both
@@ -91,7 +99,7 @@ What did run on an emulator, and on which build, is in the
 - The debug controls in the release build, on a phone.
 - The voice of Listen. On the phone (`6892dd3`, volume at 0) it moved from sentence 1 to sentence 2 of 5, and nobody
   listened. The emulator image has no speech engine.
-- TalkBack. It has not been run. UI tests assert semantics, and a script looked for unlabelled controls on the emulator.
+- TalkBack. It hasn't been run. UI tests assert semantics, and a script looked for unlabelled controls on the emulator.
 - The [R8 crash report steps](docs/REVIEWER_GUIDE.md#an-r8-crash-report-with-readable-names), as written.
 - Certificate pinning against a real host, anything else against a real backend, and the `live` flavour on a device.
 - A real push with the app in the foreground or background on a phone, or from the Firebase console form.

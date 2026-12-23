@@ -103,6 +103,10 @@ class NewsRepositoryImpl
         private var waitingPage: PageDto<StoryCardDto>? = null
         private val headLock = Mutex()
 
+        /** Moved on by [clearCache]. An answer asked for before that belongs to a session that has ended. */
+        @Volatile
+        private var clears = 0
+
         // For the network lists: initialLoadSize == pageSize keeps offset == position, which that source relies on.
         private val config = PagingConfig(pageSize = PAGE_SIZE, initialLoadSize = PAGE_SIZE, prefetchDistance = PREFETCH, enablePlaceholders = false)
 
@@ -129,22 +133,50 @@ class NewsRepositoryImpl
         private fun cachedFeed(): Flow<PagingData<StoryCard>> =
             Pager(
                 config = cachedConfig,
-                remoteMediator =
-                    FeedRemoteMediator(
-                        api,
-                        feedDao,
-                        reporter,
-                        clock::millis,
-                        onTotal = { total.value = it },
-                        onFreshness = { _freshness.value = it },
-                        onHeadSaved = ::headSaved,
-                        headLock = headLock,
-                    ),
+                remoteMediator = savedFeedMediator(),
                 pagingSourceFactory = { KeepPlacePagingSource(feedDao.pagingSource()) },
             ).flow
                 .map { data -> data.map { it.toModel() } }
                 .onStart { savedListReaders.incrementAndGet() }
                 .onCompletion { savedListReaders.decrementAndGet() }
+
+        @OptIn(ExperimentalPagingApi::class)
+        internal fun savedFeedMediator() =
+            FeedRemoteMediator(
+                api,
+                feedDao,
+                reporter,
+                clock::millis,
+                onTotal = { total.value = it },
+                onFreshness = { _freshness.value = it },
+                onHeadSaved = ::headSaved,
+                headLock = headLock,
+                clears = { clears },
+            )
+
+        override suspend fun clearCache() =
+            headLock.withLock {
+                clears++
+                waitingPage = null
+                newKeys.value = emptySet()
+                total.value = null
+                answered.value = null
+                _freshness.value = FeedFreshness.Live
+                // Each on its own, so that one that fails does not leave the other's rows behind.
+                delete(storyDao::deleteAll)
+                delete(feedDao::clear)
+            }
+
+        /** A failure is reported, not thrown: sign-out goes on, and the next start that is signed out tries again. */
+        private suspend fun delete(rows: suspend () -> Unit) {
+            try {
+                rows()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                reporter.recordCacheFailure("cache-clear", e)
+            }
+        }
 
         private fun networkFeed(
             query: FeedQuery,
@@ -173,9 +205,10 @@ class NewsRepositoryImpl
             if (saved.lastRefreshedAt <= clock.millis()) answered.compareAndSet(null, Instant.ofEpochMilli(saved.lastRefreshedAt))
         }
 
-        // Every write of the saved feed is made under [headLock], here and in the mediator.
+        // Every write of the cache is made under [headLock], here and in the mediator, with [clears] read again inside it.
         // Locked only to sort the answer, so a slow request never makes [show] wait for it.
         override suspend fun check(): HeadCheck {
+            val asked = clears
             var retryAfter: Duration? = null
             val result =
                 apiCall {
@@ -188,7 +221,7 @@ class NewsRepositoryImpl
                 }
             return when (result) {
                 is NetworkResult.Failure -> HeadCheck.Failed(retryAfter)
-                is NetworkResult.Success -> HeadCheck.Answered(foundMore = headLock.withLock { look(result.value) })
+                is NetworkResult.Success -> HeadCheck.Answered(foundMore = headLock.withLock { asked == clears && look(result.value) })
             }
         }
 
@@ -263,12 +296,14 @@ class NewsRepositoryImpl
             return wait?.coerceIn(Duration.ZERO, LONGEST_SERVER_WAIT)
         }
 
-        override suspend fun widgetHead(limit: Int): List<StoryCard>? =
-            when (val result = apiCall { api.getFeedExpanded(limit = PAGE_SIZE, offset = 0) }) {
+        override suspend fun widgetHead(limit: Int): List<StoryCard>? {
+            val asked = clears
+            return when (val result = apiCall { api.getFeedExpanded(limit = PAGE_SIZE, offset = 0) }) {
                 is NetworkResult.Failure -> null
                 is NetworkResult.Success -> {
                     val page = result.value
                     headLock.withLock {
+                        if (asked != clears) return null
                         // An open list changes only when its reader asks, so it is left to the live check, which holds what is
                         // new behind the pill. Asked after the fetch, so a list opened meanwhile counts. An empty one has no
                         // rows to move.
@@ -284,11 +319,13 @@ class NewsRepositoryImpl
                     page.items.filter { tlpSharing(Tlp.parse(it.tlp)) == TlpSharing.Open }.take(limit).map { it.toCardDto().toModel() }
                 }
             }
+        }
 
-        override suspend fun story(key: String): Outcome<Story> =
-            when (val result = apiCall { api.getStory(key) }) {
+        override suspend fun story(key: String): Outcome<Story> {
+            val asked = clears
+            return when (val result = apiCall { api.getStory(key) }) {
                 is NetworkResult.Success -> {
-                    cacheStory(result.value)
+                    cacheStory(result.value, asked)
                     Outcome.Success(result.value.toModel())
                 }
                 is NetworkResult.Failure -> {
@@ -297,11 +334,16 @@ class NewsRepositoryImpl
                     cached?.let { Outcome.Success(it) } ?: Outcome.Failure(reporter.convert(result.error, "story"))
                 }
             }
+        }
 
         /** Best effort: a full disk or a closed database must not turn a good response into a failed load. */
-        private suspend fun cacheStory(dto: StoryDto) {
+        private suspend fun cacheStory(
+            dto: StoryDto,
+            asked: Int,
+        ) {
             try {
-                storyDao.upsert(StoryDetailEntity(dto.activityKey, ThreatWatchJson.encodeToString(StoryDto.serializer(), dto), System.currentTimeMillis()))
+                val row = StoryDetailEntity(dto.activityKey, ThreatWatchJson.encodeToString(StoryDto.serializer(), dto), System.currentTimeMillis())
+                headLock.withLock { if (asked == clears) storyDao.upsert(row) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

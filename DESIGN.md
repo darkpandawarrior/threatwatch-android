@@ -24,9 +24,9 @@ Read before changing UI. Tokens live in `core/designsystem/src/main/kotlin/.../t
 
 ## Overview
 
-A threat intelligence feed for people who read a lot of it: serif headlines, monospace for data, a dark control room
-surface, and a drawn guard on watch. The words and numbers are the product; the guard is the character. Dark is the
-default, light is complete.
+This is a threat intelligence feed for people who read a lot of it: serif headlines, monospace for data, a
+dark control room surface and a drawn guard on watch. The words and numbers are the product, and the guard is the
+character. Dark is the default, but light is complete too.
 
 <p>
 <img src="feature/feed/src/test/screenshots/feed_content_dark.png" width="260" alt="The feed in the dark theme: watch dial, search, section chips and a serif lead headline">
@@ -58,10 +58,10 @@ launcher layers and the README banner use the same paths. `IconRenderTest` draws
 
 ## Colour
 
-Hand tuned. Wallpaper colours are a setting and off by default. Threat meaning comes from `ThreatColors`, TLP from
+The palettes are hand tuned. Wallpaper colours are a setting and off by default. Threat meaning comes from `ThreatColors`, TLP from
 `TlpColors`.
 
-- Cyan (`primary`) means you can act on it, or it is selected. Amber means not current. Red means failure. TLP and
+- Cyan (`primary`) means you can act on it, or it's selected. Amber means not current. Red means failure. TLP and
   ransomware keep their own colours and always have words. The rest is neutral.
 - Never colour alone.
 - `PaletteContrastTest` pins contrast (4.5:1 text, 3:1 components).
@@ -79,7 +79,7 @@ Hand tuned. Wallpaper colours are a setting and off by default. Threat meaning c
 ## Type, layout, shape
 
 System serif for headlines, default sans for reading, monospace for data. No font files. 4dp scale, 16dp gutter, 48dp
-touch targets. Tonal layers and borders more than shadows. Never put elevation on a shape that is not convex
+touch targets. Tonal layers and borders more than shadows. Never put elevation on a shape that isn't convex
 ([DECISIONS.md](DECISIONS.md#a-shadow-that-froze-a-real-phone)).
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="feature/story/src/test/screenshots/story_loaded_dark.png"><img src="feature/story/src/test/screenshots/story_loaded_light.png" width="260" align="top" alt="A story: serif headline, sans body text, monospace date line and CVE chips"></picture>
@@ -112,11 +112,11 @@ Motion carries data: a dot per story, a countdown, a beat per answered check. No
 - Read the clock inside draw blocks only.
 - Other scenes run their own clock at 20 a second and rest after 15 seconds.
 - Reduced motion (the system setting, or Reduced in Settings) turns transitions into snaps or crossfades and scenes into
-  a still pose. Motion never carries the only signal, and TalkBack is not told about ticks.
+  a still pose. Motion never carries the only signal, and TalkBack isn't told about ticks.
 
 ## The guard and the scenes
 
-A figure is an 11 joint skeleton drawn with a rough.js style double stroke on a `Canvas`.
+Each figure is an 11 joint skeleton drawn with a rough.js style double stroke on a `Canvas`.
 
 At most one large scene and one small one on a screen (test tags `sketch:full` and `sketch:mini`). A scene never blocks
 input or delays content.
@@ -155,7 +155,7 @@ The widget has a static drawn guard.
 </tr>
 </table>
 
-A scene sits where there is nothing to read, or beside the words that carry the message.
+A scene sits where there's nothing to read, or beside the words that carry the message.
 
 ## Rules
 
@@ -166,7 +166,7 @@ A scene sits where there is nothing to read, or beside the words that carry the 
 
 ## Responsive
 
-Phones first. A window under 480dp high and at least 600dp wide (a phone on its side) puts the sections on a
+Phones come first. A window under 480dp high and at least 600dp wide (a phone on its side) puts the sections on a
 navigation rail. From 840dp the feed list and story sit side by side; before a pick the right pane says "Pick a story". No
 `AnimatedPane`, which drew garbage inside the shared transition host on an emulator.
 
@@ -186,5 +186,5 @@ nothing.
 
 ## Known gaps
 
-The tablet layout covers the feed and story only. No per section counts on the chips. Strings are English only, and some
-relative time and validation messages are built in code.
+The tablet layout only covers the feed and story, and there are no per section counts on the chips. Strings are English
+only, and some relative time and validation messages are built in code.

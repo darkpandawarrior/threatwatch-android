@@ -48,6 +48,8 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ConnectedNavigationTest {
+    @get:Rule(order = -2) val drain = DrainFrames()
+
     @get:Rule val rule = createEmptyComposeRule()
 
     private lateinit var nav: NavHostController

@@ -11,6 +11,8 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.InMemoryPushToken
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
 import io.github.darkpandawarrior.threatwatch.core.data.device.RegistrationLock
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionCache
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeNewsRepository
 import io.github.darkpandawarrior.threatwatch.core.data.push.PushContent
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.RecordingSink
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.appScope
@@ -96,7 +98,7 @@ class SessionActionsTest {
                     tokenWhenServerAnswered = session.currentToken()
                     Outcome.Success(Unit)
                 }
-            SessionActions(devices, store, session, alerts, lock, appScope()).signOut()
+            SessionActions(devices, store, session, alerts, lock, FakeNewsRepository(), SubscriptionCache(), appScope()).signOut()
             assertEquals("a", tokenWhenServerAnswered, "the DELETE needs the token until it completes")
             assertEquals(SessionState.SignedOut, session.state.value)
             assertEquals(PushTokenState("t", null, null), store.current, "the token stays pending for the next sign-in")
@@ -108,7 +110,7 @@ class SessionActionsTest {
             for (devices in listOf(Devices { Outcome.Failure(DataError.NotFound) }, Devices { awaitCancellation() })) {
                 val session = session()
                 store.markRegistered("t", "device-1")
-                val actions = SessionActions(devices, store, session, alerts, lock, appScope())
+                val actions = SessionActions(devices, store, session, alerts, lock, FakeNewsRepository(), SubscriptionCache(), appScope())
                 actions.signOut()
                 assertEquals(SessionState.SignedOut, session.state.value)
                 assertEquals(null, store.current.deviceId)
@@ -123,7 +125,7 @@ class SessionActionsTest {
             for (devices in listOf(Devices { Outcome.Failure(DataError.NotFound) }, Devices { awaitCancellation() })) {
                 alerts.cleared = 0
                 val session = session()
-                SessionActions(devices, store, session, alerts, lock, appScope()).signOut()
+                SessionActions(devices, store, session, alerts, lock, FakeNewsRepository(), SubscriptionCache(), appScope()).signOut()
                 assertEquals(1, alerts.cleared)
             }
         }
@@ -138,7 +140,7 @@ class SessionActionsTest {
             val runner = DeviceRegistrationRunner(session, pending, repository, lock, NoOpErrorReporter)
             val registering = launch { runner.register() }
             runCurrent()
-            val signingOut = launch { SessionActions(repository, pending, session, alerts, lock, appScope()).signOut() }
+            val signingOut = launch { SessionActions(repository, pending, session, alerts, lock, FakeNewsRepository(), SubscriptionCache(), appScope()).signOut() }
             runCurrent()
 
             server.registered.complete(Unit)
@@ -161,7 +163,7 @@ class SessionActionsTest {
             val registering = launch { runner.register() }
             runCurrent()
 
-            SessionActions(repository, pending, session, alerts, lock, appScope()).signOut()
+            SessionActions(repository, pending, session, alerts, lock, FakeNewsRepository(), SubscriptionCache(), appScope()).signOut()
             assertEquals(SessionState.SignedOut, session.state.value, "a hung registration does not block sign-out")
             assertEquals(1, alerts.cleared)
 
@@ -198,7 +200,7 @@ class SessionActionsTest {
                 registering.join()
             }
 
-            SessionActions(repository, pending, session, alerts, lock, appScope()).signOut()
+            SessionActions(repository, pending, session, alerts, lock, FakeNewsRepository(), SubscriptionCache(), appScope()).signOut()
             runCurrent()
 
             assertEquals(listOf("dev-9"), server.revoked, "the server must not keep a phone that signed out")

@@ -140,11 +140,19 @@ class AlertsScreenTest {
     }
 
     @Test
+    fun helpExplainsTheAlert() {
+        rule.setScreen { Screen() }
+
+        rule.onNodeWithContentDescription("Help").performClick()
+
+        rule.onNodeWithText("Which stories").assertExists()
+    }
+
+    @Test
     fun theHeaderIsOnlyWhatItSaysInWords() {
         rule.setScreen { Screen() }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("publish", substring = true, ignoreCase = true).assertDoesNotExist()
-        rule.onNodeWithContentDescription("Help", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -238,6 +246,14 @@ class AlertsScreenTest {
         rule.waitForIdle()
         rule.onNodeWithText("Showing 200 of 250").assertIsDisplayed()
         rule.onNodeWithText("About 10 h for the 200 stories shown").assertIsDisplayed()
+    }
+
+    @Test
+    fun aStoryWithNoReadingTimeIsSaidWhenOnlySomeAreShownToo() {
+        val cards = List(200) { card("m$it", "Story $it", "Ransomware Activity").copy(readTimeMinutes = if (it < 20) 0 else 3) }
+        rule.setScreen { Screen(cards, matched = 250) }
+        rule.waitForIdle()
+        rule.onNodeWithText("About 9 h for 180 of the 200 stories shown; the rest have no reading time").assertIsDisplayed()
     }
 
     @Test

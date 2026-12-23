@@ -7,6 +7,13 @@ The status column uses four words. Done: in the code, and the Proof column names
 in the code, but no test checks the behaviour on screen. Partial: some of it exists, and the row says what is missing. TODO:
 not done yet.
 
+Also here:
+
+- [MASVS.md](MASVS.md): the app read against each OWASP MASVS control.
+- [VERIFY_RELEASE.md](VERIFY_RELEASE.md): how to check a downloaded release.
+- `scripts/review.sh`: builds, installs and starts the fake debug APK, then lists five things to try.
+- `python3 site/build.py`: writes a tour page into `site/dist` from the repository files.
+
 ## The ten minute tour
 
 1. **Minute 0 to 2, structure.** Read [ARCHITECTURE.md](ARCHITECTURE.md), mostly the module graph. Then run
@@ -72,7 +79,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | S1 | Feed cards, paged on scroll | `core/data/.../FeedPagingSource.kt`, `FeedRemoteMediator.kt`, `feature/feed/.../FeedScreen.kt` | `FeedPagingSourceTest` (stops before offset 10000), `FeedRemoteMediatorTest`, `KeepPlacePagingSourceTest`, `PagingScaleTest`, `ScreensScaleTest` | Done |
 | S2 | Filter by section | `FeedViewModel.kt` | `FeedViewModelTest` | Done |
 | S3 | Debounced search, older never replaces newer | `FeedViewModel.kt` | `FeedViewModelTest` (one request per burst, slow old query is dropped), `SearchScaleTest` | Done |
-| S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; `FeedLayoutTest` pulls an empty and a failed feed | Done; no test pulls a list that has stories |
+| S4 | Pull to refresh, tap opens story | `FeedScreen.kt` | `FeedScreenTest` covers the tap; `PullToRefreshTest` swipes a list with stories, answered and refused; `FeedLayoutTest` pulls an empty and a failed feed | Done; the swipe is under Robolectric, not timed or repeated on a phone |
 | S5 | Story detail with source link | `feature/story/.../StoryDetailScreen.kt`, `StoryDetailViewModel.kt` | `StoryDetailViewModelTest`, `ExternalLinksTest`, `StoryDetailScreenTest` | Done |
 | S6 | Subscriptions list, readable cadence, next fire | `core/domain/.../CadenceFormatter.kt`, `RelativeTime.kt`, `feature/subscriptions/.../SubscriptionsScreen.kt` | `CadenceFormatterTest`, `RelativeTimeTest`, `SubscriptionsViewModelTest`, `DueRunCheckTest` (a passed next run is read again), `SubscriptionsScaleTest`, `CadenceScaleTest` | Done |
 | S7 | Pause toggle: instant, reverts, rapid taps agree | `core/data/.../subscription/PauseCoordinator.kt`, `feature/subscriptions/.../PauseSwitch.kt` | `PauseCoordinatorTest`, `SubscriptionsViewModelTest`, `PauseScaleTest` | Done; after a lost reply the switch can be wrong until a refresh |
@@ -80,9 +87,9 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | S9 | Create and edit: name, filters, cadence, timezone, categories from filter-options | `SubscriptionEditorViewModel.kt`, `SubscriptionEditorScreen.kt` | `SubscriptionEditorViewModelTest`, `EditorScreenTest` | Done |
 | S10 | Cadence fields follow the rules, only valid combinations | `core/model/.../Cadence.kt`, `core/domain/.../SubscriptionDraft.kt`, `CadenceEditor.kt` | `CadenceTest`, `SubscriptionDraftTest`, `EditorPureTest`, `CadenceScaleTest` | Done |
 | S11 | PATCH carries only what changed | `core/domain/.../SubscriptionPatch.kt`, `core/data/.../subscription/SubscriptionWire.kt` | `DiffTest`, `SubscriptionWireTest` | Done |
-| S12 | Form survives rotation and process death | `feature/subscriptions/.../EditorDraft.kt` (JSON in `SavedStateHandle`) | `SubscriptionEditorViewModelTest` | Done at ViewModel level; no on device kill test recorded |
+| S12 | Form survives rotation and process death | `feature/subscriptions/.../EditorDraft.kt` (JSON in `SavedStateHandle`) | `EditorRestoreTest` (new and edited form after a simulated process death, rotation with the picker open), `SubscriptionEditorViewModelTest` | Done; the process death is simulated under Robolectric, no kill on a device is recorded |
 | S13 | Detail loads both in parallel, partial failure documented | `DetailState.kt` (`reduceDetail`), `SubscriptionDetailViewModel.kt` | `SubscriptionDetailViewModelTest` (both failure cases), `MatchesAppendTest` (later pages) | Done |
-| S14 | Tap a match opens it | `SubscriptionDetailScreen.kt` (`StoryRow`), `feature/story/.../StoryRoute.kt` | `StoryDetailViewModelTest` | Built |
+| S14 | Tap a match opens it | `SubscriptionDetailScreen.kt` (`StoryRow`), `feature/story/.../StoryRoute.kt` | `MatchOpensStoryTest` (taps a match; the matches endpoint is asked, the feed story is not), `StoryDetailViewModelTest` | Done |
 
 ### Push and debug
 
@@ -108,7 +115,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | E3 | Coroutines and Flow, lifecycle aware collection | feature screens | `collectAsStateWithLifecycle` is used in 16 source files; the one `collectAsState` call is in the home screen widget, which has no lifecycle | Done |
 | E4 | Crashlytics beyond default | `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt` | `CrashReportKeysTest`, `AllowListedErrorReporterTest`; `FirebaseCrashSink` is in `app/`, mapping upload in `AndroidApplicationFirebaseConventionPlugin.kt` | Done; see [the R8 steps](#an-r8-crash-report-with-readable-names) |
 | E5 | Unit tests for ViewModels and data incl. refresh, search, pause | see S and A rows | the test names above, `GraphWalkScaleTest` (random walk over the app) | Done |
-| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 and 23 December 2026, the latest of them `6892dd3` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; `5d6155a` and `8b32c21` came later and have not run on a [phone](#on-a-phone) |
+| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 and 23 December 2026, the latest of them `6892dd3` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; nothing committed after `6892dd3` has run on a [phone](#on-a-phone) |
 
 ### Optional
 
@@ -119,14 +126,14 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | O3 | Revoke device on sign out | `core/data/.../session/SessionActions.kt` | `SessionActionsTest`, `DeviceRunnerTest` | Done; a registration that outlasts sign out is revoked after it lands, unless the process dies first. The sign out button is on the debug console |
 | O4 | Multi module | `settings.gradle.kts`, `build-logic/` | the graph | Done |
 | O5 | Compose UI tests | `feature/*/src/test`, `core/uitest` | Robolectric semantics tests and Roborazzi screenshots (light, dark, dark at 2x font) | Done |
-| O6 | CI workflow | `.github/workflows/ci.yml` | runs `scripts/check-docs.py`, `assembleDebug`, the unit tests, `:app:lintFakeDebug` and `:app:assembleFakeRelease`, and uploads the debug APK; no screenshot check | Built; it has not run on GitHub yet |
+| O6 | CI workflow | `.github/workflows/ci.yml` | runs `scripts/check-docs.py`, builds the tour page, dry runs `scripts/review.sh`, then `assembleDebug`, the unit tests, `:app:lintFakeDebug` and `:app:assembleFakeRelease`, and uploads the debug APK; no screenshot check | Built; it has not run on GitHub yet |
 
 ### Experience and submission
 
 | # | Requirement | Where | Proof | Status |
 |---|---|---|---|---|
 | X1 | Motion, reduced motion respected | `core/designsystem/.../live/MotionClock.kt`, `WatchDial.kt`, `sketch/*` | `MotionClockTest`, `WatchGuardTest`, `PoseTest`; how it looks is checked by eye | Built |
-| X2 | Intro, help, manual | `onboarding/OnboardingScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest` | Built; no test opens a help sheet. Help is on the story, subscription and debug screens |
+| X2 | Intro, help, manual | `onboarding/OnboardingScreen.kt`, `component/HelpSheet.kt`, [MANUAL.md](MANUAL.md) | `OnboardingScreenTest`, `SettingsScreenTest`, `FeedScreenTest`, `RadarScreenTest`, `AlertsScreenTest` | Done; tests open the help on the feed, radar and alert screens, not on the story, subscription or debug screens |
 | X3 | Feed checks for new stories and says how current it is | `core/data/.../live/LiveFeedCheck.kt`, `feature/feed/.../HeroStatus.kt` | `LiveFeedCheckTest`, `HeroStatusTest`, `FeedLiveTest`, `LiveCheckScaleTest` | Done |
 | X4 | Radar | `core/domain/.../insight/Standout.kt`, `feature/insights` | `StandoutTest`, `RadarViewModelTest` | Done |
 | X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; app lock, tile and Share ran on an [emulator](#on-an-emulator), not on a phone; Listen ran on a [phone](#on-a-phone) with the volume at 0, so the voice was not heard |

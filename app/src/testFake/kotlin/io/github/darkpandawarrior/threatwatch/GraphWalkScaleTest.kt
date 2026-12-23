@@ -59,6 +59,8 @@ import kotlin.time.measureTime
 @OptIn(ExperimentalCoroutinesApi::class)
 @Config(sdk = [35], qualifiers = "w393dp-h1600dp-mdpi")
 class GraphWalkScaleTest {
+    @get:Rule(order = -2) val drain = DrainFrames()
+
     @get:Rule val rule = createEmptyComposeRule()
 
     private val app: Application = RuntimeEnvironment.getApplication()
