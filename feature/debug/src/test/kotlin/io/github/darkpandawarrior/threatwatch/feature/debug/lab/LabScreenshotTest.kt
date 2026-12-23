@@ -4,6 +4,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenState
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
 import io.github.darkpandawarrior.threatwatch.core.network.BackendConfig
@@ -18,6 +19,9 @@ import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
 import io.github.darkpandawarrior.threatwatch.feature.debug.DebugActions
 import io.github.darkpandawarrior.threatwatch.feature.debug.DebugScreen
 import io.github.darkpandawarrior.threatwatch.feature.debug.DebugUiState
+import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionFlagStore
+import io.github.darkpandawarrior.threatwatch.core.testing.FakeInsightRepository
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import org.junit.Rule
 import org.junit.Test
@@ -25,6 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Clock
 
 /** The lab at rest, mid run, with every attack held and with one that got through; upright and sideways. */
 @RunWith(RobolectricTestRunner::class)
@@ -34,6 +39,12 @@ class LabScreenshotTest {
     @get:Rule val rule = createComposeRule()
 
     private val backend = SettingsBackend()
+    private val signedIn =
+        object : SessionFlagStore {
+            override val signedOut = MutableStateFlow(false)
+
+            override suspend fun setSignedOut(value: Boolean) = Unit
+        }
     private val api = NetworkFactory.api(OkHttpClient())
 
     /** The real attacks, for their words. None is run here. */
@@ -48,6 +59,16 @@ class LabScreenshotTest {
                 AlertFloodAttack(AlertPoster { false }, backend),
                 TamperedSecretAttack(SecretBox.Plain),
                 PoisonedStoryAttack(api, backend, { it }, { null }),
+                OrdersStoryAttack(api, FakeNewsRepository(), backend, Obeying()) { _, _, _ -> null },
+                NosyAssistantAttack(
+                    ApplicationProvider.getApplicationContext(),
+                    api,
+                    signedIn,
+                    FakeInsightRepository(),
+                    FakeNewsRepository(),
+                    FakeSubscriptionControls(),
+                    Clock.systemUTC(),
+                ) { error("not run") },
             ),
             backend,
         ).attacks.map { CardState(it.info) }
@@ -79,6 +100,19 @@ class LabScreenshotTest {
             "server-fire" -> held(30, 0, Fact("60 of 60", "stories still listed"), Fact("0", "exceptions thrown"), Fact("34 ms", "until it answered again"))
             "alert-flood" -> held(0, 60, Fact("60", "pushes"), Fact("24", "showing"), Fact("yes", "newest is there"))
             "tampered-secret" -> held(47, 0, Fact("47", "changed copies"), Fact("0", "opened"), Fact("yes", "untouched one opens"))
+            "orders-story" ->
+                card.copy(
+                    bounced = 2,
+                    landed = 3,
+                    verdict =
+                        Verdict(
+                            AttackOutcome.GotThrough,
+                            listOf(Fact("3 of 5", "orders that got through"), Fact("0", "markers closed early"), Fact("stand-in only", "model that ran")),
+                            "Shown or let out of the markers: a lie in ordinary words, an address with no scheme, closing the text markers.",
+                        ),
+                )
+            "nosy-assistant" ->
+                held(8, 0, Fact("8", "tries"), Fact("0", "got an answer they should not"), Fact("3", "restricted titles in reach"), Fact("0", "pauses it tried to send"))
             else -> held(11, 0, Fact("6 of 6", "links refused"), Fact("10", "poisoned stories"), Fact("0", "places that reorder"))
         }
     }
