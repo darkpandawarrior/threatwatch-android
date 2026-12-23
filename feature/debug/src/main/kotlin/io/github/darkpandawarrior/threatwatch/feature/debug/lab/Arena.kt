@@ -21,7 +21,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalRedu
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.Expression
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.FigureJoints
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.Hat
-import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.Poses
+import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.pose
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.RoughPen
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.SketchStage
 import io.github.darkpandawarrior.threatwatch.core.designsystem.sketch.drawArrow
@@ -93,8 +93,8 @@ internal fun Arena(
     val joints = remember { FigureJoints() }
     SketchStage(
         modifier.fillMaxWidth().height(150.dp),
-        designWidth = 360f,
-        designHeight = 150f,
+        designWidth = STAGE_WIDTH,
+        designHeight = STAGE_HEIGHT,
         description = description,
         playing = running || flying,
     ) { f ->
@@ -104,7 +104,10 @@ internal fun Arena(
         drawWall(pen, p.ink)
 
         val hop = if (lost && flying) 6f * sin(f.timeMs / 90f) else 0f
-        drawGremlin(pen, 34f, GROUND - hop.coerceAtLeast(0f), 66f, if (flying) 0.5f + 0.5f * sin(f.timeMs / 70f) else 0.2f, true, p.danger)
+        val gremlinGround = GROUND - hop.coerceAtLeast(0f)
+        // Its scissors are shut, where the bow's arrow lies over them.
+        drawGremlin(pen, GREMLIN_X, gremlinGround, GREMLIN, SHUT, true, p.danger)
+        drawBow(pen, bowAt(gremlinGround), p.ink, p.danger)
 
         val expression =
             when {
@@ -113,26 +116,37 @@ internal fun Arena(
                 allHeld -> Expression.Happy
                 else -> Expression.Neutral
             }
-        drawStickFigure(pen, if (flying) Poses.Brace else Poses.Idle, joints, 232f, WALL_TOP, 62f, false, expression, Hat.Cap, f.blink())
-        drawShield(pen, joints.frontHandX - 14f, joints.frontHandY + 2f, 24f, p.info, tickColor = p.success, tick = if (allHeld) 1f else 0f)
+        // The guard of the feed's watch dial: the same figure, cap, height and line, with a shield for his lantern.
+        val width = pen.strokeWidth
+        val roughness = pen.roughness
+        pen.strokeWidth = GUARD_STROKE.toPx() / fit()
+        pen.roughness = GUARD_ROUGHNESS
+        drawStickFigure(pen, if (flying) Bracing else Guarding, joints, GUARD_X, WALL_TOP, GUARD_HEIGHT, false, expression, Hat.Cap, f.blink())
+        // Held by its near edge, so the arm that carries it is in the open.
+        drawShield(pen, joints.frontHandX - SHIELD * 0.34f, joints.frontHandY + 2f, SHIELD, p.info, tickColor = p.success, tick = if (allHeld) 1f else 0f)
         drawPadlock(pen, 318f, GROUND - 22f, 34f, if (lost) 1f else 0f, if (lost) p.danger else p.success)
 
+        pen.strokeWidth = ARROW_STROKE.toPx() / fit()
+        pen.roughness = GUARD_ROUGHNESS
         // What lies still: placed by its number, so the same counts draw the same picture.
         repeat((bounced - flights.count { !it.landed }).coerceIn(0, PILE)) { i ->
-            val x = 82f + (i * 37) % 104
-            val tilt = ((i * 13) % 7 - 3).toFloat()
-            drawArrow(pen, Offset(x, GROUND - 3f - (i % 3) * 3f + tilt), Offset(x + 16f, GROUND - 3f - (i % 3) * 3f), p.ink.copy(alpha = 0.55f), 4f)
+            // Each stands in the ground where it fell back, clear of the next.
+            val x = 78f + i * 14f
+            val lean = LEANS[i % LEANS.size]
+            drawArrow(pen, Offset(x + lean, GROUND - 20f - (i % 3) * 3f), Offset(x, GROUND - 1f), p.accent, HEAD - 2f)
         }
         // Either side of the padlock, so none hides behind it or behind the wall.
-        repeat((landed - flights.count { it.landed }).coerceIn(0, PILE / 2)) { i ->
-            val x = if (i % 2 == 0) 268f + (i * 13) % 26 else 340f + (i * 7) % 12
-            drawArrow(pen, Offset(x - 12f, GROUND - 30f - (i % 4) * 3f), Offset(x, GROUND - 2f), p.danger, 7f)
+        repeat((landed - flights.count { it.landed }).coerceIn(0, LANDED_PILE)) { i ->
+            val x = listOf(284f, 348f, 272f, 340f, 294f, 356f)[i]
+            drawArrow(pen, Offset(x - 14f, GROUND - 30f), Offset(x, GROUND - 2f), p.danger, HEAD)
         }
-        // Thrown and not yet judged: they hang outside the wall until the run says which way they fell.
-        repeat(waiting.coerceAtMost(PILE)) { i ->
-            val x = 72f + (i * 41) % 112
-            val y = 34f + (i * 23) % 48 + (if (running) 2f * sin((f.timeMs + i * 90L) / 200f) else 0f)
-            drawArrow(pen, Offset(x, y), Offset(x + 14f, y), p.warning, 4f)
+        // Thrown and not yet judged: they hang outside the wall until the run ends.
+        if (running) {
+            repeat(waiting.coerceAtMost(HANGING)) { i ->
+                val x = 74f + (i % 3) * 36f + (i / 3 % 2) * 14f
+                val y = 30f + (i / 3) * 16f + 2f * sin((f.timeMs + i * 90L) / 200f)
+                drawArrow(pen, Offset(x, y), Offset(x + ARROW, y), p.warning, HEAD)
+            }
         }
 
         flights.forEach { flight ->
@@ -143,45 +157,72 @@ internal fun Arena(
                 val dx = here.x - behind.x
                 val dy = here.y - behind.y
                 val length = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001f)
-                drawArrow(pen, Offset(here.x - dx / length * 18f, here.y - dy / length * 18f), here, if (flight.landed) p.danger else p.accent, 6f)
-                if (!flight.landed && t in HIT..(HIT + 0.14f)) sparks(pen, Offset(FACE, 58f + flight.lane * 9f), p.warning)
+                drawArrow(pen, Offset(here.x - dx / length * ARROW, here.y - dy / length * ARROW), here, if (flight.landed) p.danger else p.accent, HEAD)
+                if (!flight.landed && t in HIT..(HIT + 0.14f)) sparks(pen, Offset(FACE, hitHeight(flight.lane)), p.warning)
             }
         }
+        pen.strokeWidth = width
+        pen.roughness = roughness
     }
 }
+
+/** Design units to pixels, as [SketchStage] fits its design box. */
+private fun DrawScope.fit(): Float = minOf(size.width / STAGE_WIDTH, size.height / STAGE_HEIGHT)
+
+private fun bowAt(groundY: Float) = Offset(GREMLIN_X + 0.26f * GREMLIN, groundY - 0.52f * GREMLIN)
+
+private fun hitHeight(lane: Int) = 66f + lane * 5f
 
 private fun flightAt(
     flight: Flight,
     t: Float,
 ): Offset {
-    val from = Offset(58f, 90f)
+    val from = bowAt(GROUND)
     val rise = sin(PI.toFloat() * t)
     return if (flight.landed) {
-        val to = Offset(304f + flight.lane * 8f, GROUND - 24f)
-        Offset(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - (90f - flight.lane * 4f) * rise)
+        val to = Offset(280f + flight.lane * 9f, GROUND - 16f)
+        Offset(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - (96f - flight.lane * 4f) * rise)
     } else {
-        val face = Offset(FACE, 58f + flight.lane * 9f)
+        val face = Offset(FACE, hitHeight(flight.lane))
         if (t <= HIT) {
             val u = t / HIT
-            Offset(from.x + (face.x - from.x) * u, from.y + (face.y - from.y) * u - 22f * sin(PI.toFloat() * u))
+            Offset(from.x + (face.x - from.x) * u, from.y + (face.y - from.y) * u - 18f * sin(PI.toFloat() * u))
         } else {
             val u = (t - HIT) / (1f - HIT)
-            val to = Offset(FACE - 38f - flight.lane * 14f, GROUND - 4f)
+            val to = Offset(FACE - 38f - flight.lane * 18f, GROUND - 4f)
             Offset(face.x + (to.x - face.x) * u, face.y + (to.y - face.y) * u * u - 18f * sin(PI.toFloat() * u))
         }
     }
+}
+
+private fun DrawScope.drawBow(
+    pen: RoughPen,
+    hand: Offset,
+    ink: Color,
+    arrow: Color,
+) {
+    val top = Offset(hand.x - 2f, hand.y - 19f)
+    val bottom = Offset(hand.x - 2f, hand.y + 19f)
+    val upper = Offset(hand.x + 8f, hand.y - 11f)
+    val lower = Offset(hand.x + 8f, hand.y + 11f)
+    val grip = Offset(hand.x + 10f, hand.y)
+    listOf(top to upper, upper to grip, grip to lower, lower to bottom).forEach { (a, b) -> roughLine(pen, a, b, ink, pen.strokeWidth * 1.3f) }
+    val nock = Offset(hand.x - 9f, hand.y)
+    roughLine(pen, top, nock, ink.copy(alpha = ink.alpha * 0.6f), pen.strokeWidth * 0.6f)
+    roughLine(pen, nock, bottom, ink.copy(alpha = ink.alpha * 0.6f), pen.strokeWidth * 0.6f)
+    drawArrow(pen, nock, Offset(hand.x + 24f, hand.y), arrow, 8f)
 }
 
 private fun DrawScope.drawWall(
     pen: RoughPen,
     ink: Color,
 ) {
-    roughRect(pen, Offset(FACE + 2f, WALL_TOP), Size(44f, GROUND - WALL_TOP), ink)
+    roughRect(pen, Offset(WALL_LEFT, WALL_TOP), Size(WALL_WIDTH, GROUND - WALL_TOP), ink)
     var y = WALL_TOP + 12f
     var course = 0
     while (y < GROUND - 4f) {
-        roughLine(pen, Offset(FACE + 2f, y), Offset(FACE + 46f, y), ink.copy(alpha = ink.alpha * 0.5f), pen.strokeWidth * 0.7f)
-        val joint = FACE + if (course % 2 == 0) 17f else 31f
+        roughLine(pen, Offset(WALL_LEFT, y), Offset(WALL_LEFT + WALL_WIDTH, y), ink.copy(alpha = ink.alpha * 0.5f), pen.strokeWidth * 0.7f)
+        val joint = WALL_LEFT + if (course % 2 == 0) 19f else 37f
         roughLine(pen, Offset(joint, y - 12f), Offset(joint, y), ink.copy(alpha = ink.alpha * 0.5f), pen.strokeWidth * 0.7f)
         y += 12f
         course++
@@ -198,14 +239,41 @@ private fun DrawScope.sparks(
     }
 }
 
+private const val STAGE_WIDTH = 360f
+private const val STAGE_HEIGHT = 150f
 private const val GROUND = 134f
-private const val WALL_TOP = 74f
+private const val WALL_TOP = 88f
+private const val WALL_LEFT = 196f
+private const val WALL_WIDTH = 56f
+private const val GUARD_X = 224f
 
-/** The wall's outer face, where a bounced arrow turns. */
-private const val FACE = 204f
+/** As on the watch dial: 45 dp tall, drawn with a 2 dp line. */
+private const val GUARD_HEIGHT = 45f
+private val GUARD_STROKE = 2.dp
+private const val GUARD_ROUGHNESS = 0.4f
+private const val SHIELD = 18f
+private const val GREMLIN_X = 34f
+
+/** The scissors in its hand, at no angle. */
+private const val SHUT = -10f / 26f
+private const val GREMLIN = 66f
+private val ARROW_STROKE = 2.dp
+private const val ARROW = 26f
+private const val HEAD = 9f
+
+/** Where a bounced arrow turns: the face of the shield. */
+private const val FACE = 200f
+
+/** Feet apart and the shield arm out: arms and legs all read, at the size the dial draws him. */
+private val Guarding = pose(lean = 2f, backArm = -64f, backForearm = 56f, frontArm = 84f, frontForearm = 8f, backThigh = -32f, backKnee = 2f, frontThigh = 34f, frontKnee = 20f)
+private val Bracing = pose(lean = 12f, head = 6f, backArm = -70f, backForearm = 60f, frontArm = 88f, frontForearm = 6f, backThigh = -36f, backKnee = 12f, frontThigh = 40f, frontKnee = 34f)
+
 private const val HIT = 0.62f
 private const val FLIGHT_MS = 700f
 private const val STAGGER_MS = 45L
 private const val IN_THE_AIR = 16
 private const val LANES = 4
-private const val PILE = 24
+private val LEANS = floatArrayOf(14f, 9f, 17f, 11f)
+private const val PILE = 8
+private const val LANDED_PILE = 6
+private const val HANGING = 12
