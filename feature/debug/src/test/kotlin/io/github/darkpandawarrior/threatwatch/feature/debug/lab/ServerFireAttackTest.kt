@@ -1,6 +1,8 @@
 package io.github.darkpandawarrior.threatwatch.feature.debug.lab
 
 import androidx.paging.PagingData
+import kotlinx.coroutines.Dispatchers
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import androidx.room.Room
 import io.github.darkpandawarrior.threatwatch.core.data.NoOpErrorReporter
 import io.github.darkpandawarrior.threatwatch.core.data.NewsRepositoryImpl
@@ -59,7 +61,7 @@ class ServerFireAttackTest {
                 .allowMainThreadQueries()
                 .build()
         LiveServer().use { server ->
-            val news = NewsRepositoryImpl(server.api, NoOpErrorReporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
+            val news = NewsRepositoryImpl(server.api, NoOpErrorReporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC(), SecretBox.Plain, Dispatchers.Unconfined)
             val attack = ServerFireAttack(news, server.backend, fire = 900.milliseconds, step = 300.milliseconds)
 
             val run = runBlocking { attack.play() }

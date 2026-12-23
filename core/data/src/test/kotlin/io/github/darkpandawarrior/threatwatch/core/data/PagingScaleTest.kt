@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
 import androidx.paging.PagingDataEvent
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import androidx.paging.PagingDataPresenter
 import androidx.room.Room
 import io.github.darkpandawarrior.threatwatch.core.database.ThreatWatchDatabase
@@ -96,7 +97,7 @@ class PagingScaleTest {
     }
 
     private fun repository(database: ThreatWatchDatabase) =
-        NewsRepositoryImpl(api(), NoOpErrorReporter, database.feedDao(), database.storyDetailDao(), Clock.systemUTC())
+        NewsRepositoryImpl(api(), NoOpErrorReporter, database.feedDao(), database.storyDetailDao(), Clock.systemUTC(), SecretBox.Plain, Dispatchers.Unconfined)
 
     /** Every key the server holds, newest first, asked for as any client would. */
     private suspend fun serverOrder(): List<String> {

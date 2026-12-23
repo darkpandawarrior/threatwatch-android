@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
 import android.net.ConnectivityManager
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import android.net.NetworkInfo
 import io.github.darkpandawarrior.threatwatch.core.data.di.DataModule
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
@@ -55,7 +56,7 @@ class SavedFeedStatusTest {
 
     /** A repository and its status as a new process would build them over the same database. */
     private fun process(): Pair<NewsRepositoryImpl, FeedCacheStatus> {
-        val repo = NewsRepositoryImpl(api, RecordingErrorReporter(), db.feedDao(), db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC))
+        val repo = NewsRepositoryImpl(api, RecordingErrorReporter(), db.feedDao(), db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC), SecretBox.Plain, Dispatchers.Unconfined)
         return repo to DataModule.feedCacheStatus(repo, scope, context)
     }
 

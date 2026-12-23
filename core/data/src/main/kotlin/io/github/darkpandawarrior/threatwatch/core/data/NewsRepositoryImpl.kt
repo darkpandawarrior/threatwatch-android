@@ -25,6 +25,8 @@ import io.github.darkpandawarrior.threatwatch.core.model.Section
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import io.github.darkpandawarrior.threatwatch.core.model.Tlp
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
+import io.github.darkpandawarrior.threatwatch.core.domain.DefaultDispatcher
 import io.github.darkpandawarrior.threatwatch.core.security.TlpSharing
 import io.github.darkpandawarrior.threatwatch.core.security.tlpSharing
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
@@ -37,6 +39,8 @@ import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkResult
 import io.github.darkpandawarrior.threatwatch.core.network.error.apiCall
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -78,6 +82,8 @@ class NewsRepositoryImpl
         private val feedDao: FeedDao,
         private val storyDao: StoryDetailDao,
         private val clock: Clock,
+        private val secretBox: SecretBox,
+        @DefaultDispatcher private val compute: CoroutineDispatcher,
     ) : NewsRepository, FeedCacheStatus, FeedHead {
 
         private val total = MutableStateFlow<Int?>(null)
@@ -344,13 +350,21 @@ class NewsRepositoryImpl
             }
         }
 
-        /** Best effort: a full disk or a closed database must not turn a good response into a failed load. */
+        /**
+         * Best effort: a full disk or a closed database must not turn a good response into a failed load. The story is
+         * sealed first, whatever its marking, and one that cannot be sealed is not saved.
+         */
         private suspend fun cacheStory(
             dto: StoryDto,
             asked: Int,
         ) {
             try {
-                val row = StoryDetailEntity(dto.activityKey, ThreatWatchJson.encodeToString(StoryDto.serializer(), dto), System.currentTimeMillis())
+                // Off the caller's thread: the key lives in the Keystore, and each use of it is a call to another process.
+                val sealed =
+                    withContext(compute) {
+                        secretBox.seal(ThreatWatchJson.encodeToString(StoryDto.serializer(), dto), storyPurpose(dto.activityKey))
+                    }
+                val row = StoryDetailEntity(dto.activityKey, sealed, System.currentTimeMillis())
                 headLock.withLock { if (asked == clears) storyDao.upsert(row) }
             } catch (e: CancellationException) {
                 throw e
@@ -361,7 +375,12 @@ class NewsRepositoryImpl
 
         private suspend fun cachedStory(key: String): Story? =
             try {
-                storyDao.get(key)?.let { ThreatWatchJson.decodeFromString(StoryDto.serializer(), it.json).toModel() }
+                storyDao.get(key)?.let { row ->
+                    withContext(compute) {
+                        // Null for a row saved before stories were sealed, or whose key is gone: a miss, like any other.
+                        secretBox.open(row.json, storyPurpose(key))?.let { ThreatWatchJson.decodeFromString(StoryDto.serializer(), it).toModel() }
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -381,6 +400,9 @@ class NewsRepositoryImpl
         private companion object {
             const val PAGE_SIZE = 20
             const val PREFETCH = 8
+
+            /** Bound into the sealed row, so one story's row does not open under another's key. */
+            fun storyPurpose(key: String) = "story:$key"
         }
     }
 

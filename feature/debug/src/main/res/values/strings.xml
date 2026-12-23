@@ -173,7 +173,7 @@
     <string name="lab_would_stop">Would stop it: %1$s</string>
     <string-array name="lab_open_threats">
         <item>A rooted phone, or a debugger attached with root: code running as the app can ask the Keystore to open anything.</item>
-        <item>Stories you have opened, TLP:RED included, are cached unencrypted until you sign out.</item>
+        <item>The saved list keeps titles and takeaways unencrypted until you sign out, whatever their marking. Full stories are encrypted.</item>
         <item>No certificate pinning yet: any certificate authority the phone trusts can vouch for the server.</item>
         <item>An expanded alert lists story titles with no marking, so a paired watch or a notification listener can read a restricted headline.</item>
         <item>The app lock gates the screen and encrypts nothing.</item>

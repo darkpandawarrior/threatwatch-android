@@ -1,6 +1,8 @@
 package io.github.darkpandawarrior.threatwatch.core.data.session
 
 import androidx.paging.ExperimentalPagingApi
+import kotlinx.coroutines.Dispatchers
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import androidx.paging.LoadType
 import androidx.paging.PagingConfig
 import androidx.paging.PagingState
@@ -64,7 +66,7 @@ class SignOutCacheTest {
     @Before
     fun setUp() {
         db = inMemoryDatabase()
-        repo = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
+        repo = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC(), SecretBox.Plain, Dispatchers.Unconfined)
     }
 
     @After
@@ -186,7 +188,7 @@ class SignOutCacheTest {
                 object : StoryDetailDao by db.storyDetailDao() {
                     override suspend fun deleteAll() = throw IllegalStateException("database is closed")
                 }
-            val broken = NewsRepositoryImpl(api, reporter, db.feedDao(), failing, Clock.systemUTC())
+            val broken = NewsRepositoryImpl(api, reporter, db.feedDao(), failing, Clock.systemUTC(), SecretBox.Plain, Dispatchers.Unconfined)
             broken.check()
 
             signOut(broken)

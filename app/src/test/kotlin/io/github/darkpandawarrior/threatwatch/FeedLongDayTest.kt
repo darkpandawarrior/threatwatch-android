@@ -1,6 +1,8 @@
 package io.github.darkpandawarrior.threatwatch
 
 import android.os.Looper
+import kotlinx.coroutines.Dispatchers
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
@@ -111,7 +113,7 @@ class FeedLongDayTest {
             },
         )
 
-    private val repository = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
+    private val repository = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC(), SecretBox.Plain, Dispatchers.Unconfined)
 
     @After
     fun close() {

@@ -1,6 +1,7 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
 import io.github.darkpandawarrior.threatwatch.core.data.live.HeadCheck
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
 import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
 import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
@@ -51,7 +52,7 @@ class LiveHeadTest {
     @Before
     fun setUp() {
         db = inMemoryDatabase()
-        repo = NewsRepositoryImpl(api, RecordingErrorReporter(), db.feedDao(), db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC))
+        repo = NewsRepositoryImpl(api, RecordingErrorReporter(), db.feedDao(), db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC), SecretBox.Plain, Dispatchers.Unconfined)
     }
 
     @After
@@ -105,7 +106,7 @@ class LiveHeadTest {
     fun `a refresh that lands while new stories are being shown waits for them`() =
         runBlocking {
             val dao = HeldDao(db.feedDao())
-            val held = NewsRepositoryImpl(api, RecordingErrorReporter(), dao, db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC))
+            val held = NewsRepositoryImpl(api, RecordingErrorReporter(), dao, db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC), SecretBox.Plain, Dispatchers.Unconfined)
             held.check()
             publish(101)
             held.check()
@@ -200,7 +201,7 @@ class LiveHeadTest {
     @Test
     fun `the time of the last answer survives the process in the saved copy`() = runTest {
         repo.check()
-        val next = NewsRepositoryImpl(api, RecordingErrorReporter(), db.feedDao(), db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC))
+        val next = NewsRepositoryImpl(api, RecordingErrorReporter(), db.feedDao(), db.storyDetailDao(), Clock.fixed(now, ZoneOffset.UTC), SecretBox.Plain, Dispatchers.Unconfined)
         assertNull(next.answeredAt.value)
 
         next.restore()

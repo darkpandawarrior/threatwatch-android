@@ -1,6 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.core.data
 
+import javax.crypto.KeyGenerator
+import io.github.darkpandawarrior.threatwatch.core.security.AesGcmSecretBox
 import androidx.paging.PagingDataEvent
+import io.github.darkpandawarrior.threatwatch.core.security.SecretBox
 import androidx.paging.PagingDataPresenter
 import io.github.darkpandawarrior.threatwatch.core.database.FEED_KEY
 import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
@@ -53,7 +56,7 @@ class NewsRepositoryCacheTest {
     @Before
     fun setUp() {
         db = inMemoryDatabase()
-        repo = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
+        repo = NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC(), SecretBox.Plain, Dispatchers.Unconfined)
     }
 
     @After
@@ -115,7 +118,7 @@ class NewsRepositoryCacheTest {
     @Test
     fun `an unreadable TLP RED story sends none of its text to the crash sink`() = runTest {
         val sink = RecordingCrashSink()
-        val guarded = NewsRepositoryImpl(api, AllowListedErrorReporter(sink), db.feedDao(), db.storyDetailDao(), Clock.systemUTC())
+        val guarded = NewsRepositoryImpl(api, AllowListedErrorReporter(sink), db.feedDao(), db.storyDetailDao(), Clock.systemUTC(), SecretBox.Plain, Dispatchers.Unconfined)
         api.story = storyDto("a").copy(tlp = "Red", summary = "ZEBRA-SECRET victim list")
         guarded.story("a")
         // A row the decoder rejects right at the restricted text, which is what its message quotes.
@@ -138,7 +141,7 @@ class NewsRepositoryCacheTest {
                 override suspend fun upsert(detail: StoryDetailEntity) = throw IllegalStateException("could not bind ${detail.json}")
             }
         api.story = storyDto("a").copy(tlp = "Red", summary = "ZEBRA-SECRET victim list")
-        NewsRepositoryImpl(api, AllowListedErrorReporter(sink), db.feedDao(), failing, Clock.systemUTC()).story("a")
+        NewsRepositoryImpl(api, AllowListedErrorReporter(sink), db.feedDao(), failing, Clock.systemUTC(), SecretBox.Plain, Dispatchers.Unconfined).story("a")
 
         assertEquals("story-cache-write", sink.keys["endpoint"])
         assertEquals(1, sink.recorded.size)
@@ -245,5 +248,46 @@ class NewsRepositoryCacheTest {
         advanceUntilIdle()
         repo.widgetHead(3)
         assertEquals("with nobody reading, the copy is replaced", 20, db.feedDao().count())
+    }
+
+    private fun sealing(box: SecretBox) =
+        NewsRepositoryImpl(api, reporter, db.feedDao(), db.storyDetailDao(), Clock.systemUTC(), box, Dispatchers.Unconfined)
+
+    private fun aesBox(): SecretBox {
+        val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+        return AesGcmSecretBox { key }
+    }
+
+    @Test
+    fun `a saved story holds none of its text on disk and still opens offline`() = runTest {
+        val sealed = sealing(aesBox())
+        val opened = (sealed.story("a") as Outcome.Success).value
+
+        val row = checkNotNull(db.storyDetailDao().get("a")).json
+        assertTrue(row.take(20), row.startsWith("v1:"))
+        assertFalse("the title is on disk", opened.title in row)
+        api.failure = IOException("down")
+        assertEquals(Outcome.Success(opened), sealed.story("a"))
+    }
+
+    @Test
+    fun `a sealed story moved under another key, or saved unsealed, is a miss`() = runTest {
+        val sealed = sealing(aesBox())
+        sealed.story("a")
+        val row = checkNotNull(db.storyDetailDao().get("a"))
+        db.storyDetailDao().upsert(row.copy(activityKey = "b"))
+        repo.story("a")
+        api.failure = IOException("down")
+
+        assertEquals("another story's row", Outcome.Failure(DataError.Network.NoConnection), sealed.story("b"))
+        assertEquals("a row from before sealing", Outcome.Failure(DataError.Network.NoConnection), sealed.story("a"))
+    }
+
+    @Test
+    fun `a story that cannot be sealed is shown and not saved`() = runTest {
+        val broken = AesGcmSecretBox { throw IllegalStateException("no key") }
+
+        assertTrue(sealing(broken).story("a") is Outcome.Success)
+        assertEquals(null, db.storyDetailDao().get("a"))
     }
 }
