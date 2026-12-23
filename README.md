@@ -204,7 +204,7 @@ Older builds. Current speed: TODO-PHONE.
 | 50 rounds of 100 parallel calls | 1 refresh in each round | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
 | Galaxy S26 Ultra, older fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
 
-The scale proof ran at `4a3e836` on a Mac, so it says nothing about speed on a phone. [More proofs](docs/PERFORMANCE.md#scale-proofs).
+The scale proof ran at `7bb961c` on a Mac, so it says nothing about speed on a phone. [More proofs](docs/PERFORMANCE.md#scale-proofs).
 
 ## Tests
 
