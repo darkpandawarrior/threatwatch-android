@@ -5,6 +5,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.device.RegistrationLock
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
 import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionCache
 import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
+import io.github.darkpandawarrior.threatwatch.core.domain.ask.AskMemory
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
@@ -31,6 +32,7 @@ class SessionActions
         private val registrations: RegistrationLock,
         private val news: NewsRepository,
         private val subscriptions: SubscriptionCache,
+        private val ask: AskMemory,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         /**
@@ -60,6 +62,7 @@ class SessionActions
                     alerts.clear()
                     news.clearCache()
                     subscriptions.clear()
+                    ask.forget()
                     if (registrations.mutex.holdsLock(owner)) {
                         // Also after a failure, so the next sign-in registers again.
                         store.clearRegistration()

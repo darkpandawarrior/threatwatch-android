@@ -41,8 +41,8 @@ data class AppPrefs(
     val startScreen: String? = null,
     val appLock: Boolean = false,
     val lockAfterSeconds: Int = DEFAULT_LOCK_AFTER_SECONDS,
-    /** Whether the phone's assistant may use the app. Off until the reader turns it on. */
-    val assistantFunctions: Boolean = false,
+    /** Whether the phone's assistant may call the app's functions. Off until the user turns it on. */
+    val assistantAccess: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_LOCK_AFTER_SECONDS = 60
@@ -72,7 +72,7 @@ class AppSettings internal constructor(
                 startScreen = it[START_SCREEN],
                 appLock = it[APP_LOCK] ?: false,
                 lockAfterSeconds = it[LOCK_AFTER_SECONDS] ?: AppPrefs.DEFAULT_LOCK_AFTER_SECONDS,
-                assistantFunctions = it[ASSISTANT_FUNCTIONS] ?: false,
+                assistantAccess = it[ASSISTANT_ACCESS] ?: false,
             )
         }
 
@@ -108,8 +108,8 @@ class AppSettings internal constructor(
         store.edit { it[LOCK_AFTER_SECONDS] = seconds }
     }
 
-    suspend fun setAssistantFunctions(on: Boolean) {
-        store.edit { it[ASSISTANT_FUNCTIONS] = on }
+    suspend fun setAssistantAccess(on: Boolean) {
+        store.edit { it[ASSISTANT_ACCESS] = on }
     }
 
     override suspend fun lastVisit(): Instant? = store.data.first()[LAST_VISIT]?.let(Instant::ofEpochMilli)
@@ -118,8 +118,11 @@ class AppSettings internal constructor(
         store.edit { it[LAST_VISIT] = at.toEpochMilli() }
     }
 
+    override suspend fun forget() {
+        store.edit { it.remove(LAST_VISIT) }
+    }
+
     private companion object {
-        val ASSISTANT_FUNCTIONS = booleanPreferencesKey("assistant_functions")
         val LAST_VISIT = longPreferencesKey("last_visit")
         val THEME = stringPreferencesKey("theme_mode")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
@@ -128,5 +131,6 @@ class AppSettings internal constructor(
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val START_SCREEN = stringPreferencesKey("start_screen")
         val LOCK_AFTER_SECONDS = intPreferencesKey("lock_after_seconds")
+        val ASSISTANT_ACCESS = booleanPreferencesKey("assistant_access")
     }
 }

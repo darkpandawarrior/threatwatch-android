@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- True from Android 16 (values-v36). -->
+    <bool name="app_functions_supported">false</bool>
+</resources>
