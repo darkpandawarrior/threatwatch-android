@@ -319,6 +319,22 @@ FCM delivers one message at a time, so a title request inside `onMessageReceived
 `AlertTitlesWorker` adds the titles afterwards. A coroutine on the app scope wouldn't do, since nothing keeps it alive once
 the service returns.
 
+### The alert's picture and its reminder
+
+The picture is the watch dial, drawn with the titles as a large icon. `BigPictureStyle` would show it larger and drop
+the list of titles, which matter more. A custom layout with both was rejected: five titles at large text
+already fill the height Android allows. A large icon has no description of its own, so the alert's summary line says
+what the dial shows.
+
+"Remind me in 1 hour" takes the alert down and hands it to delayed WorkManager work, so it survives the process. It
+needs an unlock, as Pause does. The work keeps the push's title and body, which nothing else still has, and sign out
+deletes it. An hour later the app asks the server first: a paused or deleted subscription stays quiet, and so does one
+the server can't answer for after five tries. A missed reminder was preferred to one for a subscription that was
+paused.
+
+No Live Update: Android's guidance keeps them for ongoing activities the user started and lists alerts as
+inappropriate. No new channel either, so sound and importance stay where the user set them.
+
 ### Alert titles carry no TLP marking
 
 The alert lists up to five titles even though the window response gives no marking for them, so a restricted headline

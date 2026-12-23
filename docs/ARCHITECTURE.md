@@ -270,7 +270,8 @@ received in the foreground, and for the debug button. Its `PendingIntent` carrie
 Once the user has signed out, the service drops the message and the notifier posts nothing.
 
 The messaging service posts that alert and returns. `AlertTitlesWorker` then posts it again with the story titles, if it
-is still showing.
+is still showing, with a picture that `:app` draws through `AlertPicture` from the design system. Its "Remind me in 1
+hour" action queues `AlertReminderWorker`, which posts the alert again if the subscription is still active.
 At most 24 alerts show; posting one more takes down the oldest.
 
 The diagram shows the system tray case. For which cases were run on a real phone, see

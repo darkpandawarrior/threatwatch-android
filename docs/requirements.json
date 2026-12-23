@@ -1042,6 +1042,31 @@
       ]
     },
     {
+      "id": "X8",
+      "requirement": "An alert carries a picture of its stories and can be asked for again in an hour",
+      "status": "Done",
+      "code": [
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/push/AlertNotifier.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/push/AlertReminderWorker.kt",
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/live/AlertDial.kt",
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/push/AlertDialPicture.kt"
+      ],
+      "tests": [
+        "AlertPictureTest",
+        "AlertReminderTest",
+        "AlertDialTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.AlertPictureTest' --tests '*.AlertReminderTest'",
+        "./gradlew :core:designsystem:testDebugUnitTest --tests '*.AlertDialTest'"
+      ],
+      "limits": [
+        "Not run on a phone or an emulator, so the shade's layout of the picture and both actions has not been seen.",
+        "The reminder waits at least an hour, and Android may run it later.",
+        "In the fake build the server starts again with the process, so it forgets a subscription or a pause made before."
+      ]
+    },
+    {
       "id": "Sub1",
       "requirement": "Public repository with full history",
       "status": "TODO",

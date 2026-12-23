@@ -103,9 +103,13 @@ An expanded alert lists up to 5 story titles. The window response carries no TLP
 hold back a restricted headline. A lock screen set to hide sensitive content shows a generic version instead. A
 notification listener that has been granted access, or a paired watch, can read the titles.
 
-The alert's Pause action goes to a receiver that isn't exported, through an immutable explicit `PendingIntent`. From
-Android 12 the system asks for an unlock first, and below that the app sends nothing while the phone is locked
-(`AlertActionReceiverTest`).
+The alert's Pause and reminder actions go to a receiver that isn't exported, through an immutable explicit
+`PendingIntent`. From Android 12 the system asks for an unlock first, and below that the app does nothing while the
+phone is locked (`AlertActionReceiverTest`, `AlertReminderTest`).
+
+A pending reminder keeps the push's title, body and story count in WorkManager's database, which is app private and not
+encrypted by the app. Sign out cancels the reminder and prunes its row. The picture on an alert is drawn from
+publication times and category names, and the lock screen version has no picture (`AlertPictureTest`).
 
 ## What the app lock does not do
 
