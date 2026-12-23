@@ -166,7 +166,7 @@ With reduced motion the map is still, and a replay steps a day (or an hour) at a
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/radar_content_dark.png"><img src="../feature/insights/src/test/screenshots/radar_content_light.png" width="240" align="top" alt="Radar for seven days with dots for Scattered Spider, Akira and Qilin, the guard watching, 21 stories and the New or up list"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/radar_whole_dark.png"><img src="../feature/insights/src/test/screenshots/radar_whole_light.png" width="240" align="top" alt="The whole radar page: New or up entries with Watch and Open subscription, then Most reported actors with bars"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/radar_whole_dark.png"><img src="../feature/insights/src/test/screenshots/radar_whole_light.png" width="240" align="top" alt="The whole radar page: New or up entries with Watch and Open watch, then Most reported actors with bars"></picture>
 </p>
 
 Pick 24 hours, 7 days or 30 days. The radar shows one dot for each of the most reported names, sized by its stories,
@@ -199,7 +199,7 @@ A row shows the name, what it watches and its schedule.
 | Realtime row | has a trace that beats once for each check the server answered |
 | Paused row | says nobody is watching, and the guard sleeps on one of them |
 | Filter | All, Active, Paused or Due soon |
-| Sort | newest, next to fire or name |
+| Sort | newest, oldest, next to fire or name |
 | Switch | pauses and resumes; it moves at once, and goes back if the server says no |
 | Swipe left | deletes, with Undo for 5 seconds, or longer if your accessibility settings give you more time to act. The bin on the watch's own page asks first and has no Undo |
 
@@ -244,7 +244,7 @@ warns who may receive AMBER and AMBER+STRICT. A list that is only partly loaded 
 
 ## Push alert
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="../feature/alerts/src/test/screenshots/alerts_grouped_dark.png"><img src="../feature/alerts/src/test/screenshots/alerts_grouped_light.png" width="240" align="top" alt="An opened alert: three new stories with their time range and reading time, a link to the subscription, and the stories grouped by category"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="../feature/alerts/src/test/screenshots/alerts_grouped_dark.png"><img src="../feature/alerts/src/test/screenshots/alerts_grouped_light.png" width="240" align="top" alt="An opened alert: three new stories with their time range and reading time, a link to the watch, and the stories grouped by category"></picture></p>
 
 A notification shows the text sent with the push, then up to five story titles a moment later. **Pause watch**
 pauses it from the notification; a locked phone asks you to unlock first. A lock screen set to hide private content
@@ -259,7 +259,7 @@ default fake build the server starts again with the app's process and forgets a 
 for one is dropped if Android has closed the app in between.
 
 Tapping it opens the stories behind that alert, including when the app was closed. The screen shows the time range, how
-late it was sent, the reading time, a link to the subscription, and the stories grouped by category.
+late it was sent, the reading time, a link to the watch, and the stories grouped by category.
 
 ## App lock
 
@@ -351,8 +351,8 @@ The pictures are the screenshot tests' own, with made up results for the layout.
 
 Two cards in Tools appear in the fake build:
 
-- **Data size:** the server holds 80, 1,000 or 10,000 stories and 3, 50 or 500 subscriptions. The
-  extra stories are older than the first 80. Pull down on the feed or the subscriptions to load the new size.
+- **Data size:** the server holds 80, 1,000 or 10,000 stories and 3, 50 or 500 watches. The
+  extra stories are older than the first 80. Pull down on Now or Watches to load the new size.
 - **Stress run:** a random walk of 200 steps over reads, pause taps, creates, deletes, expired
   tokens and new stories, with faults on. It passes when nothing threw or hung and every switch matches the server, then
   deletes what it created and restores the pause states. The same seed makes the same choices, not the same timing.

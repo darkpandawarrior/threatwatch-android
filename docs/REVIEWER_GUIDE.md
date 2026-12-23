@@ -76,7 +76,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | F5 | Seeded push window with fixed ids, in README | `FakeSeed.kt` | README section ["Send a test push"](../README.md#send-a-test-push) | Done |
 | F6 | Configurable latency | `core/network/.../BackendControls.kt` (`BackendConfig.latencyMs`) | `FakeAuthAndControlsTest`, `DebugViewModelTest` | Done; the slider is on the Lab tab |
 | F7 | Trigger 401, 500, timeout from the Lab tab | `BackendControls.kt` (`FailureMode`, `FailureScope`) | `FakeAuthAndControlsTest`, `DebugViewModelTest`, `DebugControlsTest` | Done; the failure mode buttons are on the Lab tab |
-| F8 | Real backend by variant or config | `app/build.gradle.kts` (flavors), `app/src/live/.../LiveBackendModule.kt` | `:app:dependencies` for the live flavor lists no fake module | Done |
+| F8 | Real backend by variant or config | `app/build.gradle.kts` (flavors), `app/src/live/.../LiveBackendModule.kt` | `:app:dependencies` for the live flavor lists no fake module | Done; the live token cannot be refreshed, see [known limits](../README.md#known-limits) |
 
 ### Screens
 
@@ -234,7 +234,7 @@ Offline with nothing saved, against a real server, rests on unit tests only.
 Seen and not changed:
 
 - Sideways at 200% text the list shows little until it is scrolled and the header collapses.
-- At 200% "Subscriptions" is drawn much smaller than the other section names, to keep it on one line.
+- At 200% "Subscriptions" (the tab is now called Watches) was drawn much smaller than the other section names, to keep it on one line.
 
 Still unproven:
 

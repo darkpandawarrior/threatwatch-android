@@ -18,10 +18,11 @@ Simplified: it leaves out the Lab screen (`:feature:debug`), which also uses `:c
 1. A `:feature` module draws the screen, its ViewModel holds the state as a `StateFlow`; none of them knows about Room, and only `:feature:debug` knows about HTTP.
 2. `:core:model` and `:core:domain` hold the types and the repository interfaces; they are plain Kotlin and depend on nothing above them.
 3. `:core:data` implements those interfaces, turns wire objects into model types and keeps the Room copy.
-4. `:core:network` describes the API with Retrofit, in the `fake` flavor `:core:network-fake` answers from inside the app, and only `:app` sees everything and joins the screens.
-5. A tap on a section chip on Now goes `FeedScreen.kt`, `FeedViewModel.onSectionSelected`, `NewsRepositoryImpl`,
-   `FeedPagingSource`,
-   `ThreatWatchApi.getFeed`, `AuthInterceptor`, `FakeDispatcher.kt`, and comes back through `NewsDtos.kt`, `NewsMappers.kt` and `FeedViewModel.feed` to the list.
+4. `:core:network` describes the API with Retrofit. In the `fake` flavor, `:core:network-fake` answers from inside the app. Only `:app` sees every module and joins the screens.
+
+For example, a tap on a section chip on Now goes `FeedScreen.kt`, `FeedViewModel.onSectionSelected`, `NewsRepositoryImpl`,
+`FeedPagingSource`,
+`ThreatWatchApi.getFeed`, `AuthInterceptor`, `FakeDispatcher.kt`, and comes back through `NewsDtos.kt`, `NewsMappers.kt` and `FeedViewModel.feed` to the list.
 
 Each recipe was carried out once and its tests passed; the sizes are from that run, tests included. Finish with the whole test command in [AGENTS.md](../AGENTS.md#commands).
 

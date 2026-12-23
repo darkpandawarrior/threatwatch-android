@@ -28,9 +28,12 @@ something real to match; none of these events happened.
 ./gradlew installFakeDebug   # runs with no server: the backend is inside the app
 ```
 
-1. **Now.** Read what changed, drag the dial's hand, type into the Ask bar.
+1. **Now.** Read what changed, drag the dial's hand, type into the Ask bar to search.
 2. **Lab.** Press **Attack everything** and try to break it. Ten attacks run against the server inside the app, in
    fake builds only. An attack can win.
+
+A watch is what the API calls a subscription. The debug screen is **Lab**, then **Tools**: latency, 401, 500, timeout,
+push token, device id and test crash.
 
 Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AGENTS.md](AGENTS.md) for AI tools.
 

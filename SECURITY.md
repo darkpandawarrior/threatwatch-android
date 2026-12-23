@@ -81,7 +81,7 @@ its own key.
 The Lab tab is decided by `BuildConfig.DEBUG_MENU`, not by `android:debuggable`, which stays off in release. The
 fake release has it: whoever holds the unlocked phone can copy this install's push token and install id, force a
 crash, turn off screenshot blocking and run the attack lab. Its stories are sample data from a server inside the app. The live release
-leaves the console out.
+hides the console and has no route to it, though the code is still compiled in.
 
 ## Analytics and crash reporting
 

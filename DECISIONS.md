@@ -1,13 +1,13 @@
 # Decisions
 
-Each entry says what was chosen, what was rejected and why. Assumptions about the task or the API are
+Most entries say what was chosen, what was rejected and why. Assumptions about the task or the API are
 marked, and the gaps in the API description are in [API_NOTES.md](API_NOTES.md).
 
 ## Start here
 
 These eight shape most of the app. The rest is for looking things up.
 
-| Question | Chosen | Turned down |
+| Question | Chosen | Instead of |
 |---|---|---|
 | [How is the code split?](#module-layout) | a module per feature, plain Kotlin rules | one app module, or a few layer modules |
 | [How is the backend faked?](#a-real-server-inside-the-app) | a real HTTP server in the app | an interceptor with canned answers |
@@ -154,13 +154,13 @@ connectivity decides that, not the last answer. Asking the server to find out wo
 
 Room rewrites the table on every appended page, and Paging then reads the list again. Without placeholders, Paging counts
 the reader's place from the first row it holds and Room counts it from the top of the table, so the row being read left
-the screen. `KeepPlacePagingSource` adds the rows above (Rejected: Room's refresh key as it is.) Each re-read takes three pages,
+the screen. `KeepPlacePagingSource` adds the rows above. Rejected: using Room's refresh key as it is. Each re-read takes three pages,
 because with one the rows on a tall screen didn't all fit in the new window.
 
 ### No limit on pages held
 
 The saved feed once dropped pages past 200 stories (`maxSize`). With pages dropped, the feed screen never settled, so the
-limit is gone. The cost: memory has no fixed cap. The list can grow to the whole saved copy when read offline or back up.
+limit is gone. The cost: memory has no fixed cap. The list can grow to the whole saved copy when read offline or when scrolling back up.
 
 ### Bad timestamps and the subscription cache
 
@@ -224,8 +224,9 @@ The hand takes only a touch that starts on the ring and moves round it more than
 passes touch slop. A movement across is never consumed, so anything that scrolls around the dial gets it. Round is up or
 down within 45 degrees of level with the centre, on both sides (03:00 to 09:00 and 15:00 to 21:00 on the face). So on
 half the ring a vertical swipe turns the hand, and lifting moves the list to the story it names. In the feed the dial
-sits above the list, so a swipe on it never scrolled or refreshed the list; the cost is that jump. Asking for some angle
-of travel before a pick counts would stop short swipes and also make short drags do nothing, and has not been tried.
+sits above the list, so a swipe on it never scrolled or refreshed the list; the cost is that jump. A minimum
+distance round the ring before a pick counts would ignore short swipes, but short drags would then do nothing. It has
+not been tried.
 
 The middle names the publication day and time of the story, not the hour under the hand. With no limit on how far the
 nearest story may be, the hand's hour over a title would read as when it was published. The weekday is there because the
@@ -393,7 +394,8 @@ A time the server doesn't move is asked about after one minute, then two, four a
 ### Detail partial failure (the task left this open)
 
 Subscription and matches load in parallel. If the subscription fails, the screen is an error with retry. If only the
-matches fail, the subscription shows with its own retry in that section.
+matches fail, the subscription shows with its own retry in that section. One error screen for both would hide a
+subscription that had loaded.
 
 ## Export
 
@@ -504,7 +506,7 @@ The threat model is [SECURITY.md](SECURITY.md).
 - **The fake release has the debug menu**, so a reviewer can use it in the minified build too. The controls act on the
   server inside the app and on this phone, with one exception: a forced crash or test non-fatal is sent to my
   Firebase project. The price: anyone holding the phone can copy its push token, add such reports or turn off
-  screenshot blocking, and the release carries the menu's code. The live release leaves the menu out. Android's
+  screenshot blocking, and the release carries the menu's code. The live release hides the tab and has no route to it, though the code is still compiled in. Android's
   debuggable flag stays off in both.
 - **Pinning off by default.** The production host is unknown and a wrong pin bricks installs.
 - **Secrets at rest** with an Android Keystore AES-256-GCM key. Not the deprecated `security-crypto` library.
