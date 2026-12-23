@@ -94,10 +94,10 @@ class AlertActionReceiverTest {
             serverSays(true)
             runCurrent()
             val alert = alerts().single()
-            assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
+            assertEquals("Paused. Resume it from the Watches tab.", shownText())
             assertEquals(emptyList(), alert.actionTitles())
             val expanded = alert.text(Notification.EXTRA_BIG_TEXT)
-            assertEquals("Paused. Resume it from the Subscriptions tab.\nFirst story\nSecond story\nThird story", expanded)
+            assertEquals("Paused. Resume it from the Watches tab.\nFirst story\nSecond story\nThird story", expanded)
             assertEquals("Ransomware", alert.text(Notification.EXTRA_TITLE))
             assertEquals("threatwatch://alerts/$SUB/$W1", shadowOf(alert.contentIntent).savedIntent.dataString)
             assertEquals(1, finished)
@@ -145,7 +145,7 @@ class AlertActionReceiverTest {
             notifier().post(content())
             tap(pauser(SubscriptionControlsImpl(coordinator, FakeSubscriptionRepository(), appScope())))
             advanceUntilIdle()
-            assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
+            assertEquals("Paused. Resume it from the Watches tab.", shownText())
             assertEquals(1, finished)
         }
 
@@ -188,7 +188,7 @@ class AlertActionReceiverTest {
             assertEquals("Pausing this subscription.", shownText())
             advanceUntilIdle()
             assertEquals(listOf(true), server.patches)
-            assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
+            assertEquals("Paused. Resume it from the Watches tab.", shownText())
             assertEquals(1, finished)
         }
 
@@ -259,8 +259,8 @@ class AlertActionReceiverTest {
                 windowPage(listOf("Late story"))
             }
             notifier.postThenAddTitles(content())
-            assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
-            assertEquals("Paused. Resume it from the Subscriptions tab.\nLate story", alerts().single().text(Notification.EXTRA_BIG_TEXT))
+            assertEquals("Paused. Resume it from the Watches tab.", shownText())
+            assertEquals("Paused. Resume it from the Watches tab.\nLate story", alerts().single().text(Notification.EXTRA_BIG_TEXT))
             assertEquals(emptyList(), alerts().single().actionTitles())
         }
 
@@ -298,7 +298,7 @@ class AlertActionReceiverTest {
             serverSays(true)
             runCurrent()
             assertEquals(listOf(SUB to true), controls.pauseCalls)
-            assertEquals("Paused. Resume it from the Subscriptions tab.", shownText())
+            assertEquals("Paused. Resume it from the Watches tab.", shownText())
             assertNull(alerts().single().actions)
         }
 }

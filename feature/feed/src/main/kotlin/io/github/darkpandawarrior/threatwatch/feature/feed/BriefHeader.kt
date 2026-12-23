@@ -1,5 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.withStyle
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -14,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
@@ -56,7 +57,7 @@ internal fun BriefHeader(
     brief: BriefUi,
     onOpenStory: (Story) -> Unit,
     modifier: Modifier = Modifier,
-    lines: Int = 3,
+    compact: Boolean = false,
 ) {
     if (brief == BriefUi.Hidden) return
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -69,43 +70,65 @@ internal fun BriefHeader(
         if (named.size == 1) onOpenStory(named.first()) else picked = line
     }
 
-    val link = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+    val act = MaterialTheme.colorScheme.primary
     val sentence =
         buildAnnotatedString {
             if (brief is BriefUi.Ready && brief.lines.isNotEmpty()) {
                 brief.lines.forEachIndexed { i, line ->
                     if (i > 0) append(" ")
-                    withLink(LinkAnnotation.Clickable("line$i", link) { open(line) }) { append(line.text) }
+                    // A link in the action colour, with a mark at its end: each says it opens something.
+                    withLink(LinkAnnotation.Clickable("line$i") { open(line) }) {
+                        append(line.text)
+                        withStyle(SpanStyle(color = act)) { append("\u00a0\u203a") }
+                    }
                 }
             } else {
                 append(plainSentence(brief))
             }
         }
-    Column(
+    // A short window gives the sentence one line and the caption one, so a whole story still fits under them.
+    val lines = if (compact) 1 else 2
+    val captionLines = if (compact) 1 else 2
+    val large = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium
+    val small = MaterialTheme.typography.labelMedium
+    Box(
         modifier
             .fillMaxWidth()
             .testTag("brief")
             .padding(horizontal = DesignTokens.Spacing.screen)
-            .padding(top = DesignTokens.Spacing.s),
+            .padding(top = if (compact) 0.dp else DesignTokens.Spacing.xs),
     ) {
-        Text(
-            sentence,
-            style = MaterialTheme.typography.headlineMedium,
-            minLines = lines,
-            maxLines = if (expanded) Int.MAX_VALUE else lines,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
-        )
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Unseen: holds the height of the longest answer, so nothing under the sentence moves when one arrives.
+        Column(Modifier.alpha(0f).clearAndSetSemantics {}) {
+            Text("", style = large, minLines = lines)
+            Text("", style = small, minLines = captionLines)
+        }
+        Column(Modifier.fillMaxWidth()) {
             Text(
-                caption(brief),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                sentence,
+                style = large,
+                maxLines = if (expanded) Int.MAX_VALUE else lines,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
             )
-            if (overflows || expanded) {
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(stringResource(if (expanded) R.string.brief_less else R.string.brief_all))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    caption(brief, compact),
+                    Modifier.weight(1f),
+                    style = small,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = captionLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (overflows || expanded) {
+                    // No taller than the caption; Compose still gives it a 48dp touch target.
+                    Text(
+                        stringResource(if (expanded) R.string.brief_less else R.string.brief_all),
+                        Modifier.clickable(role = Role.Button) { expanded = !expanded }.padding(start = DesignTokens.Spacing.s),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = act,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -132,7 +155,10 @@ private fun plainSentence(brief: BriefUi): String =
 
 /** Since when, who wrote it, and how much was left out. */
 @Composable
-private fun caption(brief: BriefUi): String =
+private fun caption(
+    brief: BriefUi,
+    compact: Boolean,
+): String =
     when (brief) {
         BriefUi.Hidden, BriefUi.Loading -> ""
         BriefUi.FirstVisit -> stringResource(R.string.brief_first_body)
@@ -144,7 +170,8 @@ private fun caption(brief: BriefUi): String =
             val who = stringResource(if (brief.source == AskSource.Model) R.string.brief_by_model else R.string.brief_by_rules)
             val removed =
                 if (brief.removed == 0) null else pluralStringResource(R.plurals.brief_removed, brief.removed, brief.removed)
-            listOfNotNull(since, who, removed).joinToString(" \u00b7 ")
+            // On one line the end may be cut, so there who wrote it comes first.
+            (if (compact) listOfNotNull(who, removed, since) else listOfNotNull(since, who, removed)).joinToString(" \u00b7 ")
         }
     }
 

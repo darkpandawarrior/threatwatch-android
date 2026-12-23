@@ -182,7 +182,7 @@ token is kept and the call fails with the 401.
 
 ```mermaid
 sequenceDiagram
-    participant UI as Search field
+    participant UI as Ask bar
     participant VM as FeedViewModel
     participant R as Repository
     participant Srv as Server

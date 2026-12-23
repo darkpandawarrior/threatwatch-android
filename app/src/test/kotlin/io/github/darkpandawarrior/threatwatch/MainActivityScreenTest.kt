@@ -95,8 +95,8 @@ class MainActivityScreenTest {
     fun `a locked app shows no content, keeps the tapped alert and opens it after the unlock`() {
         val activity = launch(tap())
         awaitText("ThreatWatch is locked")
-        assertGone("Feed")
-        assertGone("Subscriptions")
+        assertGone("Now")
+        assertGone("Watches")
         assertEquals(alert, activity.get().alertLinks.target.value, "the alert waits")
 
         activity.unlock()
@@ -111,25 +111,25 @@ class MainActivityScreenTest {
         val activity = launch()
         awaitText("ThreatWatch is locked")
         activity.unlock()
-        awaitText("Subscriptions")
-        rule.onNode(hasText("Subscriptions") and isSelectable()).performClick()
+        awaitText("Watches")
+        rule.onNode(hasText("Watches") and isSelectable()).performClick()
         rule.waitForIdle()
 
         activity.pause().stop()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(30))
         activity.restart().start().resume()
-        awaitText("Subscriptions")
+        awaitText("Watches")
         assertGone("ThreatWatch is locked")
 
         activity.pause().stop()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(61))
         activity.restart().start().resume()
         awaitText("ThreatWatch is locked")
-        assertGone("Subscriptions")
+        assertGone("Watches")
 
         activity.unlock()
-        awaitText("Subscriptions")
-        rule.onNode(hasText("Subscriptions") and isSelectable()).assertIsSelected() // where the user was
+        awaitText("Watches")
+        rule.onNode(hasText("Watches") and isSelectable()).assertIsSelected() // where the user was
     }
 
     @Test
@@ -137,7 +137,7 @@ class MainActivityScreenTest {
         val activity = launch()
         awaitText("ThreatWatch is locked")
         activity.unlock()
-        awaitText("Subscriptions")
+        awaitText("Watches")
         activity.pause().stop()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(61))
 
@@ -168,7 +168,7 @@ class MainActivityScreenTest {
     fun `without a screen lock the app opens rather than shutting its owner out`() {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(false)
         launch()
-        awaitText("Subscriptions")
+        awaitText("Watches")
         assertGone("ThreatWatch is locked")
     }
 
@@ -176,7 +176,7 @@ class MainActivityScreenTest {
     fun `with the lock off nothing stands in front of the app`() {
         runBlocking { settings.setAppLock(false) }
         launch()
-        awaitText("Subscriptions")
+        awaitText("Watches")
         assertGone("ThreatWatch is locked")
     }
 
@@ -187,15 +187,15 @@ class MainActivityScreenTest {
             settings.setStartScreen("Subscriptions")
         }
         launch()
-        awaitText("Subscriptions")
-        rule.onNode(hasText("Subscriptions") and isSelectable()).assertIsSelected()
+        awaitText("Watches")
+        rule.onNode(hasText("Watches") and isSelectable()).assertIsSelected()
     }
 
     @Test
     fun `choices made on the settings page are saved, and the lock waits for proof`() {
         runBlocking { settings.setAppLock(false) }
         val activity = launch()
-        awaitText("Subscriptions")
+        awaitText("Watches")
         passSplash()
         fun saved() = runBlocking { settings.prefs.first() }
 
@@ -214,7 +214,7 @@ class MainActivityScreenTest {
         click("Wallpaper colours")
         click("Appearance")
         click("Start screen")
-        click("Subscriptions")
+        click("Watches")
         click("Start screen")
         click("Security")
         click("App lock")
@@ -248,7 +248,7 @@ class MainActivityScreenTest {
     fun `a shortcut tapped while Settings is open leaves Settings behind`() {
         runBlocking { settings.setAppLock(false) }
         val activity = launch()
-        awaitText("Subscriptions")
+        awaitText("Watches")
         passSplash()
         rule.onNodeWithContentDescription("Settings").performClick()
         awaitText("Appearance")
@@ -256,14 +256,14 @@ class MainActivityScreenTest {
         activity.newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("threatwatch://open/subscriptions")))
 
         rule.waitUntil(TIMEOUT) { rule.onAllNodesWithText("Appearance").fetchSemanticsNodes().isEmpty() }
-        rule.onNode(hasText("Subscriptions") and isSelectable()).assertIsSelected()
+        rule.onNode(hasText("Watches") and isSelectable()).assertIsSelected()
     }
 
     @Test
     fun `the settings page offers the Quick Settings tile with the alert settings`() {
         runBlocking { settings.setAppLock(false) }
         launch()
-        awaitText("Subscriptions")
+        awaitText("Watches")
         passSplash()
         rule.onNodeWithContentDescription("Settings").performClick()
         click("Notifications")

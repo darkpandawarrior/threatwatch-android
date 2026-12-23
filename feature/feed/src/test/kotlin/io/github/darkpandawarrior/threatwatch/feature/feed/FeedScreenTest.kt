@@ -1,5 +1,11 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskSheet
+import androidx.test.espresso.Espresso
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.os.Looper
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -7,8 +13,6 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
-import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
@@ -18,7 +22,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,7 +38,6 @@ import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.test.espresso.Espresso
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.FilterSheetContent
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.model.Confidence
@@ -74,6 +76,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "w393dp-h852dp-mdpi")
 class FeedScreenTest {
     @get:Rule val rule = createComposeRule()
+
+    private val ask = AskOnScreen()
 
     private val zone = TimeZone.getDefault()
 
@@ -130,23 +134,25 @@ class FeedScreenTest {
         selectedSection: String? = null,
         clock: () -> Instant = { now },
         live: LiveState = LiveState(lastSuccessAt = now.minusSeconds(12)),
-    ) = FeedScreen(
-        items = items,
-        initialQuery = query,
-        total = 80,
-        offlineSince = offlineSince,
-        sections = sections,
-        selectedSection = selectedSection,
-        onQueryChange = {},
-        onSectionSelected = {},
-        onRetrySections = {},
-        onOpenStory = onOpen,
-        onOpenSettings = onOpenSettings,
-        filters = filters,
-        now = clock,
-        live = live,
-        loadedAt = now.minusSeconds(60),
-    )
+    ) = ask.Host {
+        FeedScreen(
+            items = items,
+            initialQuery = query,
+            total = 80,
+            offlineSince = offlineSince,
+            sections = sections,
+            selectedSection = selectedSection,
+            onQueryChange = {},
+            onSectionSelected = {},
+            onRetrySections = {},
+            onOpenStory = onOpen,
+            onOpenSettings = onOpenSettings,
+            filters = filters,
+            now = clock,
+            live = live,
+            loadedAt = now.minusSeconds(60),
+        )
+    }
 
     /** A reload that fails fast can be over before the screen has seen it start: it goes straight to the failure. */
     @Test
@@ -179,7 +185,7 @@ class FeedScreenTest {
     fun contentShowsAtLeastThreeCardsAndNoScene() {
         val host = rule.setScreen { Screen(pagingItemsOf(rows(stories))) }
         rule.waitForIdle()
-        rule.onNodeWithText("Threat feed").assertIsDisplayed()
+        rule.onNodeWithText("Now").assertIsDisplayed()
         val cards = stories.map { it.title }.distinct().sumOf { rule.onAllNodesWithText(it).fetchSemanticsNodes().size }
         assertTrue(cards >= 3, "393x852dp shows $cards stories, the target is 3")
         rule.onNode(hasText("Today") and isHeading()).assertIsDisplayed()
@@ -197,18 +203,22 @@ class FeedScreenTest {
         assertEquals("k0", opened?.activityKey)
     }
 
-    /** Back with the search open closes the search and leaves the feed up. */
+    /** Back with the Ask sheet open, where search now is, closes the sheet and leaves Now up. */
     @Test
-    fun backWithTheSearchOpenCollapsesItAndKeepsTheFeed() {
-        rule.setScreen { Screen(pagingItemsOf(rows(stories))) }
+    fun backWithTheAskSheetOpenClosesItAndKeepsNow() {
+        var open by mutableStateOf(true)
+        rule.setScreen {
+            Screen(pagingItemsOf(rows(stories)))
+            if (open) AskSheet({ emptyList() }) { open = false }
+        }
         rule.waitForIdle()
-        rule.onNodeWithText("Search stories").performClick()
-        rule.waitForIdle()
-        assertTrue(rule.onAllNodesWithContentDescription("Close search").fetchSemanticsNodes().isNotEmpty(), "search is open")
+        rule.onNodeWithTag("command-field").assertExists()
+
         Espresso.pressBack()
         rule.waitForIdle()
-        rule.onNodeWithText("Threat feed").assertIsDisplayed()
-        assertEquals(0, rule.onAllNodesWithContentDescription("Close search").fetchSemanticsNodes().size, "search closed")
+
+        rule.onNodeWithTag("command-field").assertDoesNotExist()
+        rule.onNodeWithText("Now").assertIsDisplayed()
     }
 
     @Test
@@ -395,7 +405,7 @@ class FeedScreenTest {
         val filters = FeedFilters(ransomware = true, confidence = setOf(Confidence.High), published = PublishedRange.Within(Duration.ofDays(7)))
         val host = rule.setScreen { Screen(pagingItemsOf(rows(stories)), filters = filters) }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Filters, 3 active").assertIsDisplayed()
+        assertTrue("Filter stories, 3 on" in ask.titles(rule))
         rule.onNodeWithContentDescription("Remove filter Last 7 days").assertIsDisplayed()
         rule.captureVariants(host, "feed_filtered")
     }
@@ -426,7 +436,7 @@ class FeedScreenTest {
     }
 
     @Test
-    fun helpExplainsTheFeedFromABigEnoughButton() = helpOpens()
+    fun helpExplainsTheFeedFromTheAskSheet() = helpOpens()
 
     @Test
     @Config(qualifiers = "w832dp-h384dp-land-mdpi", fontScale = 2f)
@@ -434,8 +444,9 @@ class FeedScreenTest {
 
     private fun helpOpens() {
         rule.setScreen { Screen(pagingItemsOf(rows(stories))) }
+        rule.waitForIdle()
 
-        rule.onNodeWithContentDescription("Help").assertIsDisplayed().assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp).performClick()
+        ask.run(rule, "What this screen shows")
 
         rule.onNodeWithText("LIVE and Checked").assertIsDisplayed()
     }

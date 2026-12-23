@@ -308,8 +308,8 @@ fun AppRoot(
                                             list = { select ->
                                                 FeedDestination(
                                                     onOpenSettings = openSettings,
-                                                    asked = question,
-                                                    onAskedTaken = ask::onPendingTaken,
+                                                    question = question,
+                                                    onQuestionTaken = ask::onPendingTaken,
                                                     briefViewModel = hiltViewModel(),
                                                     onOpenBriefStory = { story -> select(story.activityKey) },
                                                     onOpenStory = { card -> select(card.activityKey) },
@@ -330,8 +330,8 @@ fun AppRoot(
                                     } else {
                                         FeedDestination(
                                             onOpenSettings = openSettings,
-                                            asked = question,
-                                            onAskedTaken = ask::onPendingTaken,
+                                            question = question,
+                                            onQuestionTaken = ask::onPendingTaken,
                                             briefViewModel = hiltViewModel(),
                                             onOpenBriefStory = { story ->
                                                 navController.navigateOnce(

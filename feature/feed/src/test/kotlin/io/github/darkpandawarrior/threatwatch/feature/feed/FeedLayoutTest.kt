@@ -1,11 +1,9 @@
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
-import android.app.Application
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -13,13 +11,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.height
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
-import androidx.test.core.app.ApplicationProvider
 import androidx.activity.FullyDrawnReporter
 import androidx.activity.FullyDrawnReporterOwner
 import androidx.activity.compose.LocalFullyDrawnReporterOwner
@@ -115,12 +111,13 @@ class FeedLayoutTest {
     private val pages = MutableStateFlow(PagingData.from(rows))
 
     private var asked by mutableStateOf<FeedQuery?>(null)
+    private var typed by mutableStateOf("")
 
     @Composable
     private fun NarrowableFeed() =
         FeedScreen(
             items = pages.collectAsLazyPagingItems(),
-            initialQuery = "",
+            initialQuery = typed,
             total = 80,
             offlineSince = null,
             sections = sections,
@@ -171,10 +168,10 @@ class FeedLayoutTest {
 
     private fun stories() = rule.onNode(hasScrollToIndexAction() and hasAnyDescendant(hasTestTag("feed-story")))
 
-    private fun title() = rule.onNodeWithText("Threat feed")
+    private fun title() = rule.onNodeWithText("Now")
 
-    /** The box by either of its hints: a narrow one at large text has the short one. */
-    private fun searchBox() = rule.onNode(hasText("Search stories") or hasText("Search"))
+    /** Where the header ends: the dial is the last of it. */
+    private fun headerEnd() = rule.onNodeWithTag("watch-dial").fetchSemanticsNode().let { it.positionInRoot.y + it.size.height }
 
     /** Every story card composed, with where it sits. */
     private fun onScreen() =
@@ -190,26 +187,7 @@ class FeedLayoutTest {
         rule.waitForIdle()
 
         rule.onNodeWithText("Title k0").assertIsNotDisplayed()
-        searchBox().assertIsNotDisplayed()
-    }
-
-    @Test
-    @Config(qualifiers = "w384dp-h832dp-mdpi")
-    fun theSearchHintIsNeverCut() {
-        val host = rule.setScreen { Feed() }
-        val context = ApplicationProvider.getApplicationContext<Application>()
-        val long = context.getString(R.string.feed_search_hint)
-        val short = context.getString(R.string.feed_search_hint_short)
-        Variant.entries.forEach { variant ->
-            host.variant = variant
-            rule.waitForIdle()
-            // At large text a phone has no room for the long hint without making it smaller than the chips.
-            val shown = if (variant == Variant.DarkLarge) short else long
-            val laid = mutableListOf<TextLayoutResult>()
-            rule.onNodeWithText(shown, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
-            assertEquals(false, laid.single().isLineEllipsized(0), "cut in $variant")
-            assertTrue(laid.single().layoutInput.style.fontSize.value >= CHIP_TEXT_SP, "the search hint is smaller than the chips in $variant")
-        }
+        title().assertIsNotDisplayed()
     }
 
     @Test
@@ -219,21 +197,14 @@ class FeedLayoutTest {
     /** A phone on its side with a story pane: the list has a narrow part of a wide, short window. */
     @Test
     @Config(qualifiers = "w915dp-h411dp-land-mdpi")
-    fun inANarrowPaneOfAShortWindowTheTitleAndTheSearchHintAreWhole() {
+    fun inANarrowPaneOfAShortWindowTheTitleIsWhole() {
         val host = rule.setScreen { Box(Modifier.width(345.dp)) { Feed() } }
-        val hint = ApplicationProvider.getApplicationContext<Application>().getString(R.string.feed_search_hint)
         Variant.entries.forEach { variant ->
             host.variant = variant
             rule.waitForIdle()
-            fun laid(text: String) =
-                mutableListOf<TextLayoutResult>()
-                    .also { out -> rule.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(out) } }
-                    .single()
-            assertEquals(1, laid("Threat feed").lineCount, "the title is broken in $variant")
-            // At large text the long hint does not fit here: a shorter one, not a size under the chips'.
-            val shown = if (variant == Variant.DarkLarge) "Search" else hint
-            assertEquals(false, laid(shown).isLineEllipsized(0), "the search hint is cut in $variant")
-            assertTrue(laid(shown).layoutInput.style.fontSize.value >= CHIP_TEXT_SP, "the search hint is smaller than the chips in $variant")
+            val laid = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText("Now", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(laid) }
+            assertEquals(1, laid.single().lineCount, "the title is broken in $variant")
         }
         rule.captureVariants(host, "feed_sideways_pane")
     }
@@ -248,7 +219,7 @@ class FeedLayoutTest {
         list().performTouchInput { swipeUp() }
         rule.waitForIdle()
 
-        searchBox().assertIsNotDisplayed()
+        title().assertIsNotDisplayed()
         val cards = rule.onAllNodesWithTag("feed-story").fetchSemanticsNodes()
         assertTrue(cards.any { it.boundsInRoot.height >= it.size.height }, "no whole story once the header is gone")
     }
@@ -277,7 +248,7 @@ class FeedLayoutTest {
     }
 
     @Test
-    fun onATallWindowTheSlimBarAndTheSearchBoxStayWhileTheDialScrollsAway() {
+    fun onATallWindowTheSlimBarStaysWhileTheDialScrollsAway() {
         rule.setScreen { Feed() }
         rule.waitForIdle()
         list().performTouchInput { swipeUp() }
@@ -285,7 +256,6 @@ class FeedLayoutTest {
 
         rule.onNodeWithTag("watch-dial").assertIsNotDisplayed()
         title().assertIsDisplayed()
-        searchBox().assertIsDisplayed()
 
         list().performTouchInput { swipeDown() }
         list().performTouchInput { swipeDown() }
@@ -308,17 +278,17 @@ class FeedLayoutTest {
         refresh = LoadState.Loading
         rule.setScreen { Feed() }
         rule.waitForIdle()
-        val whileLoading = searchBox().fetchSemanticsNode().positionInRoot.y
+        val whileLoading = headerEnd()
 
         stories = rows
         refresh = LoadState.NotLoading(true)
         rule.waitForIdle()
-        assertEquals(whileLoading, searchBox().fetchSemanticsNode().positionInRoot.y, "with stories")
+        assertEquals(whileLoading, headerEnd(), "with stories")
 
         refresh = LoadState.Error(DataException(DataError.Network.NoConnection))
         rule.waitForIdle()
-        assertEquals(whileLoading, searchBox().fetchSemanticsNode().positionInRoot.y, "not updated")
-        assertTrue(whileLoading <= 370f, "the bar and the dial leave room below, the search box starts at $whileLoading")
+        assertEquals(whileLoading, headerEnd(), "not updated")
+        assertTrue(whileLoading <= 370f, "the bar and the dial leave room below, the header ends at $whileLoading")
     }
 
     /** The longest status with its count, at double text, still fits on the one line. */
@@ -328,14 +298,14 @@ class FeedLayoutTest {
         refresh = LoadState.Loading
         rule.setScreen { Feed() }.variant = Variant.DarkLarge
         rule.waitForIdle()
-        val whileLoading = searchBox().fetchSemanticsNode().positionInRoot.y
+        val whileLoading = headerEnd()
 
         stories = rows
         refresh = LoadState.NotLoading(true)
         savedAt = Instant.parse("2026-12-22T10:30:00Z")
         rule.waitForIdle()
 
-        assertEquals(whileLoading, searchBox().fetchSemanticsNode().positionInRoot.y)
+        assertEquals(whileLoading, headerEnd())
     }
 
     @Test
@@ -424,7 +394,7 @@ class FeedLayoutTest {
         fun dial() = rule.onAllNodesWithTag("watch-dial").fetchSemanticsNodes().single().id
         val before = dial()
 
-        rule.onAllNodes(hasSetTextAction())[0].performTextInput("qilin")
+        typed = "qilin"
         rule.waitForIdle()
         assertEquals(before, dial(), "typed, not yet asked")
 
@@ -433,7 +403,7 @@ class FeedLayoutTest {
         assertNotEquals(before, dial(), "asked")
     }
 
-    /** A pull down the middle of what is under the search box, where a list or a message would be. */
+    /** A pull down the middle of what is under the header, where a list or a message would be. */
     private fun pull() {
         rule.onRoot().performTouchInput { swipe(Offset(centerX, height * 0.6f), Offset(centerX, height * 0.95f)) }
         rule.waitForIdle()

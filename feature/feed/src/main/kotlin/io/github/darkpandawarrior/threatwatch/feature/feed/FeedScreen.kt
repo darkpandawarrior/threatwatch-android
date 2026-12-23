@@ -20,6 +20,7 @@
 
 package io.github.darkpandawarrior.threatwatch.feature.feed
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskCommand
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.OfferAskCommands
 import io.github.darkpandawarrior.threatwatch.core.model.Story
@@ -39,7 +40,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalConfiguration
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ActiveFilterRow
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.CollapsibleHeader
-import io.github.darkpandawarrior.threatwatch.core.designsystem.component.FilterButton
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.LocalReducedMotion
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionEffectsSpring
 import io.github.darkpandawarrior.threatwatch.core.designsystem.motion.motionSpatialSpring
@@ -119,9 +119,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
@@ -164,17 +162,17 @@ fun FeedDestination(
     modifier: Modifier = Modifier,
     scopes: SharedScopes? = null,
     onOpenSettings: (() -> Unit)? = null,
-    asked: AskedFeed? = null,
-    onAskedTaken: () -> Unit = {},
+    question: AskedFeed? = null,
+    onQuestionTaken: () -> Unit = {},
     briefViewModel: BriefViewModel? = null,
     onOpenBriefStory: (Story) -> Unit = {},
     onWatch: (Watch) -> Unit = {},
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
-    LaunchedEffect(asked) {
-        asked?.let {
+    LaunchedEffect(question) {
+        question?.let {
             viewModel.onAsked(it)
-            onAskedTaken()
+            onQuestionTaken()
         }
     }
     val brief = briefViewModel?.brief?.collectAsStateWithLifecycle()?.value ?: BriefUi.Hidden
@@ -343,8 +341,22 @@ fun FeedScreen(
                     }
                     if (short) {
                         CollapsingHeader(header) {
-                            bar(onOpenSettings)
-                            BriefHeader(shownBrief, onOpenBriefStory, lines = 1)
+                            // Sideways there is width to spare and no height, so the title and the sentence share a
+                            // row. Judged by this pane, not the window: beside a story the list has only part of it.
+                            BoxWithConstraints {
+                                if (maxWidth >= SHARED_ROW_FROM && shownBrief != BriefUi.Hidden) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.weight(1f)) { bar(null) }
+                                        BriefHeader(shownBrief, onOpenBriefStory, Modifier.weight(1f), compact = true)
+                                        onOpenSettings?.let { SettingsButton(it) }
+                                    }
+                                } else {
+                                    Column {
+                                        bar(onOpenSettings)
+                                        BriefHeader(shownBrief, onOpenBriefStory, compact = true)
+                                    }
+                                }
+                            }
                             narrowing()
                         }
                     } else {
@@ -514,7 +526,8 @@ private fun FeedHeader(
         Column(Modifier.fillMaxWidth()) {
             Text(
                 stringResource(R.string.feed_title),
-                style = MaterialTheme.typography.headlineSmall,
+                // Smaller than the sentence under it, which is what the screen is for.
+                style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(end = if (collapsed == null) HEADER_BUTTON_ROOM else HEADER_BUTTON_ROOM + MINI_SWEEP).semantics { heading() },
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
@@ -1049,6 +1062,9 @@ private val HEADER_BUTTON_ROOM = 48.dp
 private val MINI_SWEEP = 32.dp
 
 /** Under this window height (a phone on its side, half a split screen) the whole top of the feed scrolls away. */
+/** From this width the title and the sentence share a row in a short window. */
+private val SHARED_ROW_FROM = 600.dp
+
 private val SHORT_WINDOW = 600.dp
 private val STATE_MIN_HEIGHT = 240.dp
 

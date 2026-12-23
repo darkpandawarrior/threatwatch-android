@@ -3,8 +3,8 @@ package io.github.darkpandawarrior.threatwatch.core.designsystem.component
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -37,10 +37,10 @@ class NavSectionsTest {
 
     private val sections =
         listOf(
-            NavSection("Feed", Icons.Filled.Home),
-            NavSection("Radar", Icons.Filled.Search),
-            NavSection("Subscriptions", Icons.Filled.Notifications),
-            NavSection("Debug", Icons.Filled.Settings),
+            NavSection("Now", Icons.Filled.Home),
+            NavSection("Map", Icons.Filled.Place),
+            NavSection("Watches", Icons.Filled.Notifications),
+            NavSection("Lab", Icons.Filled.Build),
         )
 
     private fun assertNamesAreWhole(variant: Variant) =
@@ -76,7 +76,7 @@ class NavSectionsTest {
             assertNamesAreWhole(variant)
             val rail = rule.onNodeWithTag("rail").getUnclippedBoundsInRoot()
             assertTrue(rail.width <= 112.dp, "the rail is ${rail.width} wide in $variant")
-            val name = rule.onNodeWithText("Subscriptions", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val name = rule.onNodeWithText("Watches", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertTrue(name.left - rail.left >= 4.dp && rail.right - name.right >= 4.dp, "no room beside the name in $variant: $name in $rail")
         }
         rule.captureVariants(host, "nav_rail")

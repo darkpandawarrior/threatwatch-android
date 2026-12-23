@@ -2,11 +2,11 @@
 
 Here's what each part of the app does. The pictures come from the screenshot tests, with reduced motion on and sample data.
 
-The bottom bar has Feed, Radar, Subscriptions and, in fake builds and live debug builds, Debug. Turn the phone on its side and the same items
-move to a rail at the left. The gear on the feed opens Settings. The feed, radar, alert, story, subscriptions, subscription
-detail, editor and Debug screens have an information button that explains them. On the feed it's at the end of the search row.
+The bottom bar has Now, Map, Watches and, in fake builds and live debug builds, Lab. Turn the phone on its side and the same
+items move to a rail at the left. The gear on Now opens Settings. The map, radar, alert, story, watches, subscription detail,
+editor and Lab screens have an information button that explains them. On Now the same page opens from the Ask bar.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="../core/designsystem/src/test/screenshots/nav_bar_dark.png"><img src="../core/designsystem/src/test/screenshots/nav_bar_light.png" width="393" align="top" alt="Bottom bar with Feed, Radar, Subscriptions selected, and Debug"></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="../core/designsystem/src/test/screenshots/nav_bar_dark.png"><img src="../core/designsystem/src/test/screenshots/nav_bar_light.png" width="393" align="top" alt="Bottom bar with Now, Map, Watches selected, and Lab"></picture></p>
 
 ## First run
 
@@ -16,7 +16,34 @@ It's one page that says what the app is for and has a button to allow notificati
 its permission dialog, the page offers system settings. It appears once; "Show intro again" in Settings brings it back.
 Opening the app from a push goes straight to the alert.
 
-## Feed
+## Ask
+
+A line above the navigation on Now, Map and Watches. Tap it, or tab to it and press Enter, and type.
+
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/ask_sheet_dark.png"><img src="../feature/feed/src/test/screenshots/ask_sheet_light.png" width="240" align="top" alt="The Ask sheet: a text field over rows for filtering, help, screens, a watch to pause or open and an actor"></picture>
+</p>
+
+| Type | What the row does |
+|---|---|
+| a screen name | goes to Now, Map, Watches, Lab, a new subscription or Settings |
+| a watch name | opens it, or pauses and resumes it |
+| an actor, malware family or CVE from the last week | opens its stories |
+| any other words | "Show stories for" reads them as filters; "Search the text for" searches them as typed |
+
+Enter runs the first row. The screen in front adds its own rows: on Now the filters, the help page and "Clear search and
+filters"; on the map the countries, the two views and the window. The answer to typed words shows on Now as the ordinary
+filter chips, with what was left out and whether the model on the phone or plain rules read them. This build has no engine
+that reads words: plain rules search them as text.
+
+## Now
+
+Now opens with one sentence that says what changed since you last left it, and each part of it opens the stories behind it.
+It reads "This is your first look" the first time, "Nothing new since" a time when there's nothing, and says so when the
+server can't be asked or you're signed out. It steps aside while a search or a filter is on. This build counts the new
+stories; it writes no summary of them.
+
+## The list on Now
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/feed/src/test/screenshots/feed_content_dark.png"><img src="../feature/feed/src/test/screenshots/feed_content_light.png" width="240" align="top" alt="Feed marked LIVE with the watch dial, search, section chips and stories grouped under Today and Yesterday"></picture>
@@ -60,9 +87,10 @@ It tells you how current the list is.
 - **New stories.** While the app is on screen it checks every 60 seconds. If you're at the top of the list, new stories slide
   in. Further down, the list stays put and a button says how many are new, so tap it to go up.
 - **Order.** The newest story leads and the rest are compact rows, grouped under day headings you can fold.
-- Pull down to refresh, also on an empty or error screen. Section chips filter by section; the filter button adds dates, ransomware, TLP, confidence,
-  actors, products, sectors and more.
-- Search covers stories, actors and CVEs. Results update as you type, and an older search never replaces a newer one.
+- Pull down to refresh, also on an empty or error screen. Section chips filter by section; "Filter stories" in the Ask bar adds dates, ransomware,
+  TLP, confidence, actors, products, sectors and more.
+- Search covers stories, actors and CVEs, from the Ask bar. The words stay on a chip over the list until you remove them, and an older
+  search never replaces a newer one.
   Search and filters ask the server. Only the plain feed is saved for offline use.
 
 ## Story
@@ -93,7 +121,9 @@ the phone, with pause, stop and speed, and stops when you leave the screen. Both
 | RED | off | no | blocked |
 | one the app cannot read | off | no | blocked |
 
-## Radar
+## Map
+
+The threat map comes first and the radar is one tap away.
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/radar_content_dark.png"><img src="../feature/insights/src/test/screenshots/radar_content_light.png" width="240" align="top" alt="Radar for seven days with dots for Scattered Spider, Akira and Qilin, the guard watching, 21 stories and the New or up list"></picture>
@@ -113,7 +143,9 @@ with nothing in the earlier window says "new".
 
 These are counts of published reports, not a risk score.
 
-## Subscriptions
+## Watches
+
+A watch is a saved filter, called a subscription in the editor.
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/subscriptions/src/test/screenshots/subs_content_dark.png"><img src="../feature/subscriptions/src/test/screenshots/subs_content_light.png" width="240" align="top" alt="Subscriptions list with filter chips, a realtime row, an hourly row counting down and a paused row"></picture>
@@ -234,7 +266,7 @@ The stick figures are drawn in code. Moving parts run at up to 30 frames a secon
 minute without a touch. With animations removed, reduced motion picked in Settings, or battery saver on, there's no
 sweep or walking and the numbers still update.
 
-## Debug screen
+## Lab
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/debug/src/test/screenshots/debug_tools_dark.png"><img src="../feature/debug/src/test/screenshots/debug_tools_light.png" width="240" align="top" alt="Debug Tools page: publish a story, scenarios, latency slider, failure mode, expire token and data size"></picture>

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -81,15 +82,15 @@ class DebugMenuTest {
     @Test
     fun `the running app shows the debug tab as its build says and the tab opens the menu`() {
         launched += Robolectric.buildActivity(MainActivity::class.java, Intent(app, MainActivity::class.java)).setup()
-        rule.waitUntil(TIMEOUT) { rule.onAllNodesWithText("Subscriptions").fetchSemanticsNodes().isNotEmpty() }
-        val tab = hasText("Debug") and isSelectable()
+        rule.waitUntil(TIMEOUT) { rule.onAllNodesWithText("Watches").fetchSemanticsNodes().isNotEmpty() }
+        val tab = hasText("Lab") and isSelectable()
 
         assertEquals(if (hasMenu) 1 else 0, rule.onAllNodes(tab).fetchSemanticsNodes().size, variant)
 
         if (hasMenu) {
             // The action, not a touch: the start-up splash may still be over the bar and would take the touch.
             rule.onNode(tab).performSemanticsAction(SemanticsActions.OnClick)
-            rule.waitUntil(TIMEOUT) { rule.onAllNodesWithText("Debug console").fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(TIMEOUT) { rule.onAllNodes(hasText("Lab") and isHeading()).fetchSemanticsNodes().isNotEmpty() }
         }
     }
 

@@ -67,7 +67,7 @@ class AlertColdStartTest {
                 val colours = window.coloursInTheMiddle()
 
                 val said = window.said()
-                for (text in listOf("Threat feed", "Radar")) {
+                for (text in listOf("Now", "Map")) {
                     assertTrue(text !in said, "\"$text\" at frame $frames")
                 }
                 // Semantics cannot see paint. Until the alert screen is up, the middle of the window is one flat colour.

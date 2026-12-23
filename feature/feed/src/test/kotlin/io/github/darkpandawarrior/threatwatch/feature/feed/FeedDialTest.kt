@@ -97,7 +97,7 @@ class FeedDialTest {
         scrollUp()
 
         dial().assertIsNotDisplayed()
-        rule.onNodeWithText("Threat feed").assertIsDisplayed()
+        rule.onNodeWithText("Now").assertIsDisplayed()
         rule.onNodeWithText("LIVE").assertIsDisplayed()
     }
 
@@ -129,7 +129,7 @@ class FeedDialTest {
     fun `a short window has the slim bar only`() {
         rule.setScreen { Feed() }
         rule.waitForIdle()
-        rule.onNodeWithText("Threat feed").assertIsDisplayed()
+        rule.onNodeWithText("Now").assertIsDisplayed()
         assertEquals(0, there(hasTestTag("watch-dial")))
     }
 

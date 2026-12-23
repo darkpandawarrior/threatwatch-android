@@ -97,7 +97,7 @@ class PullToRefreshTest : RealAppTest("Feed") {
     private companion object {
         const val SPINNER_GIVES_UP_MS = 20_000L
 
-        /** The header's "80 stories"; the search box says "Search stories". */
+        /** The header's "80 stories"; the Ask bar says "Ask, or jump to a name". */
         val COUNT = SemanticsMatcher("a story count") { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { STORY_COUNT.matches(it.text) } }
         val STORY_COUNT = Regex("\\d+ stories")
 

@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch
 
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasTestTag
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsActions
@@ -11,7 +13,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertLinks
@@ -103,10 +104,11 @@ class JourneyTest : RealAppTest("Feed") {
         await(chip("LockBit"))
     }
 
+    /** Search is in the Ask sheet, which the Search shortcut opens. */
     private fun searchFor(text: String) {
-        // The expanded bar draws a second input over the collapsed one.
-        waitFor("the open search bar") { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2 }
-        rule.onAllNodes(hasSetTextAction()).onLast().performTextInput(text)
+        await(hasTestTag("command-field"))
+        rule.onNodeWithTag("command-field").performTextInput(text)
+        tap(hasText("Search the text for \"$text\""))
     }
 
     private fun openAlert() {

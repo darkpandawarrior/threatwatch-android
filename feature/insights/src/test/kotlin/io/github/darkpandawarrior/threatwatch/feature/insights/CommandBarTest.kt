@@ -1,11 +1,18 @@
 package io.github.darkpandawarrior.threatwatch.feature.insights
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskCommand
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskList
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskRegistry
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.AskSheet
+import io.github.darkpandawarrior.threatwatch.core.designsystem.component.LocalAskRegistry
+import io.github.darkpandawarrior.threatwatch.core.domain.map.searchCommands
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,14 +21,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
-import io.github.darkpandawarrior.threatwatch.core.domain.PauseUiState
-import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
-import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.FilterField
 import io.github.darkpandawarrior.threatwatch.core.uitest.captureVariants
 import io.github.darkpandawarrior.threatwatch.core.uitest.setScreen
-import io.github.darkpandawarrior.threatwatch.feature.insights.map.Command
-import io.github.darkpandawarrior.threatwatch.feature.insights.map.CommandList
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -44,9 +46,6 @@ class CommandBarTest {
             onWindow = { done += "window $it" },
             onOpenValue = { field, name -> done += "open $field $name" },
             onOpenSubscription = { done += "subscription $it" },
-            onSetPaused = { id, paused -> done += "pause $id $paused" },
-            onPauseFailureShown = { done += "shown $it" },
-            onGoTo = { done += "go $it" },
         )
     private val watching =
         mapState().copy(
@@ -57,10 +56,18 @@ class CommandBarTest {
                 ),
         )
 
+    private val registry = AskRegistry()
+    private var open by androidx.compose.runtime.mutableStateOf(false)
+
+    /** The Map tab with the Ask sheet over it, as the app puts them, with nothing but the tab's own rows. */
     private fun openBar(state: RadarState = watching) {
-        rule.setScreen { RadarHome(state, zone, actions) }
-        rule.onNodeWithContentDescription("Search and commands").performClick()
-        rule.waitForIdle()
+        rule.setScreen {
+            androidx.compose.runtime.CompositionLocalProvider(LocalAskRegistry provides registry) {
+                RadarHome(state, zone, actions)
+                if (open) AskSheet({ words -> searchCommands(registry.commands, words) { "${it.title} ${it.kind}" } }) { open = false }
+            }
+        }
+        reopen()
     }
 
     private fun type(words: String) {
@@ -78,59 +85,28 @@ class CommandBarTest {
     }
 
     private fun reopen() {
-        rule.onNodeWithContentDescription("Search and commands").performClick()
+        rule.runOnIdle { open = true }
         rule.waitForIdle()
     }
 
     @Test
-    fun theFieldHasTheKeyboardAsSoonAsTheBarOpens() {
+    fun theFieldHasTheKeyboardAsSoonAsTheSheetOpens() {
         openBar()
         rule.onNodeWithTag("command-field").assertIsFocused()
     }
 
     @Test
-    fun itOpensAnActorACveASubscriptionAScreenAndAWindow() {
+    fun itChangesTheWindow() {
         openBar()
-        run("akira", "Akira")
-        reopen()
-        run("31337", "CVE-2026-31337")
-        reopen()
-        run("open india", "Open India watch")
-        reopen()
-        run("settings", "Settings")
-        reopen()
         run("24", "Show 24 hours")
-        assertEquals(listOf("open Actor Akira", "open Cve CVE-2026-31337", "subscription s1", "go Settings", "window Day"), done)
-    }
-
-    @Test
-    fun itPausesAndResumes() {
-        openBar()
-        run("pause", "Pause India watch")
-        rule.onNodeWithText("Pausing India watch").assertExists()
-        reopen()
-        run("resume", "Resume Akira watch")
-        assertEquals(listOf("pause s1 true", "pause s2 false"), done)
-    }
-
-    @Test
-    fun aRefusedPauseIsSaidOnce() {
-        val state = androidx.compose.runtime.mutableStateOf(watching)
-        rule.setScreen { RadarHome(state.value, zone, actions) }
-        rule.onNodeWithContentDescription("Search and commands").performClick()
-        run("pause", "Pause India watch")
-        state.value =
-            watching.copy(pauses = mapOf("s1" to PauseUiState(false, false, false, lastError = DataError.Network.Unknown)))
-        rule.waitForIdle()
-        rule.onNodeWithText("India watch could not be changed. Try it from Subscriptions.").assertExists()
-        assertEquals(listOf("pause s1 true", "shown s1"), done)
+        assertEquals(listOf("window Day"), done)
     }
 
     @Test
     fun aCountryOpensTheMapOnItFromTheRadarView() {
         openBar()
         type("radar")
-        rule.onNode(hasText("Radar") and hasText("Go to")).performClick()
+        rule.onNode(hasText("Radar") and hasText("Map view")).performClick()
         rule.waitForIdle()
         reopen()
         run("brazil", "Brazil")
@@ -141,36 +117,27 @@ class CommandBarTest {
     @Test
     fun enterAndTheKeyboardsGoRunTheFirstRow() {
         openBar()
-        type("feed")
+        type("24 hours")
         rule.onNodeWithTag("command-field").performImeAction()
         rule.waitForIdle()
         reopen()
-        type("new sub")
+        type("7 days")
         rule.onNodeWithTag("command-field").performKeyInput { pressKey(Key.Enter) }
         rule.waitForIdle()
-        assertEquals(listOf("go Feed", "go NewSubscription"), done)
-    }
-
-    @Test
-    fun aCveNoStoryNamesCanStillBeOpenedAndNonsenseFindsNothing() {
-        openBar()
-        type("zzzz")
-        rule.onNodeWithText("Nothing matches.").assertExists()
-        run("cve-2026-99999", "Stories about CVE-2026-99999")
-        assertEquals(listOf("open ${EntityField.Cve} CVE-2026-99999"), done)
+        assertEquals(listOf("window Day", "window Week"), done)
     }
 
     @Test
     fun barPictures() {
         val commands =
             listOf(
-                Command("India", "Country, 9 stories") {},
-                Command("Threat map", "Go to") {},
-                Command("Pause India watch", "Subscription") {},
-                Command("Akira", "Actor, 23 stories") {},
-                Command("CVE-2026-31337", "CVE, 1 story") {},
+                AskCommand("India", "Country, 9 stories") {},
+                AskCommand("Threat map", "Map view") {},
+                AskCommand("Pause India watch", "Watch") {},
+                AskCommand("Akira", "Actor, 23 stories") {},
+                AskCommand("CVE-2026-31337", "CVE, 1 story") {},
             )
-        val host = rule.setScreen { androidx.compose.material3.Surface { CommandList(commands, {}, {}) } }
+        val host = rule.setScreen { androidx.compose.material3.Surface { AskList({ commands }, {}) } }
         rule.waitForIdle()
         rule.captureVariants(host, "map_commands")
     }

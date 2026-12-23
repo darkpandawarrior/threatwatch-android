@@ -29,7 +29,7 @@ dark control room surface and a drawn guard on watch. The words and numbers are 
 character. Dark is the default, but light is complete too.
 
 <p>
-<img src="feature/feed/src/test/screenshots/feed_content_dark.png" width="260" alt="The feed in the dark theme: watch dial, search, section chips and a serif lead headline">
+<img src="feature/feed/src/test/screenshots/feed_content_dark.png" width="260" alt="Now in the dark theme: watch dial, section chips and a serif lead headline">
 <img src="feature/feed/src/test/screenshots/feed_content_light.png" width="260" alt="The same feed in the light theme">
 </p>
 
@@ -124,17 +124,17 @@ input or delays content.
 
 | Where | What |
 |---|---|
-| Feed | the guard pacing the top half of the watch dial; a bug hunt on first load, a detective for no results, a cable repairer for a failure |
+| Now | the guard pacing the top half of the watch dial; a bug hunt on first load, a detective for no results, a cable repairer for a failure |
 | Intro | a paper plane landing |
 | Cold start | a shield drawing itself |
 | Story | a camera being shushed when capture is blocked; a shield where sharing is off |
-| Radar | the guard watching the sweep |
-| Subscriptions | guard asleep on a paused row or waking; a figure pinning a note when empty; rounds under the list when all are active; sweeping to a bin after delete |
+| Map | the guard watching the sweep |
+| Watches | guard asleep on a paused row or waking; a figure pinning a note when empty; rounds under the list when all are active; sweeping to a bin after delete |
 | Subscription detail | an all clear wave when nothing matches |
 | Alert | the guard ringing the bell |
 | Offline banner | an umbrella |
 | Session refreshing | a shield deflecting |
-| Debug | a gremlin while a failure mode is on; the Sketches page shows the scenes |
+| Lab | a gremlin while a failure mode is on; the Sketches page shows the scenes |
 
 The widget has a static drawn guard.
 
@@ -165,6 +165,16 @@ A scene sits where there's nothing to read, or beside the words that carry the m
 - No UI text in code.
 - Both themes stay complete and screenshot tested.
 
+## Now and Ask
+
+Now opens with one sentence in `headlineMedium`, set straight on the background with no card. It keeps two lines and a two line caption (one of each in
+a short window, where it shares a row with the title) in every state, so nothing under it moves when the answer arrives. Each part of a brief is
+a link. Longer text opens only when the reader taps "Read all".
+
+The Ask bar is a line on the navigation's own surface with a small still radar mark, not a box. It is one component and one
+sheet for every main screen; a screen adds rows with `OfferAskCommands`. Search, filter and help live there, not in the
+screen's header.
+
 ## Responsive
 
 Phones come first. A window under 480dp high and at least 600dp wide (a phone on its side) puts the sections on a
@@ -176,7 +186,6 @@ navigation rail. From 840dp the feed list and story sit side by side; before a p
 | Layout | Why |
 |---|---|
 | Rail under 480dp high | with the portrait layout only the top edge of the first story showed; the newest story is also a plain row there |
-| Title beside search only where the list is 600dp wide or more | beside a story it is not, and a shared row cut both |
 | Plain panes, no `AnimatedPane` | it drew garbage inside the shared transition host |
 
 ## Working on the UI

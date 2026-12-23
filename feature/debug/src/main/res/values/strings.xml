@@ -32,7 +32,7 @@
     <string name="debug_data_size">Data size</string>
     <string name="debug_data_stories">Stories on the server</string>
     <string name="debug_data_subscriptions">Subscriptions on the server</string>
-    <string name="debug_data_hint">Pull down on the feed or the subscriptions to load the new size.</string>
+    <string name="debug_data_hint">Pull down on the feed or the watches to load the new size.</string>
 
     <string name="debug_stress">Stress run</string>
     <string name="debug_stress_body">A random walk over the app with faults on: reads, pause taps, creates, deletes, expired tokens and new stories. The same seed makes the same choices.</string>

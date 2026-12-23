@@ -120,10 +120,10 @@ class SettingsScreenTest {
     @Test
     fun aClosedGroupOpensAndItsChoicesWork() {
         show()
-        rule.onNodeWithText("Feed", useUnmergedTree = true).assertExists() // the closed group's summary
+        rule.onNodeWithText("Now", useUnmergedTree = true).assertExists() // the closed group's summary
         rule.onNodeWithText("Open the app on").assertDoesNotExist()
         click("Start screen")
-        click("Subscriptions")
+        click("Watches")
         click("Notifications")
         click("Notification settings")
         click("Alert sound and channel")

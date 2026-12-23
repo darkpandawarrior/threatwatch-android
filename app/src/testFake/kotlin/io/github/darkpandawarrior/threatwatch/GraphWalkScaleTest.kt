@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch
 
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
 import android.app.Application
 import android.os.Looper
 import android.provider.Settings
@@ -187,7 +189,7 @@ class GraphWalkScaleTest {
         val took =
             measureTime {
                 launch()
-                await(hasText("Subscriptions"))
+                await(hasText("Watches"))
                 // One thread of its own, so its delays and time limits run on real time beside the screens.
                 val stress = CoroutineScope(Dispatchers.Default.limitedParallelism(1) + Job()).async { report = entry.stress().run(seed, STRESS_STEPS) }
                 repeat(UI_STEPS) { step ->
@@ -211,12 +213,12 @@ class GraphWalkScaleTest {
         entry.backend().update { it.copy(latencyMs = 0, failureMode = FailureMode.None) }
         activity!!.pause().stop().destroy()
         launch()
-        await(hasText("Subscriptions"))
-        rule.onAllNodes(hasText("Feed") and isSelectable()).onFirst().performClick()
+        await(hasText("Watches"))
+        rule.onAllNodes(hasText("Now") and isSelectable()).onFirst().performClick()
         await(hasClickAction() and hasText("min read", substring = true))
-        rule.onAllNodes(hasText("Radar") and isSelectable()).onFirst().performClick()
-        await(hasText("Radar"))
-        rule.onAllNodes(hasText("Subscriptions") and isSelectable()).onFirst().performClick()
+        rule.onAllNodes(hasText("Map") and isSelectable() and hasAnyAncestor(hasTestTag("nav-bar") or hasTestTag("nav-rail"))).onFirst().performClick()
+        await(hasText("Map"))
+        rule.onAllNodes(hasText("Watches") and isSelectable()).onFirst().performClick()
         await(SWITCH)
         idle()
 
@@ -245,10 +247,10 @@ class GraphWalkScaleTest {
         const val STRESS_STEPS = 200
         const val TIMEOUT = 60_000L
         const val SPLASH_OVER_MS = 4_000L
-        val TABS = listOf("Feed", "Radar", "Subscriptions")
+        val TABS = listOf("Now", "Map", "Watches")
 
         /** The debug console crashes the app on purpose, and signing out ends what the walk is comparing. */
-        val FORBIDDEN = listOf("Debug", "Sign out", "Crash", "Delete everything")
+        val FORBIDDEN = listOf("Lab", "Sign out", "Crash", "Delete everything")
 
         val SWITCH = hasContentDescription("Alerts for ", substring = true)
 

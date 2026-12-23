@@ -75,6 +75,8 @@ import kotlin.test.assertTrue
 class FeedInteractionTest {
     @get:Rule val rule = createComposeRule()
 
+    private val ask = AskOnScreen()
+
     private val zone = TimeZone.getDefault()
 
     @Before
@@ -118,7 +120,7 @@ class FeedInteractionTest {
 
     private fun start(saved: SavedStateHandle = SavedStateHandle()): FeedViewModel {
         val viewModel = FeedViewModel(news, FakeFeedCacheStatus(), saved, FakeLiveCheck(), FakeInsightRepository())
-        rule.setContent { TestTheme { FeedDestination(onOpenStory = {}, viewModel = viewModel) } }
+        rule.setContent { TestTheme { ask.Host { FeedDestination(onOpenStory = {}, viewModel = viewModel) } } }
         rule.waitForIdle()
         return viewModel
     }
@@ -221,7 +223,7 @@ class FeedInteractionTest {
         repo.feedStories = { days(count = 1, perDay = 3) }
         val vm = start()
 
-        rule.onNodeWithContentDescription("Filters").performClick()
+        ask.run(rule, "Filter stories")
         rule.waitForIdle()
         rule.onNodeWithText("Ransomware only").performClick()
         rule.waitForIdle()
@@ -229,7 +231,7 @@ class FeedInteractionTest {
 
         rule.onNodeWithText("Show 3 stories").performClick()
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Filters, 1 active").assertIsDisplayed()
+        assertTrue("Filter stories, 1 on" in ask.titles(rule))
         rule.onNodeWithContentDescription("Remove filter Ransomware only").performClick()
         rule.waitForIdle()
         assertEquals(FeedFilters(), vm.filters.value)
@@ -241,7 +243,7 @@ class FeedInteractionTest {
         repo.filterResult = { _, text -> Outcome.Success(listOf("Akira", "Qilin").filter { it.startsWith(text, true) }.map { FilterOption(it, it) }) }
         val vm = start()
 
-        rule.onNodeWithContentDescription("Filters").performClick()
+        ask.run(rule, "Filter stories")
         rule.onNodeWithText("Actors, products and targets").performScrollTo().performClick()
         rule.onNodeWithText("Actors").performScrollTo().performClick()
         rule.waitForIdle()
@@ -323,7 +325,7 @@ class FeedInteractionTest {
         val picked = dayRange(Instant.parse("2026-12-19T00:00:00Z").toEpochMilli(), Instant.parse("2026-12-20T00:00:00Z").toEpochMilli(), ZoneOffset.UTC)
         val vm = start(SavedStateHandle(mapOf("filters" to FeedFilters(published = picked))))
 
-        rule.onNodeWithContentDescription("Filters, 1 active").performClick()
+        ask.run(rule, "Filter stories, 1 on")
         rule.waitForIdle()
         // The chip over the list and the one in the sheet carry the same words; the sheet's is the selectable one.
         rule.onNode(hasText("Dec 19, 2026 to Dec 20, 2026") and androidx.compose.ui.test.isSelectable()).performScrollTo().performClick()

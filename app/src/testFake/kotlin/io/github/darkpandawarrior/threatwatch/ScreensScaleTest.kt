@@ -120,7 +120,7 @@ class ScreensScaleTest {
         val start =
             measureTime {
                 activity = Robolectric.buildActivity(MainActivity::class.java).setup()
-                await(hasText("Subscriptions"))
+                await(hasText("Watches"))
                 rule.mainClock.advanceTimeBy(SPLASH_OVER_MS)
                 await(hasText("10000 stories", substring = true))
                 await(CARD)
@@ -167,7 +167,7 @@ class ScreensScaleTest {
 
         val loading =
             measureTime {
-                tab("Subscriptions")
+                tab("Watches")
                 await(hasText("All 500"))
             }
         val switches = rule.onAllNodes(hasContentDescription("Alerts for", substring = true)).fetchSemanticsNodes().size

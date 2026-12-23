@@ -41,7 +41,7 @@ private fun MacrobenchmarkScope.journey() {
     startActivityAndWait()
     // First run only: the intro offers to go on without notifications.
     device.wait(Until.findObject(By.text("Not now")), 3_000L)?.click()
-    check(device.wait(Until.hasObject(By.text("Threat feed")), WAIT_MS)) { "the feed did not appear" }
+    check(device.wait(Until.hasObject(By.text("Now")), WAIT_MS)) { "the feed did not appear" }
 
     // Scroll the feed: a fling down the list and back up. The list is looked up again for every gesture because the
     // screen never stops animating, and a held reference goes stale.
@@ -56,16 +56,16 @@ private fun MacrobenchmarkScope.journey() {
     // Open the first story, let it load, and go back.
     device.findObject(By.textContains("min read"))?.click()
     device.waitForIdle()
-    device.wait(Until.gone(By.text("Threat feed")), WAIT_MS)
+    device.wait(Until.gone(By.text("Now")), WAIT_MS)
     device.waitForIdle()
     device.pressBack()
-    device.wait(Until.hasObject(By.text("Threat feed")), WAIT_MS)
+    device.wait(Until.hasObject(By.text("Now")), WAIT_MS)
 
     // Subscriptions tab and back to the feed.
-    device.findObject(By.text("Subscriptions"))?.click()
+    device.findObject(By.text("Watches"))?.click()
     device.waitForIdle()
-    device.findObject(By.text("Feed"))?.click()
-    device.wait(Until.hasObject(By.text("Threat feed")), WAIT_MS)
+    device.findObject(By.text("Now"))?.click()
+    device.wait(Until.hasObject(By.text("Now")), WAIT_MS)
 }
 
 private fun MacrobenchmarkScope.flingFeed(direction: Direction) {

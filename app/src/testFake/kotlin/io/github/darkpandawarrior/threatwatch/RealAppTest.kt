@@ -55,7 +55,7 @@ abstract class RealAppTest(private val startScreen: String) {
             }
         }
         activity = Robolectric.buildActivity(MainActivity::class.java).setup()
-        await(hasText("Subscriptions"))
+        await(hasText("Watches"))
         // The cold start sketch covers the app and takes the first tap.
         rule.mainClock.advanceTimeBy(SPLASH_OVER_MS)
     }

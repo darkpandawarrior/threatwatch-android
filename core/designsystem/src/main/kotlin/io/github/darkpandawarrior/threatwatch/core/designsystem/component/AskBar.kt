@@ -1,5 +1,11 @@
 package io.github.darkpandawarrior.threatwatch.core.designsystem.component
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,14 +21,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -116,8 +118,8 @@ fun AskBar(
                     .fillMaxWidth()
                     .clickable(onClickLabel = label, role = Role.Button, onClick = onOpen)
                     .testTag("ask-bar")
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.s),
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.m),
             ) {
@@ -163,6 +165,7 @@ fun AskSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AskList(
     commands: @Composable (String) -> List<AskCommand>,
@@ -184,13 +187,14 @@ fun AskList(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Column(modifier) {
-        OutlinedTextField(
+        // A prompt over a line, not a boxed field: the same mark as the bar it opened from.
+        TextField(
             value = query,
             onValueChange = { query = it },
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = DesignTokens.Spacing.screen)
+                    .padding(horizontal = DesignTokens.Spacing.xs)
                     .focusRequester(focus)
                     .testTag("command-field")
                     .onPreviewKeyEvent {
@@ -198,24 +202,34 @@ fun AskList(
                         if (enter && it.type == KeyEventType.KeyUp) runFirst()
                         enter
                     },
-            label = { Text(stringResource(R.string.ask_bar_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            textStyle = MaterialTheme.typography.titleLarge,
+            placeholder = { Text(stringResource(R.string.ask_bar_hint), style = MaterialTheme.typography.titleLarge) },
+            leadingIcon = { WatchMark() },
             singleLine = true,
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { runFirst() }),
         )
         LazyColumn(Modifier.fillMaxWidth().padding(top = DesignTokens.Spacing.s)) {
             items(found) { command ->
-                Column(
+                // What it is sits at the end of the row, and drops under the name when there is no room beside it.
+                FlowRow(
                     Modifier
                         .fillMaxWidth()
                         .clickable(role = Role.Button) { run(command) }
-                        .heightIn(min = 56.dp)
+                        .semantics(mergeDescendants = true) {}
+                        .heightIn(min = 52.dp)
                         .padding(horizontal = DesignTokens.Spacing.screen, vertical = DesignTokens.Spacing.s),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    itemVerticalAlignment = Alignment.CenterVertically,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(command.title, style = MaterialTheme.typography.bodyLarge)
-                    Text(command.kind, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(command.title, Modifier.padding(end = DesignTokens.Spacing.m), style = MaterialTheme.typography.titleMedium)
+                    Text(command.kind, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

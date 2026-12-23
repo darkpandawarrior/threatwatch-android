@@ -43,7 +43,7 @@ class ShortWindowTest : RealAppTest("Feed") {
 
     @Test
     fun `the rail moves between the sections`() {
-        val radar = hasText("Radar") and isSelectable() and hasAnyAncestor(hasTestTag("nav-rail"))
+        val radar = hasText("Map") and isSelectable() and hasAnyAncestor(hasTestTag("nav-rail"))
         rule.onNode(radar).performClick()
         rule.waitForIdle()
         rule.onNode(radar).assertIsSelected()

@@ -31,7 +31,7 @@ Also here:
 5. **Minute 8 to 10, decisions.** Skim [../DECISIONS.md](../DECISIONS.md) and [../API_NOTES.md](../API_NOTES.md).
 
 Run the tests: `./gradlew testDebugUnitTest :app:testFakeDebugUnitTest :core:model:test :core:domain:test :core:testing:test`.
-The release variants' own unit tests are off by default. This shows the Debug tab present in the fake release and
+The release variants' own unit tests are off by default. This shows the Lab tab present in the fake release and
 absent in the live one:
 
 ```
@@ -147,6 +147,9 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | X9 | Matches per day for the last 14 days on the subscription detail | `feature/subscriptions/.../MatchActivity.kt`, `core/designsystem/.../live/Bars.kt` | `MatchActivityTest`, `EditorAndDetailScreenTest` | Done; not run on a phone or emulator |
 | X10 | An alert carries a picture of its stories and can be asked for again in an hour | `core/data/.../push/AlertNotifier.kt`, `AlertReminderWorker.kt`, `core/designsystem/.../live/AlertDial.kt`, `app/.../push/AlertDialPicture.kt` | `AlertPictureTest`, `AlertReminderTest`, `AlertDialTest` | Done; not run on a phone or an emulator |
 | X11 | The watch dial picks stories: drag, tap, keys, screen reader | `core/designsystem/.../live/DialHand.kt`, `DialTouch.kt`, `feature/feed/.../FeedDial.kt` | `DialTouchTest`, `FeedDialTouchTest` | Built; run in Robolectric only, so the feel of the drag, the haptic tick, TalkBack and a real keyboard have not been tried |
+| X12 | Destinations Now, Map, Watches and Lab, and one Ask bar that opens names, watches and screens, pauses and resumes, searches and filters | `app/.../AppRoot.kt`, `ask/AskCommands.kt`, `core/designsystem/.../component/AskBar.kt` | `AskBarTest`, `AskRowsTest`, `CommandBarTest` | Built; run in Robolectric only, and no engine that reads words is bound |
+| X13 | Now opens with a sentence on what changed since the last visit, each part opening its stories | `feature/feed/.../BriefViewModel.kt`, `BriefHeader.kt` | `BriefTest`, `BriefHeaderTest` | Built; this build counts the new stories, no model writes the sentence |
+| X14 | Settings show the model state, ask before a download, and hold the assistant switch, off by default | `app/.../ask/AssistantSettings.kt`, `core/data/.../settings/AppSettings.kt` | `SettingsScreenTest` | Partial: the switch is stored, and no app function reads it in this build |
 | Sub1 | Public repo with full history | repo | `git log` | TODO until published |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
 | Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | TODO until published |

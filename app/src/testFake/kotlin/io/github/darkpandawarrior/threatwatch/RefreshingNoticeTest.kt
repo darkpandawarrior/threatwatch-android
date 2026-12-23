@@ -1,5 +1,7 @@
 package io.github.darkpandawarrior.threatwatch
 
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
 import android.app.Application
 import android.os.Looper
 import android.provider.Settings
@@ -74,7 +76,8 @@ class RefreshingNoticeTest {
                     .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, STATUS_BAR, 0, 0))
                     .build(),
             )
-            val tab = hasText("Radar") and isSelectable()
+            val sections = hasTestTag("nav-bar") or hasTestTag("nav-rail")
+            val tab = hasText("Map") and isSelectable() and hasAnyAncestor(sections)
             await(tab)
             rule.mainClock.advanceTimeBy(SPLASH_OVER_MS)
             rule.mainClock.autoAdvance = false
@@ -82,7 +85,7 @@ class RefreshingNoticeTest {
             rule.onNode(tab).performClick()
 
             val notice = hasText("Refreshing your session")
-            val title = hasText("Radar") and isHeading()
+            val title = hasText("Threat map") and isHeading()
             var shown = false
             var after = 0
             var frame = 0
@@ -96,7 +99,7 @@ class RefreshingNoticeTest {
                 if (!exists(title)) continue
                 val heading = rule.onNode(title).getUnclippedBoundsInRoot()
                 assertTrue(heading.top >= STATUS_BAR.dp, "frame $frame: the title is under the status bar at ${heading.top}")
-                val item = if (rail) rule.onNode(hasText("Feed") and isSelectable()).getUnclippedBoundsInRoot() else null
+                val item = if (rail) rule.onNode(hasText("Now") and isSelectable() and hasAnyAncestor(sections)).getUnclippedBoundsInRoot() else null
                 if (item != null) {
                     assertTrue(item.top >= STATUS_BAR.dp, "frame $frame: the rail is under the status bar at ${item.top}")
                 }

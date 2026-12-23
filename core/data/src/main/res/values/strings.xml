@@ -14,7 +14,7 @@
     <string name="alert_picture_at">Dial shows %1$s at %2$s</string>
     <string name="alert_picture_span">Dial shows %1$s, %2$s to %3$s</string>
     <string name="alert_pausing">Pausing this subscription.</string>
-    <string name="alert_paused">Paused. Resume it from the Subscriptions tab.</string>
+    <string name="alert_paused">Paused. Resume it from the Watches tab.</string>
     <string name="alert_pause_failed">Could not pause. Try again.</string>
     <string name="alert_pause_unconfirmed">Could not confirm. Open the app to check.</string>
     <string name="alert_pause_locked">Unlock your phone, then pause again.</string>

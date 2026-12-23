@@ -440,6 +440,20 @@ The threat model is [SECURITY.md](SECURITY.md).
   emulator.
 - **Baseline profile** is committed and filtered to the app and the libraries without their own.
 
+## Now, Map, Watches, Lab and one Ask bar
+
+The four destinations keep their route ids, so deep links, the widget, the tile, the shortcuts and saved state still land
+where they did. Only names, icons and the first screen's layout changed. Search, filter and help moved from Now's header
+into the Ask sheet, which is one component in `:core:designsystem`. A screen adds its own rows with `OfferAskCommands`, so
+the map's command list and the app's are one sheet. The cost: a filter is one tap further away, and search results no
+longer update inside a full screen search box while you type.
+
+The screens use the `AskEngine` bound in the app, when there is one. Without one, a stand-in in `:app` searches typed
+words as text and counts the new stories. It writes no summary.
+
+"Since you last looked" is the time Now last left the screen after showing an answer. An answer stays for ten minutes, so
+reading a story and coming back does not replace it with "nothing new".
+
 ## Testing
 
 Pure JVM tests where possible; ViewModels use virtual time. `asSnapshot` with `cachedIn` hung under the main dispatcher

@@ -31,23 +31,26 @@ a schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose 
 - The debug APK and the recording aren't published yet, and CI hasn't run on GitHub.
 - Restricted stories are cached unencrypted until you sign out, and alert titles carry no TLP marking
   ([SECURITY.md](SECURITY.md)).
-- A live release has no sign-out button, because it's on the debug screen.
+- A live release has no sign-out button, because it's on the Lab screen.
 
 ## What it does
 
 <table>
 <tr>
-<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_content_dark.png"><img src="feature/feed/src/test/screenshots/feed_content_light.png" width="250" align="top" alt="Threat feed marked LIVE, with the 24 hour watch dial, search, section chips and the newest story leading the list"></picture><br><b>Feed.</b> Paged, searchable, opens offline, checks every 60 seconds while on screen, online and signed in.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/feed/src/test/screenshots/feed_content_dark.png"><img src="feature/feed/src/test/screenshots/feed_content_light.png" width="250" align="top" alt="Now, marked LIVE: a large sentence saying what changed, the 24 hour watch dial, section chips and the newest story"></picture><br><b>Now.</b> Says what changed, then the paged list. Opens offline, checks every 60 seconds while on screen.</td>
 <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/story/src/test/screenshots/story_loaded_dark.png"><img src="feature/story/src/test/screenshots/story_loaded_light.png" width="250" align="top" alt="A story marked TLP:AMBER with its title, takeaway, Watch and Share buttons, and rows of actor, malware and CVE chips"></picture><br><b>Story.</b> Tap any name; Watch the actor. Share and Listen follow the TLP marking.</td>
-<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/subs_content_dark.png"><img src="feature/subscriptions/src/test/screenshots/subs_content_light.png" width="250" align="top" alt="Three subscriptions: a realtime one with a check trace, an hourly one counting down, and a paused one with the guard asleep"></picture><br><b>Subscriptions.</b> Pause, edit, delete with undo.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/subs_content_dark.png"><img src="feature/subscriptions/src/test/screenshots/subs_content_light.png" width="250" align="top" alt="Three subscriptions: a realtime one with a check trace, an hourly one counting down, and a paused one with the guard asleep"></picture><br><b>Watches.</b> Saved filters: pause, edit, delete with undo.</td>
 </tr>
 <tr>
 <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/subscriptions/src/test/screenshots/editor_estimate_dark.png"><img src="feature/subscriptions/src/test/screenshots/editor_estimate_light.png" width="250" align="top" alt="The subscription editor with schedule, time zone, next run and an estimate of what the last seven daily checks would have sent"></picture><br><b>Editor.</b> Next run and what you'd have been sent, both estimates.</td>
-<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/insights/src/test/screenshots/radar_content_dark.png"><img src="feature/insights/src/test/screenshots/radar_content_light.png" width="250" align="top" alt="Radar for seven days: dots for the most reported names, 21 stories against 18 before, and names that are new or up"></picture><br><b>Radar.</b> New and rising names, computed on the phone.</td>
-<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/debug/src/test/screenshots/debug_tools_dark.png"><img src="feature/debug/src/test/screenshots/debug_tools_light.png" width="250" align="top" alt="Debug console with fake backend controls: publish a story, scenarios, latency, failure mode and data size"></picture><br><b>Debug.</b> Fake builds force a 401, 500, timeout or offline. Live debug builds have the tab too.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/insights/src/test/screenshots/radar_content_dark.png"><img src="feature/insights/src/test/screenshots/radar_content_light.png" width="250" align="top" alt="Radar for seven days: dots for the most reported names, 21 stories against 18 before, and names that are new or up"></picture><br><b>Map.</b> Targeted countries, and a radar of new and rising names.</td>
+<td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="feature/debug/src/test/screenshots/debug_tools_dark.png"><img src="feature/debug/src/test/screenshots/debug_tools_light.png" width="250" align="top" alt="Debug console with fake backend controls: publish a story, scenarios, latency, failure mode and data size"></picture><br><b>Lab.</b> Fake builds force a 401, 500, timeout or offline. Live debug builds have the tab too.</td>
 </tr>
 <tr>
 <td valign="top" colspan="3"><b>Alert.</b> When the app posts the notification, up to five story titles and a Pause button.</td>
+</tr>
+<tr>
+<td valign="top" colspan="3"><b>Ask.</b> One line above the navigation opens names, watches and screens, pauses a watch, and holds search and filters.</td>
 </tr>
 </table>
 
@@ -72,7 +75,7 @@ A prebuilt debug APK and a screen recording will be available after publication,
 ([check a download](docs/VERIFY_RELEASE.md)).
 
 The release build is minified with R8 and signed with the debug key, so you can install it with no signing setup (it
-isn't a store build). The fake release has the same Debug tab as the debug build, and the live release leaves it out.
+isn't a store build). The fake release has the same Lab tab as the debug build, and the live release leaves it out.
 
 ## Fake and live flavors
 
@@ -118,9 +121,9 @@ Use a `fake` build, because the seeded window only exists there.
 | `window_id` | `0d6b5c0e-9d57-4c8a-bd5a-6f3a7a3f2b10` |
 | `matched_count` | `3` (a string, because FCM data values are strings) |
 
-Allow notifications first (the intro asks, and a banner on the Subscriptions tab asks again).
+Allow notifications first (the intro asks, and a banner on the Watches tab asks again).
 
-**1. From the app.** Debug tab, Tools, "Fire seeded push locally". It runs the same parser and notifier as a real data
+**1. From the app.** Lab tab, Tools, "Fire seeded push locally". It runs the same parser and notifier as a real data
 message. For the closed case, swipe the app from Recents, then tap the notification.
 
 **2. With adb.** This only tests tap routing. Each command opens the alert screen with 3 stories.

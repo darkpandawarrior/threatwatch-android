@@ -250,7 +250,7 @@ class AlertNotifierTest {
             notifier().addTitles(content().target)
             val alert = alerts().single()
             assertEquals("Ransomware", alert.text(Notification.EXTRA_TITLE))
-            assertEquals("Paused. Resume it from the Subscriptions tab.", alert.text(Notification.EXTRA_TEXT))
+            assertEquals("Paused. Resume it from the Watches tab.", alert.text(Notification.EXTRA_TEXT))
             assertEquals(3, alert.number)
             assertNull(alert.actions)
             assertTrue("First story" in alert.text(Notification.EXTRA_BIG_TEXT).orEmpty())

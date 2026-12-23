@@ -152,8 +152,8 @@ class FilteredFeedScreenTest {
         rule.onNodeWithContentDescription("Filters, 1 active").assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").assertTouchHeightIsEqualTo(48.dp).performClick()
         assertEquals(1, backs)
-        assertEquals(0, count("Threat feed"))
-        assertEquals(0, count("Search stories"))
+        assertEquals(0, count("Now"))
+        assertEquals(0, count("Ask, or jump to a name"))
         assertEquals(0, count("All"))
     }
 

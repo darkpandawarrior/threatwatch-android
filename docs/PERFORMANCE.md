@@ -87,7 +87,7 @@ The `:baselineprofile` module holds one scripted journey and one startup benchma
 ### What the journey does
 
 `Journey.kt` covers a reader's first minute: launch (skipping the intro the first time), scroll the feed down and up,
-pull to refresh, open a story and go back, open the Subscriptions tab and return to Feed. It turns the
+pull to refresh, open a story and go back, open the Watches tab and return to Now. It turns the
 system animation scales on for the run and restores them afterwards. The emulator used had them off, which the app treats as
 reduced motion, so the animated drawing code would have been missing from the profile.
 

@@ -79,8 +79,8 @@ class SubscriptionsTileTest {
         val tile = listen(service())
         assertEquals("3 active", tile.subtitle)
         assertEquals(Tile.STATE_ACTIVE, tile.state)
-        assertEquals("Subscriptions", tile.label)
-        assertEquals("Subscriptions, 3 active", tile.contentDescription)
+        assertEquals("Watches", tile.label)
+        assertEquals("Watches, 3 active", tile.contentDescription)
         assertEquals(listOf(0, 2), api.offsets)
     }
 
@@ -120,7 +120,7 @@ class SubscriptionsTileTest {
     fun `before subtitles the label carries the count`() {
         val tile = listen(service())
         assertEquals("Alerts: 2 active", tile.label)
-        assertEquals("Subscriptions, 2 active", tile.contentDescription)
+        assertEquals("Watches, 2 active", tile.contentDescription)
     }
 
     @Test
