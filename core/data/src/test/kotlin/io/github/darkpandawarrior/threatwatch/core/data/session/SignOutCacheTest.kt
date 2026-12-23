@@ -79,8 +79,10 @@ class SignOutCacheTest {
                 override fun clear() = Unit
             }
         val session = SessionManager(FixedTokenSource(), FlagStore(), appScope())
-        SessionActions(devices, InMemoryPushTokenStore(PushTokenState("t")), session, alerts, RegistrationLock(), news, subscriptions, appScope()).signOut()
+        SessionActions(devices, InMemoryPushTokenStore(PushTokenState("t")), session, alerts, RegistrationLock(), news, subscriptions, { briefsForgotten++ }, appScope()).signOut()
     }
+
+    private var briefsForgotten = 0
 
     private suspend fun assertNothingSaved() {
         assertEquals(0, db.feedDao().count(), "feed rows")
@@ -97,6 +99,7 @@ class SignOutCacheTest {
 
             signOut()
 
+            assertEquals(1, briefsForgotten, "the remembered brief")
             assertNothingSaved()
             assertNull(repo.feedTotal.value)
             assertNull(repo.answeredAt.value)

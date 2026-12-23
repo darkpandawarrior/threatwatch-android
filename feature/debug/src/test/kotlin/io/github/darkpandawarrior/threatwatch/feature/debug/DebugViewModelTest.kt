@@ -139,7 +139,7 @@ class DebugViewModelTest {
         }
         val store = MemoryStore()
         return DebugViewModel(
-            controls, session, SessionActions(devices, store, session, poster, RegistrationLock(), FakeNewsRepository(), SubscriptionCache(), CoroutineScope(Dispatchers.Unconfined)), store, poster, reporter,
+            controls, session, SessionActions(devices, store, session, poster, RegistrationLock(), FakeNewsRepository(), SubscriptionCache(), {}, CoroutineScope(Dispatchers.Unconfined)), store, poster, reporter,
             InstallIdSource { "install-1" }, policy, policy, RequestLog(), live,
         )
     }

@@ -13,6 +13,12 @@ const val BRIEF_STORIES = 20
 
 private const val AT_ONCE = 4
 
+/** Restricted stories are already gone. [complete] is false when a story could not be loaded. */
+data class ReadStories(
+    val stories: List<Story>,
+    val complete: Boolean,
+)
+
 /** What both engines read from the server. A part that cannot be loaded is left out, not guessed. */
 class AskStories(private val news: NewsRepository) {
     suspend fun vocabulary(): Vocabulary =
@@ -28,15 +34,15 @@ class AskStories(private val news: NewsRepository) {
         }
 
     /** The stories of [keys] that may be briefed, in the order given. */
-    suspend fun briefable(keys: List<String>): List<Story> =
+    suspend fun briefable(keys: List<String>): ReadStories =
         coroutineScope {
-            keys
-                .distinct()
-                .take(BRIEF_STORIES)
-                .chunked(AT_ONCE)
-                .flatMap { chunk -> chunk.map { async { news.story(it).orNull() } }.awaitAll() }
-                .filterNotNull()
-                .filter { it.mayBeBriefed }
+            val wanted = keys.distinct().take(BRIEF_STORIES)
+            val loaded =
+                wanted
+                    .chunked(AT_ONCE)
+                    .flatMap { chunk -> chunk.map { async { news.story(it).orNull() } }.awaitAll() }
+                    .filterNotNull()
+            ReadStories(loaded.filter { it.mayBeBriefed }, complete = loaded.size == wanted.size)
         }
 
     private fun <T> Outcome<T>.orNull(): T? = (this as? Outcome.Success)?.value
