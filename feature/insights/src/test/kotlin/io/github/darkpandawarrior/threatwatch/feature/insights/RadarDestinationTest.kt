@@ -66,6 +66,7 @@ class RadarDestinationTest {
         rule.waitForIdle()
         assertEquals(1, insights.subscriptionCalls)
 
+        rule.onNodeWithText("Radar").performClick()
         val row = "Akira: 2 stories, none in the 7 days before"
         rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(row))
         rule.onNodeWithText(row).performClick()

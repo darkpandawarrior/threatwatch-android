@@ -88,4 +88,36 @@
     <string name="radar_help_before_body">The radar reads the period you picked and the one just before it, of the same length, and nothing older. A rise means more than in the period before, and nothing about any earlier time.</string>
     <string name="radar_help_limits_heading">Limits</string>
     <string name="radar_help_limits_body">Nothing is compared when either period has more than 200 stories, or the one before has fewer than 5. Above 200, Most reported counts the newest 200 and says so.</string>
+
+    <string name="map_title">Threat map</string>
+    <string name="map_view_map">Map</string>
+    <string name="map_view_radar">Radar</string>
+    <plurals name="map_stories">
+        <item quantity="one">story</item>
+        <item quantity="other">stories</item>
+    </plurals>
+    <plurals name="map_countries">
+        <item quantity="one">country targeted</item>
+        <item quantity="other">countries targeted</item>
+    </plurals>
+    <plurals name="map_description">
+        <item quantity="one">World map. %1$d country is named as a target: %2$s.</item>
+        <item quantity="other">World map. %1$d countries are named as targets. Most: %2$s.</item>
+    </plurals>
+    <plurals name="map_country_said">
+        <item quantity="one">%1$s, %2$d story</item>
+        <item quantity="other">%1$s, %2$d stories</item>
+    </plurals>
+    <string name="map_description_empty">World map with no country marked.</string>
+    <string name="map_countries_heading">Targeted countries</string>
+    <string name="map_show_country">Show %1$s on the map</string>
+    <string name="map_no_position">No position on the map for this name.</string>
+    <string name="map_open_story">Open story</string>
+    <string name="map_loading">Loading the stories of this window.</string>
+    <string name="map_no_stories">No story was published in this window.</string>
+    <string name="map_no_countries">No story in this window names a target country.</string>
+    <string name="map_partial">The map counts the newest %1$d of %2$d stories, so it shows less than happened early in the window.</string>
+    <string name="map_offline">You are offline. The map needs a connection.</string>
+    <string name="map_signed_out">You are signed out. Sign in to load the map.</string>
+    <string name="map_signed_out_kept">Signed out. These stories were loaded before.</string>
 </resources>

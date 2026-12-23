@@ -73,6 +73,7 @@ import io.github.darkpandawarrior.threatwatch.core.domain.insight.EntityField
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.ValueCount
 import io.github.darkpandawarrior.threatwatch.core.domain.insight.Watch
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
+import io.github.darkpandawarrior.threatwatch.core.model.StoryCard
 import java.text.NumberFormat
 import java.time.ZoneId
 
@@ -102,6 +103,7 @@ internal data class RadarActions(
     val onWatch: (EntityField, String) -> Unit = { _, _ -> },
     val onOpenSubscription: (String) -> Unit = {},
     val onOpenSubscriptions: () -> Unit = {},
+    val onOpenStory: (StoryCard) -> Unit = {},
 )
 
 /**
@@ -115,6 +117,7 @@ fun RadarDestination(
     onOpenSubscription: (String) -> Unit,
     onOpenSubscriptions: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenStory: (StoryCard) -> Unit = {},
     viewModel: RadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -124,7 +127,7 @@ fun RadarDestination(
         viewModel.refreshSubscriptions()
         onPauseOrDispose {}
     }
-    RadarScreen(
+    RadarHome(
         state = state,
         zone = ZoneId.systemDefault(),
         actions =
@@ -140,6 +143,7 @@ fun RadarDestination(
                 onWatch = { field, name -> onWatch(watchFor(field, name)) },
                 onOpenSubscription = onOpenSubscription,
                 onOpenSubscriptions = onOpenSubscriptions,
+                onOpenStory = onOpenStory,
             ),
         modifier = modifier,
     )
@@ -152,18 +156,23 @@ internal fun RadarScreen(
     zone: ZoneId,
     actions: RadarActions,
     modifier: Modifier = Modifier,
+    title: @Composable () -> Unit = { Text(stringResource(R.string.radar_title), Modifier.semantics { heading() }) },
+    belowTitle: @Composable () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.radar_title), Modifier.semantics { heading() }) },
-                actions = {
-                    TextButton(onClick = actions.onRefresh) { Text(stringResource(R.string.radar_refresh)) }
-                    RadarHelpButton()
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = title,
+                    actions = {
+                        TextButton(onClick = actions.onRefresh) { Text(stringResource(R.string.radar_refresh)) }
+                        RadarHelpButton()
+                    },
+                )
+                belowTitle()
+            }
         },
     ) { inner ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(inner)) {
@@ -208,7 +217,7 @@ private fun windowLabel(window: RadarWindow): String =
     )
 
 @Composable
-private fun WindowChips(
+internal fun WindowChips(
     selected: RadarWindow,
     onWindow: (RadarWindow) -> Unit,
 ) {
