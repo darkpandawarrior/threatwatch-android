@@ -96,9 +96,10 @@ flowchart LR
     Ok --> Server["fake server (fake flavor) or live host"]
 ```
 
-ViewModels expose `StateFlow`, and the lists are `PagingData` flows. Errors travel as `Outcome.Failure(DataError)`, not as exceptions, so the
-screen can match them exhaustively. Of the network failures, the repositories send only 5xx and serialization errors to
-`ErrorReporter`; device registration also reports when it gives up, whatever the error.
+ViewModels expose `StateFlow`, and the lists are `PagingData` flows. A single call returns `Outcome`, with a `DataError`
+on failure. A paged list carries the same `DataError` as a `DataException` in `LoadResult.Error`, so the screen still gets
+a typed error. Of the network failures, the repositories send only 5xx and serialization errors to `ErrorReporter`;
+device registration also reports when it gives up, whatever the error.
 
 The last two rows of the table include Android components that aren't strictly UI or data.
 [DECISIONS.md](../DECISIONS.md#module-placement-that-is-not-ideal) says why they sit there.

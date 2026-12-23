@@ -97,7 +97,7 @@ Keep each rule. Run the named test after a change near it.
 | Results of an older search never replace results of a newer one | `FeedViewModelTest` |
 | After rapid pause taps, the switch and the server agree; replies lost for more than 15 s can break this until a refresh | `PauseCoordinatorTest` |
 | A PATCH holds only changed fields, and the editor never sends `is_paused` | `DiffTest`, `SubscriptionWireTest` |
-| Features stay independent; `:core:model` and `:core:domain` import no Android | `ModuleBoundaryTest` |
+| Features stay independent; `:core:model` and `:core:domain` import no Android, except `PagingData` for `:core:domain` | `ModuleBoundaryTest` |
 | Push and alert links accept canonical UUIDs only | `PushTargetTest`, `AlertLinksTest` |
 | Immutable `PendingIntent`, no `WebView`, only the listed exported components | `ManifestPolicyTest` |
 | Crash reports carry only allow-listed keys | `CrashReportKeysTest`, `AllowListedErrorReporterTest` |
