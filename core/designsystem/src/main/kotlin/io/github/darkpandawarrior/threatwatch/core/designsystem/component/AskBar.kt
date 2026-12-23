@@ -166,8 +166,8 @@ private fun WatchMark() {
 @Composable
 fun AskSheet(
     commands: @Composable (String) -> List<AskCommand>,
-    onDismiss: () -> Unit,
     onWords: (String) -> Unit = {},
+    onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         AskList(commands, onDismiss, Modifier.fillMaxSize().imePadding(), onWords)
