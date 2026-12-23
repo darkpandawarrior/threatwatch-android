@@ -2,6 +2,9 @@ package io.github.darkpandawarrior.threatwatch.feature.insights
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
@@ -95,7 +98,7 @@ class ThreatMapScreenTest {
                 "World map. 9 countries are named as targets. Most: India, 9 stories, United States, 7 stories, Germany, 4 stories.",
             ).assertExists()
         assertShown("Ransomware attack halts production at India manufacturer")
-        assertShown("TARGETED COUNTRIES")
+        assertShown("TARGETED COUNTRIES, WHOLE WINDOW")
         assertShown("Singapore")
     }
 
@@ -142,13 +145,69 @@ class ThreatMapScreenTest {
         rule.captureVariants(host, "map_country")
     }
 
+    private fun scrub(to: Float) {
+        rule.onNodeWithTag("time-bar").performSemanticsAction(SemanticsActions.SetProgress) { it(to) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun theTimeBarTakesTheNumbersAndTheDateBack() {
+        show()
+        scrub(0.5f)
+        // Half a week back from 22 Dec 14:00 IST, to the hour.
+        rule.onNodeWithText("Up to 19 Dec, 02:00 IST").assertExists()
+        rule.onNodeWithContentDescription("World map with no country marked.").assertDoesNotExist()
+        rule.onNodeWithText("Ransomware attack halts production at India manufacturer").assertDoesNotExist()
+        scrub(0f)
+        rule.onNodeWithContentDescription("World map with no country marked.").assertExists()
+        scrub(1f)
+        rule.onNodeWithText("15 Dec, 14:00 to 22 Dec, 14:00 IST").assertExists()
+    }
+
+    @Test
+    fun replayRunsFromTheStartToTheEndAndStops() {
+        show()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Replay").performClick()
+        rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithContentDescription("World map with no country marked.").assertExists()
+        rule.onNodeWithText("Pause").assertExists()
+
+        // Tests run with reduced motion: a day at a time.
+        rule.mainClock.advanceTimeBy(10_000)
+
+        rule.onNodeWithText("Replay").assertExists()
+        rule.onNodeWithText("15 Dec, 14:00 to 22 Dec, 14:00 IST").assertExists()
+    }
+
+    @Test
+    fun pausingHoldsTheReplayWhereItIs() {
+        show()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Replay").performClick()
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.onNodeWithText("Pause").performClick()
+        rule.mainClock.advanceTimeByFrame()
+        val held = "Up to 17 Dec, 14:00 IST"
+        rule.onNodeWithText(held).assertExists()
+        rule.mainClock.advanceTimeBy(5_000)
+        rule.onNodeWithText(held).assertExists()
+    }
+
+    @Test
+    fun replayPicture() {
+        val host = show()
+        scrub(0.62f)
+        rule.captureVariants(host, "map_replay")
+    }
+
     @Test
     fun theRadarIsOneTapAway() {
         show()
         rule.onNodeWithText("Radar").performClick()
         assertShown("NEW OR UP")
         rule.onNodeWithText("Map").performClick()
-        assertShown("TARGETED COUNTRIES")
+        assertShown("TARGETED COUNTRIES, WHOLE WINDOW")
     }
 
     @Test

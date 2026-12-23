@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -58,6 +59,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.component.ErrorS
 import io.github.darkpandawarrior.threatwatch.core.designsystem.component.SectionLabel
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.GrowBar
 import io.github.darkpandawarrior.threatwatch.core.domain.map.CountryHeat
+import io.github.darkpandawarrior.threatwatch.core.domain.map.Replay
 import io.github.darkpandawarrior.threatwatch.core.domain.map.countryHeat
 import io.github.darkpandawarrior.threatwatch.core.model.Story
 import io.github.darkpandawarrior.threatwatch.feature.insights.Half
@@ -69,6 +71,7 @@ import io.github.darkpandawarrior.threatwatch.feature.insights.formatMoment
 import io.github.darkpandawarrior.threatwatch.feature.insights.windowLabel
 import io.github.darkpandawarrior.threatwatch.feature.insights.zoneName
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** From this width the map and the list sit side by side. */
 private val TWO_PANES_FROM = 600.dp
@@ -172,24 +175,39 @@ private fun MapHero(
     mapHeight: Dp = Dp.Unspecified,
 ) {
     val sample = (state.current as? Half.Loaded)?.sample
-    val stories = remember(sample) { sample?.stories.orEmpty().distinctBy { it.activityKey }.sortedByDescending { it.publishedAt } }
+    val replay = remember(sample, state.from, state.to) { Replay(sample?.stories.orEmpty(), state.from, state.to) }
+    val time = rememberReplayState(replay, state.window, zone)
+    // Recomposes when another story shows, not on every frame of a replay.
+    val shown by remember(replay, time) { derivedStateOf { replay.shownAt(time.position) } }
+    val past = remember(replay, shown) { replay.stories.take(shown) }
+    val heat = remember(past) { countryHeat(past) }
+    val locale = LocalConfiguration.current.locales[0]
+    // To the hour, so the date does not change on every frame either. Null when the whole window is shown.
+    val upTo by remember(replay, time, zone) {
+        derivedStateOf {
+            if (time.position >= 1f) null else replay.momentAt(time.position).atZone(zone).truncatedTo(ChronoUnit.HOURS).toInstant()
+        }
+    }
+    val moment = upTo?.let { stringResource(R.string.map_up_to, formatMoment(it, zone, locale), zoneName(zone, it, locale)) }
+    val said = moment ?: stringResource(R.string.map_whole_window)
     val scheme = MaterialTheme.colorScheme
     val panel = if (isDarkTheme()) scheme.surfaceContainerLowest else scheme.surfaceContainerLow
     Column(modifier.fillMaxWidth().background(panel).padding(bottom = DesignTokens.Spacing.m)) {
         Box(Modifier.padding(horizontal = DesignTokens.Spacing.screen)) { WindowChips(state.window, actions.onWindow) }
-        Counter(state, zone, whole.size, sample?.let { stories.size })
+        Counter(state, zone, heat.size, sample?.let { shown }, moment)
         WorldDotMap(
-            heat = whole,
+            heat = heat,
             most = whole.maxOfOrNull { it.count } ?: 1,
-            latest = stories.firstOrNull(),
+            latest = past.lastOrNull(),
             selected = selected,
-            description = mapDescription(whole),
+            description = mapDescription(heat),
             onPick = { onPick(it?.name) },
             modifier = Modifier.fillMaxWidth().then(if (mapHeight.isSpecified) Modifier.height(mapHeight) else Modifier.aspectRatio(MAP_ASPECT)),
         )
         Column(Modifier.padding(horizontal = DesignTokens.Spacing.screen), verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.s)) {
-            Status(state, whole, stories, actions)
-            stories.firstOrNull()?.let { Headline(it, actions) }
+            if (sample != null && replay.stories.isNotEmpty()) ReplayBar(replay, time, state.window, { said }, Modifier.fillMaxWidth())
+            Status(state, whole, replay.stories, actions)
+            past.lastOrNull()?.let { Headline(it, actions) }
             Legend(whole)
         }
     }
@@ -210,6 +228,7 @@ private fun Counter(
     zone: ZoneId,
     countries: Int,
     stories: Int?,
+    moment: String?,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     Column(Modifier.padding(horizontal = DesignTokens.Spacing.screen)) {
@@ -220,7 +239,7 @@ private fun Counter(
             }
         }
         Text(
-            stringResource(
+            moment ?: stringResource(
                 R.string.radar_range,
                 formatMoment(state.from, zone, locale),
                 formatMoment(state.to, zone, locale),
@@ -228,7 +247,7 @@ private fun Counter(
             ),
             style = MaterialTheme.typography.labelMedium,
             fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (moment == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
         )
     }
 }

@@ -109,7 +109,7 @@
         <item quantity="other">%1$s, %2$d stories</item>
     </plurals>
     <string name="map_description_empty">World map with no country marked.</string>
-    <string name="map_countries_heading">Targeted countries</string>
+    <string name="map_countries_heading">Targeted countries, whole window</string>
     <string name="map_show_country">Show %1$s on the map</string>
     <string name="map_no_position">No position on the map for this name.</string>
     <string name="map_open_story">Open story</string>
@@ -131,4 +131,10 @@
     <string name="map_card_actors">Actors most named: %1$s</string>
     <string name="map_card_malware">Malware most named: %1$s</string>
     <string name="map_card_see">See stories</string>
+
+    <string name="map_replay">Replay</string>
+    <string name="map_pause">Pause</string>
+    <string name="map_time_bar">Time in the window</string>
+    <string name="map_whole_window">The whole window</string>
+    <string name="map_up_to">Up to %1$s %2$s</string>
 </resources>
