@@ -220,14 +220,14 @@ private fun PageSwitcher(
     modifier: Modifier = Modifier,
 ) {
     val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < ROW_WIDTH && pages.size > ROW_PAGES
-    val inner = if (narrow) PaddingValues(horizontal = 8.dp, vertical = 8.dp) else ButtonDefaults.ContentPadding
+    val tight = PaddingValues(horizontal = 8.dp, vertical = 8.dp).takeIf { narrow }
     val buttons: @Composable () -> Unit = {
         pages.forEach { page ->
             val name = stringResource(page.labelRes)
             if (page == selected) {
-                FilledTonalButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp), contentPadding = inner) { Text(name, maxLines = 1) }
+                FilledTonalButton(onClick = {}, modifier = Modifier.heightIn(min = 48.dp), contentPadding = tight ?: ButtonDefaults.ContentPadding) { Text(name, maxLines = 1) }
             } else {
-                TextButton(onClick = { onSelect(page) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = inner) { Text(name, maxLines = 1) }
+                TextButton(onClick = { onSelect(page) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = tight ?: ButtonDefaults.TextButtonContentPadding) { Text(name, maxLines = 1) }
             }
         }
     }
