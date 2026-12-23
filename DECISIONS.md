@@ -196,6 +196,16 @@ The guard paces the top half of the watch dial's rim, so the dial needs no space
 on a paused subscription. A large scene behind the feed title pushed the first story down, and with no
 guard in the header the character was lost. At most one large scene and one small one show on a screen.
 
+### The dial picks stories
+
+The hand takes only a touch that starts on the ring and moves round it more than across it, decided once the finger
+passes touch slop. A movement across is never consumed, so anything that scrolls around the dial gets it. At 3 and 9
+o'clock round is up and down, so a swipe there turns the hand. In the feed the dial sits above the list, so a swipe on
+it never scrolled the list. The geometry is plain Kotlin (`DialTouch`), the state and input are one class (`DialHand`),
+and the feed only says where a picked story goes. The dots are still painted on one canvas, so a screen reader gets
+actions on the dial, not a node per dot. Dots that can be picked are spread by story key, or a new arrival would move
+all the others.
+
 ### A shadow that froze a real phone
 
 The scroll to top button morphs from a star to a circle. With an elevation on that shape, the platform computes a

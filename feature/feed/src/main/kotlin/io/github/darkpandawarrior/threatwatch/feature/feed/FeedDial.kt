@@ -33,7 +33,7 @@ import java.time.format.FormatStyle
 
 /**
  * The watch dial over the feed, with the listed stories on it and the countdown to the next alert under it. Without
- * a next alert, the mark and the countdown are left out.
+ * a next alert, the mark and the countdown are left out. [onPick] is told the story the dial's hand was taken to.
  */
 @Composable
 internal fun FeedDial(
@@ -42,10 +42,11 @@ internal fun FeedDial(
     now: () -> Instant,
     zone: ZoneId,
     offline: Boolean,
+    onPick: (String) -> Unit,
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val neutral = MaterialTheme.colorScheme.onSurfaceVariant
-    val dots = remember(stories, dark, neutral) { stories.map { DialDot(it.activityKey, it.publishedAt, sectionColor(it.sectionLabel, dark) ?: neutral) } }
+    val dots = remember(stories, dark, neutral) { stories.map { DialDot(it.activityKey, it.publishedAt, sectionColor(it.sectionLabel, dark) ?: neutral, it.title) } }
     val at = remember(stories, nextAlertAt) { now() }
     val alert = nextAlertAt?.takeIf { it.isAfter(at) }
     val alertTime =
@@ -66,6 +67,8 @@ internal fun FeedDial(
             modifier = Modifier.fillMaxWidth().height(min(DIAL_HEIGHT, window * DIAL_SHARE)),
             nextAlertAt = alert,
             offline = offline,
+            // With no story on the face there is nothing to point at.
+            onPick = onPick.takeIf { count > 0 },
         )
         if (alert != null) NextAlert(alert, now, at, alertSentence.orEmpty())
     }

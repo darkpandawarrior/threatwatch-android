@@ -1117,6 +1117,27 @@
       ]
     },
     {
+      "id": "X11",
+      "requirement": "The watch dial picks stories by drag, tap, keys and screen reader",
+      "status": "Built",
+      "code": [
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/live/DialHand.kt",
+        "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/live/DialTouch.kt",
+        "feature/feed/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/FeedDial.kt"
+      ],
+      "tests": [
+        "DialTouchTest",
+        "FeedDialTouchTest"
+      ],
+      "commands": [
+        "./gradlew :core:designsystem:testDebugUnitTest --tests '*.DialTouchTest'",
+        "./gradlew :feature:feed:testDebugUnitTest --tests '*FeedDialTouchTest'"
+      ],
+      "limits": [
+        "Run in Robolectric only. The feel of the drag, the haptic tick, TalkBack and a real keyboard have not been tried."
+      ]
+    },
+    {
       "id": "Sub1",
       "requirement": "Public repository with full history",
       "status": "TODO",
