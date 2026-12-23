@@ -52,7 +52,7 @@ class TapWarAttack internal constructor(
             does = "Taps a pause switch $TAPS times, fast, while every reply from the server is lost.",
             why =
                 "One request per subscription is in flight at a time and only the last tap is sent after it. A write whose " +
-                    "reply is lost is read back once; if that answer is lost too, the switch waits for a refresh.",
+                    "reply is lost is read back, and asked about again for 15 seconds; a longer outage leaves the switch until a refresh.",
             defence = "PauseCoordinator",
             test = "PauseCoordinatorTest, PauseScaleTest",
         )

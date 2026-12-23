@@ -25,7 +25,7 @@ class PauseCoordinatorTest {
         private val failIds: Set<String> = emptySet(),
         /** The write is applied and only the response is lost. */
         private val lostReplyIds: Set<String> = emptySet(),
-        private val readFails: Boolean = false,
+        var readFails: Boolean = false,
     ) : PauseSender {
         val paused = initial.toMutableMap()
         val sent = CopyOnWriteArrayList<Pair<String, Boolean>>()
@@ -185,6 +185,24 @@ class PauseCoordinatorTest {
             collecting.cancel()
             assertEquals(PauseUiState(desired = true, confirmed = true, syncing = false), c.states.value["a"])
             assertTrue(events.isEmpty())
+        }
+
+    @Test
+    fun `a write whose reply and read back were both lost is asked about again, and the switch follows`() =
+        runTest {
+            val server = FakeServer(initial = mapOf("a" to false), lostReplyIds = setOf("a"), readFails = true)
+            val c = coordinator(server)
+
+            c.setPaused("a", true)
+            delay(300)
+            assertEquals(false, c.states.value["a"]?.desired, "not confirmed yet, so the switch has snapped back")
+
+            server.readFails = false
+            advanceUntilIdle()
+
+            assertEquals(true, c.states.value["a"]?.desired)
+            assertEquals(true, c.states.value["a"]?.confirmed)
+            assertEquals(1, server.sent.size, "asked, not sent again")
         }
 
     @Test

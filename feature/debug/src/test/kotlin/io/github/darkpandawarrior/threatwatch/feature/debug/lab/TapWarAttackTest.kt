@@ -14,13 +14,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class TapWarAttackTest {
     @Test
-    fun `the app's switch is left unlike the server after every reply was lost`() {
+    fun `the app's switch and the server agree after every reply was lost`() {
         LiveServer().use { server ->
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             val cache = SubscriptionCache()
@@ -31,9 +30,8 @@ class TapWarAttackTest {
 
             val run = runBlocking { TapWarAttack(server.api, controls, repository, server.backend).play() }
 
-            // A write was applied, its reply and the read back were both lost, and nothing asks again: see the next commit.
-            assertEquals(AttackOutcome.GotThrough, run.verdict.outcome, run.verdict.toString())
-            assertNotEquals(run.facts[1], run.facts[2])
+            assertEquals(AttackOutcome.Held, run.verdict.outcome, run.verdict.toString())
+            assertEquals(run.facts[1], run.facts[2])
             assertEquals(false, server.backend.config.value.loseReplies)
             // Put back: every switch is where it was.
             assertEquals(before, runBlocking { server.api.getSubscriptions(limit = 50).items.associate { it.id to it.isPaused } })

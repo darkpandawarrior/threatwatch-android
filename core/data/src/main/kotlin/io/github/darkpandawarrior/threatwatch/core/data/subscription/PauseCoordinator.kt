@@ -7,6 +7,7 @@ import io.github.darkpandawarrior.threatwatch.core.model.Outcome
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Optimistic pause and resume that survives rapid tapping.
@@ -125,6 +127,7 @@ class PauseCoordinator
                             )
                         }
                         if (finalChoiceRejected) _events.trySend(PauseEvent.Failed(id, result.error))
+                        if (lost && server == null) scope.launch { askAgain(id) }
                         return
                     }
                     // Applied: the response said so, or the read back after a lost one did.
@@ -137,10 +140,36 @@ class PauseCoordinator
                 }
             }
 
+        /**
+         * The write may have landed: neither its answer nor the read back arrived. Left alone, the switch would show the
+         * old value until the reader refreshed, so the server is asked again, waiting longer each time. A tap in between
+         * sends and settles it, and this then has nothing to do.
+         */
+        private suspend fun askAgain(id: String) {
+            for (wait in ASK_AGAIN_AFTER) {
+                delay(wait)
+                locks.getOrPut(id) { Mutex() }.withLock {
+                    if (_states.value[id]?.unverified != true) return
+                    val server = sender.read(id).getOrNull() ?: return@withLock
+                    cache.put(server)
+                    // A tap made while this was reading is newer than what was read.
+                    update(id) {
+                        if (it.syncing) it else it.copy(desired = server.isPaused, confirmed = server.isPaused, unverified = false)
+                    }
+                    return
+                }
+            }
+        }
+
         private fun update(
             id: String,
             transform: (PauseUiState) -> PauseUiState,
         ) = _states.update { all -> all[id]?.let { all + (id to transform(it)) } ?: all }
+
+        private companion object {
+            /** Fifteen seconds in all. An outage that lasts longer is left to the next refresh. */
+            val ASK_AGAIN_AFTER = listOf(1.seconds, 2.seconds, 4.seconds, 8.seconds)
+        }
     }
 
 /** True when the request may have reached the server and been applied. */
