@@ -1,7 +1,7 @@
 # Security
 
-A threat model for the app and what it does about each threat. The last column of the threat table names the
-test or check behind each control. Things the app does not do are under "Out of scope".
+This is a threat model for the app, with what it does about each threat. In the threat table, the last column names the
+test or check behind each control. What the app doesn't do is under "Out of scope".
 
 The same code read against each OWASP MASVS control, with the ones not met: [docs/MASVS.md](docs/MASVS.md).
 
@@ -41,11 +41,11 @@ The same code read against each OWASP MASVS control, with the ones not met: [doc
 Limits of the sign-out rows:
 
 - Sign-out is a button on the debug screen only, so a live release has none.
-- Sign-out does not delete the database. Cached feed rows and opened stories, TLP:RED included, stay until the app's
+- Sign-out doesn't delete the database. Cached feed rows and opened stories, TLP:RED included, stay until the app's
   data is cleared (`SessionActions.kt`; `StoryDetailDao` has no delete).
 - If a registration is still in flight when the five seconds are up, the app revokes it after it lands, with the
   token of the ended session. That wait is held in memory. If the process dies first, the server keeps the device.
-- A sign-out while offline does not revoke, and nothing retries it later. The server keeps sending and the app drops
+- A sign-out while offline doesn't revoke, and nothing retries it later. The server keeps sending and the app drops
   what arrives.
 - Dropping a message depends on Android delivering it to the app, which is why delegation is off. `MessagingServiceTest`
   drives that drop under Robolectric.
@@ -60,7 +60,7 @@ Run on an emulator (Android 17, 23 December 2026, build `6892dd3`), none of it o
   emulator's launcher was tried.
 
 The release build `6892dd3` also ran on a Galaxy S26 Ultra on 23 December 2026. Neither of the two checks above was
-run there, nor was app lock. The debug controls of the release build, added later in `5d6155a`, have not been tried on
+run there, nor was app lock. The debug controls of the release build, added later in `5d6155a`, haven't been tried on
 a phone.
 
 The release build type is signed with the debug key so that it installs without signing setup. A real release needs
@@ -74,7 +74,7 @@ leaves the console out.
 ## Analytics and crash reporting
 
 The app module applies Firebase Analytics and Crashlytics (`AndroidApplicationFirebaseConventionPlugin`). Analytics is
-there because Crashlytics breadcrumb logs, the trail of screens before a crash, need it.
+only there because Crashlytics breadcrumb logs (the trail of screens before a crash) need it.
 
 - The app's code never calls Analytics: no custom events and no user properties.
 - Analytics still does its automatic collection, which Google
@@ -90,26 +90,26 @@ need a consent choice.
 
 ## What an alert shows
 
-An expanded alert lists up to 5 story titles. The window response carries no TLP marking for them, so the app cannot
+An expanded alert lists up to 5 story titles. The window response carries no TLP marking for them, so the app can't
 hold back a restricted headline. A lock screen set to hide sensitive content shows a generic version instead. A
 notification listener that has been granted access, or a paired watch, can read the titles.
 
-The alert's Pause action goes to a receiver that is not exported, through an immutable explicit `PendingIntent`. From
+The alert's Pause action goes to a receiver that isn't exported, through an immutable explicit `PendingIntent`. From
 Android 12 the system asks for an unlock first, and below that the app sends nothing while the phone is locked
 (`AlertActionReceiverTest`).
 
 ## What the app lock does not do
 
-The app lock gates the screen. **It does not encrypt anything.** The cached stories, the subscriptions and the settings
-are stored exactly as they are with the lock off, and someone who can read the app's files does not meet it.
+The app lock gates the screen. **It doesn't encrypt anything.** Your cached stories, subscriptions and settings are
+stored exactly as they are with the lock off, and someone who can read the app's files doesn't meet it.
 
-It does not stop pushes: alerts are received and posted whatever its state. So the alert text, its Pause action, the
+It doesn't stop pushes either, so alerts are received and posted whatever its state. That means the alert text, its Pause action, the
 home screen widget (which shows no titles while the lock is on) and the Quick Settings tile's count of active subscriptions are all reachable without passing it. If the phone's screen lock is removed, the app opens without
-asking, because there is nothing left to ask for.
+asking, because there's nothing left to ask for.
 
 ## Certificate pinning: how and why it is off
 
-The production host is not known, and a pin to the wrong key bricks every installed copy. So pinning is
+The production host isn't known, and a pin to the wrong key bricks every installed copy. So pinning is
 empty by default and turns on with a Gradle property:
 
 ```
@@ -127,24 +127,24 @@ openssl s_client -connect api.example.org:443 -servername api.example.org </dev/
 ```
 
 Give at least two pins. With only one, `CertificatePins.parse` throws when the live app creates its HTTP client (the
-build itself does not check). The second is a backup key
-that is generated and kept offline, not yet deployed on the server. Rotation plan: ship an app release
+build itself doesn't check). The second is a backup key
+that's generated and kept offline, not yet deployed on the server. Rotation plan: ship an app release
 carrying `old,new`, wait until old versions are a negligible share of traffic, then rotate the server key
 and later drop `old`. Pins live in the APK, so an app that never updates after a rotation stops working;
-that is the real cost of pinning and the reason it is a deliberate switch, not a default.
+that's the real cost of pinning and the reason it's a deliberate switch, not a default.
 
 ## Reviewing a debug build with a proxy
 
-Install the proxy's CA as a user certificate on a device running `liveDebug`. Traffic is then visible. `fakeDebug` talks
+Install the proxy's CA as a user certificate on a device running `liveDebug`, and you can see the traffic. `fakeDebug` talks
 to a server inside the app over loopback, so a proxy sees nothing there. A release build refuses it (system CAs only), and with pins set it would also
 refuse a system-trusted but wrong certificate.
 
 ## Out of scope, and why
 
 - **Play Integrity / app attestation.** Needs a Play Console app and a server that verifies the verdict; a
-  client-only check proves nothing. Next step once there is a backend that will enforce it.
-- **Root / emulator detection.** Anyone who controls the device can bypass it, and there is no server
-  here to check a verdict, so it is left out.
+  client-only check proves nothing. Next step once there's a backend that will enforce it.
+- **Root / emulator detection.** Anyone who controls the device can bypass it, and there's no server
+  here to check a verdict, so it's left out.
 - **Pinning on by default.** See above: host unknown.
 - **A lock that protects the data itself.** The app lock is a gate on the screen. Tying it to a Keystore key with
   `setUserAuthenticationRequired` would make the data unreadable without the user, but the access token and the
@@ -153,9 +153,9 @@ refuse a system-trusted but wrong certificate.
   read. The app's sandbox and no-backup rules keep them from other apps and backups, not from someone who can
   read the app's files. SQLCipher would add a dependency
   and a key-management story for a modest gain. This includes restricted stories: any story
-  you open, TLP:RED included, is cached unencrypted and is not deleted at sign-out. Deleting the cache at sign-out,
+  you open, TLP:RED included, is cached unencrypted and isn't deleted at sign-out. Deleting the cache at sign-out,
   and skipping or encrypting it for restricted markings, are the next steps.
-- **Gradle dependency verification.** There is no `verification-metadata.xml`, so library and plugin downloads are not
+- **Gradle dependency verification.** There's no `verification-metadata.xml`, so library and plugin downloads aren't
   checked against recorded checksums or signatures. Versions are fixed in `gradle/libs.versions.toml`, the Gradle
   distribution is checked by SHA-256 and CI pins its actions by commit. Recording the checksums is the next step.
 - **A compromised device or a debugger attached with root.** Code running as the app can call the Keystore.
@@ -163,5 +163,5 @@ refuse a system-trusted but wrong certificate.
 
 ## Reporting
 
-Open a private security advisory on the repository. Please do not file public issues
+Open a private security advisory on the repository. Please don't file public issues
 for vulnerabilities.
