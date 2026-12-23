@@ -1,0 +1,135 @@
+# Extending ThreatWatch
+
+```mermaid
+graph LR
+    app[":app routes and wiring"] --> feature[":feature:* screen and ViewModel"]
+    app --> data[":core:data repositories"]
+    app -. "fake flavor only" .-> fake[":core:network-fake server"]
+    feature --> domain[":core:domain and :core:model"]
+    data --> domain
+    data --> network[":core:network Retrofit"]
+    data --> db[":core:database Room"]
+    fake --> network
+```
+
+Simplified; [every module and arrow](ARCHITECTURE.md#module-graph) is in the architecture page.
+
+1. A `:feature` module draws the screen, its ViewModel holds the state as a `StateFlow`, and neither knows about HTTP or Room.
+2. `:core:model` and `:core:domain` hold the types and the repository interfaces; they are plain Kotlin and depend on nothing above them.
+3. `:core:data` implements those interfaces, turns wire objects into model types and keeps the Room copy.
+4. `:core:network` describes the API with Retrofit, in the `fake` flavor `:core:network-fake` answers from inside the app, and only `:app` sees everything and joins the screens.
+5. A tap on a section chip goes `FeedScreen.kt`, `FeedViewModel.onSectionSelected`, `NewsRepositoryImpl`, `FeedPagingSource`,
+   `ThreatWatchApi.getFeed`, `AuthInterceptor`, `FakeDispatcher.kt`, and comes back through `NewsDtos.kt`, `NewsMappers.kt` and `FeedViewModel.feed` to the list.
+
+Each recipe was carried out once and its tests passed; the sizes are from that run, tests included. Finish with the whole test command in [AGENTS.md](../AGENTS.md#commands).
+
+## Add a screen with a tab
+
+A list of the sections that opens the filtered feed. 7 files, about 190 lines, most of them the screen and tests.
+
+1. `FeedRoutes.kt`: the route.
+   ```kotlin
+   @Serializable data object SectionsRoute
+   ```
+2. A new file beside it, SectionsScreen.kt: a `@HiltViewModel` that loads `NewsRepository.sections()` into the existing
+   `SectionsState`, and a composable, SectionsDestination, that reads it with `collectAsStateWithLifecycle`, draws loading, failure
+   with retry and the list, and puts `testTag("sections-list")` on the list.
+3. `app/src/main/res/values/strings.xml`: `nav_sections`.
+4. `AppRoot.kt`, two places: the tab in `sectionsFor`, and the destination in the `NavHost`. A feature can't open
+   another feature's screen, so it asks and `:app` navigates.
+   ```kotlin
+   add(TopLevel(SectionsRoute, SectionsRoute::class, R.string.nav_sections, Icons.AutoMirrored.Filled.List))
+   composable<SectionsRoute> {
+       SectionsDestination(onOpenSection = { key ->
+           val picked = SubscriptionFilters(mapOf(FilterField.Categories to listOf(key)))
+           navController.openFiltered(FeedFilters(entities = picked))
+       })
+   }
+   ```
+5. Tests: raise the two tab counts in `DebugMenuTest`, test the ViewModel with `FakeNewsRepository`, and add one app test
+   that taps the tab and waits for the tag. That last one is what catches a missing destination or tag.
+
+```
+./gradlew :feature:feed:testDebugUnitTest --tests '*SectionsViewModelTest' :app:testFakeDebugUnitTest --tests '*SectionsTabTest' --tests '*DebugMenuTest'
+```
+
+For a module of its own instead: a `build.gradle.kts` holding `plugins { id("threatwatch.android.feature") }`, one line in
+`settings.gradle.kts` and one in `app/build.gradle.kts`, and its own route and state type, because it may not import the feed's.
+
+## Add a filter to the feed
+
+"Quick reads", stories of 3 minutes or less. 16 files, about 40 lines.
+
+| In order | Change |
+|---|---|
+| `FeedFilters.kt` | `maxReadMinutes: Int? = null`, and count it in `activeCount` |
+| `FeedFiltersCodec.kt` | the same field in the wire class, in `encode` and in `decode` |
+| `FeedFilterSheet.kt`, its `strings.xml` | a chip in the sheet, and its removable chip in `activeFilters` |
+| `ThreatWatchApi.kt` | `@Query("max_read_minutes")` on `getFeed` |
+| `FeedPagingSource.kt` | pass it on in `feedCards` |
+| `FakeDispatcher.kt` | read the parameter and filter on it, in `feed` |
+| `Watch.kt`, `SubscriptionEditorScreen.kt`, `strings_editor.xml` | a `LeftOut` value, so a subscription says it drops the filter |
+| `FakeThreatWatchApi.kt` | the new parameter, or the data tests don't compile |
+
+Tests: extend `FeedFiltersTest`, `FeedFiltersCodecTest`, `WatchTest`, `FeedFilterWireTest` and `FakeFeedTest`.
+
+**Do not skip the count.** The plain feed comes from the saved copy while `FeedFilters.isEmpty`, so an uncounted filter is
+ignored there and every existing test still passes. Add this to `FeedFiltersTest`:
+```kotlin
+assertEquals(1, FeedFilters(maxReadMinutes = 3).activeCount)
+```
+
+```
+./gradlew :core:model:test :core:domain:test :core:data:testDebugUnitTest :core:network-fake:testDebugUnitTest
+```
+
+The API method already has `source` and `has_actor`, so for those two the network and server rows are done.
+
+## Add a field from the API to the card
+
+The story's source on the feed card. 11 files, about 30 lines and a generated schema.
+
+1. `NewsDtos.kt`: `val source: String? = null` on `StoryCardDto`.
+2. `FakeDispatcher.kt`: send it from `cardDto`.
+3. `Story.kt`: `val source: String = ""` on `StoryCard`, and copy it in `toCard`. The default spares every other caller.
+4. `Entities.kt` and `ThreatWatchDatabase.kt`: a column with a default, and version 2 with an automatic migration.
+   ```kotlin
+   @ColumnInfo(defaultValue = "") val source: String = ""
+   // version = 2, autoMigrations = [AutoMigration(from = 1, to = 2)]
+   ```
+   The build writes a schema file, 2.json, under `core/database/schemas`; commit it. Without the migration an installed app fails on its
+   first read with "A migration from 1 to 2 was required but not found".
+5. `NewsMappers.kt`, four places: `toCardDto`, `toEntity` and both `toModel` functions that build a `StoryCard`.
+6. `FeedStories.kt`: a `source` parameter on `LeadStory` and `StoryRow`; then pass it from both calls in `FeedScreen.kt`.
+7. Tests: one in `NewsMappersTest` that the value survives the saved copy, and `ModelTest` needs the new field.
+
+```
+./gradlew :core:model:test :core:data:testDebugUnitTest :core:database:testDebugUnitTest
+```
+
+## Add an endpoint with its repository call and state
+
+Related stories under a story, with loading, failure and retry. 12 files, about 100 lines.
+
+1. `ThreatWatchApi.kt`:
+   ```kotlin
+   @GET("cyber-news/{activity_key}/related")
+   suspend fun getRelated(@Path("activity_key") activityKey: String): PageDto<StoryCardDto>
+   ```
+2. `FakeDispatcher.kt`: a line in `route` and a handler that pages other stories of the same section.
+3. `Repositories.kt`: `suspend fun related(key: String): Outcome<List<StoryCard>>` on `NewsRepository`.
+4. `NewsRepositoryImpl.kt`: nothing to bind, the class is already bound.
+   ```kotlin
+   override suspend fun related(key: String): Outcome<List<StoryCard>> =
+       reporter.outcome("related", { api.getRelated(key) }) { page -> page.items.map { it.toModel() } }
+   ```
+5. `FakeNewsRepository.kt` and `FakeThreatWatchApi.kt`: the new function, or tests don't compile.
+6. `StoryDetailViewModel.kt`: a sealed state (loading, loaded, failed), its `StateFlow`, and a load function that is also the retry.
+7. `StoryDetailScreen.kt` and `strings.xml`: collect it with `collectAsStateWithLifecycle` and draw all three, apart from the story's own state.
+8. Tests: the states in `StoryDetailViewModelTest`, and a call through Retrofit to the fake in `FakeBackendStackTest`,
+   which is what catches a path spelt two ways. `MatchOpensStoryTest` lists the requests a matched story may make, so
+   allow the new one there.
+
+```
+./gradlew :core:network-fake:testDebugUnitTest :core:data:testDebugUnitTest :feature:story:testDebugUnitTest :app:testFakeDebugUnitTest
+```

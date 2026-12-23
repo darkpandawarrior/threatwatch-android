@@ -55,6 +55,8 @@ A feature never depends on another feature. The full graph is in [docs/ARCHITECT
 
 ## Where to look
 
+To add a screen, a feed filter, a card field or an endpoint, follow [docs/EXTENDING.md](docs/EXTENDING.md).
+
 Paths are under `src/main/kotlin/`; `...` stands for the package folders.
 
 - Auth refresh: `core/network/.../auth/TokenAuthenticator.kt`, `SessionManager.kt`.

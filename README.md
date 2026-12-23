@@ -211,7 +211,8 @@ release build. It doesn't run the other two.
 
 [Reviewer guide](docs/REVIEWER_GUIDE.md), [decisions](DECISIONS.md), [API notes](API_NOTES.md),
 [AI usage](AI_USAGE.md) (how AI tools were used and what they got wrong), [architecture](docs/ARCHITECTURE.md), [security](SECURITY.md), [manual](docs/MANUAL.md),
-[performance](docs/PERFORMANCE.md), [design](DESIGN.md), [MASVS](docs/MASVS.md), [third party notices](THIRD_PARTY_NOTICES.md).
+[performance](docs/PERFORMANCE.md), [design](DESIGN.md), [MASVS](docs/MASVS.md), [extending](docs/EXTENDING.md),
+[third party notices](THIRD_PARTY_NOTICES.md).
 `python3 site/build.py` writes a tour page.
 
 ## Licence
