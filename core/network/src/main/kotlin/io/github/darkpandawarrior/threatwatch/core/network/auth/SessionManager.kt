@@ -78,11 +78,14 @@ class SessionManager @Inject constructor(
      * Called by the authenticator after a request carrying [failed] (the bearer value it sent, or null
      * if it sent none) came back 401. Returns the token to retry with, or null to give up.
      *
-     * Single-flight: one refresh runs while every other caller waits on the lock. A waiter that gets in after it
-     * takes its answer: the token, even one that reads the same as [failed] (the live flavor's source returns a
-     * fixed one), or the failure. Ten parallel 401s therefore cost exactly one `refresh()`. A caller whose
-     * [failed] is no longer the current token gets the current one with no refresh at all. A 401 that arrives after
-     * a refresh has ended, carrying the current token, starts another.
+     * Single-flight: one refresh runs while every other caller waits on the lock. A caller queued behind it takes
+     * its answer: the token, even one that reads the same as [failed] (the live flavor's source returns a fixed
+     * one), or the failure. A caller whose [failed] is no longer the current token gets the current one with no
+     * refresh at all, so 401s for a replaced token cost nothing more.
+     *
+     * A 401 that arrives after a refresh has ended, carrying the current token, starts another. With a fixed token
+     * that means only the queued callers share: OkHttp holds back async calls to a host beyond five, and each later
+     * group can refresh again.
      */
     suspend fun refreshAfter(failed: String?): String? {
         restored.join()

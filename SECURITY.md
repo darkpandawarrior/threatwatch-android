@@ -40,8 +40,13 @@ Limits of the sign-out rows:
 
 - Sign-out is a button on the debug screen only, so a live release has none.
 - Sign-out deletes the saved feed rows and the opened stories, TLP:RED included, and does not save the answer to a
-  request already sent (`SignOutCacheTest`). It deletes rows; it does not overwrite the database files. A story already
-  on screen, a half typed subscription and, in a build with the debug console, its request log are not cleared by it.
+  request already sent (`SignOutCacheTest`). It deletes rows; it does not overwrite the database files. If the process
+  dies before the delete, the rows stay until the app next starts. A delete that fails is reported and tried again only
+  at a start that is still signed out, so signing in before then keeps those rows.
+- Sign-out does not clear the screens the app still holds, shown or kept behind another tab. Each keeps what it loaded,
+  such as an opened story or a list of search results, until it closes or the process ends. A half typed subscription
+  and, in a build with the debug console, the request log stay too. The title and section of a story opened from a list
+  are also in the saved instance state, which Android can keep after it ends the process.
 - If a registration is still in flight when the five seconds are up, the app revokes it after it lands, with the
   token of the ended session. That wait is held in memory. If the process dies first, the server keeps the device.
 - A sign-out while offline does not revoke, and nothing retries it later. The server keeps sending and the app drops
