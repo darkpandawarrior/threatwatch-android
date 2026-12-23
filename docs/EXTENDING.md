@@ -12,6 +12,8 @@ graph LR
     fake --> network
 ```
 
+Simplified; [every module and arrow](ARCHITECTURE.md#module-graph) is in the architecture page.
+
 1. A `:feature` module draws the screen, its ViewModel holds the state as a `StateFlow`, and neither knows about HTTP or Room.
 2. `:core:model` and `:core:domain` hold the types and the repository interfaces; they are plain Kotlin and depend on nothing above them.
 3. `:core:data` implements those interfaces, turns wire objects into model types and keeps the Room copy.
