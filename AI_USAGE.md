@@ -41,6 +41,9 @@ AI tools wrote most of the code, tests and documents in this repository. I am re
    dropped and returned during an outage could ask again on every return. The seeded push and live check proofs led to
    both fixes.
 
+The attack lab's first runs, in tests, found two more, both repaired: a pause switch left unlike the server when the
+reply and the read back were both lost, and a right to left override that reached story and alert titles.
+
 ### What the emulator run found that the unit tests had missed
 
 The unit tests were green. Then the device scripts were run on an emulator (Android 17) on the night of 22 to
@@ -90,6 +93,11 @@ An agent broke these four guards on purpose to see a test fail.
 | One dark palette colour changed | `verifyRoborazziDebug` |
 
 ## Not verified
+
+- The current screens on a phone: Now, the Ask bar, the map and its replay, the draggable dial, the alert picture,
+  Remind me in 1 hour, export and the match chart. TODO-PHONE
+- The attack lab on a phone or emulator. TODO-PHONE
+- What the model on a phone writes: its headline and its filters. TODO-PHONE
 
 What did run on an emulator, and on which build, is in the
 [reviewer guide](docs/REVIEWER_GUIDE.md#on-an-emulator). An emulator isn't a phone. What did run on a phone, on builds

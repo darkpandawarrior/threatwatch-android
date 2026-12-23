@@ -2,6 +2,21 @@
 
 ## On a real phone
 
+### The current build
+
+The tabs, Ask bar, headline, dial and map have changed since every build measured below, and none of the rows describes
+the current app.
+
+| Measure | Result |
+|---|---|
+| cold start | TODO-PHONE |
+| scroll cycles and janky frames | TODO-PHONE |
+| frames drawn in 10 s with nobody touching | TODO-PHONE |
+| typed words to filter chips, with the model and with plain rules | TODO-PHONE |
+| headline on Now, with the model and with plain rules | TODO-PHONE |
+
+### Older builds
+
 Galaxy S26 Ultra, Android 17, minified release builds, 22 and 23 December 2026. Each row is the build named. `14c9d21`
 is the first with the moving watch dial, radar and subscription screens. The `6892dd3` rows are the fake flavor, on
 23 December at about 02:20 to 02:30 IST. The `30b2518` rows are the fake flavor, on 23 December from 12:11 to 12:16
@@ -91,7 +106,7 @@ pull to refresh, open a story and go back, open the Watches tab and return to No
 system animation scales on for the run and restores them afterwards. The emulator used had them off, which the app treats as
 reduced motion, so the animated drawing code would have been missing from the profile.
 
-The committed profile was generated before the current feed, radar and subscription screens.
+The committed profile was generated before the current feed, radar and subscription screens, and before the Ask bar.
 
 ### Generate the profile
 
