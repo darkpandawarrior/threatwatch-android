@@ -31,7 +31,8 @@ import kotlin.test.assertTrue
 
 /**
  * "Refreshing your session" makes room for itself. In every frame while it comes and goes, it does not lie over the
- * title of the screen under it, and neither the title nor the side rail goes up under the status bar.
+ * title of the screen under it, and neither the title nor the side rail goes up under the status bar. Nor does either
+ * leave room for the status bar a second time under the notice.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -95,13 +96,20 @@ class RefreshingNoticeTest {
                 if (!exists(title)) continue
                 val heading = rule.onNode(title).getUnclippedBoundsInRoot()
                 assertTrue(heading.top >= STATUS_BAR.dp, "frame $frame: the title is under the status bar at ${heading.top}")
-                if (rail) {
-                    val item = rule.onNode(hasText("Feed") and isSelectable()).getUnclippedBoundsInRoot()
+                val item = if (rail) rule.onNode(hasText("Feed") and isSelectable()).getUnclippedBoundsInRoot() else null
+                if (item != null) {
                     assertTrue(item.top >= STATUS_BAR.dp, "frame $frame: the rail is under the status bar at ${item.top}")
                 }
                 if (there) {
                     val pill = rule.onNode(notice, useUnmergedTree = true).getUnclippedBoundsInRoot()
                     assertTrue(pill.bottom <= heading.top, "frame $frame: the notice ($pill) lies on the title ($heading)")
+                    // A gap as tall as the status bar means something under the notice padded for it again.
+                    val titleGap = heading.top - pill.bottom
+                    assertTrue(titleGap < STATUS_BAR.dp, "frame $frame: $titleGap between the notice and the title")
+                    if (item != null) {
+                        val railGap = item.top - pill.bottom
+                        assertTrue(railGap < STATUS_BAR.dp, "frame $frame: $railGap between the notice and the rail")
+                    }
                 }
             }
             assertTrue(shown, "the notice never appeared")
