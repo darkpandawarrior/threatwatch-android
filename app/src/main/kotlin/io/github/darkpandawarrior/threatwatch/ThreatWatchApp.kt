@@ -14,6 +14,7 @@ import io.github.darkpandawarrior.threatwatch.core.data.push.NotificationChannel
 import io.github.darkpandawarrior.threatwatch.core.data.push.PushBootstrap
 import io.github.darkpandawarrior.threatwatch.core.data.settings.AppSettings
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
+import io.github.darkpandawarrior.threatwatch.feature.debug.lab.LabCleanup
 import io.github.darkpandawarrior.threatwatch.widget.ThreatsWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -43,6 +44,8 @@ class ThreatWatchApp : Application(), Configuration.Provider {
 
     @Inject lateinit var widgetStories: WidgetStories
 
+    @Inject lateinit var labCleanup: LabCleanup
+
     @Inject
     @field:ApplicationScope
     lateinit var appScope: CoroutineScope
@@ -56,6 +59,8 @@ class ThreatWatchApp : Application(), Configuration.Provider {
         sessionObserver.start()
         pushBootstrap.start()
         crashContext.start(backend = BuildConfig.FLAVOR)
+        // Test alerts of an attack lab run that the last process did not live to take down.
+        appScope.launch { labCleanup.run() }
         // Turning the app lock on must take the headlines off the home screen now, not at the widget's next refresh.
         appScope.launch {
             settings.prefs.map { it.appLock }.distinctUntilChanged().collect { ThreatsWidget().updateAll(this@ThreatWatchApp) }

@@ -40,10 +40,11 @@ class AttackLab
                         },
                     )
                 } finally {
+                    backend.unplant()
                     backend.update { before }
                 }
             }
     }
 
 /** No latency and no fault. */
-internal fun BackendConfig.quiet() = copy(latencyMs = 0, failureMode = FailureMode.None)
+internal fun BackendConfig.quiet() = copy(latencyMs = 0, failureMode = FailureMode.None, loseReplies = false)

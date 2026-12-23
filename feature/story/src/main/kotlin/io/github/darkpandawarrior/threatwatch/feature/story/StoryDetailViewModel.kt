@@ -64,12 +64,7 @@ class StoryDetailViewModel
          */
         val secureWindow: StateFlow<Boolean> =
             combine(_state, securityPolicy.screenProtectionEnabled) { state, enabled ->
-                enabled &&
-                    when (state) {
-                        StoryDetailState.Loading -> securityPolicy.requiresSecureWindow(null)
-                        is StoryDetailState.Failed -> false
-                        is StoryDetailState.Loaded -> securityPolicy.requiresSecureWindow(state.story.tlp)
-                    }
+                secureFor(state, securityPolicy, enabled)
             }.stateIn(viewModelScope, SharingStarted.Eagerly, securityPolicy.screenProtectionEnabled.value)
 
         /**
@@ -158,3 +153,16 @@ class StoryDetailViewModel
             const val KEY_COLLAPSED = "collapsedSections"
         }
     }
+
+/** The rule behind [StoryDetailViewModel.secureWindow], apart from it so that the attack lab asks the same one. */
+internal fun secureFor(
+    state: StoryDetailState,
+    policy: SecurityPolicy,
+    protectionOn: Boolean,
+): Boolean =
+    protectionOn &&
+        when (state) {
+            StoryDetailState.Loading -> policy.requiresSecureWindow(null)
+            is StoryDetailState.Failed -> false
+            is StoryDetailState.Loaded -> policy.requiresSecureWindow(state.story.tlp)
+        }

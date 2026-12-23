@@ -83,7 +83,7 @@ internal fun StoryCardEntity.toModel() =
         readTimeMinutes = readTimeMinutes,
     )
 
-internal fun StoryDto.toModel() =
+fun StoryDto.toModel() =
     Story(
         activityKey = activityKey,
         title = title,

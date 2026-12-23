@@ -38,6 +38,15 @@ fun interface AlertPoster {
 
     /** Takes down every alert that is showing. */
     fun clear() = Unit
+
+    /** The alerts showing now. */
+    fun showing(): List<AlertTarget> = emptyList()
+
+    /** Takes down these alerts and no others. */
+    fun remove(targets: Collection<AlertTarget>) = Unit
+
+    /** Notes what shows now. Calling the result shows again whatever of it has been taken down since. */
+    fun keep(): () -> Unit = {}
 }
 
 /**
@@ -103,6 +112,33 @@ class AlertNotifier
             synchronized(pauseStatuses) {
                 pauseStatuses.clear()
                 manager.cancelAll()
+            }
+        }
+
+        override fun showing(): List<AlertTarget> = alerts().mapNotNull { AlertLinks.fromUri(it.notification.extras.getString(EXTRA_LINK)) }
+
+        override fun remove(targets: Collection<AlertTarget>) {
+            synchronized(pauseStatuses) {
+                val gone = targets.map(::idFor).toSet()
+                gone.forEach {
+                    pauseStatuses.remove(it)
+                    manager.cancel(it)
+                }
+                // cancel() is asynchronous, so what is gone is left out by hand.
+                if (alerts().count { it.id !in gone } < 2) manager.cancel(SUMMARY_TAG, SUMMARY_ID)
+            }
+        }
+
+        override fun keep(): () -> Unit {
+            val kept = alerts()
+            return {
+                synchronized(pauseStatuses) {
+                    // Sign-out may have come in between, and nothing shows after it.
+                    if (permitted() && !runBlocking { session.signedOut.first() }) {
+                        kept.filter { active(it.id) == null }.forEach { show(it.id, it.notification) }
+                        if (kept.size > 1) runCatching { updateSummary(kept.first().id) }
+                    }
+                }
             }
         }
 
@@ -243,6 +279,7 @@ class AlertNotifier
             // What showPauseStatus and addTitles need to rebuild this alert, in a new process too.
             val kept =
                 Bundle().apply {
+                    putString(EXTRA_LINK, AlertLinks.uri(target).toString())
                     putString(EXTRA_BODY, content.body)
                     putInt(EXTRA_COUNT, content.matchedCount)
                     status?.let { putString(EXTRA_STATUS, it.name) }
@@ -305,14 +342,15 @@ class AlertNotifier
                 .build()
         }
 
-        internal companion object {
+        companion object {
             private const val TAG = "AlertNotifier"
             private const val GROUP = "io.github.darkpandawarrior.threatwatch.ALERTS"
 
             /** The summary has its own tag, so its id can never be taken by a window. */
-            const val SUMMARY_TAG = "summary"
-            const val SUMMARY_ID = 1
+            internal const val SUMMARY_TAG = "summary"
+            internal const val SUMMARY_ID = 1
 
+            private const val EXTRA_LINK = "threatwatch.link"
             private const val EXTRA_BODY = "threatwatch.body"
             private const val EXTRA_COUNT = "threatwatch.count"
             private const val EXTRA_LINES = "threatwatch.lines"
@@ -327,6 +365,6 @@ class AlertNotifier
             const val MAX_ALERTS = 24
 
             /** One id per window: notification id and PendingIntent request code. */
-            fun idFor(target: AlertTarget): Int = target.windowId.hashCode()
+            internal fun idFor(target: AlertTarget): Int = target.windowId.hashCode()
         }
     }

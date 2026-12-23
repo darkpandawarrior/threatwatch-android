@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import io.github.darkpandawarrior.threatwatch.core.network.PlantedStory
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -231,7 +232,15 @@ internal class FakeStore(private val clock: Clock, private val publishedLog: Fil
         seedSubscriptions()
     }
 
-    fun story(key: String): FakeStory = stories.firstOrNull { it.key == key } ?: notFound("story")
+    /** The attack lab's stories: served by key, listed nowhere. */
+    @Volatile
+    private var planted: Map<String, FakeStory> = emptyMap()
+
+    fun plant(stories: List<PlantedStory>) {
+        planted = stories.associate { it.key to seeded.first().copy(key = it.key, title = it.title, sourceUrl = it.sourceUrl) }
+    }
+
+    fun story(key: String): FakeStory = planted[key] ?: stories.firstOrNull { it.key == key } ?: notFound("story")
 
     // ---- subscriptions -------------------------------------------------------------------------------
 

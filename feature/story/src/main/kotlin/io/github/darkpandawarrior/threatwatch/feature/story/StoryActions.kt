@@ -91,9 +91,10 @@ fun StoryActionsBar(
             OutlinedButton(
                 onClick = {
                     if (story == null) return@OutlinedButton
-                    if (sharing == TlpSharing.Open) share(context, story) else confirming = true
+                    val offer = shareOffer(story) ?: return@OutlinedButton
+                    if (offer.asksFirst) confirming = true else share(context, story)
                 },
-                enabled = sharing != TlpSharing.Blocked,
+                enabled = story != null && shareOffer(story) != null,
                 modifier = Modifier.heightIn(min = TOUCH_TARGET),
             ) { ButtonLabel(Icons.Filled.Share, R.string.actions_share) }
             // Gone for a report that may not be read aloud, with nothing said about it. Shown, off, while loading.
@@ -235,6 +236,19 @@ private fun SpeechProblem.message(): Int =
         SpeechProblem.NoOfflineVoice -> R.string.actions_no_voice
         SpeechProblem.AudioBusy -> R.string.actions_audio_busy
         SpeechProblem.Failed -> R.string.actions_speech_failed
+    }
+
+/** What the Share button may do with a story. */
+internal data class ShareOffer(
+    val asksFirst: Boolean,
+)
+
+/** Null when the marking does not allow sharing from this app. */
+internal fun shareOffer(story: Story): ShareOffer? =
+    when (tlpSharing(story.tlp)) {
+        TlpSharing.Open -> ShareOffer(asksFirst = false)
+        TlpSharing.OrganisationAndClients, TlpSharing.OrganisationOnly -> ShareOffer(asksFirst = true)
+        TlpSharing.Blocked -> null
     }
 
 /** Marking, title and a safe source link. The report itself never leaves the app. */

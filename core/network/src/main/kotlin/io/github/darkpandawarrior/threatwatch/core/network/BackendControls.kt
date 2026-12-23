@@ -22,6 +22,8 @@ data class BackendConfig(
     /** How many seeded stories and subscriptions the fake server holds: the "Data size" control. */
     val storyCount: Int = SEEDED_STORIES,
     val subscriptionCount: Int = SEEDED_SUBSCRIPTIONS,
+    /** The server does what is asked and hangs up instead of answering, as when a connection dies on the way back. */
+    val loseReplies: Boolean = false,
 ) {
     companion object {
         const val SEEDED_STORIES = 80
@@ -51,6 +53,13 @@ data class ServerCounts(
     val tokensIssued: Int = 0,
 )
 
+/** A story the attack lab has the server hand out by its [key]. It is in no list, so no screen comes across it. */
+data class PlantedStory(
+    val key: String,
+    val title: String,
+    val sourceUrl: String,
+)
+
 /**
  * What the debug screen can do to the backend. It lives here, not in the fake module, so the debug
  * feature depends on an interface the live flavor also satisfies ([NoOpBackendControls]).
@@ -73,6 +82,11 @@ interface BackendControls {
 
     /** All zero for the live backend, which is not ours to count on. */
     fun serverCounts(): ServerCounts = ServerCounts()
+
+    /** Serves [stories] by key until [unplant]. Nothing on the live backend. */
+    fun plant(stories: List<PlantedStory>) = Unit
+
+    fun unplant() = Unit
 }
 
 object NoOpBackendControls : BackendControls {
