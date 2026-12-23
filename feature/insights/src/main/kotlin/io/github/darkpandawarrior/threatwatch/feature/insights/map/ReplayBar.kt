@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +63,11 @@ private const val STEP_MS = 900L
 internal class ReplayState(
     start: Float = 1f,
 ) {
+    companion object {
+        /** Where it stands outlives rotation; a replay that was running comes back paused there. */
+        val Saver = Saver<ReplayState, Float>(save = { it.position }, restore = { ReplayState(it) })
+    }
+
     var position by mutableFloatStateOf(start)
     var playing by mutableStateOf(false)
 
@@ -90,9 +96,7 @@ internal fun rememberReplayState(
     window: RadarWindow,
     zone: ZoneId,
 ): ReplayState {
-    val saved = rememberSaveable(window) { mutableFloatStateOf(1f) }
-    val state = remember(window) { ReplayState(saved.floatValue) }
-    saved.floatValue = state.position
+    val state = rememberSaveable(window, saver = ReplayState.Saver) { ReplayState() }
     val reduced = LocalReducedMotion.current
     LaunchedEffect(state.playing, replay, reduced) {
         while (state.playing) {
@@ -135,7 +139,8 @@ internal fun ReplayBar(
                 },
             ).map { slice -> slice.groupBy { it.sectionLabel }.mapValues { it.value.size }.toSortedMap() }
         }
-    val colors = categoryColors(replay.stories.map { it.sectionLabel }.distinct())
+    val categories = remember(replay) { replay.stories.map { it.sectionLabel }.distinct() }
+    val colors = categoryColors(categories)
     val most = bins.maxOfOrNull { it.values.sum() }?.coerceAtLeast(1) ?: 1
     val track = MaterialTheme.colorScheme.outlineVariant
     val handle = MaterialTheme.colorScheme.primary

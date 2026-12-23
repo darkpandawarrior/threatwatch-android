@@ -23,7 +23,7 @@ private const val PASS_MS = 9_000L
 private const val TAIL = 0.22f
 
 /** Brightens what is already drawn as the beam passes it, so only the land lights up and never the sea. */
-private const val SCAN = """
+internal const val SCAN_SHADER = """
 uniform shader content;
 uniform float width;
 uniform float beam;
@@ -33,9 +33,9 @@ half4 main(float2 at) {
     half4 c = content.eval(at);
     if (c.a <= 0.0) return c;
     float behind = beam - at.x;
-    float lit = behind < 0.0 ? 0.0 : exp(-behind / (width * 0.09));
-    float alpha = min(1.0, c.a * (1.0 + 1.6 * lit));
-    half3 colour = mix(c.rgb / c.a, light.rgb, half(0.7 * lit));
+    float lit = behind < 0.0 ? 0.0 : exp(-behind / (width * 0.13));
+    float alpha = min(1.0, c.a * (1.0 + 2.2 * lit));
+    half3 colour = mix(c.rgb / c.a, light.rgb, half(0.85 * lit));
     return half4(colour * alpha, alpha);
 }
 """
@@ -64,7 +64,7 @@ private fun Modifier.shaderScan(
     light: Color,
 ): Modifier {
     // A device that refuses the shader shows the map without the light.
-    val shader = remember { runCatching { RuntimeShader(SCAN) }.getOrNull() } ?: return this
+    val shader = remember { runCatching { RuntimeShader(SCAN_SHADER) }.getOrNull() } ?: return this
     return graphicsLayer {
         renderEffect =
             beamAt(clock, size.width)?.let { beam ->

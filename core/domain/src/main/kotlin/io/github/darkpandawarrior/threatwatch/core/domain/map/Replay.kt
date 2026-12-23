@@ -22,10 +22,19 @@ class Replay(
 
     fun momentAt(position: Float): Instant = from.plusMillis((span * position.coerceIn(0f, 1f).toDouble()).toLong())
 
-    /** How many of [stories], from the oldest, were out by [position]. */
-    fun shownAt(position: Float): Int {
+    /** The hour [position] has reached. A replay says this time, so it is where its stories are cut too. */
+    fun hourAt(
+        position: Float,
+        zone: ZoneId,
+    ): Instant = momentAt(position).atZone(zone).truncatedTo(ChronoUnit.HOURS).toInstant()
+
+    /** How many of [stories], from the oldest, were out by [hourAt] of [position]. All of them at the end. */
+    fun shownAt(
+        position: Float,
+        zone: ZoneId,
+    ): Int {
         if (position >= 1f) return stories.size
-        val moment = momentAt(position)
+        val moment = hourAt(position, zone)
         val found = stories.binarySearch { if (it.publishedAt <= moment) -1 else 1 }
         return -found - 1
     }

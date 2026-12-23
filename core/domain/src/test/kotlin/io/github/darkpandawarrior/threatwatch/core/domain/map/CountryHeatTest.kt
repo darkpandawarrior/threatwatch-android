@@ -66,6 +66,14 @@ class CountryHeatTest {
     }
 
     @Test
+    fun aCountryIsFoundByAnySpellingOfItsName() {
+        val heat = countryHeat(listOf(targeting("a", listOf("United States", "Europe"))))
+        assertEquals("United States", heat.named("USA")?.name)
+        assertEquals("Europe", heat.named("europe")?.name)
+        assertNull(heat.named("France"))
+    }
+
+    @Test
     fun aNameWithNoPositionIsCountedAndSaysSo() {
         val heat = countryHeat(listOf(targeting("a", listOf("Europe", "France"))))
         assertNull(heat.first { it.name == "Europe" }.place)

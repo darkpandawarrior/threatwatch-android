@@ -27,6 +27,17 @@ data class CountryHeat(
 )
 
 /**
+ * The country [spelling] names, matched as [countryHeat] joins spellings. A held [CountryHeat.name] can change when a
+ * newer story spells it another way; the country it names does not.
+ */
+fun List<CountryHeat>.named(spelling: String): CountryHeat? {
+    val place = WorldAtlas.find(spelling)
+    return firstOrNull { held ->
+        if (place != null) held.place?.index == place.index else held.spellings.any { valueKey(it) == valueKey(spelling) }
+    }
+}
+
+/**
  * Each country [stories] name as a target, most stories first. A story counts once for each country it names,
  * and once only however often it was loaded or however it spells that country twice. Only target countries are
  * read: a story says nothing about where an attack came from.

@@ -95,7 +95,8 @@ internal fun WorldDotMap(
     val scheme = MaterialTheme.colorScheme
     val colors = categoryColors(heat.map { it.category })
     val sea = scheme.onSurfaceVariant.copy(alpha = if (dark) 0.28f else 0.34f)
-    val light = if (dark) scheme.primary else scheme.surface
+    // Neutral, so passing light is never taken for a category colour.
+    val light = if (dark) scheme.onSurface else scheme.surface
     val ink = scheme.onSurface
     val backing = scheme.surface.copy(alpha = 0.86f)
 

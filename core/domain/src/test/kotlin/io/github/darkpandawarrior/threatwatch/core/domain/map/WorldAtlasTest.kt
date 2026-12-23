@@ -51,6 +51,14 @@ class WorldAtlasTest {
     }
 
     @Test
+    fun indiaHasTheOutlineOfItsOfficialMap() {
+        val india = WorldAtlas.find("India")!!.index
+        assertEquals("Gilgit", india, cellOf(74.3f, 35.9f))
+        assertEquals("Aksai Chin", india, cellOf(79.5f, 35.2f))
+        assertEquals("Arunachal Pradesh", india, cellOf(94.5f, 28.2f))
+    }
+
+    @Test
     fun theRunsFillTheGridExactly() {
         var land = 0
         WorldAtlas.forEachLandCell { column, row, _ ->

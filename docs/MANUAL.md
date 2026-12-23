@@ -26,22 +26,36 @@ A line above the navigation on Now, Map and Watches. Tap it, or tab to it and pr
 
 | Type | What the row does |
 |---|---|
-| a screen name | goes to Now, Map, Watches, Lab, a new subscription or Settings |
-| a watch name | opens it, or pauses and resumes it |
+| a screen name | goes to Now, Map, Watches, Lab, a new watch or Settings |
+| a watch name | opens it; a row under the typed words pauses or resumes it |
 | an actor, malware family or CVE from the last week | opens its stories |
 | any other words | "Show stories for" reads them as filters; "Search the text for" searches them as typed |
 
-Enter runs the first row. The screen in front adds its own rows: on Now the filters, the help page and "Clear search and
+Enter runs the first row, which is never a pause or a resume. The screen in front adds its own rows: on Now the filters, the help page and "Clear search and
 filters"; on the map the countries, the two views and the window. The answer to typed words shows on Now as the ordinary
-filter chips, with what was left out and whether the model on the phone or plain rules read them. This build has no engine
-that reads words: plain rules search them as text.
+filter chips, with what was left out and whether the model on the phone or plain rules read them.
+
+Plain rules read the words on any phone. On a phone that has Gemini Nano, the model reads them too and plain code checks
+what it proposes: a name counts only when the server offers it. The model is downloaded only after you agree, under
+Settings, Assistant.
 
 ## Now
 
-Now opens with one sentence that says what changed since you last left it, and each part of it opens the stories behind it.
-It reads "This is your first look" the first time, "Nothing new since" a time when there's nothing, and says so when the
-server can't be asked or you're signed out. It steps aside while a search or a filter is on. This build counts the new
-stories; it writes no summary of them.
+Now opens with a headline of what changed since you last left it, in up to three sentences. Each sentence is a button to
+the stories behind it; two show, and "Read all" opens the rest. It reads "This is your first look" the first time,
+"Nothing new since" a time when there's nothing, and says so when the server can't be asked or you're signed out. It
+steps aside while a search or a filter is on, and a headline you did not see marks nothing as seen. A last visit more
+than a week old is answered with the last seven days, and says so.
+
+The line under it says since when, who wrote it and how many sentences were removed:
+
+- **Counted by plain rules:** the number of new stories and what they share. When not all of them were read, a count of
+  the read ones says so.
+- **Written by the model on this phone:** a sentence stays only when its names and numbers are in the stories it cites,
+  so are at least half of its longer words, and it holds no link. That doesn't show the sentence is true. Check the
+  stories.
+
+Stories marked TLP:RED, AMBER+STRICT or one the app can't read are never read for it.
 
 ## The list on Now
 
@@ -103,11 +117,11 @@ It tells you how current the list is.
 
 - The title, marking and takeaway come first, then the actions, then one labelled row each for actor, malware,
   exploits, technique, sector and country. Below are the summary, how the attack works, the analyst observation, and the
-  tools, vendors and products named. Tap a name to see the stories about it. On that list, Watch starts a subscription
-  with its filters filled in. A CVE can't be watched, because subscriptions have no CVE filter.
+  tools, vendors and products named. Tap a name to see the stories about it. On that list, Watch starts a watch
+  with its filters filled in. A CVE can't be watched, because a watch has no CVE filter.
 - When the report names an actor, the story has its own Watch button.
 - A story from the last week counts how long ago it was published.
-- A story opened from a subscription or an alert says why it matched.
+- A story opened from a watch or an alert says why it matched.
 - The bar at the bottom jumps between sections. "Open source" opens the article in a browser tab inside the app; only
   https links with a real host open.
 
@@ -124,6 +138,28 @@ the phone, with pause, stop and speed, and stops when you leave the screen. Both
 ## Map
 
 The threat map comes first and the radar is one tap away.
+
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/map_content_dark.png"><img src="../feature/insights/src/test/screenshots/map_content_light.png" width="240" align="top" alt="Threat map for seven days: nine countries lit as dots in their category colours, the time bar and the newest headline"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/map_replay_dark.png"><img src="../feature/insights/src/test/screenshots/map_replay_light.png" width="240" align="top" alt="A replay part way through the week, with fewer countries lit and the later columns of the time bar dimmed"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/map_country_dark.png"><img src="../feature/insights/src/test/screenshots/map_country_light.png" width="240" align="top" alt="The map zoomed on India with its card: 9 stories, See stories and Watch"></picture>
+</p>
+
+The Map tab opens on the map. **Radar**, at the top, shows the radar below; **Map** comes back.
+
+- A country lights when a story in the window names it as a target. More stories make it brighter. The colour is the
+  section most of those stories are in, and the key under the map names each colour. The map shows targets only, never
+  where an attack came from.
+- **Replay** plays the window from its start. You can also drag the time bar, which shows one column of stories per
+  slice of the window. The counts, the date and the newest headline follow, and the phone ticks on
+  each new day, or each hour in the 24 hour window.
+- Tap a country, on the map or in the list, for its count and the actors and malware most named there. **See stories**
+  opens the feed filtered to it, and **Watch** starts a watch for it.
+- The Ask bar finds a country, actor, malware, CVE, watch or screen, and pauses and resumes watches.
+
+With reduced motion the map is still, and a replay steps a day (or an hour) at a time.
+
+## Radar
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/insights/src/test/screenshots/radar_content_dark.png"><img src="../feature/insights/src/test/screenshots/radar_content_light.png" width="240" align="top" alt="Radar for seven days with dots for Scattered Spider, Akira and Qilin, the guard watching, 21 stories and the New or up list"></picture>
@@ -145,7 +181,7 @@ These are counts of published reports, not a risk score.
 
 ## Watches
 
-A watch is a saved filter, called a subscription in the editor.
+A watch is a saved filter. The API calls it a subscription.
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/subscriptions/src/test/screenshots/subs_content_dark.png"><img src="../feature/subscriptions/src/test/screenshots/subs_content_light.png" width="240" align="top" alt="Subscriptions list with filter chips, a realtime row, an hourly row counting down and a paused row"></picture>
@@ -166,7 +202,7 @@ A row shows the name, what it watches and its schedule.
 
 When a next run time passes, the app asks the server for the new one.
 
-## Create and edit a subscription
+## Create and edit a watch
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/subscriptions/src/test/screenshots/editor_prefilled_dark.png"><img src="../feature/subscriptions/src/test/screenshots/editor_prefilled_light.png" width="240" align="top" alt="New subscription filled in from a ransomware name, with a note that the name is not in the server's list"></picture>
@@ -184,14 +220,14 @@ When a next run time passes, the app asks the server for the new one.
   saving again can make a second copy.
 - If the server rejects a field, its message shows on the form.
 
-## Subscription detail
+## Watch detail
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/subscriptions/src/test/screenshots/subdetail_partial_error_dark.png"><img src="../feature/subscriptions/src/test/screenshots/subdetail_partial_error_light.png" width="240" align="top" alt="Subscription detail where the matching stories failed to load and show their own Try again"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="../feature/subscriptions/src/test/screenshots/subdetail_no_matches_dark.png"><img src="../feature/subscriptions/src/test/screenshots/subdetail_no_matches_light.png" width="240" align="top" alt="Subscription detail with no matching stories yet, an all clear scene and an Edit filters button"></picture>
 </p>
 
-The subscription and the stories it matches load together. If only the matches fail, the subscription stays and
+The watch and the stories it matches load together. If only the matches fail, the watch stays and
 the matches section has its own retry. Matches look like the story rows of the feed, later pages load as you scroll,
 and "Active" is written beside the switch when it's on.
 
@@ -207,7 +243,7 @@ warns who may receive AMBER and AMBER+STRICT. A list that is only partly loaded 
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="../feature/alerts/src/test/screenshots/alerts_grouped_dark.png"><img src="../feature/alerts/src/test/screenshots/alerts_grouped_light.png" width="240" align="top" alt="An opened alert: three new stories with their time range and reading time, a link to the subscription, and the stories grouped by category"></picture></p>
 
-A notification shows the text sent with the push, then up to five story titles a moment later. **Pause subscription**
+A notification shows the text sent with the push, then up to five story titles a moment later. **Pause watch**
 pauses it from the notification; a locked phone asks you to unlock first. A lock screen set to hide private content
 shows a generic line.
 At most 24 alerts show at once; a new one takes down the oldest.
@@ -215,8 +251,8 @@ At most 24 alerts show at once; a new one takes down the oldest.
 When the titles arrive, the alert also gets a small picture: the watch dial, with a dot in each listed story's category
 colour at the time it came out. The expanded alert also says it in words. **Remind me in 1 hour** takes the
 alert down and brings it back after at least an hour; Android may be later to save battery. It stays away if you sign
-out, pause the subscription or turn notifications off, or if the server can't be asked whether it is paused. In the
-default fake build the server starts again with the app's process and forgets a subscription you made, so a reminder
+out, pause the watch or turn notifications off, or if the server can't be asked whether it is paused. In the
+default fake build the server starts again with the app's process and forgets a watch you made, so a reminder
 for one is dropped if Android has closed the app in between.
 
 Tapping it opens the stories behind that alert, including when the app was closed. The screen shows the time range, how
@@ -240,15 +276,22 @@ time you choose away from it, and blanks the app in Recents. It doesn't encrypt 
 </p>
 
 Theme (dark by default), wallpaper colours, compact story cards, reduced motion, start screen, notification settings,
-app lock, the Quick Settings tile, privacy and permissions, licences.
+app lock, the Quick Settings tile, the assistant, privacy and permissions, licences.
+
+**Assistant** says whether this phone has the model, and asks before downloading it. From Android 16 it also holds a
+switch, off by default, for the phone's assistant. On, an app that Android lets
+call app functions may ask when a watch's next alert
+is due and for its latest titles marked TLP:CLEAR or GREEN, and may pause or resume a watch by its exact name. Nothing is
+answered after sign-out or while app lock is on, and signing out turns the switch off. No assistant has been seen calling these functions.
+
 
 ## Outside the app
 
 | Place | What it shows |
 |---|---|
-| Quick Settings tile | how many subscriptions are active; a tap opens them. Over the lock screen it shows no count. |
+| Quick Settings tile | how many watches are active; a tap opens them. Over the lock screen it shows no count. |
 | Widget, "Latest threats" | up to three of the newest stories marked CLEAR or GREEN, refreshed about once an hour and after signing in. With app lock on, or after signing out, it shows no titles. |
-| Shortcuts | long press the icon for Search threats, New subscription or Manage alerts |
+| Shortcuts | long press the icon for Search threats, New watch or Manage alerts |
 
 ## Offline
 

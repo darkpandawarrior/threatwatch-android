@@ -1156,8 +1156,7 @@
         "./gradlew :app:testFakeDebugUnitTest --tests '*.AskRowsTest'"
       ],
       "limits": [
-        "Run in Robolectric only; TalkBack and a real keyboard have not been tried.",
-        "No engine that reads words is bound in this build: typed words are searched as text."
+        "Run in Robolectric only; TalkBack and a real keyboard have not been tried."
       ]
     },
     {
@@ -1177,26 +1176,132 @@
       ],
       "limits": [
         "Run in Robolectric only.",
-        "The sentence in this build counts the new stories; no model writes it."
+        "The model's sentences are tested with a fake model; it has not run on a device."
       ]
     },
     {
       "id": "X14",
       "requirement": "Settings show the model state, ask before a download, and hold the assistant switch, off by default",
-      "status": "Partial",
+      "status": "Built",
       "code": [
         "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/ask/AssistantSettings.kt",
         "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/settings/AppSettings.kt"
       ],
       "tests": [
+        "AssistantSettingsTest",
         "SettingsScreenTest"
       ],
       "commands": [
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.AssistantSettingsTest'",
         "./gradlew :core:uitest:testDebugUnitTest --tests '*.SettingsScreenTest'"
       ],
       "limits": [
-        "The switch is stored; this build offers no app function for it to turn on.",
+        "Run in Robolectric only.",
         "No download has run."
+      ]
+    },
+    {
+      "id": "X15",
+      "requirement": "Threat map of targeted countries, with replay",
+      "status": "Done",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/map/CountryHeat.kt",
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/map/Replay.kt",
+        "feature/insights/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/insights/map/ThreatMapScreen.kt",
+        "feature/insights/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/insights/RadarCommands.kt",
+        "feature/insights/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/insights/RadarHome.kt"
+      ],
+      "tests": [
+        "CountryHeatTest",
+        "ReplayTest",
+        "WorldAtlasTest",
+        "CommandSearchTest",
+        "ThreatMapScreenTest",
+        "ThreatMapMotionTest",
+        "CommandBarTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*.map.*' :feature:insights:testDebugUnitTest"
+      ],
+      "limits": [
+        "Tested with Robolectric only, not on an emulator or a phone.",
+        "It counts the newest 200 stories of a window and says so."
+      ]
+    },
+    {
+      "id": "X16",
+      "requirement": "Typed words become an ordinary feed query and new stories a counted brief, by plain code",
+      "status": "Done",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/Rules.kt",
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/Vocabulary.kt"
+      ],
+      "tests": [
+        "UnderstandByRulesTest",
+        "BriefByRulesTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*ByRulesTest'"
+      ],
+      "limits": [
+        "Run in Robolectric and plain JVM tests only."
+      ]
+    },
+    {
+      "id": "X17",
+      "requirement": "The model on the phone proposes filters and a brief, and each is checked before use",
+      "status": "Partial",
+      "code": [
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/OnDeviceAsk.kt",
+        "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/Grounding.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/ask/MlKitPhoneModel.kt"
+      ],
+      "tests": [
+        "OnDeviceAskTest"
+      ],
+      "commands": [
+        "./gradlew :core:domain:test --tests '*.OnDeviceAskTest'"
+      ],
+      "limits": [
+        "Tested against a fake model; it has not run on a device."
+      ]
+    },
+    {
+      "id": "X18",
+      "requirement": "App functions for an assistant, off by default, that never name a restricted story",
+      "status": "Partial",
+      "code": [
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/assistant/AppFunctionsBase.kt",
+        "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/assistant/AssistantFunctions.kt"
+      ],
+      "tests": [
+        "AssistantFunctionsTest",
+        "ManifestPolicyTest"
+      ],
+      "commands": [
+        "./gradlew :core:data:testDebugUnitTest --tests '*.AssistantFunctionsTest'"
+      ],
+      "limits": [
+        "Not run on a device, and no assistant has been seen calling them."
+      ]
+    },
+    {
+      "id": "X19",
+      "requirement": "What the new libraries add to the app and send to Google is written down",
+      "status": "Done",
+      "code": [
+        "SECURITY.md",
+        "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/PermissionCatalog.kt"
+      ],
+      "tests": [
+        "ManifestPolicyTest",
+        "PermissionRowsTest"
+      ],
+      "commands": [
+        "./gradlew :app:testFakeDebugUnitTest --tests '*.ManifestPolicyTest'"
+      ],
+      "limits": [
+        "What is sent is taken from Google's pages, not measured."
       ]
     },
     {

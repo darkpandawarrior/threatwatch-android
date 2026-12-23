@@ -1,5 +1,16 @@
 package io.github.darkpandawarrior.threatwatch.feature.insights
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertTrue
+import org.robolectric.RuntimeEnvironment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.SemanticsActions
@@ -202,6 +213,19 @@ class ThreatMapScreenTest {
     }
 
     @Test
+    fun theColourKeyIsOneRowAndEveryNameOnItCanBeReached() {
+        RuntimeEnvironment.setFontScale(2f)
+        show()
+        val last = "Third-Party / Supply Chain Risk"
+        val onTheKey = hasText(last) and hasAnyAncestor(hasTestTag("colour-key"))
+        rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("colour-key"))
+        val row = rule.onNodeWithTag("colour-key").getUnclippedBoundsInRoot()
+        // One line of large text, not one line for each of the seven names.
+        assertTrue("the key is ${row.bottom - row.top} high", row.bottom - row.top < 48.dp)
+        rule.onNode(onTheKey).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun theRadarIsOneTapAway() {
         show()
         rule.onNodeWithText("Radar").performClick()
@@ -214,6 +238,36 @@ class ThreatMapScreenTest {
     fun aPartOfTheWindowSaysSo() {
         show(mapState(current = Half.Loaded(sample(mapStories(), serverCount = 340))))
         assertShown("The map counts the newest 35 of 340 stories, so it shows less than happened early in the window.")
+    }
+
+    @Test
+    fun aCountNeverPassesForTheWindowsTotalWhenOnlyItsNewestStoriesWereRead() {
+        show(mapState(current = Half.Loaded(sample(mapStories(), serverCount = 340))))
+        assertShown("TARGETED COUNTRIES, NEWEST 35 STORIES")
+        scrollTo("India")
+        rule.onNodeWithText("India").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("9 stories name it as a target, of the newest 35 in the last 7 days.").assertExists()
+    }
+
+    @Test
+    fun noTargetAmongTheNewestStoriesIsNotSaidOfTheWholeWindow() {
+        show(mapState(current = Half.Loaded(sample(quiet("q", 3), serverCount = 340))))
+        assertShown("None of the newest 3 stories names a target country.")
+    }
+
+    @Test
+    fun aCountrysCardStaysOpenWhenANewerStorySpellsItAnotherWay() {
+        val old = named("old", countries = listOf("USA")).copy(publishedAt = NOW - Duration.ofHours(5))
+        var state by mutableStateOf(mapState(listOf(old)))
+        rule.setScreen { RadarHome(state, zone, RadarActions()) }
+        scrollTo("USA")
+        rule.onNodeWithText("USA").performClick()
+        rule.waitForIdle()
+
+        state = mapState(listOf(old, named("new", countries = listOf("United States")).copy(publishedAt = NOW - Duration.ofHours(1))))
+        rule.waitForIdle()
+        rule.onNodeWithText("2 stories in the last 7 days name it as a target.").assertExists()
     }
 
     @Test

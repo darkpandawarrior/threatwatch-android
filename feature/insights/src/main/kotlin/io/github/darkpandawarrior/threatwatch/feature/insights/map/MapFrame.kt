@@ -8,8 +8,12 @@ import io.github.darkpandawarrior.threatwatch.core.domain.map.WorldAtlas
 import kotlin.math.floor
 import kotlin.math.min
 
-/** Rows sit a little further apart than columns, so the map is not squat on a phone. */
-internal const val STRETCH = 1.2f
+/**
+ * Rows sit a little further apart than columns, so the map is not squat on a phone. A box taller than that spreads
+ * them further, up to [STRETCH_MOST], so the height goes to the map and not to sea above and below it.
+ */
+private const val STRETCH = 1.2f
+private const val STRETCH_MOST = 1.5f
 
 /** Which part of the grid is looked at: [zoom] times the whole world, centred on [column], [row]. */
 internal data class Camera(
@@ -31,7 +35,7 @@ internal class MapFrame(
     camera: Camera,
 ) {
     val pitchX = min(box.width / WorldAtlas.COLUMNS, box.height / (WorldAtlas.ROWS * STRETCH)) * camera.zoom
-    val pitchY = pitchX * STRETCH
+    val pitchY = pitchX * (box.height * camera.zoom / (WorldAtlas.ROWS * pitchX)).coerceIn(STRETCH, STRETCH_MOST)
     private val left = edge(box.width, WorldAtlas.COLUMNS * pitchX, camera.column * pitchX)
     private val top = edge(box.height, WorldAtlas.ROWS * pitchY, camera.row * pitchY)
 
