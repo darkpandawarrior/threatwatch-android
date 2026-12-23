@@ -33,8 +33,8 @@ Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AG
 
 ## What gets through
 
-- **A story that gives orders.** A planted story can get a claim into the headline, in ordinary words or as a web
-  address with no scheme. The check shows where words came from, not that they're true. Tested with a stand-in model that
+- **A story that gives orders.** A planted story can get a claim into the headline, in ordinary words.
+  The check shows where words came from, not that they're true. Tested with a stand-in model that
   obeys the attacker, not with Gemini Nano itself.
 - **AMBER+STRICT leaves through Share** after a question, by choice.
 - Stories the app reads in full, TLP:RED included, are cached unencrypted until you sign out. That is each one you

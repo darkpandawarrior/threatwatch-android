@@ -140,7 +140,7 @@ Keep each rule. Run the named test after a change near it.
   assistant has been seen calling them ([phone run](docs/REVIEWER_GUIDE.md#on-a-phone)).
 - Attack 9 uses a stand-in model, so the model on the phone has not been attacked.
 - A brief sentence is checked for where its words came from, not whether they are true. A planted story can pass a
-  claim in ordinary words, or an address with no scheme.
+  claim in ordinary words.
 - A live build cannot get a new access token ([README.md](README.md#fake-and-live-flavors)). Its token source
   returns the same token, so a 401 that arrives after a refresh has ended calls it again.
 - A live release has no sign-out button, because it has no debug screen.
