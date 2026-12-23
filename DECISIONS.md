@@ -313,10 +313,16 @@ permission is needed. The rule is the one Share uses, applied again inside both 
 each listed story is read first (four at a time), and one that cannot be read is left out.
 
 In STIX there is one report per story and one object per name, with no relationships, because the API states none. Ids
-are UUIDv5 under a namespace of the app's own, so the same story or name keeps its id. Markings are those of STIX 2.1,
-which are TLP 1.0, so CLEAR is written as white. TLP 1.0 has no AMBER+STRICT: such a report carries TLP:AMBER and also
-the AMBER+STRICT marking of the OASIS TLP 2.0 extension. In CSV a cell that starts like a formula gets a leading
-apostrophe, which a script reading the file has to allow for. A write that fails deletes the file, or says it could not.
+are UUIDv5 under a namespace of the app's own. A report or name id is made from the whole object, marking included,
+because STIX 2.1 section 3.6 lets one id and `modified` stand for one content only and the API does not say when a story
+changed. The same object keeps its id across exports. A re-marked or edited one is a second object that a platform keeps
+beside the first, so it never replaces a stricter marking with a weaker one. Markings are those of STIX 2.1, which are
+TLP 1.0, so CLEAR is written as white. TLP 1.0 has no AMBER+STRICT: such a report carries TLP:AMBER and also the
+AMBER+STRICT marking of the OASIS TLP 2.0 extension. In CSV a cell that starts like a formula gets a leading apostrophe,
+also where a semicolon, tab or line break inside a field would start a cell in a spreadsheet that does not split on
+commas. A script reading the file has to allow for it. A write that fails deletes the file it had begun, or says it
+could not. A file that was never opened for writing is deleted only if it is empty, because the picker also lets the
+reader choose a file they already had.
 
 ## Push
 

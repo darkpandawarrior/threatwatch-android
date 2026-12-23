@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -26,9 +27,11 @@ import java.util.UUID
  * A STIX 2.1 bundle (OASIS Standard, https://docs.oasis-open.org/cti/stix/v2.1/os/stix-v2.1-os.html): one report
  * per story and one object per name the story carries. No relationships, because the API states none.
  *
- * Ids are UUIDv5 under this app's own namespace (section 2.9 allows it and forbids the observable namespace), so
- * the same story or name has the same id in every export. Name objects get one fixed timestamp for the same
- * reason; a report is dated by its story.
+ * Ids are UUIDv5 under this app's own namespace (section 2.9 allows it and forbids the observable namespace). A
+ * report or name id is made from everything the object holds, its marking and spelling included: section 3.6 lets
+ * one id and `modified` stand for one content only, and the API does not say when a story changed. So an object
+ * keeps its id for as long as it is written the same way, and one that differs is a new object, not a version.
+ * Name objects get one fixed timestamp so their bytes repeat; a report is dated by its story.
  *
  * TLP: the marking definitions of section 7.2.1.4, which are TLP 1.0, so CLEAR is written as white. TLP 1.0 has
  * no AMBER+STRICT: such a story gets TLP:AMBER, which every reader knows, and also the AMBER+STRICT marking of
@@ -117,10 +120,10 @@ fun stixBundleOf(stories: List<Story>): String {
             story
                 .names()
                 .map { (type, name) ->
-                    val id = stixId(type, name.lowercase())
-                    val known = names.getOrPut(id) { Name(type, name, rank(story.tlp)) }
+                    val key = "$type:${name.lowercase()}"
+                    val known = names.getOrPut(key) { Name(type, name, rank(story.tlp)) }
                     known.rank = maxOf(known.rank, rank(story.tlp))
-                    id
+                    key
                 }.distinct()
         }
 
@@ -132,9 +135,14 @@ fun stixBundleOf(stories: List<Story>): String {
             put("identity_class", "system")
         }
     val markings = allowed.flatMap { markingsFor(rank(it.tlp)) }.distinctBy { it.id }.sortedBy { it.id }
-    val objects = names.map { (id, name) -> nameObject(id, name, producer) }
-    val reports = allowed.zip(refs) { story, named -> report(story, named.ifEmpty { listOf(producer) }, producer) }
-    return Json.encodeToString(JsonObject.serializer(), bundle(listOf(identity) + markings.map { it.json } + objects + reports))
+    // Names first: a name's marking, and so its id, is known only after every story has been seen.
+    val objects = names.mapValues { (_, name) -> nameObject(name, producer) }
+    val reports =
+        allowed.zip(refs) { story, keys ->
+            val named = keys.map { objects.getValue(it).getValue("id").jsonPrimitive.content }
+            report(story, named.ifEmpty { listOf(producer) }, producer)
+        }
+    return Json.encodeToString(JsonObject.serializer(), bundle(listOf(identity) + markings.map { it.json } + objects.values + reports))
 }
 
 private fun bundle(objects: List<JsonObject>) =
@@ -155,10 +163,9 @@ private fun Story.names(): List<Pair<String, String>> =
     ).flatMap { (type, all) -> all.map { it.trim() }.filter { it.isNotEmpty() }.map { type to it } }
 
 private fun nameObject(
-    id: String,
     name: Name,
     producer: String,
-) = stixObject(name.type, id) {
+) = contentObject(name.type) {
     put("created_by_ref", producer)
     put("created", NAMES_DATED)
     put("modified", NAMES_DATED)
@@ -182,7 +189,7 @@ private fun report(
     story: Story,
     refs: List<String>,
     producer: String,
-) = stixObject("report", stixId("report", story.activityKey)) {
+) = contentObject("report") {
     val published = stamp(story.publishedAt)
     put("created_by_ref", producer)
     put("created", published)
@@ -226,6 +233,15 @@ private fun stixObject(
     put("spec_version", "2.1")
     put("id", id)
     fill()
+}
+
+/** An object whose id is made from all it holds. */
+private fun contentObject(
+    type: String,
+    fill: JsonObjectBuilder.() -> Unit,
+): JsonObject {
+    val body = buildJsonObject(fill)
+    return stixObject(type, stixId(type, body.toString())) { body.forEach { (key, value) -> put(key, value) } }
 }
 
 private fun stamp(at: Instant): String = STAMP.format(at)

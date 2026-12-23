@@ -15,6 +15,9 @@ enum class ExportFormat(
 interface ExportSink {
     fun open(): OutputStream?
 
+    /** True only when the file is known to hold nothing. */
+    fun isEmpty(): Boolean
+
     /** False when the file could not be removed. */
     fun delete(): Boolean
 }
@@ -55,8 +58,11 @@ sealed interface ExportState {
     data class Saved(val count: Int) : ExportState
 
     /** A place was chosen after the stories to write were gone. Nothing was written. */
-    data class Lost(val fileRemoved: Boolean) : ExportState
+    data class Lost(val file: ExportFailure) : ExportState
 }
 
-/** A write that failed, and what became of the unfinished file. */
-enum class ExportFailure { FileRemoved, FileLeft }
+/**
+ * What became of the chosen file when nothing was saved in it: an unfinished or empty file was removed, or could
+ * not be, or a file that may be the reader's own was not touched.
+ */
+enum class ExportFailure { FileRemoved, FileLeft, FileKept }

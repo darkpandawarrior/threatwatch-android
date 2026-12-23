@@ -81,11 +81,25 @@ class StoryExportTest {
     @Test
     fun `every csv field is quoted and a formula is made text`() {
         assertEquals("\"a \"\"b\"\", c\r\nd\"", csvField("a \"b\", c\r\nd"))
-        listOf("=1+1", "+1", "-1", "@SUM(A1)", "\t=1", "\r=1", "\n=1", "\uFF1D1").forEach {
+        listOf("=1+1", "+1", "-1", "@SUM(A1)", "\uFF1D1").forEach {
             assertEquals("\"'$it\"", csvField(it), "for $it")
         }
+        // Text that opens with a tab or a line end is made text, and so is the formula after it.
+        listOf("\t", "\r", "\n").forEach { assertEquals("\"'$it'=1\"", csvField("$it=1")) }
         assertEquals("\"a=1\"", csvField("a=1"))
         assertEquals("\"\"", csvField(""))
+    }
+
+    @Test
+    fun `no cell starts like a formula in a spreadsheet that splits on another separator`() {
+        assertEquals("\"x;'=HYPERLINK(1);y\"", csvField("x;=HYPERLINK(1);y"))
+        assertEquals("\"x;' +1;;'-1\"", csvField("x; +1;;-1"))
+        assertEquals("\"x;' \"\"=1\"", csvField("x; \"=1"))
+        assertEquals("\"x\r\n'@SUM(A1)\t'\uFF1D1\"", csvField("x\r\n@SUM(A1)\t\uFF1D1"))
+        assertEquals("\"a; b-c; d\"", csvField("a; b-c; d"))
+
+        val csv = csvOf(listOf(story("a", title = "x;=1", actors = listOf("Akira", "=cmd"))))
+        assertFalse(Regex("[;\\t\\r\\n][ \"]*[=+@-]").containsMatchIn(csv), csv)
     }
 
     @Test
@@ -174,6 +188,25 @@ class StoryExportTest {
         val one = objects(stixBundleOf(listOf(story("a")))).single { it.text("type") == "report" }.text("id")
         val again = objects(stixBundleOf(listOf(story("z"), story("a")))).filter { it.text("type") == "report" }.map { it.text("id") }
         assertTrue(one in again)
+    }
+
+    @Test
+    fun `one id never stands for two different objects in two exports`() {
+        val clear = story("b", Tlp.Clear, actors = listOf("Akira"))
+        val exports =
+            listOf(
+                // The same actor under a stricter marking, spelled another way, and the same story edited.
+                listOf(story("a", Tlp.Amber, actors = listOf("Akira")), clear),
+                listOf(clear),
+                listOf(story("b", Tlp.Clear, actors = listOf("AKIRA"))),
+                listOf(story("b", Tlp.Clear, title = "New title", actors = listOf("Akira"))),
+                listOf(story("b", Tlp.Amber, actors = listOf("Akira"))),
+            ).map { objects(stixBundleOf(it)) }
+
+        exports.flatten().groupBy { it.text("id") }.forEach { (id, all) -> assertEquals(1, all.distinct().size, "two contents under $id") }
+        // What is written the same way keeps its id.
+        fun actor(export: List<JsonObject>) = export.single { it.text("type") == "intrusion-set" }.text("id")
+        assertEquals(actor(exports[1]), actor(exports[3]))
     }
 
     @Test
