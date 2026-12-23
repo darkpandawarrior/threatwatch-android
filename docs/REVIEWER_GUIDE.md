@@ -237,7 +237,7 @@ Tools. "Applies to" picks "Next request" (fires once, then resets) or "Every req
 | Demo | Setting | What you should see |
 |---|---|---|
 | Latency | set latency to 2000 ms or more | skeleton loaders on the feed, the pause switch shows its syncing state |
-| 401 and refresh | "Expire token now", or failure mode 401 | the next request gets a real 401, the refresh runs (about 1 s), the request succeeds, and the user sees nothing |
+| 401 and refresh | "Expire token now", or failure mode 401, Next request | a 401, the refresh runs (about 1 s), the retry succeeds, and the user sees nothing. Failure mode 401 needs a token that is still good (it lasts 120 s): otherwise the forced 401 lands on the retry, that call fails and the next one recovers |
 | 500 | failure mode 500, Next request | an error state with a retry button; retry succeeds because the failure has reset |
 | Timeout | failure mode Timeout | the read timeout is 10 s, then an error with retry |
 | Offline | failure mode Offline | the fake closes the connection mid response; the feed shows the saved stories under an "Offline: showing stories from <time>" banner, with the date if the copy is not from today |
