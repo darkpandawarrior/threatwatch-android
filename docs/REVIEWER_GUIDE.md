@@ -44,9 +44,9 @@ absent in the live one:
 Proofs named `*ScaleTest` are not in that command or in CI. Run them with `./gradlew scaleTest`
 ([results and limits](PERFORMANCE.md#scale-proofs)).
 
-A fresh clone of `4a3e836` without a local.properties file built and passed the CI steps on a Mac with JDK 17, except one
-test that failed in the UTC+14 time zone and was fixed afterwards (`85a3ba6`). All unit tests also ran in Los Angeles
-time.
+A fresh clone of `2170225` without a local.properties file passed the CI steps on a Mac with JDK 17 in UTC on 24 December
+2026: 1,657 tests, none failed. The live release and the release's list of libraries were built there too. An earlier
+run, of `4a3e836`, had one failure in the UTC+14 time zone, fixed in `85a3ba6`. That code also ran in Los Angeles time.
 
 ## Requirement to file and test
 
@@ -211,6 +211,7 @@ scripts are not in the repository. None of this is a phone result; the phone res
 
 | What ran | Result | Build and date |
 |---|---|---|
+| A story opened, then its database row read from outside the app: sealed text, with no title or field name in it. After a forced stop, with the server set to offline, the same story opened and one never opened showed the offline message | passed | `2170225`, 24 December 2026 |
 | Widget: three CLEAR or GREEN headlines with ages, each row opening its story (the first from a cold start), none under app lock or after sign-out, back after sign-in | passed | `6892dd3`, 23 December 2026 |
 | Airplane mode with the app open, after a cold start and after process death: header says SAVED and the time, LIVE on return; with app data cleared, SAVED | passed | `6892dd3`, 23 December |
 | Data push through FCM to a closed app, tap opens the 3 stories | passed | `6892dd3`, 23 December |
