@@ -36,6 +36,7 @@ import io.github.darkpandawarrior.threatwatch.core.designsystem.live.DialRing
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.DialTouch
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.WatchDial
 import io.github.darkpandawarrior.threatwatch.core.designsystem.live.watchDialRing
+import io.github.darkpandawarrior.threatwatch.core.designsystem.testing.TestTheme
 import io.github.darkpandawarrior.threatwatch.core.domain.LiveState
 import io.github.darkpandawarrior.threatwatch.core.model.FeedFilters
 import io.github.darkpandawarrior.threatwatch.core.testing.card
@@ -316,6 +317,33 @@ class FeedDialTouchTest {
         assertEquals(emptyList(), actions())
         assertNull(said())
         assertEquals(0, ticks)
+    }
+
+    @Test
+    fun `with motion on the hand travels, waits on a tapped story and goes back`() {
+        var picked: String? = null
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            TestTheme(reduced = false) {
+                WatchDial(
+                    dots = listOf(DialDot("a", now.minusSeconds(21_600), Color.Red, "Title a")),
+                    now = { now },
+                    zone = ZoneOffset.UTC,
+                    description = "dial",
+                    onPick = { picked = it },
+                    modifier = Modifier.fillMaxWidth().height(230.dp),
+                )
+            }
+        }
+        rule.mainClock.advanceTimeBy(100)
+
+        dial().performTouchInput { click(at(6f, DialTouch.dotShare("a".hashCode()))) }
+        rule.mainClock.advanceTimeBy(600)
+
+        assertEquals("a", picked)
+        assertEquals("Title a, 6:00 AM", said())
+        rule.mainClock.advanceTimeBy(3_000)
+        assertNull(said())
     }
 
     @Test
