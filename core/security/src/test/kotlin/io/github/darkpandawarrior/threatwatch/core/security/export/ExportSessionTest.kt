@@ -24,10 +24,13 @@ class ExportSessionTest {
     private class Sink(
         private val stream: () -> OutputStream?,
         private val deletes: Boolean = true,
+        private val empty: Boolean = true,
     ) : ExportSink {
         var deleted = false
 
         override fun open() = stream()
+
+        override fun isEmpty() = empty
 
         override fun delete(): Boolean {
             deleted = true
@@ -101,8 +104,31 @@ class ExportSessionTest {
             session.save(this, ExportFormat.Csv, sink)
             advanceUntilIdle()
 
-            assertEquals(ExportState.Lost(fileRemoved = true), session.state.value)
+            assertEquals(ExportState.Lost(ExportFailure.FileRemoved), session.state.value)
             assertTrue(sink.deleted)
+        }
+
+    @Test
+    fun `a file the reader already had is not deleted when nothing was written over it`() =
+        runTest {
+            // Chosen after the process was restarted behind the picker.
+            val lost = session()
+            val untouched = Sink({ error("must not be opened") }, empty = false)
+            lost.save(this, ExportFormat.Csv, untouched)
+            advanceUntilIdle()
+            assertEquals(ExportState.Lost(ExportFailure.FileKept), lost.state.value)
+            assertTrue(!untouched.deleted)
+
+            // Chosen, and then it could not be opened.
+            val session = session()
+            ready(session)
+            listOf<() -> OutputStream?>({ null }, { throw IOException("locked") }).forEach { open ->
+                val sink = Sink(open, empty = false)
+                session.save(this, ExportFormat.Csv, sink)
+                advanceUntilIdle()
+                assertEquals(ExportFailure.FileKept, assertIs<ExportState.Ready>(session.state.value).failure)
+                assertTrue(!sink.deleted)
+            }
         }
 
     @Test

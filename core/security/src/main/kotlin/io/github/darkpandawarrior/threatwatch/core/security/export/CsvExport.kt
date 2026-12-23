@@ -39,15 +39,20 @@ fun csvOf(stories: List<Story>): String {
 
 /**
  * One quoted field. The text comes from the internet and a spreadsheet runs a cell that starts like a formula,
- * so such a cell is given a leading apostrophe, which makes it text.
+ * so such a cell is given a leading apostrophe, which makes it text. A spreadsheet whose list separator is not
+ * the comma does not keep the quoted field whole, so a cell it would start inside the field gets one too.
  */
 internal fun csvField(value: String): String {
-    val safe = if (value.firstOrNull() in FORMULA_STARTS) "'$value" else value
+    val whole = if (value.firstOrNull() in FORMULA_STARTS) "'$value" else value
+    val safe = whole.replace(FORMULA_AFTER_A_BREAK, "$1'")
     return "\"" + safe.replace("\"", "\"\"") + "\""
 }
 
 /** The full width forms are read as formulas too by some spreadsheets. */
 private val FORMULA_STARTS = setOf('=', '+', '-', '@', '\t', '\r', '\n', '\uFF1D', '\uFF0B', '\uFF0D', '\uFF20')
+
+/** A semicolon, tab or line end with a formula start after it, past any spaces and quotes. */
+private val FORMULA_AFTER_A_BREAK = Regex("([;\\t\\r\\n])(?=[ \"]*[=+\\-@\\uFF1D\\uFF0B\\uFF0D\\uFF20])")
 
 private fun List<String>.cell() = joinToString("; ")
 

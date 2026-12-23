@@ -21,6 +21,13 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
+import java.util.TimeZone
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -34,6 +41,8 @@ class SubscriptionDetailViewModelTest {
 
     private val controls = FakeSubscriptionControls()
 
+    private val insights = FakeInsightRepository()
+
     private fun viewModel() =
         SubscriptionDetailViewModel(
             repo,
@@ -42,7 +51,7 @@ class SubscriptionDetailViewModelTest {
             FakeMinuteTicker(),
             SavedStateHandle(mapOf(SubscriptionDetailRoute.Args.ID to "s1")),
             news,
-            FakeInsightRepository(),
+            insights,
         )
 
     private fun TestScope.state(vm: SubscriptionDetailViewModel): DetailState {
@@ -117,6 +126,40 @@ class SubscriptionDetailViewModelTest {
             val vm = viewModel()
             vm.onMatchesState(MatchesLoad.Empty)
             assertEquals(DetailState.Content(sub, MatchesLoad.Empty), state(vm))
+        }
+
+    @Test
+    fun `the chart is counted again when the day or the zone has changed`() =
+        runTest {
+            repo.getResult = { Outcome.Success(sub) }
+            val before = TimeZone.getDefault()
+            try {
+                TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+                val vm = viewModel()
+                backgroundScope.launch { vm.activity.collect { } }
+                val today = LocalDate.now(ZoneId.of("UTC"))
+                val noon = today.atTime(12, 0).toInstant(ZoneOffset.UTC)
+
+                fun counted(at: Instant): LocalDate {
+                    vm.onShown(at)
+                    runCurrent()
+                    return (vm.activity.value as MatchActivity.Loaded).today
+                }
+                runCurrent()
+                assertEquals(today, counted(noon))
+                assertEquals(1, insights.calls.size, "the same day is not counted again")
+
+                val tomorrow = noon.plus(1, ChronoUnit.DAYS)
+                assertEquals(today.plusDays(1), counted(tomorrow))
+                assertEquals(2, insights.calls.size)
+
+                TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
+                counted(tomorrow)
+                assertEquals(3, insights.calls.size)
+                assertEquals(LocalTime.MIDNIGHT, insights.calls.last().from.atZone(ZoneId.of("Asia/Kolkata")).toLocalTime())
+            } finally {
+                TimeZone.setDefault(before)
+            }
         }
 
     // ---- the policy as a pure function -------------------------------------------------------------------------

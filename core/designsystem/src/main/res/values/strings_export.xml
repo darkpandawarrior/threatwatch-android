@@ -23,8 +23,10 @@
     </plurals>
     <string name="ds_export_failed_removed">The file could not be written. The unfinished file was removed.</string>
     <string name="ds_export_failed_left">The file could not be written. An unfinished file may be where you saved it, so delete it.</string>
+    <string name="ds_export_failed_kept">The file could not be written. The file you chose was not changed or removed.</string>
     <string name="ds_export_lost_removed">Nothing was saved, because the app restarted while you were choosing a place. Export again.</string>
     <string name="ds_export_lost_left">Nothing was saved, because the app restarted while you were choosing a place. Delete the empty file, then export again.</string>
+    <string name="ds_export_lost_kept">Nothing was saved, because the app restarted while you were choosing a place. The file you chose was left in place. Export again.</string>
     <string name="ds_export_no_picker">No app on this phone can save a file.</string>
     <string name="ds_export_close">Close</string>
 </resources>

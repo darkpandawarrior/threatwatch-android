@@ -88,13 +88,14 @@ class ExportSession(private val io: CoroutineDispatcher = Dispatchers.IO) {
         val chosen = selection
         if (chosen == null || chosen.stories.isEmpty()) {
             // The process was restarted behind the file picker: the empty file it made is not an export.
-            scope.launch { current.value = ExportState.Lost(withContext(io) { remove(sink) }) }
+            scope.launch { current.value = ExportState.Lost(withContext(io) { discard(sink, begun = false) }) }
             return
         }
         current.value = ExportState.Saving(chosen.summary)
         scope.launch {
             current.value =
                 withContext(io) {
+                    var begun = false
                     try {
                         val bytes =
                             when (format) {
@@ -102,6 +103,7 @@ class ExportSession(private val io: CoroutineDispatcher = Dispatchers.IO) {
                                 ExportFormat.Stix -> stixBundleOf(chosen.stories)
                             }.toByteArray()
                         (sink.open() ?: throw IOException("no stream")).use {
+                            begun = true
                             it.write(bytes)
                             it.flush()
                         }
@@ -110,7 +112,7 @@ class ExportSession(private val io: CoroutineDispatcher = Dispatchers.IO) {
                         throw e
                     } catch (_: Exception) {
                         // A document provider is another app's code and can throw anything.
-                        ExportState.Ready(chosen.summary, if (remove(sink)) ExportFailure.FileRemoved else ExportFailure.FileLeft)
+                        ExportState.Ready(chosen.summary, discard(sink, begun))
                     }
                 }
         }
@@ -126,12 +128,18 @@ class ExportSession(private val io: CoroutineDispatcher = Dispatchers.IO) {
         current.value = null
     }
 
-    private fun remove(sink: ExportSink): Boolean =
-        try {
-            sink.delete()
-        } catch (_: Exception) {
-            false
-        }
+    /**
+     * Deletes only what is this export's to delete: a file it had [begun] to write, or one that holds nothing.
+     * The picker also gives back a file the reader already had, if they chose to overwrite it.
+     */
+    private fun discard(
+        sink: ExportSink,
+        begun: Boolean,
+    ): ExportFailure {
+        // A document provider is another app's code: a question it cannot answer keeps the file.
+        if (!begun && !runCatching { sink.isEmpty() }.getOrDefault(false)) return ExportFailure.FileKept
+        return if (runCatching { sink.delete() }.getOrDefault(false)) ExportFailure.FileRemoved else ExportFailure.FileLeft
+    }
 
     private companion object {
         const val PARALLEL_READS = 4

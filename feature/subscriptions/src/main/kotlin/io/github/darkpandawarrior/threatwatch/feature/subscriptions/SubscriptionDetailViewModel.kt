@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -65,6 +66,9 @@ class SubscriptionDetailViewModel
         val state: StateFlow<DetailState> =
             combine(subscription, matchesLoad, ::reduceDetail).stateIn(viewModelScope, SharingStarted.Eagerly, DetailState.Loading)
 
+        /** The reader's zone and today in it. The chart is counted again when either has changed. */
+        private val chartDay = MutableStateFlow(dayOf(Instant.now()))
+
         private val _matchCount = MutableStateFlow<Int?>(null)
 
         /** How many stories the server says match, null until the first page of this preview lands. */
@@ -78,22 +82,21 @@ class SubscriptionDetailViewModel
                     repository.matches(id) { _matchCount.value = it }
                 }.cachedIn(viewModelScope)
 
-        /** One request per set of filters, for the newest matches of the chart's days. [retryMatches] asks again. */
+        /** One request per set of filters and day, for the newest matches of the chart's days. [retryMatches] asks again. */
         @OptIn(ExperimentalCoroutinesApi::class)
         val activity: StateFlow<MatchActivity> =
             combine(
                 subscription.map { (it as? Outcome.Success)?.value?.filters }.filterNotNull().distinctUntilChanged(),
                 matchesGeneration,
-            ) { filters, _ -> filters }
-                .flatMapLatest { filters ->
+                chartDay,
+            ) { filters, _, day -> filters to day }
+                .flatMapLatest { (filters, day) ->
                     flow {
                         emit(MatchActivity.Loading)
-                        val zone = ZoneId.systemDefault()
-                        val now = Instant.now()
-                        val today = now.atZone(zone).toLocalDate()
+                        val (zone, today) = day
                         val from = today.minusDays(ACTIVITY_DAYS - 1L).atStartOfDay(zone).toInstant()
                         emit(
-                            when (val sample = insights.cardsIn(filters, from, now)) {
+                            when (val sample = insights.cardsIn(filters, from, Instant.now())) {
                                 is Outcome.Success -> matchActivity(sample.value, today, zone)
                                 is Outcome.Failure -> MatchActivity.Failed
                             },
@@ -165,6 +168,7 @@ class SubscriptionDetailViewModel
 
         /** The screen is shown, or a minute has passed on it: a next run that has gone by is read again. */
         fun onShown(at: Instant) {
+            chartDay.value = dayOf(at)
             viewModelScope.launch { repository.refreshDue(at) }
         }
 
@@ -183,6 +187,11 @@ class SubscriptionDetailViewModel
         fun retryMatches() {
             matchesLoad.value = MatchesLoad.Loading
             matchesGeneration.update { it + 1 }
+        }
+
+        private fun dayOf(at: Instant): Pair<ZoneId, LocalDate> {
+            val zone = ZoneId.systemDefault()
+            return zone to at.atZone(zone).toLocalDate()
         }
 
         private fun loadSubscription() {

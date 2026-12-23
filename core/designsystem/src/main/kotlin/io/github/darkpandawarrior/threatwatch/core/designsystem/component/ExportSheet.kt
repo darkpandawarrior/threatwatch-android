@@ -3,6 +3,7 @@ package io.github.darkpandawarrior.threatwatch.core.designsystem.component
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -111,10 +112,13 @@ fun ExportSheetContent(
             }
             is ExportState.Ready -> {
                 state.failure?.let {
-                    Line(
-                        stringResource(if (it == ExportFailure.FileRemoved) R.string.ds_export_failed_removed else R.string.ds_export_failed_left),
-                        error = true,
-                    )
+                    val said =
+                        when (it) {
+                            ExportFailure.FileRemoved -> R.string.ds_export_failed_removed
+                            ExportFailure.FileLeft -> R.string.ds_export_failed_left
+                            ExportFailure.FileKept -> R.string.ds_export_failed_kept
+                        }
+                    Line(stringResource(said), error = true)
                 }
                 Summary(state.summary)
                 val enabled = state.summary.included > 0
@@ -127,8 +131,15 @@ fun ExportSheetContent(
             }
             is ExportState.Saving -> Line(stringResource(R.string.ds_export_saving))
             is ExportState.Saved -> Line(pluralStringResource(R.plurals.ds_export_saved, state.count, state.count))
-            is ExportState.Lost ->
-                Line(stringResource(if (state.fileRemoved) R.string.ds_export_lost_removed else R.string.ds_export_lost_left), error = true)
+            is ExportState.Lost -> {
+                val said =
+                    when (state.file) {
+                        ExportFailure.FileRemoved -> R.string.ds_export_lost_removed
+                        ExportFailure.FileLeft -> R.string.ds_export_lost_left
+                        ExportFailure.FileKept -> R.string.ds_export_lost_kept
+                    }
+                Line(stringResource(said), error = true)
+            }
         }
         OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ds_export_close)) }
     }
@@ -166,11 +177,16 @@ private fun Line(
     )
 }
 
-private class DocumentSink(
+internal class DocumentSink(
     private val resolver: ContentResolver,
     private val uri: Uri,
 ) : ExportSink {
     override fun open(): OutputStream? = resolver.openOutputStream(uri, "wt")
+
+    override fun isEmpty(): Boolean =
+        resolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+            it.moveToFirst() && !it.isNull(0) && it.getLong(0) == 0L
+        } == true
 
     override fun delete(): Boolean = DocumentsContract.deleteDocument(resolver, uri)
 }
