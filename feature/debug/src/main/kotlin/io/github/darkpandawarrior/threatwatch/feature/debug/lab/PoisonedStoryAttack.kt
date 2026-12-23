@@ -39,7 +39,7 @@ class PoisonedStoryAttack internal constructor(
             does = "Serves script and file links, a 10,000 character title, a right to left trick and a formula as a title.",
             why =
                 "Only an https link with a real host and no credentials is ever opened, in the browser and never inside " +
-                    "the app. A title is only ever drawn as text, so nothing in it is run or followed.",
+                    "the app. A title is only ever drawn as text, and characters that reorder it are taken out where it is read.",
             defence = "ExternalLinks",
             test = "ExternalLinksTest, NewsMappersTest",
         )

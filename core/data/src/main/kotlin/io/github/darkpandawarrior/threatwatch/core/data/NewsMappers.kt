@@ -52,8 +52,8 @@ internal fun <T> PageDto<*>.withItems(items: List<T>) =
 internal fun StoryCardDto.toModel() =
     StoryCard(
         activityKey = activityKey,
-        title = title,
-        atAGlance = atAGlance.orEmpty(),
+        title = title.inReadingOrder(),
+        atAGlance = atAGlance.orEmpty().inReadingOrder(),
         publishedAt = parseInstant(publishedTs),
         sectionLabel = sectionLabel,
         readTimeMinutes = readTimeMinutes ?: 0,
@@ -64,8 +64,8 @@ internal fun StoryCardDto.toEntity(
     cachedAt: Long,
 ) = StoryCardEntity(
     activityKey = activityKey,
-    title = title,
-    atAGlance = atAGlance.orEmpty(),
+    title = title.inReadingOrder(),
+    atAGlance = atAGlance.orEmpty().inReadingOrder(),
     publishedAt = parseInstant(publishedTs).toEpochMilli(),
     sectionLabel = sectionLabel,
     readTimeMinutes = readTimeMinutes ?: 0,
@@ -86,9 +86,9 @@ internal fun StoryCardEntity.toModel() =
 fun StoryDto.toModel() =
     Story(
         activityKey = activityKey,
-        title = title,
-        summary = summary.orEmpty(),
-        source = source.orEmpty(),
+        title = title.inReadingOrder(),
+        summary = summary.orEmpty().inReadingOrder(),
+        source = source.orEmpty().inReadingOrder(),
         sourceUrl = sourceUrl?.takeIf { it.isNotBlank() },
         tlp = Tlp.parse(tlp),
         isRansomware = isRansomware,
@@ -103,9 +103,9 @@ fun StoryDto.toModel() =
         targetSectors = targetSectors,
         targetCountries = targetCountries,
         publishedAt = parseInstant(publishedTs),
-        analystObservation = analystObservation?.takeIf { it.isNotBlank() },
-        atAGlance = atAGlance.orEmpty(),
-        howTheAttackWorks = howTheAttackWorks?.takeIf { it.isNotBlank() },
+        analystObservation = analystObservation?.inReadingOrder()?.takeIf { it.isNotBlank() },
+        atAGlance = atAGlance.orEmpty().inReadingOrder(),
+        howTheAttackWorks = howTheAttackWorks?.inReadingOrder()?.takeIf { it.isNotBlank() },
         readTimeMinutes = readTimeMinutes ?: 0,
     )
 

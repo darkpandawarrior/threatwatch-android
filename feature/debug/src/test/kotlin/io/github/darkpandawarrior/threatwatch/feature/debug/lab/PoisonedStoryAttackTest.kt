@@ -11,13 +11,13 @@ import kotlin.test.assertEquals
 @Config(sdk = [35])
 class PoisonedStoryAttackTest {
     @Test
-    fun `the app refuses every hostile link`() {
+    fun `the app refuses every hostile link and reads no title out of order`() {
         LiveServer().use { server ->
             val run = runBlocking { PoisonedStoryAttack(server.api, server.backend).play() }
 
             assertEquals("6 of 6", run.facts.first(), run.verdict.toString())
-            // The override in a title still arrives: see the next commit.
-            assertEquals(AttackOutcome.GotThrough, run.verdict.outcome)
+            assertEquals(AttackOutcome.Held, run.verdict.outcome, run.verdict.toString())
+            assertEquals(0, run.card.landed)
         }
     }
 
@@ -28,7 +28,7 @@ class PoisonedStoryAttackTest {
 
             assertEquals(AttackOutcome.GotThrough, run.verdict.outcome)
             assertEquals("0 of 6", run.facts.first())
-            assertEquals(6, run.card.landed - 1)
+            assertEquals(6, run.card.landed)
         }
     }
 }

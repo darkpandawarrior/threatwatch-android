@@ -53,6 +53,16 @@ class NewsMappersTest {
     }
 
     @Test
+    fun `a title cannot be made to read in another order, and right to left text is left alone`() {
+        val trick = "Invoice \u202Egpj.exe"
+        val arabic = "\u062A\u0642\u0631\u064A\u0631 \u200F2026"
+
+        assertEquals("Invoice gpj.exe", cardDto(1).copy(title = trick).toModel().title)
+        assertEquals("Invoice gpj.exe", cardDto(1).copy(title = "\u2067Invoice gpj.exe\u2069").toModel().title)
+        assertEquals(arabic, cardDto(1).copy(title = arabic).toModel().title)
+    }
+
+    @Test
     fun `network errors map to the domain error set`() {
         assertEquals(DataError.Network.Unauthorized, NetworkError.Unauthorized.toDataError())
         assertEquals(DataError.NotFound, NetworkError.Client(404, null).toDataError())
