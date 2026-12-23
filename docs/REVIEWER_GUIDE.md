@@ -121,7 +121,7 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | E3 | Coroutines and Flow, lifecycle aware collection | feature screens | `collectAsStateWithLifecycle` is used in 16 source files; the one `collectAsState` call is in the home screen widget, which has no lifecycle | Done |
 | E4 | Crashlytics beyond default | `core/data/.../ErrorReporter.kt`, `core/security/.../CrashReportKeys.kt` | `CrashReportKeysTest`, `AllowListedErrorReporterTest`; `FirebaseCrashSink` is in `app/`, mapping upload in `AndroidApplicationFirebaseConventionPlugin.kt` | Done; see [the R8 steps](#an-r8-crash-report-with-readable-names) |
 | E5 | Unit tests for ViewModels and data incl. refresh, search, pause | see S and A rows | the test names above, `GraphWalkScaleTest` (random walk over the app) | Done |
-| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 and 23 December 2026, the latest of them `30b2518`, which holds all of the app code ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; what `30b2518` was and was not used for is listed [on a phone](#on-a-phone) |
+| E6 | R8 release that builds and runs | `app/build.gradle.kts` (minify on), `app/proguard-rules.pro` | `ManifestPolicyTest` pins the R8 settings; CI builds `:app:assembleFakeRelease`; release builds were run on a Galaxy S26 Ultra, Android 17, on 22 and 23 December 2026, the latest of them `8782e7f` ([PERFORMANCE.md](PERFORMANCE.md)). Signed with the debug key | Done; what each build was used for is listed [on a phone](#on-a-phone) |
 
 ### Optional
 

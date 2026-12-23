@@ -14,7 +14,7 @@ These eight shape most of the app. The rest is for looking things up.
 | [Many calls get a 401 at once?](#one-refresh-for-many-401s) | one refresh that answers all of them | a refresh for each failed call |
 | [Can an old search beat a newer one?](#search) | no, `flatMapLatest` cancels it | `flatMapMerge` |
 | [Fast taps on pause?](#pause-sends-the-latest-state) | send the latest wish, trust only the server's answer | sending each tap, or disabling the switch |
-| [One of two requests fails?](#detail-partial-failure-the-task-left-this-open) | keep the subscription, retry the matches; no subscription, no screen | the task left this open |
+| [One of two requests fails?](#detail-partial-failure-the-task-left-this-open) | keep the subscription, retry the matches; no subscription, no screen | one error screen for either failure |
 | [How does a tapped push find its screen?](#one-routing-path) | one path, held until sign in | `navDeepLink`, which navigates twice |
 | [Can the model on the phone be trusted?](#the-model-proposes-and-plain-code-checks) | it proposes, plain code checks | trusting the schema, or a cloud model |
 
@@ -23,8 +23,8 @@ These eight shape most of the app. The rest is for looking things up.
 ### Module layout
 
 There's one module per feature over the `:core` modules, and `:app` owns navigation. The alternatives were one
-`:app` module with packages, or a few layer modules. With a module per feature, a change such as a new filter stays in
-one feature (plus perhaps `:core:model`). `:core:model` and `:core:domain` are plain Kotlin/JVM, so you can test cadence rules and PATCH
+`:app` module with packages, or a few layer modules. With a module per feature, screen work stays in one module. A new
+feed filter still crosses the layers, about 16 files ([the recipe](docs/EXTENDING.md#add-a-filter-to-the-feed)). `:core:model` and `:core:domain` are plain Kotlin/JVM, so you can test cadence rules and PATCH
 diffing without Android. The cost is more build files, but the convention plugins absorb that.
 
 ### Module rules and the test that holds them
@@ -589,7 +589,7 @@ The model can still pick the wrong sector, so the note under the chips asks the 
 
 `androidx.appfunctions` 1.0.0, declared with `isEnabled = false` and switched in the system from the stored setting
 (`AssistantAccess`). Each call checks the switch, the session and the app lock again, because the system's state can lag.
-Titles are limited to CLEAR and GREEN, stricter than the brief, because the answer leaves the app. Rejected: functions
+Titles are limited to CLEAR and GREEN, stricter than the headline on Now, because the answer leaves the app. Rejected: functions
 that create or delete a watch, and matching a name loosely.
 
 ### What the two libraries cost

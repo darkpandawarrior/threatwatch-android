@@ -85,16 +85,16 @@ Firebase console form; a swipe from Recents by hand.
 16. **No `GET /news-subscriptions/{id}`.** The app reads its cache, else walks the list, up to the API's last offset of 10000.
 17. **`filter-options` has `sort` but no sort key.** The app sends none and shows the order received.
 
-18. **Three feed parameters aren't offered in the app.** `source`: `filter-options` gives no list of source values to
-    pick from. `has_actor`: a yes or no switch beside the actor filter adds little for a reader. `sort` on sections:
-    its values aren't described, so the chips show the order received.
+18. **Three parameters aren't offered in the app.** `source`: `filter-options` gives no list of source values to
+    pick from. `has_actor`: a yes or no switch beside the actor filter adds little for a reader. `sort` on sections
+    (`asc` or `desc` by newest story): the app sends none, so the chips keep the alphabetical default.
 
 ## Subscriptions and cadence
 
 19. **`cadence_time` format is given only by example.** The app writes `HH:mm:ss`.
 20. **`is_expand` changes the response type.** Each Retrofit method fixes it, so return types are exact.
-21. **A PATCH with cadence fields but no `cadence` isn't described.** The fake answers 422; the app always sends
-    `cadence` with the other five keys.
+21. **A PATCH with cadence fields must also send `cadence`, but the answer when it doesn't isn't given.** The fake
+    answers 422; the app always sends `cadence` with the other five keys.
 22. **How `next_fire_at` moves for `realtime`, or while paused, isn't stated.** Realtime reads "As it happens" with no
     countdown; paused wins over any value.
 23. **DST gaps and overlaps aren't specified.** The preview uses `java.time` rules and is labelled an estimate. An hourly time runs when the

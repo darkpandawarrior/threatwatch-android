@@ -801,7 +801,7 @@
       ],
       "limits": [
         "Signed with the debug key.",
-        "The phone run of the final app code (30b2518) did not cover the widget, offline use, app lock or the tile."
+        "The phone runs did not cover the widget, offline use, app lock or the tile."
       ]
     },
     {
