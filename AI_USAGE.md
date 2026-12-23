@@ -94,14 +94,14 @@ An agent broke these four guards on purpose to see a test fail.
 
 ## Not verified
 
-- The current screens on a phone: Now, the Ask bar, the map and its replay, the draggable dial, the alert picture,
-  Remind me in 1 hour, export and the match chart. TODO-PHONE
-- The attack lab on a phone or emulator. TODO-PHONE
-- What the model on a phone writes: its headline and its filters. TODO-PHONE
+- On a phone: a finished map replay, a file saved by export, and Remind me in 1 hour after a tap.
+- The model on the phone against hostile stories. Attack 9 uses a stand-in model that obeys the attacker.
+- How often the model on the phone is right. A few questions and headlines were read, which isn't a measurement.
+- An assistant calling the app functions. Only `adb` has called them.
 
 What did run on an emulator, and on which build, is in the
 [reviewer guide](docs/REVIEWER_GUIDE.md#on-an-emulator). An emulator isn't a phone. What did run on a phone, on builds
-`6892dd3` and `30b2518`, is [there too](docs/REVIEWER_GUIDE.md#on-a-phone).
+`6892dd3`, `30b2518`, `be6c535` and `aec0c7f`, is [there too](docs/REVIEWER_GUIDE.md#on-a-phone).
 
 - The debug controls in the release build on a phone, other than Sign out and Sign in (`30b2518`).
 - The date on an old saved copy, seen on a phone.

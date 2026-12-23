@@ -556,10 +556,12 @@ cites. Rejected: trusting the schema, which fixes the shape of an answer and say
 cloud model, which would send story text off the phone. The check removes some true sentences, for example one that
 counts the stories. That's the preferred mistake.
 
-A run on a phone changed one rule. For "attacks on banks by russian spies" the model named two groups and copied the rest
-of the sentence as search text. No story held that phrase, so the list was empty. Now, when the model adds a name, its
-leftover words are listed as left out and not searched. It can still pick a wrong name, so the note under the chips says
-that the model chose them and asks the reader to check.
+Runs on a phone changed two rules. For "attacks on banks by russian spies" the model copied the rest of the sentence as
+search text, no story held that phrase, and the list was empty. Now, when the model adds a name, its leftover words are
+listed as left out and not searched. It also named groups nobody had typed: APT29 and Sandworm in one run, FIN7 and
+BlackCat in the next. Who did it is a claim that plain code can't check, so the model may add a section, a sector or a
+country, and never a group, a malware family or an id. The cost is that a nickname the server doesn't know stays unread.
+The model can still pick the wrong sector, so the note under the chips asks the reader to check.
 
 ### App functions are off until switched on
 

@@ -1067,7 +1067,7 @@
         "./gradlew :core:security:testDebugUnitTest --tests '*.StoryExportTest' --tests '*.ExportSessionTest' :core:designsystem:testDebugUnitTest --tests '*.ExportSheetTest' :feature:alerts:testDebugUnitTest --tests '*.AlertsViewModelTest'"
       ],
       "limits": [
-        "The system file picker was not run on a phone or emulator.",
+        "The sheet was seen on a phone. No file was saved there.",
         "No STIX validator or threat platform has read a bundle."
       ]
     },
@@ -1088,7 +1088,7 @@
       ],
       "limits": [
         "Counted from one request for the newest matches; the screen says when that is only part of them.",
-        "Not run on a phone or emulator."
+        "Seen on a phone when it counted 50 matches. It counts 200 now."
       ]
     },
     {
@@ -1111,7 +1111,7 @@
         "./gradlew :core:designsystem:testDebugUnitTest --tests '*.AlertDialTest'"
       ],
       "limits": [
-        "Not run on a phone or an emulator, so the shade's layout of the picture and both actions has not been seen.",
+        "On a phone a real push showed both actions. The picture was not looked at there and the reminder was not tapped.",
         "The reminder waits at least an hour, and Android may run it later.",
         "In the fake build the server starts again with the process, so it forgets a subscription or a pause made before."
       ]
@@ -1119,7 +1119,7 @@
     {
       "id": "X11",
       "requirement": "The watch dial picks stories by drag, tap, keys and screen reader",
-      "status": "Built",
+      "status": "Done",
       "code": [
         "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/live/DialHand.kt",
         "core/designsystem/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/designsystem/live/DialTouch.kt",
@@ -1134,14 +1134,14 @@
         "./gradlew :feature:feed:testDebugUnitTest --tests '*FeedDialTouchTest'"
       ],
       "limits": [
-        "Run in Robolectric only. The feel of the drag, the haptic tick, TalkBack and a real keyboard have not been tried.",
+        "A scripted drag ran on a phone. The haptic tick, TalkBack and a real keyboard have not been tried.",
         "An up or down swipe on the left or right side of the ring turns the hand, and lifting moves the list."
       ]
     },
     {
       "id": "X12",
       "requirement": "Destinations Now, Map, Watches and Lab, and one Ask bar that opens names, watches and screens, pauses and resumes, searches and filters",
-      "status": "Built",
+      "status": "Done",
       "code": [
         "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/AppRoot.kt",
         "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/ask/AskCommands.kt",
@@ -1157,13 +1157,13 @@
         "./gradlew :app:testFakeDebugUnitTest --tests '*.AskRowsTest'"
       ],
       "limits": [
-        "Run in Robolectric only; TalkBack and a real keyboard have not been tried."
+        "On a phone the four tabs and typed words were used. Pausing from the bar, TalkBack and a real keyboard have not been tried there."
       ]
     },
     {
       "id": "X13",
       "requirement": "Now opens with a sentence on what changed since the last visit, each part opening its stories",
-      "status": "Built",
+      "status": "Done",
       "code": [
         "feature/feed/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/BriefViewModel.kt",
         "feature/feed/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/BriefHeader.kt"
@@ -1176,14 +1176,13 @@
         "./gradlew :feature:feed:testDebugUnitTest --tests '*.BriefTest' --tests '*.BriefHeaderTest'"
       ],
       "limits": [
-        "Run in Robolectric only.",
-        "The model's sentences are tested with a fake model; it has not run on a device."
+        "The model on a phone wrote the headline. Opening a sentence was not tried there."
       ]
     },
     {
       "id": "X14",
       "requirement": "Settings show the model state, ask before a download, and hold the assistant switch, off by default",
-      "status": "Built",
+      "status": "Done",
       "code": [
         "app/src/main/kotlin/io/github/darkpandawarrior/threatwatch/ask/AssistantSettings.kt",
         "core/data/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/data/settings/AppSettings.kt"
@@ -1197,8 +1196,7 @@
         "./gradlew :core:uitest:testDebugUnitTest --tests '*.SettingsScreenTest'"
       ],
       "limits": [
-        "Run in Robolectric only.",
-        "No download has run."
+        "State and switch ran on a phone. The model was already there, so no download has run."
       ]
     },
     {
@@ -1225,7 +1223,7 @@
         "./gradlew :core:domain:test --tests '*.map.*' :feature:insights:testDebugUnitTest"
       ],
       "limits": [
-        "Tested with Robolectric only, not on an emulator or a phone.",
+        "On a phone the map and a country card were seen. The replay was not watched to its end there.",
         "It counts the newest 200 stories of a window and says so."
       ]
     },
@@ -1245,13 +1243,13 @@
         "./gradlew :core:domain:test --tests '*ByRulesTest'"
       ],
       "limits": [
-        "Run in Robolectric and plain JVM tests only."
+        "Typed words were read by plain rules on a phone. The counted brief ran in tests only."
       ]
     },
     {
       "id": "X17",
       "requirement": "The model on the phone proposes filters and a brief, and each is checked before use",
-      "status": "Partial",
+      "status": "Done",
       "code": [
         "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/OnDeviceAsk.kt",
         "core/domain/src/main/kotlin/io/github/darkpandawarrior/threatwatch/core/domain/ask/Grounding.kt",
@@ -1264,7 +1262,8 @@
         "./gradlew :core:domain:test --tests '*.OnDeviceAskTest'"
       ],
       "limits": [
-        "Tested against a fake model; it has not run on a device."
+        "Ran on one phone with a few questions, which does not measure how often it is right.",
+        "It picked groups nobody typed there, so it may now add only a section, a sector or a country."
       ]
     },
     {
@@ -1283,7 +1282,7 @@
         "./gradlew :core:data:testDebugUnitTest --tests '*.AssistantFunctionsTest'"
       ],
       "limits": [
-        "Not run on a device, and no assistant has been seen calling them."
+        "On a phone two of the four functions answered adb. Pausing and resuming were not called, and no assistant has been seen calling them."
       ]
     },
     {
@@ -1313,9 +1312,28 @@
         "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/lab/AttackLab.kt",
         "feature/debug/src/main/kotlin/io/github/darkpandawarrior/threatwatch/feature/debug/lab/Attack.kt"
       ],
-      "tests": ["AttackLabTest", "LabViewModelTest", "TokenStormAttackTest", "ForgedAlertAttackTest", "LeakStoryAttackTest", "TapWarAttackTest", "ServerFireAttackTest", "AlertFloodAttackTest", "TamperedSecretAttackTest", "PoisonedStoryAttackTest", "OrdersStoryAttackTest", "NosyAssistantAttackTest", "StoryExitsTest"],
-      "commands": ["./gradlew :feature:debug:testDebugUnitTest :feature:story:testDebugUnitTest"],
-      "limits": ["Fake builds only.", "Not run on a phone or emulator.", "The brief attack has not run with a real model on a device."]
+      "tests": [
+        "AttackLabTest",
+        "LabViewModelTest",
+        "TokenStormAttackTest",
+        "ForgedAlertAttackTest",
+        "LeakStoryAttackTest",
+        "TapWarAttackTest",
+        "ServerFireAttackTest",
+        "AlertFloodAttackTest",
+        "TamperedSecretAttackTest",
+        "PoisonedStoryAttackTest",
+        "OrdersStoryAttackTest",
+        "NosyAssistantAttackTest",
+        "StoryExitsTest"
+      ],
+      "commands": [
+        "./gradlew :feature:debug:testDebugUnitTest :feature:story:testDebugUnitTest"
+      ],
+      "limits": [
+        "Fake builds only.",
+        "All ten ran on a phone. The brief attack uses a stand-in model, not the one on the phone."
+      ]
     },
     {
       "id": "Sub1",

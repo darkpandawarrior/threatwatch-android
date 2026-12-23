@@ -144,19 +144,19 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 | X5 | App lock, tile, Listen, Share | `app/.../lock/AppLock.kt`, `core/data/.../tile`, `feature/story/.../StoryActions.kt` | `AppLockTest`, `SubscriptionsTileTest`, `StoryNarratorTest`, `TlpSharingTest` | Built; app lock, tile and Share ran on an [emulator](#on-an-emulator), not on a phone; Listen ran on a [phone](#on-a-phone) with the volume at 0, so the voice was not heard |
 | X6 | Widget keeps restricted headlines off the home screen | `app/.../widget/WidgetStories.kt`, `WidgetRows.kt`, `NewsRepositoryImpl.widgetHead` | `NewsRepositoryCacheTest`, `WidgetStoriesTest`, `WidgetRowsTest`, `WidgetSignOutTest`, `HiltWorkerTest` | Done; run on an [emulator](#on-an-emulator), not on a phone |
 | X7 | Usable with the phone on its side | `app/.../AppRoot.kt` (navigation rail) | `ShortWindowTest`, `NavSectionsTest`, `FeedLayoutTest` | Done; checked on an [emulator](#on-an-emulator); on a [phone](#on-a-phone) the rail and the list showed |
-| X8 | Export the listed stories as CSV or STIX 2.1, under the TLP sharing rule | `core/security/.../export/StoryExport.kt`, `CsvExport.kt`, `StixExport.kt`, `ExportSession.kt`, `core/designsystem/.../component/ExportSheet.kt` | `StoryExportTest`, `ExportSessionTest`, `ExportSheetTest`, `AlertsViewModelTest` | Done; the system file picker was not run on a phone or emulator, and no STIX validator or platform has read a bundle |
-| X9 | Matches per day for the last 14 days on the subscription detail | `feature/subscriptions/.../MatchActivity.kt`, `core/designsystem/.../live/Bars.kt` | `MatchActivityTest`, `EditorAndDetailScreenTest` | Done; not run on a phone or emulator |
-| X10 | An alert carries a picture of its stories and can be asked for again in an hour | `core/data/.../push/AlertNotifier.kt`, `AlertReminderWorker.kt`, `core/designsystem/.../live/AlertDial.kt`, `app/.../push/AlertDialPicture.kt` | `AlertPictureTest`, `AlertReminderTest`, `AlertDialTest` | Done; not run on a phone or an emulator |
-| X11 | The watch dial picks stories: drag, tap, keys, screen reader | `core/designsystem/.../live/DialHand.kt`, `DialTouch.kt`, `feature/feed/.../FeedDial.kt` | `DialTouchTest`, `FeedDialTouchTest` | Built; run in Robolectric only, so the feel of the drag, the haptic tick, TalkBack and a real keyboard have not been tried. An up or down swipe on a side of the ring turns the hand |
-| X12 | Destinations Now, Map, Watches and Lab, and one Ask bar that opens names, watches and screens, pauses and resumes, searches and filters | `app/.../AppRoot.kt`, `ask/AskCommands.kt`, `core/designsystem/.../component/AskBar.kt` | `AskBarTest`, `AskRowsTest`, `CommandBarTest` | Built; run in Robolectric only, so TalkBack and a real keyboard have not been tried |
-| X13 | Now opens with a sentence on what changed since the last visit, each part opening its stories | `feature/feed/.../BriefViewModel.kt`, `BriefHeader.kt` | `BriefTest`, `BriefHeaderTest` | Built; run in Robolectric only; the model's sentences are tested with a fake model |
-| X14 | Settings show the model state, ask before a download, and hold the assistant switch, off by default | `app/.../ask/AssistantSettings.kt`, `core/data/.../settings/AppSettings.kt` | `AssistantSettingsTest`, `SettingsScreenTest` | Built; run in Robolectric only, and no model download has run |
-| X15 | Threat map of targeted countries, with replay | `core/domain/.../map`, `feature/insights/.../map`, `RadarHome.kt` | `CountryHeatTest`, `ReplayTest`, `WorldAtlasTest`, `CommandSearchTest`, `ThreatMapScreenTest`, `ThreatMapMotionTest`, `CommandBarTest` | Done; tested with Robolectric, not run on an emulator or a phone |
-| X16 | Typed words become a feed query, new stories a counted brief, by plain code | `core/domain/.../ask/Rules.kt` | `UnderstandByRulesTest`, `BriefByRulesTest` | Done; run in Robolectric only |
-| X17 | The model on the phone proposes, and each proposal is checked | `core/domain/.../ask/OnDeviceAsk.kt`, `Grounding.kt`, `core/data/.../ask/MlKitPhoneModel.kt` | `OnDeviceAskTest` | Partial; tested against a fake model, not run on a device |
-| X18 | App functions for an assistant, off by default | `app/.../assistant/AppFunctionsBase.kt`, `core/data/.../assistant/AssistantFunctions.kt` | `AssistantFunctionsTest`, `ManifestPolicyTest` | Partial; not run on a device, and no assistant has been seen calling them |
+| X8 | Export the listed stories as CSV or STIX 2.1, under the TLP sharing rule | `core/security/.../export/StoryExport.kt`, `CsvExport.kt`, `StixExport.kt`, `ExportSession.kt`, `core/designsystem/.../component/ExportSheet.kt` | `StoryExportTest`, `ExportSessionTest`, `ExportSheetTest`, `AlertsViewModelTest` | Done; the sheet was seen on a [phone](#on-a-phone) and no file was saved there, and no STIX validator or platform has read a bundle |
+| X9 | Matches per day for the last 14 days on the subscription detail | `feature/subscriptions/.../MatchActivity.kt`, `core/designsystem/.../live/Bars.kt` | `MatchActivityTest`, `EditorAndDetailScreenTest` | Done; seen on a [phone](#on-a-phone) with a limit of 50 matches, since raised to 200 |
+| X10 | An alert carries a picture of its stories and can be asked for again in an hour | `core/data/.../push/AlertNotifier.kt`, `AlertReminderWorker.kt`, `core/designsystem/.../live/AlertDial.kt`, `app/.../push/AlertDialPicture.kt` | `AlertPictureTest`, `AlertReminderTest`, `AlertDialTest` | Done; a real alert with both actions arrived on a [phone](#on-a-phone), the picture was not looked at there and the reminder was not tapped |
+| X11 | The watch dial picks stories: drag, tap, keys, screen reader | `core/designsystem/.../live/DialHand.kt`, `DialTouch.kt`, `feature/feed/.../FeedDial.kt` | `DialTouchTest`, `FeedDialTouchTest` | Done; a scripted drag ran on a [phone](#on-a-phone); the haptic tick, TalkBack and a real keyboard have not been tried. An up or down swipe on a side of the ring turns the hand |
+| X12 | Destinations Now, Map, Watches and Lab, and one Ask bar that opens names, watches and screens, pauses and resumes, searches and filters | `app/.../AppRoot.kt`, `ask/AskCommands.kt`, `core/designsystem/.../component/AskBar.kt` | `AskBarTest`, `AskRowsTest`, `CommandBarTest` | Done; the four tabs and typed words ran on a [phone](#on-a-phone); pausing from the bar, TalkBack and a real keyboard have not been tried there |
+| X13 | Now opens with a sentence on what changed since the last visit, each part opening its stories | `feature/feed/.../BriefViewModel.kt`, `BriefHeader.kt` | `BriefTest`, `BriefHeaderTest` | Done; the model on a [phone](#on-a-phone) wrote it; opening a sentence was not tried there |
+| X14 | Settings show the model state, ask before a download, and hold the assistant switch, off by default | `app/.../ask/AssistantSettings.kt`, `core/data/.../settings/AppSettings.kt` | `AssistantSettingsTest`, `SettingsScreenTest` | Done; state and switch ran on a [phone](#on-a-phone), where the model was already present, so no download has run |
+| X15 | Threat map of targeted countries, with replay | `core/domain/.../map`, `feature/insights/.../map`, `RadarHome.kt` | `CountryHeatTest`, `ReplayTest`, `WorldAtlasTest`, `CommandSearchTest`, `ThreatMapScreenTest`, `ThreatMapMotionTest`, `CommandBarTest` | Done; map and country card seen on a [phone](#on-a-phone), the replay not watched to its end there |
+| X16 | Typed words become a feed query, new stories a counted brief, by plain code | `core/domain/.../ask/Rules.kt` | `UnderstandByRulesTest`, `BriefByRulesTest` | Done; typed words ran on a [phone](#on-a-phone) |
+| X17 | The model on the phone proposes, and each proposal is checked | `core/domain/.../ask/OnDeviceAsk.kt`, `Grounding.kt`, `core/data/.../ask/MlKitPhoneModel.kt` | `OnDeviceAskTest` | Done; ran on one [phone](#on-a-phone), where it picked wrong groups, so it can no longer add one |
+| X18 | App functions for an assistant, off by default | `app/.../assistant/AppFunctionsBase.kt`, `core/data/.../assistant/AssistantFunctions.kt` | `AssistantFunctionsTest`, `ManifestPolicyTest` | Partial; two of four answered `adb` on a [phone](#on-a-phone), and no assistant has been seen calling them |
 | X19 | What the new libraries add and send is written down | [SECURITY.md](../SECURITY.md#the-model-on-the-phone-and-functions-for-an-assistant), `PermissionCatalog.kt` | `ManifestPolicyTest`, `PermissionRowsTest` | Done; what is sent is from Google's pages, not measured |
-| X20 | Attack lab: try to break the app from inside it | `feature/debug/.../lab/AttackLab.kt`, `Attack.kt` | `AttackLabTest`, `LabViewModelTest`, `TokenStormAttackTest`, `ForgedAlertAttackTest`, `LeakStoryAttackTest`, `TapWarAttackTest`, `ServerFireAttackTest`, `AlertFloodAttackTest`, `TamperedSecretAttackTest`, `PoisonedStoryAttackTest`, `OrdersStoryAttackTest`, `NosyAssistantAttackTest`, `StoryExitsTest` | Done; fake builds only, and not run on a phone or emulator |
+| X20 | Attack lab: try to break the app from inside it | `feature/debug/.../lab/AttackLab.kt`, `Attack.kt` | `AttackLabTest`, `LabViewModelTest`, `TokenStormAttackTest`, `ForgedAlertAttackTest`, `LeakStoryAttackTest`, `TapWarAttackTest`, `ServerFireAttackTest`, `AlertFloodAttackTest`, `TamperedSecretAttackTest`, `PoisonedStoryAttackTest`, `OrdersStoryAttackTest`, `NosyAssistantAttackTest`, `StoryExitsTest` | Done; fake builds only; all ten ran on a [phone](#on-a-phone), attack 9 with a stand-in model |
 | Sub1 | Public repo with full history | repo | `git log` | TODO until published |
 | Sub2 | README, DECISIONS, API_NOTES, AI_USAGE | repo root | the files | Done |
 | Sub3 | Debug APK on a GitHub release | [v1.0.0](https://github.com/darkpandawarrior/threatwatch-android/releases/tag/v1.0.0) | install it | TODO until published |
@@ -164,11 +164,25 @@ A auth, F fake backend, S screens, P push, D debug, E engineering, O optional, X
 
 ## On a phone
 
-Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, 23 December 2026: build `30b2518` from 12:11 to
-12:16 IST, and `6892dd3` about 02:20 to 02:30 IST.
+Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, 23 December 2026: build `aec0c7f` from 18:29 to
+18:38 and 19:03 to 19:05 IST, `be6c535` from 17:21 to 17:26, `30b2518` from 12:11 to 12:16, and `6892dd3` about 02:20 to 02:30. The scripts
+are not in the repository.
 
 | What ran | Result | Build |
 |---|---|---|
+| Five cold starts; 12 scroll cycles on Now ([figures](PERFORMANCE.md#on-a-real-phone)) | 125 to 151 ms, 287 ms the first time; 2.27% janky | `aec0c7f` |
+| Attack everything, in Lab | held 8, got through 2: Share of AMBER+STRICT, by choice, and the story that gives orders. 317 shots bounced, 4 got over | `aec0c7f` |
+| The headline on Now, with the phone's own model (`nano-v4-fast`, already on the phone) | two sentences, marked as written by the model, one more left out by the check | `aec0c7f` |
+| "attacks on banks by russian spies" in the Ask bar | the model added groups nobody typed: APT29 and Sandworm, then FIN7 and BlackCat. A later commit stops that | `be6c535`, `aec0c7f` |
+| "ransomware on hospitals in India this week" | read by plain rules, one story | both |
+| One data push with no app process (ended with `am kill`, not force stopped) | shown within 2.9 s including sending, 3 story titles 6 s later, with Pause watch and Remind me in 1 hour | `aec0c7f` |
+| A second push with no process (ended with `am stop-app`), then a tap on the alert, again with no process | shown within 2.4 s; the app opened on the right 3 stories | `aec0c7f` |
+| Dragging the dial | the middle named a story and its time, the list moved to it on release, and the hand went back to now | `aec0c7f` |
+| Export on a watch | the sheet counted 40 stories, 10 of them TLP:AMBER, and said the list was partly loaded; no file was saved | `aec0c7f` |
+| The chart on a watch with 163 matches | every bar but today's was empty, because it read 50 matches. A later commit reads 200 | `aec0c7f` |
+| App functions called with `adb`: titles and next alert of a watch | answered with the switch on, refused with it off and for an unknown watch; pausing was not called | `be6c535` |
+| Threat map, seven days | 15 countries lit, the United States card opened; the replay was not watched to its end | `be6c535` |
+| The crash log after both runs | no entry for the app | both |
 | Cold start, one reading; 30 scroll cycles, 5,700 frames ([figures](PERFORMANCE.md#on-a-real-phone)) | 259 ms; 0 freezes, 1.89% janky | `30b2518` |
 | Frames in 10 s: moving, then after a minute untouched | 302, then 49 | `30b2518` |
 | One data push through FCM HTTP v1 with no app process (ended with `am stop-app`, so not force stopped) | shown within 2.2 s including sending, 3 story titles 6 s later, with the Pause action. Its lock screen version says only "New threat alert, Unlock to read it" | `30b2518` |
@@ -178,7 +192,7 @@ Galaxy S26 Ultra, Android 17, minified release APK of the fake flavor, 23 Decemb
 | The crash log after this run | no entry for the app | `30b2518` |
 | Listen with the Samsung speech engine, volume at 0 | moved from "Sentence 1 of 5" to "2 of 5"; the voice was not listened to | `6892dd3` |
 
-Not done on a phone: the widget, offline use, app lock, the tile, a push with the app in the foreground or background,
+Not done on a phone: saving an export, tapping Remind me in 1 hour, the widget, offline use, app lock, the tile, a push with the app in the foreground or background,
 TalkBack and the debug controls of the release build other than Sign out and Sign in. No notification message was sent
 to `30b2518`.
 
@@ -221,7 +235,7 @@ Still unproven:
 - TalkBack: not run.
 - The debug controls of the release build on a phone, other than Sign out and Sign in.
 - Offline as the failure mode for the next request only, in the release build.
-- On a phone: the widget, offline use, app lock, the tile, a push with the app in the foreground or background, and a
+- On a phone: saving an export, tapping Remind me in 1 hour, the widget, offline use, app lock, the tile, a push with the app in the foreground or background, and a
   notification message on `30b2518`.
 - An expired window arriving by push: the script for it cannot fail.
 

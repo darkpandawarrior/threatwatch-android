@@ -31,7 +31,7 @@ Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AG
 
 - **A story that gives orders.** A planted story can get a claim into the headline, in ordinary words or as a web
   address with no scheme. The check shows where words came from, not that they're true. Tested with a stand-in model that
-  obeys the attacker. Gemini Nano: TODO-PHONE.
+  obeys the attacker, not with Gemini Nano itself.
 - **AMBER+STRICT leaves through Share** after a question, by choice.
 - Opened stories, TLP:RED included, are cached unencrypted until you sign out. Alert titles carry no TLP marking.
 - No certificate pinning until a real host is known.
@@ -40,7 +40,7 @@ The Lab and [SECURITY.md](SECURITY.md) list more.
 
 ## Known limits
 
-- New screens, model, app functions and attack verdicts on a phone: TODO-PHONE.
+- The model picks wrong filters at times. On a phone it named groups nobody typed, so now it can't add one.
 - Nothing has run against a real backend, and a live build can't get a new access token.
 - TalkBack hasn't been run ([not verified](AI_USAGE.md#not-verified)).
 - The debug APK and the recording aren't published yet, and CI hasn't run on GitHub.
@@ -197,12 +197,14 @@ This is simplified. [Every module and arrow](docs/ARCHITECTURE.md#module-graph).
 
 ## What was measured
 
-Older builds. Current speed: TODO-PHONE.
+The phone rows name their build. The scripts that took them aren't in the repository.
 
 | Claim | Number | Source |
 |---|---|---|
 | 50 rounds of 100 parallel calls | 1 refresh in each round | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
-| Galaxy S26 Ultra, older fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
+| Galaxy S26 Ultra, fake build `aec0c7f`, cold start | 125 to 151 ms, and 287 ms first after the install | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
+| The same phone and build, all ten lab attacks | held 8, got through 2 | [phone run](docs/REVIEWER_GUIDE.md#on-a-phone) |
+| The same phone, older fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
 
 The scale proof ran at `7bb961c` on a Mac, so it says nothing about speed on a phone. [More proofs](docs/PERFORMANCE.md#scale-proofs).
 

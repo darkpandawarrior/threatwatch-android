@@ -4,16 +4,19 @@
 
 ### The current build
 
-The tabs, Ask bar, headline, dial and map have changed since every build measured below, and none of the rows describes
-the current app.
+Build `aec0c7f`, fake flavor, minified release, Galaxy S26 Ultra, Android 17, 23 December 2026 from 18:29 to 18:38 IST. The
+screen was read again and again until the text was there, so the times for text are upper bounds.
 
 | Measure | Result |
 |---|---|
-| cold start | TODO-PHONE |
-| scroll cycles and janky frames | TODO-PHONE |
-| frames drawn in 10 s with nobody touching | TODO-PHONE |
-| typed words to filter chips, with the model and with plain rules | TODO-PHONE |
-| headline on Now, with the model and with plain rules | TODO-PHONE |
+| cold start, five in a row | 287, 151, 130, 125 and 128 ms; the first followed the install |
+| 12 quick scroll cycles on Now, 220 frames | 5 janky frames (2.27%), p50 6 ms, p99 8 ms |
+| headline on Now written by the model, from launch | within 8.9 s; two sentences shown, one left out by the check |
+| typed words to filter chips, the model added names | 6.2 s, and 5.0 s on the build before |
+| typed words to filter chips, the model added nothing and the plain reading stayed | 4.1 s |
+
+220 frames is a small sample. Frames drawn while nobody touches the phone, memory and battery were not measured on this
+build.
 
 ### Older builds
 
