@@ -8,6 +8,7 @@ import io.github.darkpandawarrior.threatwatch.widget.fetchWidgetStories
 import io.github.darkpandawarrior.threatwatch.widget.followSessionInWidget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -82,6 +83,24 @@ class WidgetSignOutTest {
         news.onWidgetHead = { signedOut.value = true }
 
         fetchWidgetStories(news, stories, signedOut)
+
+        assertNull(stories.read())
+    }
+
+    @Test
+    fun `a sign-out that clears between the check and the save keeps nothing`() = runTest {
+        var reads = 0
+        // The second read is the one after the fetch: it answers "signed in", and the sign-out lands before the save.
+        val lateSignOut = flow {
+            val answer = signedOut.value
+            if (++reads == 2) {
+                signedOut.value = true
+                stories.clear()
+            }
+            emit(answer)
+        }
+
+        fetchWidgetStories(news, stories, lateSignOut)
 
         assertNull(stories.read())
     }

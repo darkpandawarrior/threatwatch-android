@@ -32,6 +32,9 @@ class FakeThreatWatchApi(var stories: List<StoryCardDto> = emptyList()) : Threat
     /** Runs once a page of the feed is made and before it is handed over, with the page's offset. */
     var afterFeed: suspend (offset: Int) -> Unit = {}
 
+    /** Runs once a story is found and before it is handed over. */
+    var afterStory: suspend () -> Unit = {}
+
     /** The marking each story carries in the expanded feed; CLEAR where none is given. */
     val tlps = mutableMapOf<String, String?>()
 
@@ -79,7 +82,10 @@ class FakeThreatWatchApi(var stories: List<StoryCardDto> = emptyList()) : Threat
 
     override suspend fun getSections(sort: String?): SectionsDto = failure?.let { throw it } ?: SectionsDto(sections)
 
-    override suspend fun getStory(activityKey: String): StoryDto = failure?.let { throw it } ?: checkNotNull(story)
+    override suspend fun getStory(activityKey: String): StoryDto {
+        failure?.let { throw it }
+        return checkNotNull(story).also { afterStory() }
+    }
 
     override suspend fun getFilterOptions(
         field: String,

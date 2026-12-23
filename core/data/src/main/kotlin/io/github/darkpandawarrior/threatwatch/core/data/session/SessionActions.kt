@@ -3,6 +3,8 @@ package io.github.darkpandawarrior.threatwatch.core.data.session
 import io.github.darkpandawarrior.threatwatch.core.data.device.PushTokenStore
 import io.github.darkpandawarrior.threatwatch.core.data.device.RegistrationLock
 import io.github.darkpandawarrior.threatwatch.core.data.push.AlertPoster
+import io.github.darkpandawarrior.threatwatch.core.data.subscription.SubscriptionCache
+import io.github.darkpandawarrior.threatwatch.core.domain.NewsRepository
 import io.github.darkpandawarrior.threatwatch.core.domain.DeviceRepository
 import io.github.darkpandawarrior.threatwatch.core.network.auth.ApplicationScope
 import io.github.darkpandawarrior.threatwatch.core.network.auth.SessionManager
@@ -27,6 +29,8 @@ class SessionActions
         private val session: SessionManager,
         private val alerts: AlertPoster,
         private val registrations: RegistrationLock,
+        private val news: NewsRepository,
+        private val subscriptions: SubscriptionCache,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         /**
@@ -34,6 +38,9 @@ class SessionActions
          * the token the session holds. It gets [REVOKE_TIMEOUT] and one try, so being offline cannot block sign-out.
          * That time includes waiting for a registration that is already in flight, so that its device id is there
          * to revoke. The alerts on screen are taken down however the revoke went.
+         *
+         * Then what was saved of the account is deleted. After the session has ended, so that nothing asked for
+         * from there on carries a token.
          *
          * A registration that outlasts the wait is revoked after it lands, see [revokeWhenRegistered].
          *
@@ -51,6 +58,8 @@ class SessionActions
                     val token = session.currentToken()
                     session.signOut()
                     alerts.clear()
+                    news.clearCache()
+                    subscriptions.clear()
                     if (registrations.mutex.holdsLock(owner)) {
                         // Also after a failure, so the next sign-in registers again.
                         store.clearRegistration()

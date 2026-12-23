@@ -29,7 +29,7 @@ a schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose 
 - TalkBack hasn't been run. Some push cases and the newest builds haven't run on a phone
   ([not verified](AI_USAGE.md#not-verified)).
 - The debug APK and the recording aren't published yet, and CI hasn't run on GitHub.
-- Restricted stories are cached unencrypted and survive sign-out, and alert titles carry no TLP marking
+- Restricted stories are cached unencrypted until you sign out, and alert titles carry no TLP marking
   ([SECURITY.md](SECURITY.md)).
 - A live release has no sign-out button, because it's on the debug screen.
 

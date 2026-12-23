@@ -41,8 +41,14 @@ The same code read against each OWASP MASVS control, with the ones not met: [doc
 Limits of the sign-out rows:
 
 - Sign-out is a button on the debug screen only, so a live release has none.
-- Sign-out doesn't delete the database. Cached feed rows and opened stories, TLP:RED included, stay until the app's
-  data is cleared (`SessionActions.kt`; `StoryDetailDao` has no delete).
+- Sign-out deletes the saved feed rows and the opened stories, TLP:RED included, and doesn't save the answer to a
+  request already sent (`SignOutCacheTest`). It deletes rows; it doesn't overwrite the database files. If the process
+  dies before the delete, the rows stay until the app next starts. A delete that fails is reported and tried again only
+  at a start that is still signed out, so signing in before then keeps those rows.
+- Sign-out doesn't clear the screens the app still holds, shown or kept behind another tab. Each keeps what it loaded,
+  such as an opened story or a list of search results, until it closes or the process ends. A half typed subscription
+  and, in a build with the debug console, the request log stay too. The title and section of a story opened from a list
+  are also in the saved instance state, which Android can keep after it ends the process.
 - If a registration is still in flight when the five seconds are up, the app revokes it after it lands, with the
   token of the ended session. That wait is held in memory. If the process dies first, the server keeps the device.
 - A sign-out while offline doesn't revoke, and nothing retries it later. The server keeps sending and the app drops
@@ -153,8 +159,8 @@ refuse a system-trusted but wrong certificate.
   read. The app's sandbox and no-backup rules keep them from other apps and backups, not from someone who can
   read the app's files. SQLCipher would add a dependency
   and a key-management story for a modest gain. This includes restricted stories: any story
-  you open, TLP:RED included, is cached unencrypted and isn't deleted at sign-out. Deleting the cache at sign-out,
-  and skipping or encrypting it for restricted markings, are the next steps.
+  you open, TLP:RED included, is cached unencrypted until you sign out. Skipping or encrypting the cache for
+  restricted markings is the next step.
 - **Gradle dependency verification.** There's no `verification-metadata.xml`, so library and plugin downloads aren't
   checked against recorded checksums or signatures. Versions are fixed in `gradle/libs.versions.toml`, the Gradle
   distribution is checked by SHA-256 and CI pins its actions by commit. Recording the checksums is the next step.

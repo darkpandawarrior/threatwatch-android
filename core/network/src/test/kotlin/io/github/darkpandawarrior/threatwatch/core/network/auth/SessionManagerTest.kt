@@ -27,6 +27,24 @@ class SessionManagerTest {
         }
 
     @Test
+    fun `one refresh answers everyone queued behind it, though the token text did not change`() =
+        runTest {
+            // The live flavor's source hands back the token it was built with.
+            val source = CountingTokenSource(delayMs = 1_000, issue = { "same" })
+            val session = SessionManager(source, InMemoryFlagStore(), backgroundScope)
+            session.signIn(AccessToken("same"))
+
+            val results = (1..10).map { async { session.refreshAfter("same") } }.awaitAll()
+
+            assertEquals(List(10) { "same" }, results)
+            assertEquals(1, source.calls.get())
+            assertEquals(1_000, currentTime, "the waiters did not queue ten refreshes")
+
+            assertEquals("same", session.refreshAfter("same"), "a 401 that arrives later tries again")
+            assertEquals(2, source.calls.get())
+        }
+
+    @Test
     fun `parallel callers share one failed refresh, and a later 401 tries again`() =
         runTest {
             val source = CountingTokenSource(delayMs = 1_000, fail = true)

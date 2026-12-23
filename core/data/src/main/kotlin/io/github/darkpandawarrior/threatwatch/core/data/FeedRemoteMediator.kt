@@ -31,6 +31,7 @@ import io.github.darkpandawarrior.threatwatch.core.database.FeedDao
 import io.github.darkpandawarrior.threatwatch.core.database.RemoteKeysEntity
 import io.github.darkpandawarrior.threatwatch.core.database.StoryCardEntity
 import io.github.darkpandawarrior.threatwatch.core.domain.FeedFreshness
+import io.github.darkpandawarrior.threatwatch.core.model.DataError
 import io.github.darkpandawarrior.threatwatch.core.model.DataException
 import io.github.darkpandawarrior.threatwatch.core.network.ThreatWatchApi
 import io.github.darkpandawarrior.threatwatch.core.network.error.NetworkError
@@ -51,7 +52,8 @@ import java.util.concurrent.TimeUnit
  *  - PREPEND never happens: the feed only grows downward.
  *
  * [headLock] is held while the saved feed is written, so a load never lands in the middle of another writer's
- * read and write. Never while the server is being asked.
+ * read and write. Never while the server is being asked. [clears] moves when sign-out deletes the cache, and an
+ * answer asked for before that is not saved.
  *
  * [onTotal] gets the server's `count` (or the cached row count when offline); [onFreshness] says whether
  * the rows on screen are live or an offline fallback.
@@ -66,6 +68,7 @@ internal class FeedRemoteMediator(
     private val onFreshness: (FeedFreshness) -> Unit,
     private val onHeadSaved: () -> Unit = {},
     private val headLock: Mutex = Mutex(),
+    private val clears: () -> Int = { 0 },
 ) : RemoteMediator<Int, StoryCardEntity>() {
     /**
      * A cache younger than [FRESH_FOR_MS] is shown as is, with no network call at launch; an older (or
@@ -83,6 +86,7 @@ internal class FeedRemoteMediator(
         state: PagingState<Int, StoryCardEntity>,
     ): MediatorResult {
         if (loadType == LoadType.PREPEND) return MediatorResult.Success(endOfPaginationReached = true)
+        val asked = clears()
         // The list this page is to follow, as it is before the server is asked.
         val before = if (loadType == LoadType.APPEND) headLock.withLock { saved() } else null
         val offset = if (before == null) 0 else before.first ?: return MediatorResult.Success(endOfPaginationReached = true)
@@ -97,6 +101,8 @@ internal class FeedRemoteMediator(
                 val next = nextOffset(offset, page.items.size, page.hasNext)
                 val rows = page.items.mapIndexed { i, dto -> dto.toEntity(position = offset + i, cachedAt = stamp) }
                 headLock.withLock {
+                    // Signed out while the server was answering.
+                    if (asked != clears()) return MediatorResult.Error(DataException(DataError.Network.Unauthorized))
                     // Replaced or added to while the server was answering: the offset no longer joins up, so ask again.
                     if (before != null && before != saved()) return@withLock false
                     if (loadType == LoadType.REFRESH) {

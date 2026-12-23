@@ -77,7 +77,7 @@ Keep each rule. Run the named test after a change near it.
 
 | Rule | Guard |
 |---|---|
-| Parallel 401 responses cause one token refresh when the source issues a new token, and a request retries once | `TokenAuthenticatorConcurrencyTest` |
+| Parallel 401 responses cause one token refresh when the source issues a new token, those queued behind a running refresh share it, and a request retries once | `TokenAuthenticatorConcurrencyTest`, `SessionManagerTest` |
 | Results of an older search never replace results of a newer one | `FeedViewModelTest` |
 | After rapid pause taps, the switch and the server agree; a lost reply can break this until a refresh | `PauseCoordinatorTest` |
 | A PATCH holds only changed fields, and the editor never sends `is_paused` | `DiffTest`, `SubscriptionWireTest` |
@@ -114,9 +114,8 @@ Keep each rule. Run the named test after a change near it.
 
 - Nothing has run against a real backend ([API_NOTES.md](API_NOTES.md)).
 - A live build cannot get a new access token ([README.md](README.md#fake-and-live-flavors)). Its token source
-  returns the same token, so queued 401s each call it again.
+  returns the same token, so a 401 that arrives after a refresh has ended calls it again.
 - A live release has no sign-out button, because it has no debug screen.
-- Sign-out does not delete cached stories ([SECURITY.md](SECURITY.md#out-of-scope-and-why)).
 - TalkBack, some push cases and the newest builds have not run on a phone
   ([not verified](AI_USAGE.md#not-verified)).
 - CI has not run on GitHub yet, and it compares no pictures ([guide, row O6](docs/REVIEWER_GUIDE.md#optional)).
