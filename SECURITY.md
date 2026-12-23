@@ -85,8 +85,9 @@ there because Crashlytics breadcrumb logs, the trail of screens before a crash, 
   is no consent screen and no opt out in the app.
 - Crashlytics collects crash and non-fatal reports with the custom keys below and an anonymous install id.
 
-The privacy page in Settings says that crash reports and usage statistics go to Google Firebase. A real release would
-need a consent choice.
+The privacy page in Settings says that crash reports and usage statistics go to Google Firebase, and that registering
+for alerts sends the phone's maker and model and the push token to the alert server. A real release would need a consent
+choice.
 
 ## What an alert shows
 
