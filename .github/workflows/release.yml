@@ -32,7 +32,8 @@ jobs:
         with:
           cache-disabled: true
       - name: Build the APKs
-        run: ./gradlew :app:assembleFakeDebug :app:assembleFakeRelease
+        # The upload sends R8's mapping file to Crashlytics, so a crash of the published release has readable names.
+        run: ./gradlew :app:assembleFakeDebug :app:assembleFakeRelease -Pthreatwatch.uploadMapping=true
       - name: Write the bill of materials
         # The CycloneDX plugin is added from outside, so the app build does not carry it.
         run: |
