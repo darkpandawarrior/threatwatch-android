@@ -34,7 +34,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -91,7 +90,7 @@ class SubscriptionDetailViewModel
                         emit(MatchActivity.Loading)
                         val zone = ZoneId.systemDefault()
                         val now = Instant.now()
-                        val today = LocalDate.ofInstant(now, zone)
+                        val today = now.atZone(zone).toLocalDate()
                         val from = today.minusDays(ACTIVITY_DAYS - 1L).atStartOfDay(zone).toInstant()
                         emit(
                             when (val sample = insights.cardsIn(filters, from, now)) {

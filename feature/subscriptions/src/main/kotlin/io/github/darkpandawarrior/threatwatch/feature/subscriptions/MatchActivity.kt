@@ -47,7 +47,7 @@ fun matchActivity(
     today: LocalDate,
     zone: ZoneId,
 ): MatchActivity.Loaded {
-    val days = sample.cards.map { LocalDate.ofInstant(it.publishedAt, zone) }.groupingBy { it }.eachCount()
+    val days = sample.cards.map { it.publishedAt.atZone(zone).toLocalDate() }.groupingBy { it }.eachCount()
     val counts = (ACTIVITY_DAYS - 1 downTo 0).map { days[today.minusDays(it.toLong())] ?: 0 }
     return MatchActivity.Loaded(counts, today, counted = sample.cards.size, total = maxOf(sample.serverCount, sample.cards.size))
 }
