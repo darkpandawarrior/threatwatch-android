@@ -104,6 +104,9 @@ class ThreatMapScreenTest {
         show()
         scrollTo("Brazil")
         rule.onNodeWithText("Brazil").performClick()
+        rule.waitForIdle()
+        // The list went back to the map; the row is still the chosen one.
+        scrollTo("Brazil")
         rule.onNode(hasText("Brazil") and hasClickAction()).assertIsSelected()
     }
 
