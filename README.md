@@ -20,10 +20,7 @@ schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose an
 **[Reviewer guide](docs/REVIEWER_GUIDE.md)** ·
 **[Decisions](DECISIONS.md)**
 
-<table>
-<tr>
-<td width="320" valign="top"><img src="docs/images/tour.gif" width="300" alt="Four times real speed: a search, a story, a new watch and the threat map"></td>
-<td valign="top">
+<img src="docs/images/tour.gif" width="280" align="left" hspace="20" alt="Four times real speed: a search, a story, a new watch and the threat map">
 
 **Read.** One headline says what changed since you last looked, and a 24 hour dial shows when each story landed.
 
@@ -38,9 +35,7 @@ phone that has it, plain rules do on the rest, and the screen says which.
 
 **Attack it.** The Lab fires ten attacks at the app you're holding and shows which ones win.
 
-</td>
-</tr>
-</table>
+<br clear="left">
 
 The [recording](site/media/threatwatch-push-demo.mp4) is 2:35, on an emulator, with a generated voice and captions. From 0:10 to 1:05 it's one uncut take:
 the app is swiped away, no process is left, a real push arrives, and a tap opens its stories.
