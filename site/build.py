@@ -279,7 +279,7 @@ def main():
                   documents=documents())
     page = string.Template((SITE / "index.html").read_text(encoding="utf-8")).substitute(values)
     (DIST / "index.html").write_text(page, encoding="utf-8")
-    for name in ("style.css", "app.js"):
+    for name in ("style.css", "app.js", "social.png"):
         shutil.copyfile(SITE / name, DIST / name)
     print(f"site/dist written: {len(rows)} requirements")
 

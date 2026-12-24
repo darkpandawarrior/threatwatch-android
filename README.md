@@ -1,31 +1,70 @@
-# ThreatWatch
-
-[![CI](https://github.com/darkpandawarrior/threatwatch-android/actions/workflows/ci.yml/badge.svg)](https://github.com/darkpandawarrior/threatwatch-android/actions/workflows/ci.yml)
-[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
-![minSdk 26](https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white)
-![Kotlin 2.5.0](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?logo=kotlin&logoColor=white)
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
   <img alt="ThreatWatch: a shield with a guard in it" src="docs/images/banner-light.svg">
 </picture>
 
+# ThreatWatch
+
+[![CI](https://github.com/darkpandawarrior/threatwatch-android/actions/workflows/ci.yml/badge.svg)](https://github.com/darkpandawarrior/threatwatch-android/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/darkpandawarrior/threatwatch-android?color=006874)](https://github.com/darkpandawarrior/threatwatch-android/releases/latest)
+[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
+![minSdk 26](https://img.shields.io/badge/minSdk-26-3DDC84?logo=android&logoColor=white)
+![Kotlin 2.5.0](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?logo=kotlin&logoColor=white)
+
 It's an Android app for security analysts. You read cyber threat news, save a filter as a watch and get a push on a
 schedule, and tapping it opens the stories behind it. Kotlin, Jetpack Compose and Material 3.
 
-<img src="docs/images/tour.gif" width="300" alt="Four times real speed: a search, a story, a new watch and the threat map">
+**[Watch the demo](https://darkpandawarrior.github.io/threatwatch-android/media/threatwatch-push-demo.mp4)** ·
+**[Download the APK](https://github.com/darkpandawarrior/threatwatch-android/releases/latest)** ·
+**[Take the tour](https://darkpandawarrior.github.io/threatwatch-android/)** ·
+**[Reviewer guide](docs/REVIEWER_GUIDE.md)** ·
+**[Decisions](DECISIONS.md)**
 
-**[Watch the recording](https://darkpandawarrior.github.io/threatwatch-android/media/threatwatch-push-demo.mp4)** (2:35, on an emulator, with a generated voice and captions). From 0:10 to 1:05 it's one uncut take: the app is
-swiped away, no process is left, a real push arrives, and a tap opens its stories. The same file is
-[in the repository](site/media/threatwatch-push-demo.mp4).
+<table>
+<tr>
+<td width="320" valign="top"><img src="docs/images/tour.gif" width="300" alt="Four times real speed: a search, a story, a new watch and the threat map"></td>
+<td valign="top">
 
-Every story in the fake build is invented. Real vendor, product and group names are there so the filters have
-something real to match; none of these events happened.
+**Read.** One headline says what changed since you last looked, and a 24 hour dial shows when each story landed.
+
+**Ask.** Type "ransomware on hospitals in India this week" and the words become filters. Gemini Nano reads them on a
+phone that has it, plain rules do on the rest, and the screen says which.
+
+**Watch.** Save the filter and choose when to hear about it, from realtime to yearly.
+
+**Get the alert.** It arrives with the app closed, and a tap opens exactly the stories that set it off.
+
+**See the pattern.** A replayable map of targeted countries, and a radar of names on the rise.
+
+**Attack it.** The Lab fires ten attacks at the app you're holding and shows which ones win.
+
+</td>
+</tr>
+</table>
+
+The [recording](site/media/threatwatch-push-demo.mp4) is 2:35, on an emulator, with a generated voice and captions. From 0:10 to 1:05 it's one uncut take:
+the app is swiped away, no process is left, a real push arrives, and a tap opens its stories.
+
+## The hard parts
+
+| What goes wrong | What the app does | Proof |
+|---|---|---|
+| 100 requests get a 401 at once | One refreshes the token, the rest wait for its answer. If it fails, they don't each try again | [50 rounds, 1 refresh in each](core/network-fake/src/test/kotlin/io/github/darkpandawarrior/threatwatch/core/networkfake/TokenRefreshScaleTest.kt) |
+| A push arrives and the app isn't running | The tap loads that alert's own stories by id. It doesn't search again, because the feed has moved on | [Uncut recording](https://darkpandawarrior.github.io/threatwatch-android/media/threatwatch-push-demo.mp4), from 0:10 |
+| New stories land while you're reading | They wait behind a button, so the row under your eyes stays put | [10,000 stories, 0 jumps](core/data/src/test/kotlin/io/github/darkpandawarrior/threatwatch/core/data/PagingScaleTest.kt) |
+| You tap pause five times and the reply is lost | The switch moves at once, sends only the last choice, then takes the server's word | [1,000 taps, 0 wrong after a refresh](core/data/src/test/kotlin/io/github/darkpandawarrior/threatwatch/core/data/subscription/PauseScaleTest.kt) |
+| A slow search answers after a newer one | The old search is cancelled, so its answer never reaches the screen | [2,000 searches, 0 stale answers](feature/feed/src/test/kotlin/io/github/darkpandawarrior/threatwatch/feature/feed/SearchScaleTest.kt) |
+| A report is marked TLP:RED | Share is off, screenshots are blocked and the full story is encrypted on disk. A marking it can't read counts as restricted | [Window](feature/story/src/test/kotlin/io/github/darkpandawarrior/threatwatch/feature/story/StoryDetailSecureWindowTest.kt) and [storage](core/data/src/test/kotlin/io/github/darkpandawarrior/threatwatch/core/data/NewsRepositoryCacheTest.kt) tests |
+
+The numbers come from seeded tests against the server built into the app. [How they were run, and what they don't
+prove](docs/PERFORMANCE.md#scale-proofs).
 
 ## Two minutes
 
+The backend runs inside the app, so there is no server to start and no key to add.
+
 ```
-./gradlew installFakeDebug   # runs with no server: the backend is inside the app
+./gradlew installFakeDebug
 ```
 
 1. **Now.** Read what changed, drag the dial's hand, type into the Ask bar to search.
@@ -36,6 +75,9 @@ A watch is what the API calls a subscription. The debug screen is **Lab**, then 
 push token, device id and test crash.
 
 Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AGENTS.md](AGENTS.md) for AI tools.
+
+Every story in the fake build is invented. Real vendor, product and group names are there so the filters have
+something real to match; none of these events happened.
 
 ## What it does
 
@@ -61,6 +103,40 @@ Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AG
 From Android 16, four app functions for the phone's assistant, off by default. There's also an app lock, a tile, a
 widget (CLEAR and GREEN stories only), launcher shortcuts and a tablet layout.
 [docs/MANUAL.md](docs/MANUAL.md) explains each screen.
+
+## Modules
+
+```mermaid
+graph LR
+    app[":app"] --> feature[":feature:*"]
+    app --> data[":core:data"]
+    app -. "fake flavor only" .-> fake[":core:network-fake"]
+    feature --> ds[":core:designsystem"]
+    feature --> domain[":core:domain and :core:model"]
+    data --> domain
+    data --> net[":core:network"]
+    data --> db[":core:database"]
+    data --> sec[":core:security"]
+    fake --> net
+    net --> domain
+    sec --> domain
+    ds --> domain
+```
+
+This is simplified. [Every module and arrow](docs/ARCHITECTURE.md#module-graph).
+
+## What was measured
+
+The phone rows name their build. The scripts that took them aren't in the repository.
+
+| Claim | Number | Source |
+|---|---|---|
+| 50 rounds of 100 parallel calls | 1 refresh in each round | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
+| Galaxy S26 Ultra, fake build `aec0c7f`, cold start | 125 to 151 ms, and 287 ms first after the install | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
+| The same phone and build, all ten lab attacks | held 8, got through 2 | [phone run](docs/REVIEWER_GUIDE.md#on-a-phone) |
+| The same phone, older fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
+
+The scale proof ran at `2170225` on a Mac, so it says nothing about speed on a phone. [More proofs](docs/PERFORMANCE.md#scale-proofs).
 
 ## Known security gaps
 
@@ -185,40 +261,6 @@ In a fake build or a live debug build: Lab, Tools, "Record test non-fatal", or "
 To see an R8 crash report with readable names, follow
 [the steps in the reviewer guide](docs/REVIEWER_GUIDE.md#an-r8-crash-report-with-readable-names).
 
-## Modules
-
-```mermaid
-graph LR
-    app[":app"] --> feature[":feature:*"]
-    app --> data[":core:data"]
-    app -. "fake flavor only" .-> fake[":core:network-fake"]
-    feature --> ds[":core:designsystem"]
-    feature --> domain[":core:domain and :core:model"]
-    data --> domain
-    data --> net[":core:network"]
-    data --> db[":core:database"]
-    data --> sec[":core:security"]
-    fake --> net
-    net --> domain
-    sec --> domain
-    ds --> domain
-```
-
-This is simplified. [Every module and arrow](docs/ARCHITECTURE.md#module-graph).
-
-## What was measured
-
-The phone rows name their build. The scripts that took them aren't in the repository.
-
-| Claim | Number | Source |
-|---|---|---|
-| 50 rounds of 100 parallel calls | 1 refresh in each round | [scale proofs](docs/PERFORMANCE.md#scale-proofs) |
-| Galaxy S26 Ultra, fake build `aec0c7f`, cold start | 125 to 151 ms, and 287 ms first after the install | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
-| The same phone and build, all ten lab attacks | held 8, got through 2 | [phone run](docs/REVIEWER_GUIDE.md#on-a-phone) |
-| The same phone, older fake build `30b2518`, 30 scroll cycles | 0 freezes, 1.89% janky frames | [on a real phone](docs/PERFORMANCE.md#on-a-real-phone) |
-
-The scale proof ran at `2170225` on a Mac, so it says nothing about speed on a phone. [More proofs](docs/PERFORMANCE.md#scale-proofs).
-
 ## Tests
 
 ```
@@ -232,11 +274,18 @@ release build. It doesn't run the other two.
 
 ## Documents
 
-[Reviewer guide](docs/REVIEWER_GUIDE.md), [decisions](DECISIONS.md), [API notes](API_NOTES.md),
-[AI usage](AI_USAGE.md) (how AI tools were used and what they got wrong), [architecture](docs/ARCHITECTURE.md), [security](SECURITY.md), [manual](docs/MANUAL.md),
-[performance](docs/PERFORMANCE.md), [design](DESIGN.md), [MASVS](docs/MASVS.md), [extending](docs/EXTENDING.md),
-[third party notices](THIRD_PARTY_NOTICES.md).
-`python3 site/build.py` writes a tour page.
+| Read this | For |
+|---|---|
+| [Reviewer guide](docs/REVIEWER_GUIDE.md) | Each requirement, its files, its test and what ran on a phone |
+| [Decisions](DECISIONS.md) | What was chosen and what was turned down |
+| [Architecture](docs/ARCHITECTURE.md) and [extending](docs/EXTENDING.md) | Module graph, data flow, and how to add a screen or a filter |
+| [Security](SECURITY.md) and [MASVS](docs/MASVS.md) | Threats, defences and gaps |
+| [API notes](API_NOTES.md) | What the API leaves open and what the app assumes |
+| [AI usage](AI_USAGE.md) | How AI tools were used and what they got wrong |
+| [Performance](docs/PERFORMANCE.md) | Phone timings and scale proofs |
+| [Manual](docs/MANUAL.md) and [design](DESIGN.md) | Each screen, and why it looks that way |
+
+`python3 site/build.py` writes the tour page.
 
 ## Licence
 
