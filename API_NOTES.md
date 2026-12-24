@@ -119,3 +119,22 @@ Firebase console form; a swipe from Recents by hand.
     the feed.
 31. **A window's `matched_count` and the matches `count` could disagree.** The screen shows what it loaded and records a
     non-fatal when they differ and `matched_count` is 200 or less.
+
+## Examples and rules that don't agree
+
+32. **A PATCH that changes the cadence has two rules that clash.** An omitted field is left alone, but a cadence field the
+    new cadence doesn't use must be unset. The `hourly` example sends only `cadence_minute`, so an old `cadence_time`
+    could stay behind. The app sends the unused ones as `null`. The fake takes both forms.
+33. **The examples for one window don't agree.** The push for window `0d6b5c0e` says 3 matches, the window response says 1.
+    The alert screen takes its count and its stories from the window response, not from the push.
+34. **The window example was sent almost four hours after its range ended**, though due subscriptions are checked every
+    minute. When the gap is five minutes or more, the alert screen says how late it was sent.
+35. **A story that reaches the server late can be missed.** Windows go by `published_ts`, so one published inside a range
+    that was already sent never causes a push. The app can't tell. The story still shows in the feed and in the matches.
+36. **The order of the feed isn't stated**, only that subscriptions come newest first. The app keeps the server's order and
+    checks the top of the feed for new stories, so it expects newest first there too.
+37. **A story published while you scroll moves every offset.** The next page can repeat a story, so the app lists each
+    key once. If a story is taken away, one can be skipped until the next refresh.
+38. **CVEs filter the feed but not a subscription.** When a watch is made from a feed filter, the app names what it had to
+    leave out.
+39. **How long a window is kept isn't stated.** A 404 shows "This alert is no longer available" and offers no retry.
