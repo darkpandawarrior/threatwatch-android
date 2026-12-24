@@ -37,26 +37,6 @@ push token, device id and test crash.
 
 Then: [each requirement, its files and its test](docs/REVIEWER_GUIDE.md), or [AGENTS.md](AGENTS.md) for AI tools.
 
-## What gets through
-
-- **A story that gives orders.** A planted story can get a claim into the headline, in ordinary words.
-  The check shows where words came from, not that they're true. Tested with a stand-in model that
-  obeys the attacker, not with Gemini Nano itself.
-- **AMBER+STRICT leaves the app** by choice: Share sends its title and link after a question, and Export writes its
-  summary and names to a file after naming the audience.
-- The saved list keeps titles and takeaways unencrypted until you sign out. Full stories are encrypted. Alert titles
-  carry no TLP marking.
-- No certificate pinning until a real host is known.
-
-The Lab and [SECURITY.md](SECURITY.md) list more.
-
-## Known limits
-
-- The model picks wrong filters at times. On a phone it named groups nobody typed, so now it can't add one.
-- Nothing has run against a real backend, and a live build can't get a new access token.
-- TalkBack hasn't been run ([not verified](AI_USAGE.md#not-verified)).
-- A live release has no sign-out button.
-
 ## What it does
 
 <table>
@@ -81,6 +61,26 @@ The Lab and [SECURITY.md](SECURITY.md) list more.
 From Android 16, four app functions for the phone's assistant, off by default. There's also an app lock, a tile, a
 widget (CLEAR and GREEN stories only), launcher shortcuts and a tablet layout.
 [docs/MANUAL.md](docs/MANUAL.md) explains each screen.
+
+## Known security gaps
+
+- **Prompt injection.** A planted story can get a claim into the headline, in ordinary words.
+  The check shows where words came from, not that they're true. Tested with a stand-in model that
+  obeys the attacker, not with Gemini Nano itself.
+- **AMBER+STRICT leaves the app** by choice: Share sends its title and link after a question, and Export writes its
+  summary and names to a file after naming the audience.
+- The saved list keeps titles and takeaways unencrypted until you sign out. Full stories are encrypted. Alert titles
+  carry no TLP marking.
+- No certificate pinning until a real host is known.
+
+The Lab and [SECURITY.md](SECURITY.md) list more.
+
+## Known limits
+
+- The model picks wrong filters at times. On a phone it named groups nobody typed, so now it can't add one.
+- Nothing has run against a real backend, and a live build can't get a new access token.
+- TalkBack hasn't been run ([not verified](AI_USAGE.md#not-verified)).
+- A live release has no sign-out button.
 
 ## Build and run
 
