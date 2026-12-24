@@ -35,7 +35,7 @@ googleServices = "4.6.0"
 crashlyticsPlugin = "3.0.8"
 turbine = "1.2.1"
 junit = "4.13.2"
-robolectric = "4.17"
+robolectric = "4.18.1"
 # Latest stable on Maven Central (release field, 2026-12-13). Verified against AGP 9.5.3 by the first screenshot test.
 roborazzi = "1.82.0"
 javaxInject = "1"
